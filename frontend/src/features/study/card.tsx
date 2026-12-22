@@ -62,14 +62,14 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
   }, [])
 
   useEffect(() => {
-    if (!revealed) return
+    if (!revealed || mode === 'learn') return
     const timer = window.setTimeout(() => {
       if (!meaning.current || !footer.current) return
       const hidden = meaning.current.getBoundingClientRect().bottom - footer.current.getBoundingClientRect().top
       if (hidden > 0) window.scrollBy(0, hidden + spaceAboveFooter)
     }, partsSpreadMs)
     return () => window.clearTimeout(timer)
-  }, [revealed])
+  }, [revealed, mode])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

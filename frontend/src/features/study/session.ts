@@ -27,11 +27,29 @@ export function afterRating(session: Session, rating: Rating, reviewPath: string
   return { ...session, pending: rest, recalled: session.recalled + 1 }
 }
 
-export function withNextReview(session: Session, reviewPath: string, next: NextReview): Session {
+const mostSteps = 10
+
+export type Step = { item: QueueItem; rating: Rating | null; reviewPath: string | null }
+
+export function addStep(steps: Step[], step: Step) {
+  return [...steps, step].slice(-mostSteps)
+}
+
+export function undoStep(session: Session, { item, rating }: Step): Session {
+  const isRecalled = rating === 'recalled' || rating === 'easy'
   return {
-    ...session,
-    pending: session.pending.map((item) => (item.awaiting === reviewPath ? { ...item, next, awaiting: undefined } : item)),
+    pending: [item, ...session.pending.filter(({ word }) => word.id !== item.word.id)],
+    learned: session.learned - (rating === null ? 1 : 0),
+    recalled: session.recalled - (isRecalled ? 1 : 0),
   }
+}
+
+export function withNextReview(session: Session, reviewPath: string, next: NextReview): Session {
+  return { ...session, pending: session.pending.map((item) => answered(item, reviewPath, next)) }
+}
+
+export function answered(item: QueueItem, reviewPath: string, next: NextReview): QueueItem {
+  return item.awaiting === reviewPath ? { ...item, next, awaiting: undefined } : item
 }
 
 export function returnsIn(rating: Rating, next: NextReview | null) {

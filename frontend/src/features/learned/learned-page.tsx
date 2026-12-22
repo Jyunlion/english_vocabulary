@@ -27,6 +27,11 @@ export function LearnedPage() {
           ) : (
             <>
               <RecallShare {...recall} />
+              {days.length > 1 && canListen(days.flatMap(({ words }) => words)) && (
+                <Button asChild variant="outline" className="mb-8 h-12 text-base">
+                  <Link to="/listen/recent">連續播放最近學的 {days.reduce((sum, { words }) => sum + words.length, 0)} 個</Link>
+                </Button>
+              )}
               <div className="border-t">
                 {oftenForgotten.length > 0 && (
                   <Fold

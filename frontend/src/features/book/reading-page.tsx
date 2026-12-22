@@ -11,10 +11,14 @@ import { saveLater, useOutbox } from '@/lib/outbox'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 import { cn } from '@/lib/utils'
 import { DeleteArticle } from './delete-article'
-import { fromToday, lookupText, useKeptLookups, type Paragraph, type Reading, type ReadingTitle } from './api'
+import { fromStudy, fromToday, lookupText, useKeptLookups, type Paragraph, type Reading, type ReadingTitle } from './api'
 import { savedPlace, savePlace } from './reading-place'
 import { WordLookup } from './word-lookup'
 
+const origins: Record<string, { to: string; label: string } | undefined> = {
+  [fromToday.from]: { to: '/', label: '今天' },
+  [fromStudy.from]: { to: '/study', label: '回去學習' },
+}
 const topMargin = 80
 const scrollSettledMs = 200
 const maxTranslatedLength = 4000
@@ -25,17 +29,17 @@ function translateURL(text: string) {
 
 export function ReadingPage() {
   const { readingId } = useParams()
-  const { state } = useLocation() as { state: typeof fromToday | null }
-  const cameFromToday = state?.from === fromToday.from
+  const { state } = useLocation() as { state: { from: string } | null }
+  const back = (state && origins[state.from]) ?? { to: '/book', label: '全書' }
   const reading = useQuery({
     queryKey: ['readings', readingId],
     queryFn: () => api<Reading>(`/readings/${readingId}`),
   })
   return (
     <>
-      <Link to={cameFromToday ? '/' : '/book'} className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
+      <Link to={back.to} className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
         <ChevronLeft className="size-5" />
-        {cameFromToday ? '今天' : '全書'}
+        {back.label}
       </Link>
       <QueryState query={reading}>{(data) => <Article key={data.id} reading={data} />}</QueryState>
     </>

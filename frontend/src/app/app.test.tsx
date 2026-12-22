@@ -638,4 +638,19 @@ test('learned words with sound can be stepped through on the listening page', as
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
   expect(screen.getByRole('heading', { name: 'remake' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: '下一個' })).toBeDisabled()
+  await userEvent.click(screen.getByRole('link', { name: '離開，進度已保留' }))
+  await userEvent.click(await screen.findByRole('link', { name: '連續播放' }))
+  expect(await screen.findByRole('heading', { name: 'remake' })).toBeInTheDocument()
+})
+
+test('all recently learned words can be played in one go', async () => {
+  const audible = { ...word, audio: { start: 0, end: 1 }, status: 'learning' }
+  const days = [
+    { date: '2026-03-09', words: [audible] },
+    { date: '2026-03-08', words: [{ ...audible, id: 9, headword: 'remake' }] },
+  ]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days, oftenForgotten: [], recall: { reviewed: 0, remembered: 0 }, upcoming: [] } }]
+  open('/learned')
+  await userEvent.click(await screen.findByRole('link', { name: '連續播放最近學的 2 個' }))
+  expect(await screen.findByText('第 1 個，共 2 個')).toBeInTheDocument()
 })

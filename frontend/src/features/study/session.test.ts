@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Section, Word } from '@/lib/book'
-import { afterLearning, afterRating, progress, returnsIn, startSession, stepsLeft, withNextReview, type QueueItem } from './session'
+import { addStep, afterLearning, afterRating, progress, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Step } from './session'
 
 const next = { recalled: 2, easy: 8 }
 
@@ -32,6 +32,30 @@ test('a forgotten word is asked again until it is recalled', () => {
   expect(finished.pending).toEqual([])
   expect(finished.recalled).toBe(2)
   expect(progress(finished)).toBe(1)
+})
+
+test('several steps can be undone one after another', () => {
+  const opening = start(item(1, 'review'), item(2, 'review'), item(3, 'learn'))
+  const [first, second, third] = opening.pending
+  const recalled = afterRating(opening, 'recalled', 'a')
+  const forgotten = afterRating(recalled, 'forgot', 'b')
+  const learned = afterLearning(forgotten)
+  const steps = [
+    { item: first, rating: 'recalled', reviewPath: 'a' },
+    { item: second, rating: 'forgot', reviewPath: 'b' },
+    { item: third, rating: null, reviewPath: null },
+  ] satisfies Step[]
+  expect(undoStep(learned, steps[2]).pending.map(({ word, mode }) => [word.id, mode])).toEqual([
+    [3, 'learn'],
+    [2, 'review'],
+  ])
+  expect(steps.reduceRight(undoStep, learned)).toEqual(opening)
+})
+
+test('only the latest steps are kept', () => {
+  const step: Step = { item: item(1, 'review'), rating: 'easy', reviewPath: 'a' }
+  const steps = Array.from({ length: 12 }, (_, index) => ({ ...step, reviewPath: String(index) })).reduce(addStep, [] as Step[])
+  expect(steps.map(({ reviewPath }) => reviewPath)).toEqual(['2', '3', '4', '5', '6', '7', '8', '9', '10', '11'])
 })
 
 test('progress continues after an interruption', () => {
