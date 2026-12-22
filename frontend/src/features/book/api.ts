@@ -19,6 +19,8 @@ export function searchQuery(text: string) {
   })
 }
 
+export const fromToday = { from: 'today' }
+
 export function useReadings() {
   return useQuery({
     queryKey: ['readings'],

@@ -40,7 +40,7 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
 
   const error = unreadable ? '這不是學習進度的備份檔。' : restore.error?.message
   return (
-    <section className="mt-12 border-t pt-8">
+    <section>
       <h2 className="text-xl font-bold">備份學習進度</h2>
       <p className="mt-3">進度平常就存在網站上，換手機時登入同一個網址就看得到。備份檔是多留一份，有每個單字的複習紀錄，不含音檔。</p>
       <input
@@ -74,6 +74,11 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
             個單字。
             {learnedCount > 0 && `還原後，現在學過的 ${learnedCount} 個單字會被取代。`}
           </p>
+          {backup.learnedCount < learnedCount && (
+            <p className="mt-3 font-bold">
+              這份備份比較舊，還原後會少 {learnedCount - backup.learnedCount} 個學過的單字，不能復原。想保留的話，先下載一份現在的備份。
+            </p>
+          )}
           <div className="mt-5 flex flex-wrap gap-3">
             <Button className="h-12 px-6 text-base" disabled={restore.isPending} onClick={() => restore.mutate(backup)}>
               {restore.isPending ? '還原中' : '還原'}

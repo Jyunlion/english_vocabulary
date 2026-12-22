@@ -6,7 +6,7 @@ import { ExtraWordsButton } from '@/components/extra-words-button'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { useReadings } from '@/features/book/api'
+import { fromToday, useReadings } from '@/features/book/api'
 import { fetchSession, isUnreachable, keptSession } from '@/features/study/kept-session'
 import { stepsLeft } from '@/features/study/session'
 import { api } from '@/lib/api'
@@ -110,6 +110,7 @@ function Assignment({ summary }: { summary: Summary }) {
           {summary.newWordsPaused && '降到 100 個以下再學新單字。'}
         </p>
       )}
+      {summary.reviewedToday > 0 && <p className="mt-3">今天已經回想 {summary.reviewedToday} 個。</p>}
       {summary.newInRound > 0 && <p className="mt-3">新單字先看一遍，最後再回想一遍。</p>}
       <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
         <Link to="/study">{started ? '繼續' : '開始'}</Link>
@@ -127,6 +128,7 @@ function NextReading({ summary }: { summary: Summary }) {
       <h2 className="text-xl font-bold">用學過的單字讀一篇短文</h2>
       <Link
         to={`/readings/${next.id}`}
+        state={fromToday}
         className="mt-3 flex min-h-11 items-center gap-3 border-y py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         <span className="flex-1">

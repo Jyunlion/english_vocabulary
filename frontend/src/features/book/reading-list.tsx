@@ -24,8 +24,8 @@ function ReadingList({ title, readings, learnedThroughPage = Infinity }: Reading
   const finishedCount = readings.filter((reading) => reading.finished).length
   return (
     <details className="group border-b">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <h2 className="flex-1 group-open:font-bold">{title}</h2>
+      <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <h2 className="min-w-[5em] flex-1 group-open:font-bold">{title}</h2>
         <span className="text-muted-foreground">
           讀過 {finishedCount} / {readings.length} 篇
         </span>

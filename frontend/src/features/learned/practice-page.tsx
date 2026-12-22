@@ -5,6 +5,7 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Card, type Choice } from '@/features/study/card'
 import { LeaveLink } from '@/features/study/leave-link'
+import { RoundHeader } from '@/features/study/round-header'
 import type { StudiedWord } from '@/features/book/api'
 import { keepPractice, resumePractice, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
@@ -46,6 +47,8 @@ function Round({ chosen, words }: { chosen: string; words: StudiedWord[] }) {
   const queryClient = useQueryClient()
   const [practice, setPractice] = useState(() => resumePractice(chosen, words))
   const [turn, setTurn] = useState(0)
+  const [before, setBefore] = useState<StudiedWord[] | null>(null)
+  const [restored, setRestored] = useState(false)
   const { clue, total, pending } = practice
   const [current, ...rest] = pending
 
@@ -62,24 +65,24 @@ function Round({ chosen, words }: { chosen: string; words: StudiedWord[] }) {
     keepPractice(chosen, next)
   }
 
-  function show(next: StudiedWord[]) {
+  function show(next: StudiedWord[], undoTo: StudiedWord[] | null, isRestored = false) {
     update({ ...practice, pending: next })
+    setBefore(undoTo)
+    setRestored(isRestored)
     setTurn((previous) => previous + 1)
     if (next.length === 0) void queryClient.invalidateQueries({ queryKey: ['learned'] })
   }
 
   return (
     <>
-      <header className="flex items-center gap-4 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-5">
-        <LeaveLink to="/learned" />
-        <progress
-          className="book-progress"
-          aria-label="練習進度"
-          max={Math.max(total, 1)}
-          value={total - pending.length}
-        />
-        {current && <p className="shrink-0 pr-2 tabular-nums">還剩 {pending.length} 個</p>}
-      </header>
+      <RoundHeader
+        leaveTo="/learned"
+        label="練習進度"
+        done={total - pending.length}
+        total={total}
+        remaining={current ? `還剩 ${pending.length} 個` : null}
+        onUndo={before && (() => show(before, null, true))}
+      />
       {current && !clue && (
         <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
           <h1 className="text-3xl font-bold">要怎麼練習？</h1>
@@ -103,10 +106,10 @@ function Round({ chosen, words }: { chosen: string; words: StudiedWord[] }) {
           key={turn}
           item={{ mode: 'review', word: current }}
           choices={choices}
-          startRevealed={false}
+          startRevealed={restored}
           clue={clue}
-          onLearned={() => show(rest)}
-          onRated={(rating) => show(rating === 'forgot' ? [...rest, current] : rest)}
+          onLearned={() => show(rest, null)}
+          onRated={(rating) => show(rating === 'forgot' ? [...rest, current] : rest, pending)}
         />
       )}
       {!current && (

@@ -117,7 +117,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
         )}
         {revealed && mode === 'review' && (
           <div className="@container">
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(4.75rem,1fr))] gap-2">
+            <div className="grid auto-cols-fr gap-2 @min-[15.25rem]:grid-flow-col">
               {choices.map(({ value, label, shortcut, hint }) => (
                 <Button
                   key={value}

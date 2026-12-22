@@ -209,6 +209,7 @@ test('restoring a backup asks first, then replaces the progress', async () => {
   await userEvent.upload(picker, new File([JSON.stringify(backup)], 'progress.json', { type: 'application/json' }))
   expect(await screen.findByText(/學過 1 個單字/)).toHaveTextContent('現在學過的 5 個單字會被取代')
   expect(requests.filter(({ key }) => key.startsWith('PUT'))).toEqual([])
+  expect(screen.getByText(/會少 4 個學過的單字/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '還原' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('還沒匯入')
   await userEvent.click(screen.getByRole('button', { name: '還原' }))
@@ -462,6 +463,10 @@ test('practice continues where it stopped', async () => {
   open('/practice/2026-03-09')
   await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
   await userEvent.keyboard(' 2')
+  expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
+  expect(screen.getByText('還剩 2 個')).toBeInTheDocument()
+  await userEvent.keyboard('2')
   expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
   const remaining = screen.getByRole('heading', { level: 1 }).textContent
   cleanup()
