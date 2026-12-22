@@ -109,10 +109,13 @@
 | 85 | 學習體驗 | 功能 | 學完一組字首字根時告訴使用者。驗收：那一輪的結束畫面寫出學完哪幾組；不多一個步驟 | 中 | 低 | 完成 | [PR 64](https://github.com/Jyunlion/english_vocabulary/pull/64) |
 | 86 | 維運與品質 | 測試 | 第九輪模擬使用者測試（通勤的上班族），複測第 7 輪與第 8 輪的修正 | 中 | 中 | 完成 | [回饋](user-feedback.md) |
 | 87 | 學習體驗 | 修正 | 每組練習各自保留進度、可以換練法、離開後仍能復原，做完列出還不熟的（使用者測試第 9 輪） | 高 | 中 | 完成 | [PR 65](https://github.com/Jyunlion/english_vocabulary/pull/65) |
-| 88 | 書的內容 | 修正 | 搜尋分得清同名字首、找得到整類；做完一輪後「今天」說明可以休息（使用者測試第 9 輪） | 中 | 低 | 進行中 | [PR 66](https://github.com/Jyunlion/english_vocabulary/pull/66) |
-| 89 | 學習體驗 | 功能 | 把自己老是搞混的單字放在一起。驗收：在單字卡上選一個字和它配成一對；出現在「容易搞混的」，可以拿掉；備份會帶著 | 中 | 中 | 待開發 | |
-| 90 | 維運與品質 | 測試 | 用目前的版本重新演練上線用的步驟：資料庫更新、整包匯入、備份還原 | 中 | 低 | 待開發 | |
-| 91 | 學習體驗 | 功能 | 看一眼這個月的學習：每天有沒有來、學了幾個。驗收：從「今天」的兩週紀錄點進去；沒有責備的字眼 | 中 | 中 | 待開發 | |
+| 88 | 書的內容 | 修正 | 搜尋分得清同名字首、找得到整類；做完一輪後「今天」說明可以休息（使用者測試第 9 輪） | 中 | 低 | 完成 | [PR 66](https://github.com/Jyunlion/english_vocabulary/pull/66) |
+| 89 | 學習體驗 | 功能 | 把自己老是搞混的單字放在一起。驗收：在單字卡上選一個字和它配成一對；出現在「容易搞混的」，可以拿掉；備份會帶著 | 中 | 中 | 完成 | [PR 67](https://github.com/Jyunlion/english_vocabulary/pull/67) |
+| 90 | 維運與品質 | 測試 | 用目前的版本重新演練上線用的步驟：資料庫更新、整包匯入、備份還原 | 中 | 低 | 完成 | 不開 PR |
+| 91 | 學習體驗 | 功能 | 看一眼這個月的學習：每天有沒有來、學了幾個。驗收：從「今天」的兩週紀錄點進去；沒有責備的字眼 | 中 | 中 | 進行中 | [PR 68](https://github.com/Jyunlion/english_vocabulary/pull/68) |
+| 92 | 維運與品質 | 測試 | 檢查新畫面的無障礙：練習、配對、月曆、搜尋結果。驗收：axe-core 沒有發現問題；鍵盤可以操作 | 中 | 低 | 待開發 | |
+| 93 | 書的內容 | 功能 | 看一個字首或字根時，可以一起練習這組學過的單字。驗收：章節頁有練習與連續播放；只包含學過的；不影響複習安排 | 高 | 低 | 待開發 | |
+| 94 | 手機與上線 | 改善 | 第一次用手機打開時，引導加到主畫面。驗收：只在還沒加過、學完第一輪後出現一次；可以關掉；iPhone 與 Android 各有步驟 | 中 | 中 | 待開發 | |
 
 ### #1 登入後從網站上傳單字檔與音檔
 - 使用者故事：身為擁有者，我想要直接在瀏覽器選檔案上傳，以便不用操作資料庫或指令。
@@ -232,10 +235,13 @@
 | 2026-12-23 | #84、#85 容易搞混的單字、學完一組 | [PR 64](https://github.com/Jyunlion/english_vocabulary/pull/64) | 已合併 |
 | 2026-12-23 | #86 第九輪使用者測試 | [回饋](user-feedback.md) | 10 個問題採納 9 個，其中 1 個改排成新功能 |
 | 2026-12-23 | #87 練習各自保留進度 | [PR 65](https://github.com/Jyunlion/english_vocabulary/pull/65) | 已合併 |
+| 2026-12-23 | #88 搜尋與做完一輪的首頁 | [PR 66](https://github.com/Jyunlion/english_vocabulary/pull/66) | 已合併 |
+| 2026-12-23 | #89 自己配對會搞混的單字 | [PR 67](https://github.com/Jyunlion/english_vocabulary/pull/67) | 已合併；資料庫新增一張表 |
+| 2026-12-23 | #90 上線步驟演練 | 不開 PR | 把 156 個單字的進度備份後還原到另一個完整匯入的資料庫：排程逐筆相同，578 筆複習、2 則記法、1 組配對、5 篇讀完的短文都在。映像檔這次沒有重建，Dockerfile 沒有改過 |
 
 ## 需要你處理
 - 照[部署文件](deploy.md)步驟 1 到 6 建立 Neon、Google Cloud 與 GitHub 變數，完成後說「上線」
-- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 、`perf/preload-pronunciation`、`feat/sentence-practice`、`feat/sign-out-everywhere`、`feat/book-readings`、`fix/resume-interrupted-rounds`、`fix/lookup-from-reading`、`feat/open-offline`、`feat/listening-practice`、`fix/first-pronunciation-play`、`feat/extra-readings`、`feat/backup-reminder`、`fix/large-text-layout`、`fix/user-test-round-four`、`feat/read-aloud`、`feat/practice-reading-words`、`feat/daily-reminder`、`test/browser-smoke`、`feat/word-family`、`fix/finish-round-offline`、`feat/keep-tomorrow-round`、`feat/connected-lookups`、`docs/research-vocabulary-learning`、`feat/own-articles`、`feat/word-notes`、`feat/recall-stats`、`feat/story-sentences`、`ci/browser-test-image` 與 `fix/keep-notes-and-articles`、`fix/easier-recovery`、`feat/affix-table`、`feat/book-guides`、`fix/round-refill`、`feat/affix-review`、`feat/affix-introduction`、`feat/listen-through`、`feat/lookalike-words`、`feat/forgotten-affixes`、`fix/undo-several-steps`、`feat/part-translations`、`feat/finish-book`、`feat/practice-lookalikes`、`fix/practice-progress`、`fix/clearer-search-and-rest`（這個環境無法刪除遠端分支）
+- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 、`perf/preload-pronunciation`、`feat/sentence-practice`、`feat/sign-out-everywhere`、`feat/book-readings`、`fix/resume-interrupted-rounds`、`fix/lookup-from-reading`、`feat/open-offline`、`feat/listening-practice`、`fix/first-pronunciation-play`、`feat/extra-readings`、`feat/backup-reminder`、`fix/large-text-layout`、`fix/user-test-round-four`、`feat/read-aloud`、`feat/practice-reading-words`、`feat/daily-reminder`、`test/browser-smoke`、`feat/word-family`、`fix/finish-round-offline`、`feat/keep-tomorrow-round`、`feat/connected-lookups`、`docs/research-vocabulary-learning`、`feat/own-articles`、`feat/word-notes`、`feat/recall-stats`、`feat/story-sentences`、`ci/browser-test-image` 與 `fix/keep-notes-and-articles`、`fix/easier-recovery`、`feat/affix-table`、`feat/book-guides`、`fix/round-refill`、`feat/affix-review`、`feat/affix-introduction`、`feat/listen-through`、`feat/lookalike-words`、`feat/forgotten-affixes`、`fix/undo-several-steps`、`feat/part-translations`、`feat/finish-book`、`feat/practice-lookalikes`、`fix/practice-progress`、`fix/clearer-search-and-rest`、`feat/own-word-pairs`、`feat/study-calendar`（這個環境無法刪除遠端分支）
 
 ## 提案（未實作）
 - 無

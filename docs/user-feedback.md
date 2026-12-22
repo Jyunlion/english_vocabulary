@@ -30,7 +30,7 @@
 | 5 | 困惑 | 搜尋「向前」 | 「兩個 pro- 長得一模一樣」 | 輕微 | 採納 | [PR 66](https://github.com/Jyunlion/english_vocabulary/pull/66) |
 | 6 | 困惑 | 搜尋「否定」 | 「找不到那一整類字首」 | 輕微 | 採納 | [PR 66](https://github.com/Jyunlion/english_vocabulary/pull/66) |
 | 7 | 困惑 | 單字練習 | 「離開再回來就不能復原」 | 輕微 | 採納 | [PR 65](https://github.com/Jyunlion/english_vocabulary/pull/65) |
-| 8 | 想要 | 容易搞混的 | 「自己老是搞混的字，沒地方放進去」 | 輕微 | 採納 | #89 |
+| 8 | 想要 | 容易搞混的 | 「自己老是搞混的字，沒地方放進去」 | 輕微 | 採納 | [PR 67](https://github.com/Jyunlion/english_vocabulary/pull/67) |
 | 9 | 想要 | 練習做完 | 「沒說哪幾個不熟，也不能直接練別組」 | 輕微 | 採納 | [PR 65](https://github.com/Jyunlion/english_vocabulary/pull/65) |
 | 10 | 困惑 | 字放大 130% 的答案頁 | 「兩個按鈕上下排，例句要滑才看得到」 | 輕微 | 不採納 |  |
 | 11 | 喜歡 | 學習中的復原 | 「過了幾個字還能退，關掉再回來也還在」 |  | 保留 |  |
