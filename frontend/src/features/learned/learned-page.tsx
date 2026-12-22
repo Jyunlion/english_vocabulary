@@ -7,6 +7,7 @@ import { WordItem } from '@/features/book/word-item'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { useLearned } from './api'
 import { dayLabel } from './day-label'
+import { canListen } from './clips'
 import { RecallShare, UpcomingReviews } from './recall-summary'
 
 export function LearnedPage() {
@@ -32,6 +33,7 @@ export function LearnedPage() {
                     title="常忘記的"
                     count={oftenForgotten.length}
                     practice="forgotten"
+                    hasSound={canListen(oftenForgotten)}
                   >
                     {oftenForgotten.map((word) => (
                       <WordItem key={word.id} word={word} note={`忘過 ${word.times} 次`} player={player} />
@@ -40,7 +42,7 @@ export function LearnedPage() {
                 )}
                 <UpcomingReviews upcoming={upcoming} today={today} />
                 {days.map(({ date, words }, index) => (
-                  <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date}>
+                  <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date} hasSound={canListen(words)}>
                     {words.map((word) => (
                       <WordItem key={word.id} word={word} note={word.status === 'new' ? '還沒回想' : undefined} player={player} />
                     ))}
@@ -61,9 +63,9 @@ export function LearnedPage() {
   )
 }
 
-type FoldProps = { title: string; count: number; startsOpen?: boolean; practice: string; children: ReactNode[] }
+type FoldProps = { title: string; count: number; startsOpen?: boolean; practice: string; hasSound: boolean; children: ReactNode[] }
 
-function Fold({ title, count, startsOpen = false, practice, children }: FoldProps) {
+function Fold({ title, count, startsOpen = false, practice, hasSound, children }: FoldProps) {
   return (
     <details open={startsOpen} className="group/fold border-b">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
@@ -71,9 +73,16 @@ function Fold({ title, count, startsOpen = false, practice, children }: FoldProp
         <span className="text-muted-foreground">{count} 個</span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
       </summary>
-      <Button asChild variant="outline" className="mb-4 ml-4 h-12 text-base">
-        <Link to={`/practice/${practice}`}>練習這 {count} 個</Link>
-      </Button>
+      <div className="mb-4 ml-4 flex flex-wrap gap-3">
+        <Button asChild variant="outline" className="h-12 text-base">
+          <Link to={`/practice/${practice}`}>練習這 {count} 個</Link>
+        </Button>
+        {hasSound && (
+          <Button asChild variant="outline" className="h-12 text-base">
+            <Link to={`/listen/${practice}`}>連續播放</Link>
+          </Button>
+        )}
+      </div>
       <ul className="mb-4 ml-4 border-t">
         {children.map((child, index) => (
           <li key={index} className="border-b last:border-b-0">

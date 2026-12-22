@@ -11,7 +11,7 @@ import { keepPractice, resumePractice, type Practice, readingPath } from './kept
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { api } from '@/lib/api'
-import { useLearned, type Learned } from './api'
+import { chosenWords, useLearned } from './api'
 
 const preloadedWords = 4
 
@@ -19,11 +19,6 @@ const choices: Choice[] = [
   { value: 'forgot', label: '還不熟', shortcut: '1', hint: '等一下再來' },
   { value: 'recalled', label: '記得', shortcut: '2', hint: '這次不再出現' },
 ]
-
-function chosenWords({ days, oftenForgotten }: Learned, chosen: string): StudiedWord[] {
-  if (chosen === 'forgotten') return oftenForgotten
-  return days.find(({ date }) => date === chosen)?.words ?? []
-}
 
 export function PracticePage() {
   const { words: chosen = '' } = useParams()

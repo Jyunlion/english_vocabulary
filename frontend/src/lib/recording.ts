@@ -22,6 +22,18 @@ export function cutClip({ samples, sampleRate }: Recording, { start, end }: Clip
   return toWav(samples.subarray(Math.floor(start * sampleRate), Math.ceil(end * sampleRate)), sampleRate)
 }
 
+export function joinClips({ samples, sampleRate }: Recording, clips: Clip[], pauseSeconds: number) {
+  const parts = clips.map(({ start, end }) => samples.subarray(Math.floor(start * sampleRate), Math.ceil(end * sampleRate)))
+  const pause = Math.round(pauseSeconds * sampleRate)
+  const joined = new Int16Array(parts.reduce((length, part) => length + part.length + pause, 0))
+  let offset = 0
+  for (const part of parts) {
+    joined.set(part, offset)
+    offset += part.length + pause
+  }
+  return toWav(joined, sampleRate)
+}
+
 export function silence() {
   return toWav(new Int16Array(decodedSampleRate / 20), decodedSampleRate)
 }

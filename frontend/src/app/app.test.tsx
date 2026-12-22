@@ -623,3 +623,18 @@ test('signing out other devices asks first', async () => {
   await userEvent.click(screen.getByRole('button', { name: '確定登出其他裝置' }))
   expect(await screen.findByText('其他裝置都已登出。')).toBeInTheDocument()
 })
+
+test('learned words with sound can be stepped through on the listening page', async () => {
+  const audible = { ...word, audio: { start: 0, end: 1 }, status: 'learning' }
+  const silent = { ...audible, id: 8, headword: 'refit', audio: null }
+  const last = { ...audible, id: 9, headword: 'remake' }
+  const days = [{ date: '2026-03-09', words: [audible, silent, last] }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days, oftenForgotten: [], recall: { reviewed: 0, remembered: 0 }, upcoming: [] } }]
+  open('/learned')
+  await userEvent.click(await screen.findByRole('link', { name: '連續播放' }))
+  expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+  expect(screen.getByText('第 1 個，共 2 個')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(screen.getByRole('heading', { name: 'remake' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '下一個' })).toBeDisabled()
+})

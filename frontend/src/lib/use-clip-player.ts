@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadRecording, markListening } from '@/lib/audio-cache'
 import type { Clip } from '@/lib/book'
-import { cutClip, silence } from '@/lib/recording'
+import { cutClip, joinClips, silence, type Recording } from '@/lib/recording'
+
+const pauseSeconds = 1.2
 
 let sharedElement: HTMLAudioElement | null = null
 let isUnlocked = false
@@ -23,8 +25,8 @@ export function useClipPlayer() {
 
   useEffect(() => stop, [stop])
 
-  const play = useCallback(
-    async (track: number, clip: Clip, startedByUser = true) => {
+  const start = useCallback(
+    async (track: number, key: string, cut: (recording: Recording) => Blob, startedByUser: boolean, onEnded?: () => void) => {
       stop()
       setFailed(false)
       const playback = Symbol(track)
@@ -33,7 +35,7 @@ export function useClipPlayer() {
       sharedElement ??= new Audio()
       const element = sharedElement
       const replaced = () => mine.current !== playback || latest !== playback
-      setPlaying(clipKey(track, clip))
+      setPlaying(key)
       if (startedByUser) {
         markListening()
         unlock(element)
@@ -41,9 +43,11 @@ export function useClipPlayer() {
       try {
         const recording = await loadRecording(track)
         if (replaced()) return
-        setSource(element, cutClip(recording, clip))
+        setSource(element, cut(recording))
         element.onended = () => {
-          if (!replaced()) stop()
+          if (replaced()) return
+          stop()
+          onEnded?.()
         }
         await element.play()
       } catch {
@@ -55,7 +59,18 @@ export function useClipPlayer() {
     [stop],
   )
 
-  return { play, stop, playing, failed }
+  const play = useCallback(
+    (track: number, clip: Clip, startedByUser = true) => start(track, clipKey(track, clip), (recording) => cutClip(recording, clip), startedByUser),
+    [start],
+  )
+
+  const playAll = useCallback(
+    (track: number, clips: Clip[], onEnded: () => void) =>
+      start(track, clipKey(track, clips[0]), (recording) => joinClips(recording, clips, pauseSeconds), true, onEnded),
+    [start],
+  )
+
+  return { play, playAll, stop, playing, failed }
 }
 
 export type ClipPlayer = ReturnType<typeof useClipPlayer>

@@ -12,6 +12,11 @@ export type Learned = {
   upcoming: { date: string; count: number }[]
 }
 
+export function chosenWords({ days, oftenForgotten }: Learned, chosen: string): StudiedWord[] {
+  if (chosen === 'forgotten') return oftenForgotten
+  return days.find(({ date }) => date === chosen)?.words ?? []
+}
+
 export function useLearned() {
   return useQuery({ queryKey: ['learned'], queryFn: () => savedFirst(() => api<Learned>('/learned')) })
 }
