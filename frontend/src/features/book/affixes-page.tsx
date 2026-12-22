@@ -4,6 +4,7 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { AffixSample } from './affix-sample'
 import { byFirstLetter, filterAffixes, matchingAffixes, type AffixFilter } from './affixes'
 import { useAffixes, type ListedAffix } from './api'
@@ -35,6 +36,7 @@ export function AffixesPage() {
       </Link>
       <h1 className="text-3xl font-bold">字首字根一覽表</h1>
       <p className="mt-3">每個都附一個常見的單字，幫你記住它的意思。</p>
+      <WordPartsGuide />
       <Input
         type="search"
         aria-label="找字首字根"

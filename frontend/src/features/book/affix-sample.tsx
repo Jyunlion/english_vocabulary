@@ -17,7 +17,7 @@ export function AffixSample({ sample }: { sample: ListedAffix['sample'] }) {
       </p>
       {sample.parts.length > 1 && (
         <div className="mt-2">
-          <WordParts parts={sample.parts} />
+          <WordParts parts={sample.parts} headword={sample.headword} />
         </div>
       )}
     </div>

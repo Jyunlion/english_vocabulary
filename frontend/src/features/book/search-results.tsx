@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
+import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { searchQuery, useAffixes, useSections } from './api'
 import { groupKey, groupLink, matchingGroups, matchingSections } from './groups'
@@ -16,11 +17,13 @@ export function SearchResults({ text }: { text: string }) {
   const settled = useSettled(text)
   const { sections, groups } = useMatches(settled)
   const player = useClipPlayer()
+  const asksAboutParts = ['字首', '字根', '字尾'].includes(settled.trim())
   const results = useQuery(searchQuery(settled))
   return (
     <QueryState query={results}>
       {({ words, similar }) => (
         <>
+          {asksAboutParts && <WordPartsGuide opens="always" />}
           {groups.length > 0 && (
             <ul className="mb-8 border-t">
               {groups.map((group) => (
@@ -46,7 +49,7 @@ export function SearchResults({ text }: { text: string }) {
             </section>
           )}
           <p role="status">
-            {words.length === 0 && sections.length + groups.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或換個意思找。`}
+            {!asksAboutParts && words.length === 0 && sections.length + groups.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或換個意思找。`}
             {similar && `找不到「${settled}」，拼法接近的有：`}
             {!similar && words.length > 0 && words.length < maxResults && `找到 ${words.length} 個單字。`}
             {words.some(({ headword }, index) => words.findIndex((word) => word.headword === headword) < index) && '同一個單字在書裡不只出現一次時，每一處都列出來。'}

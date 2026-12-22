@@ -1,3 +1,4 @@
+import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { affixColor, type Section } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import type { Introduction } from './session'
@@ -27,6 +28,9 @@ export function AffixIntroduction({ section: { part, affix, variants, meaning },
           </span>
         </p>
       )}
+      <div className="mt-2">
+        <WordPartsGuide opens="first-time" />
+      </div>
     </div>
   )
 }
