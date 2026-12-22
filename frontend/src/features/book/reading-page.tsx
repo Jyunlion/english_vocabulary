@@ -122,9 +122,14 @@ function FinishReading({ reading }: { reading: Reading }) {
         <p role="status" className="text-xl font-bold">
           讀過了
         </p>
-        <Button asChild variant="outline" className="mt-4 h-12 text-base">
-          <Link to="/">回今天</Link>
-        </Button>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button asChild className="h-12 text-base">
+            <Link to={`/readings/${reading.id}/practice`}>練習這篇的單字</Link>
+          </Button>
+          <Button asChild variant="outline" className="h-12 text-base">
+            <Link to="/">回今天</Link>
+          </Button>
+        </div>
       </div>
     )
   }

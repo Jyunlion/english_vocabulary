@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book/booktest"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/postgres/postgrestest"
 )
 
@@ -44,5 +45,28 @@ func TestReadingFocusMustBeInTheText(t *testing.T) {
 	_, err := book.Parse(strings.NewReader(strings.Replace(readingFile, `["refillable"]`, `["missing"]`, 1)))
 	if err == nil {
 		t.Fatal("expected an error")
+	}
+}
+
+func TestReadingWordsFollowInflectionAndPreferPagesAlreadyReached(t *testing.T) {
+	ctx := context.Background()
+	store := book.NewStore(postgrestest.New(t))
+	file := booktest.File("lantern", "kettle", "carry")
+	later := booktest.File("lantern").Sections[0]
+	later.Affix, later.Words[0].Page = "later-", 9
+	file.Sections = append(file.Sections, later)
+	file.Readings = []book.ImportReading{{Title: "Camp", Translation: "露營", Page: 5, Extra: true, Paragraphs: []book.Paragraph{
+		{Text: "She carried Lanterns and a pot.", Translation: "她帶了燈籠和鍋子。", Focus: []string{"carried", "Lanterns", "pot"}},
+	}}}
+	if err := store.Import(ctx, file); err != nil {
+		t.Fatal(err)
+	}
+	ids, err := store.ReadingWordIDs(ctx, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	words, err := store.Words(ctx, ids)
+	if err != nil || len(words) != 2 || words[0].Headword != "lantern" || words[0].Page != 1 || words[1].Headword != "carry" {
+		t.Fatalf("got %+v, %v", words, err)
 	}
 }

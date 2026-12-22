@@ -128,6 +128,15 @@ func (h studyHandler) updateSettings(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (h studyHandler) readingWords(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	words, err := h.study.ReadingWords(r.Context(), id)
+	respond(w, r, map[string]any{"words": words}, err)
+}
+
 func respond(w http.ResponseWriter, r *http.Request, body any, err error) {
 	if err != nil {
 		writeStudyError(w, r, err)

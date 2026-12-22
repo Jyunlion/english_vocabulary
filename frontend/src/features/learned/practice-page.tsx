@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,7 @@ import type { StudiedWord } from '@/features/book/api'
 import { keepPractice, resumePractice, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
+import { api } from '@/lib/api'
 import { useLearned, type Learned } from './api'
 
 const preloadedWords = 4
@@ -43,7 +44,31 @@ export function PracticePage() {
   )
 }
 
-function Round({ chosen, words }: { chosen: string; words: StudiedWord[] }) {
+export function ReadingPracticePage() {
+  const { readingId = '' } = useParams()
+  const reading = `/readings/${readingId}`
+  const words = useQuery({
+    queryKey: ['readings', readingId, 'words'],
+    queryFn: async () => (await api<{ words: StudiedWord[] }>(`${reading}/words`)).words,
+    staleTime: Infinity,
+  })
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      {words.isSuccess ? (
+        <Round chosen={reading} words={words.data} leaveTo={reading} />
+      ) : (
+        <div className="px-5 py-6">
+          <LeaveLink to={reading} />
+          <div className="mt-6">
+            <QueryState query={words}>{() => null}</QueryState>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
+function Round({ chosen, words, leaveTo = '/learned' }: { chosen: string; words: StudiedWord[]; leaveTo?: string }) {
   const queryClient = useQueryClient()
   const [practice, setPractice] = useState(() => resumePractice(chosen, words))
   const [turn, setTurn] = useState(0)
@@ -76,7 +101,7 @@ function Round({ chosen, words }: { chosen: string; words: StudiedWord[] }) {
   return (
     <>
       <RoundHeader
-        leaveTo="/learned"
+        leaveTo={leaveTo}
         label="練習進度"
         done={total - pending.length}
         total={total}

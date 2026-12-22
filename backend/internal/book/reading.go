@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -93,4 +94,28 @@ func (s *Store) FinishReading(ctx context.Context, id int64) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+func (s *Store) ReadingWordIDs(ctx context.Context, id int64) ([]int64, error) {
+	reading, err := s.Reading(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	var forms []string
+	for _, paragraph := range reading.Paragraphs {
+		for _, focus := range paragraph.Focus {
+			marked := strings.ToLower(focus)
+			forms = append(append(forms, marked), baseForms(marked)...)
+		}
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT id FROM (
+			SELECT DISTINCT ON (lower(headword)) id, page
+			FROM words WHERE lower(headword) = ANY ($1)
+			ORDER BY lower(headword), page > $2, page DESC
+		) matches ORDER BY page, id`, forms, reading.Page)
+	if err != nil {
+		return nil, fmt.Errorf("list words of reading %d: %w", id, err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
