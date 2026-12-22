@@ -12,6 +12,7 @@ import (
 type ImportFile struct {
 	Sections []ImportSection `json:"sections"`
 	Readings []ImportReading `json:"readings"`
+	Affixes  []Affix         `json:"affixes"`
 }
 
 type ImportSection struct {
@@ -55,8 +56,8 @@ func (f ImportFile) WordCount() int {
 }
 
 func (f ImportFile) validate() error {
-	if len(f.Sections) == 0 && len(f.Readings) == 0 {
-		return errors.New("content has no sections or readings")
+	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 {
+		return errors.New("content has no sections, readings or affixes")
 	}
 	var problems []error
 	for _, section := range f.Sections {
@@ -79,6 +80,16 @@ func (f ImportFile) validate() error {
 			problems = append(problems, fmt.Errorf("reading %q: %w", reading.Title, err))
 		}
 	}
+	seen := map[string]bool{}
+	for _, affix := range f.Affixes {
+		if seen[affix.Affix] {
+			problems = append(problems, fmt.Errorf("duplicate affix %q", affix.Affix))
+		}
+		seen[affix.Affix] = true
+		if err := affix.validate(); err != nil {
+			problems = append(problems, fmt.Errorf("affix %q: %w", affix.Affix, err))
+		}
+	}
 	return errors.Join(problems...)
 }
 
@@ -92,10 +103,8 @@ func (w ImportWord) validate() error {
 	if !w.Audio.valid() {
 		return errors.New("audio clip must end after it starts")
 	}
-	for _, part := range w.Parts {
-		if part.Form == "" || part.Meaning == "" || !slices.Contains(partKinds, part.Kind) {
-			return fmt.Errorf("invalid part %q", part.Form)
-		}
+	if err := validateParts(w.Parts); err != nil {
+		return err
 	}
 	for _, related := range w.Related {
 		if related.Term == "" || !slices.Contains(relations, related.Relation) {
@@ -108,6 +117,15 @@ func (w ImportWord) validate() error {
 		}
 		if !example.Audio.valid() {
 			return errors.New("example audio clip must end after it starts")
+		}
+	}
+	return nil
+}
+
+func validateParts(parts []Part) error {
+	for _, part := range parts {
+		if part.Form == "" || part.Meaning == "" || !slices.Contains(partKinds, part.Kind) {
+			return fmt.Errorf("invalid part %q", part.Form)
 		}
 	}
 	return nil
