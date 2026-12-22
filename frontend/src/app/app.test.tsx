@@ -127,6 +127,17 @@ test('a growing backlog explains why there are fewer new words', async () => {
   expect(await screen.findByText('累積的複習比較多，今天的新單字從 10 個減為 5 個。')).toBeInTheDocument()
 })
 
+test('a new word that is already known skips the recall', async () => {
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'learn', word, section, next: null }], learnedToday: 0, recalledToday: 0 } }]
+  replies['PUT /api/words/7/card'] = [{ status: 204 }]
+  replies['PUT /api/words/7/reviews'] = [reviewed]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard('3')
+  expect(await screen.findByText('今天學了 1 個新單字，想起 1 個單字。')).toBeInTheDocument()
+  expect(requests.find(({ key }) => key.startsWith('PUT /api/words/7/reviews/'))?.body).toEqual({ rating: 'easy' })
+})
+
 test('the first new word of a prefix introduces the prefix', async () => {
   const introduction = { translation: '再，重新', wordCount: 4 }
   const items = [

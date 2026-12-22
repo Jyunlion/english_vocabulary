@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Section, Word } from '@/lib/book'
-import { addStep, afterLearning, afterRating, progress, isLastTry, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Step } from './session'
+import { addStep, afterKnown, afterLearning, afterRating, progress, isLastTry, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Step } from './session'
 
 const next = { recalled: 2, easy: 8 }
 
@@ -84,4 +84,12 @@ test('a word forgotten three times in a day waits until tomorrow', () => {
   expect(third.pending).toEqual([])
   expect(third.recalled).toBe(0)
   expect(undoStep(third, { item: twice.pending[0], rating: 'forgot', reviewPath: 'c' })).toEqual(twice)
+})
+
+test('a word that was already known needs no recall, and that can be undone', () => {
+  const opening = start(item(1, 'learn'), item(2, 'learn'))
+  const known = afterKnown(opening)
+  expect(known.pending.map(({ word }) => word.id)).toEqual([2])
+  expect(progress(known)).toBe(0.5)
+  expect(undoStep(known, { item: opening.pending[0], rating: 'easy', reviewPath: 'a' })).toEqual(opening)
 })

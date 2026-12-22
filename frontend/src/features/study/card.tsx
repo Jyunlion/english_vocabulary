@@ -26,10 +26,11 @@ type CardProps = {
   startRevealed: boolean
   clue?: Clue
   onLearned: () => void
+  onKnown?: () => void
   onRated: (rating: Rating) => void
 }
 
-export function Card({ item, choices, startRevealed, clue = 'word', onLearned, onRated }: CardProps) {
+export function Card({ item, choices, startRevealed, clue = 'word', onLearned, onKnown, onRated }: CardProps) {
   const { word, section, mode, introduction, learnedOnPage } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const heading = useRef<HTMLHeadingElement>(null)
@@ -89,6 +90,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
       if (event.key.toLowerCase() === 'p' && word.audio && !sentence && !asksParts) void player.play(word.track, word.audio)
       const rating = choices.find(({ shortcut }) => shortcut === event.key)
       if (rating && revealed && mode === 'review') onRated(rating.value)
+      if (rating?.value === 'easy' && mode === 'learn') onKnown?.()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -141,9 +143,17 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
           </Button>
         )}
         {revealed && mode === 'learn' && (
-          <Button className="h-14 w-full text-lg" onClick={unlessDoubleTap(onLearned)}>
-            下一個
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {onKnown && (
+              <Button variant="outline" className="h-16 flex-1 flex-col gap-0.5 text-lg leading-tight" aria-keyshortcuts="3" onClick={unlessDoubleTap(onKnown)}>
+                <span>早就會了</span>
+                <span className="text-sm font-normal opacity-80">約半個月後確認</span>
+              </Button>
+            )}
+            <Button className="h-16 flex-1 text-lg" onClick={unlessDoubleTap(onLearned)}>
+              下一個
+            </Button>
+          </div>
         )}
         {revealed && mode === 'review' && (
           <div className="@container">
