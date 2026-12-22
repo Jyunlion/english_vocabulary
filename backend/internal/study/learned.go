@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -80,10 +81,17 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	slices.SortFunc(reviewed, func(a, b int64) int {
 		return cmp.Or(cards[b].LastReviewedOn.Compare(*cards[a].LastReviewedOn), cmp.Compare(a, b))
 	})
-	pairs, err := s.book.LookalikePairs(ctx, slices.Concat(ids, reviewed), reviewed, lookalikePairLimit)
+	own, err := s.store.pairs(ctx)
 	if err != nil {
 		return Learned{}, err
 	}
+	own = pairsAmong(reviewed, own)
+	unpaired := slices.DeleteFunc(slices.Clone(reviewed), func(id int64) bool { return len(partnersOf(id, own)) > 0 })
+	found, err := s.book.LookalikePairs(ctx, slices.Concat(ids, unpaired), unpaired, lookalikePairLimit)
+	if err != nil {
+		return Learned{}, err
+	}
+	pairs := slices.Concat(own, found)
 	for _, pair := range pairs {
 		ids = append(ids, pair[:]...)
 	}
@@ -95,7 +103,7 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, word := range words {
 		progress[word.ID] = WordProgress{Word: word, Status: status(cards, word.ID)}
 	}
-	learned := Learned{Today: s.Today().Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, Lookalikes: []LookalikeWord{}}
+	learned := Learned{Today: s.Today().Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}}
 	for _, word := range recent {
 		date := word.On.Format(time.DateOnly)
 		if last := len(learned.Days) - 1; last < 0 || learned.Days[last].Date != date {
@@ -107,17 +115,31 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, word := range often {
 		learned.OftenForgotten = append(learned.OftenForgotten, ForgottenWord{WordProgress: progress[word.WordID], Times: word.Times})
 	}
-	for _, pair := range pairs {
-		first, second := progress[pair[0]], progress[pair[1]]
-		learned.Lookalikes = append(learned.Lookalikes,
-			LookalikeWord{WordProgress: first, LooksLike: second.Headword},
-			LookalikeWord{WordProgress: second, LooksLike: first.Headword})
-	}
+	learned.Lookalikes = lookalikeWords(pairs, progress)
 	if learned.Recall, err = s.store.recall(ctx, s.Today().AddDate(0, 0, 1-recallDays)); err != nil {
 		return Learned{}, err
 	}
 	learned.Upcoming, err = s.store.upcoming(ctx, s.Today(), upcomingDays)
 	return learned, err
+}
+
+func lookalikeWords(pairs [][2]int64, progress map[int64]WordProgress) []LookalikeWord {
+	words := []LookalikeWord{}
+	listed := map[int64]bool{}
+	for _, pair := range pairs {
+		for _, id := range pair {
+			if listed[id] {
+				continue
+			}
+			listed[id] = true
+			headwords := []string{}
+			for _, partner := range partnersOf(id, pairs) {
+				headwords = append(headwords, progress[partner].Headword)
+			}
+			words = append(words, LookalikeWord{WordProgress: progress[id], LooksLike: strings.Join(headwords, "、")})
+		}
+	}
+	return words
 }
 
 func (s *Store) recentlyIntroduced(ctx context.Context, days int) ([]introduced, error) {

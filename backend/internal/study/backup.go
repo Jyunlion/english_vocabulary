@@ -41,6 +41,7 @@ type Backup struct {
 	Readings  []BackupReading `json:"readings"`
 	Articles  []book.Article  `json:"articles"`
 	Notes     []BackupNote    `json:"notes"`
+	Pairs     []BackupPair    `json:"pairs"`
 }
 
 type BackupReading struct {
@@ -94,6 +95,11 @@ func (b Backup) validate() error {
 	}
 	for _, note := range b.Notes {
 		if note.Text == "" || utf8.RuneCountInString(note.Text) > maxNoteLength {
+			return ErrInvalidBackup
+		}
+	}
+	for _, pair := range b.Pairs {
+		if pair.First == pair.Second {
 			return ErrInvalidBackup
 		}
 	}
@@ -188,7 +194,10 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		if err != nil {
 			return err
 		}
-		backup.Notes, err = backupNotes(ctx, tx)
+		if backup.Notes, err = backupNotes(ctx, tx); err != nil {
+			return err
+		}
+		backup.Pairs, err = backupPairs(ctx, tx)
 		return err
 	})
 	if err != nil {
@@ -258,6 +267,9 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 			return err
 		}
 		if err := restoreNotes(ctx, tx, backup.Notes, wordIDs); err != nil {
+			return err
+		}
+		if err := restorePairs(ctx, tx, backup.Pairs, wordIDs); err != nil {
 			return err
 		}
 		if err := replaceArticles(ctx, tx, backup.Articles); err != nil {
