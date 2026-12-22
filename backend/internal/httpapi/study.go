@@ -153,8 +153,8 @@ func (h studyHandler) families(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	families, err := h.study.Families(r.Context(), id)
-	respond(w, r, map[string]any{"families": families}, err)
+	related, err := h.study.RelatedWords(r.Context(), id)
+	respond(w, r, related, err)
 }
 
 func (h studyHandler) setNote(w http.ResponseWriter, r *http.Request) {

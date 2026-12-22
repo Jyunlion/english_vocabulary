@@ -41,6 +41,26 @@ func (s *Store) Similar(ctx context.Context, text string) ([]int64, error) {
 	if allowed == 0 {
 		return nil, nil
 	}
+	spellings, err := s.spellings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return closest(spellings, typed, allowed), nil
+}
+
+func (s *Store) Lookalikes(ctx context.Context, wordID int64) ([]int64, error) {
+	spellings, err := s.spellings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	index := slices.IndexFunc(spellings, func(candidate spelling) bool { return candidate.ID == wordID })
+	if index < 0 {
+		return nil, ErrNotFound
+	}
+	return lookalikes(spellings, spellings[index]), nil
+}
+
+func (s *Store) spellings(ctx context.Context) ([]spelling, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT id, headword, ARRAY(SELECT term #>> '{}' FROM jsonb_path_query(detail, '$.related[*] ? (@.relation == "derivative").term') term)
 		FROM words`)
@@ -51,7 +71,29 @@ func (s *Store) Similar(ctx context.Context, text string) ([]int64, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read spellings: %w", err)
 	}
-	return closest(spellings, typed, allowed), nil
+	return spellings, nil
+}
+
+func lookalikes(spellings []spelling, word spelling) []int64 {
+	others := []spelling{}
+	seen := map[string]bool{}
+	for _, other := range spellings {
+		headword := strings.ToLower(other.Headword)
+		if seen[headword] || word.isFormOf(other) || other.isFormOf(word) || len(headword) < minSimilarLength {
+			continue
+		}
+		if min(len(headword), len(word.Headword)) < twoTyposLength && typosBetween(headword, strings.ToLower(word.Headword)) > 1 {
+			continue
+		}
+		seen[headword] = true
+		others = append(others, spelling{ID: other.ID, Headword: other.Headword})
+	}
+	return closest(others, strings.ToLower(word.Headword), allowedTypos(strings.ToLower(word.Headword)))
+}
+
+func (s spelling) isFormOf(base spelling) bool {
+	form, stem := strings.ToLower(s.Headword), strings.ToLower(base.Headword)
+	return strings.HasPrefix(form, stem[:len(stem)-1]) || slices.ContainsFunc(base.Related, func(term string) bool { return strings.EqualFold(term, form) })
 }
 
 func allowedTypos(typed string) int {
