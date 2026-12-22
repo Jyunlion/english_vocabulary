@@ -1,28 +1,30 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Undo2, X } from 'lucide-react'
+import { Undo2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
-import { WordDetail } from '@/components/word/word-detail'
-import { WordHeading } from '@/components/word/word-heading'
-import { WordParts } from '@/components/word/word-parts'
 import { api } from '@/lib/api'
-import { isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater, savedFirst, useOutbox } from '@/lib/outbox'
 import { canLearnMore, inRound, useSummary } from '@/lib/summary'
-import { useClipPlayer } from '@/lib/use-clip-player'
 import { createUUID } from '@/lib/uuid'
+import { Card, type Choice } from './card'
+import { LeaveLink } from './leave-link'
 import { afterLearning, afterRating, progress, returnsIn, startSession, stepsLeft, withNextReview, type NextReview, type Queue, type QueueItem, type Rating, type Session } from './session'
 
-const doubleTapMs = 400
-
-const ratings: { value: Rating; label: string; shortcut: string }[] = [
+const ratings: Choice[] = [
   { value: 'forgot', label: '忘了', shortcut: '1' },
   { value: 'recalled', label: '想起來了', shortcut: '2' },
   { value: 'easy', label: '很熟', shortcut: '3' },
 ]
+
+function ratingsFor({ next }: QueueItem): Choice[] {
+  const sameDay = next !== null && next.easy === next.recalled
+  return ratings
+    .filter(({ value }) => !(sameDay && value === 'easy'))
+    .map((rating) => ({ ...rating, hint: returnsIn(rating.value, next) }))
+}
 
 export function StudyPage() {
   const [round, setRound] = useState(1)
@@ -108,6 +110,7 @@ function Round({ queue, onNextRound }: { queue: Queue; onNextRound: () => void }
         <Card
           key={turn}
           item={current}
+          choices={ratingsFor(current)}
           startRevealed={restored}
           onLearned={() => learned(current)}
           onRated={(rating) => rated(current, rating)}
@@ -116,117 +119,6 @@ function Round({ queue, onNextRound }: { queue: Queue; onNextRound: () => void }
         <Finished learned={session.learned} recalled={session.recalled} onNextRound={onNextRound} />
       )}
     </main>
-  )
-}
-
-type CardProps = {
-  item: QueueItem
-  startRevealed: boolean
-  onLearned: () => void
-  onRated: (rating: Rating) => void
-}
-
-function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
-  const { word, section, mode, next } = item
-  const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
-  const heading = useRef<HTMLHeadingElement>(null)
-  const offeredRatings = next && next.easy === next.recalled ? ratings.filter(({ value }) => value !== 'easy') : ratings
-  const player = useClipPlayer()
-
-  const shownAt = useRef(0)
-  useEffect(() => {
-    shownAt.current = performance.now()
-  }, [revealed])
-
-  const { play } = player
-  useEffect(() => {
-    if (revealed && word.audio && isAutoPlayOn()) void play(word.track, word.audio, false)
-  }, [revealed, word, play])
-
-  function unlessDoubleTap(action: () => void) {
-    return (event: MouseEvent) => {
-      const usedPointer = event.detail > 0
-      if (usedPointer && performance.now() - shownAt.current < doubleTapMs) return
-      action()
-    }
-  }
-
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true })
-    window.scrollTo(0, 0)
-  }, [])
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
-      if (event.key === ' ' && !(event.target instanceof HTMLElement && event.target.closest('button, a'))) {
-        event.preventDefault()
-        if (!revealed) setRevealed(true)
-        else if (mode === 'learn') onLearned()
-      }
-      if (event.key.toLowerCase() === 'p' && word.audio) void player.play(word.track, word.audio)
-      const rating = offeredRatings.find(({ shortcut }) => shortcut === event.key)
-      if (rating && revealed && mode === 'review') onRated(rating.value)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  })
-
-  return (
-    <>
-      <div className="flex-1">
-        <section className="space-y-7 bg-field px-5 py-8 sm:px-8">
-          <WordHeading ref={heading} word={word} player={player} />
-          {revealed ? <WordParts parts={word.parts} /> : <div className="h-15 sm:h-16" />}
-        </section>
-        {revealed && (
-          <div className="space-y-7 px-5 py-7 sm:px-8">
-            <WordDetail word={word} player={player} />
-            <p className="text-muted-foreground">
-              <span lang="en">{section.affix}</span>，書本第 {word.page} 頁
-            </p>
-          </div>
-        )}
-      </div>
-      <footer className="sticky bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-10 before:bg-linear-to-t before:from-background before:to-transparent px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
-        {player.failed && (
-          <p role="alert" className="mb-3 text-destructive">
-            這段發音播不出來，請再按一次。
-          </p>
-        )}
-        {!revealed && (
-          <Button className="h-14 w-full text-lg" onClick={unlessDoubleTap(() => setRevealed(true))}>
-            看答案
-          </Button>
-        )}
-        {revealed && mode === 'learn' && (
-          <Button className="h-14 w-full text-lg" onClick={unlessDoubleTap(onLearned)}>
-            下一個
-          </Button>
-        )}
-        {revealed && mode === 'review' && (
-          <div className="grid auto-cols-fr grid-flow-col gap-2">
-            {offeredRatings.map(({ value, label, shortcut }) => (
-              <Button
-                key={value}
-                variant={value === 'recalled' ? 'default' : 'outline'}
-                className="h-16 flex-col gap-0.5 px-1 text-lg leading-tight"
-                aria-keyshortcuts={shortcut}
-                onClick={unlessDoubleTap(() => onRated(value))}
-              >
-                <span>
-                  {label}
-                  <kbd aria-hidden className="ml-2 hidden font-sans text-sm opacity-70 [@media(hover:hover)]:inline">
-                    {shortcut}
-                  </kbd>
-                </span>
-                <span className="text-sm font-normal opacity-80">{returnsIn(value, next)}</span>
-              </Button>
-            ))}
-          </div>
-        )}
-      </footer>
-    </>
   )
 }
 
@@ -262,15 +154,5 @@ function Finished({ learned, recalled, onNextRound }: FinishedProps) {
         )}
       </div>
     </section>
-  )
-}
-
-function LeaveLink() {
-  return (
-    <Button asChild variant="ghost" size="icon" className="size-11 rounded-full">
-      <Link to="/" aria-label="離開，進度已保留">
-        <X className="size-5" />
-      </Link>
-    </Button>
   )
 }
