@@ -1,11 +1,14 @@
 import { cleanup, render, screen, waitForElementToBeRemoved } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import type { StudiedWord } from '@/features/book/api'
+import { keepPractice, readingPath } from '@/features/learned/kept-practice'
 import type { Section, Word } from '@/lib/book'
 import type { Summary } from '@/lib/summary'
 import { App } from './app'
 
 type Reply = { status: number; body?: unknown }
+
 
 const section: Section = { id: 1, part: 1, group: '測試字首', affix: 're-', variants: [], meaning: 'again' }
 const word: Word = {
@@ -103,6 +106,22 @@ test('a large backlog explains the round size and the paused new words', async (
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 180, reviewsInRound: 30, newWordsPaused: true } }]
   open('/')
   expect(await screen.findByText(/總共累積了 180 個，一輪先做 30 個。降到 100 個以下再學新單字。/)).toBeInTheDocument()
+})
+
+test('reviews beyond the finished round wait until the new words are done', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 7, reviewsInRound: 0, newInRound: 8, reviewedToday: 30 } }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '學 8 個新單字' })).toBeInTheDocument()
+  expect(screen.getByText('另外累積的 7 個複習，留到下一輪再做。')).toBeInTheDocument()
+})
+
+test('an unfinished practice of a text is offered on the first page', async () => {
+  const reading = { id: 3, title: 'A Quiet Morning', translation: '安靜的早晨', page: 9, extra: true, own: false, finished: true }
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [reading] } }]
+  keepPractice(readingPath(3), { clue: 'word', total: 3, pending: [{ id: 1 }, { id: 2 }] as StudiedWord[] })
+  open('/')
+  expect(await screen.findByRole('heading', { name: '短文的單字還沒練完' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /接著練習，還剩 2 個/ })).toHaveAttribute('href', '/readings/3/practice')
 })
 
 test('the answer stays hidden until asked for', async () => {
@@ -452,7 +471,7 @@ test('an extra reading is offered once its words are learned, until it is finish
   await userEvent.click(screen.getByRole('link', { name: '離開，進度已保留' }))
   await userEvent.click(await screen.findByRole('link', { name: '回今天' }))
   await screen.findByRole('link', { name: '開始' })
-  expect(screen.queryByRole('link', { name: /Pens/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Two Pens/ })).toHaveAttribute('href', '/readings/2/practice')
 })
 
 test('a round loaded before losing the network can be left and continued', async () => {

@@ -7,7 +7,7 @@ import { Card, type Choice } from '@/features/study/card'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import type { StudiedWord } from '@/features/book/api'
-import { keepPractice, resumePractice, type Practice } from './kept-practice'
+import { keepPractice, resumePractice, type Practice, readingPath } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { api } from '@/lib/api'
@@ -46,7 +46,7 @@ export function PracticePage() {
 
 export function ReadingPracticePage() {
   const { readingId = '' } = useParams()
-  const reading = `/readings/${readingId}`
+  const reading = readingPath(readingId)
   const words = useQuery({
     queryKey: ['readings', readingId, 'words'],
     queryFn: async () => (await api<{ words: StudiedWord[] }>(`${reading}/words`)).words,

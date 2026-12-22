@@ -4,7 +4,7 @@ import { ChevronLeft, Square, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
-import { practiceLeft } from '@/features/learned/kept-practice'
+import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
 import { api } from '@/lib/api'
 import { splitByFocus } from '@/lib/book'
 import { saveLater, useOutbox } from '@/lib/outbox'
@@ -136,7 +136,7 @@ function FinishReading({ reading }: { reading: Reading }) {
   }
 
   if (reading.finished) {
-    const practice = `/readings/${reading.id}`
+    const practice = readingPath(reading.id)
     const left = practiceLeft(practice)
     return (
       <div className="mt-10 border-t pt-6">

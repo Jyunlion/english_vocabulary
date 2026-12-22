@@ -7,6 +7,10 @@ type Stored = { chosen: string; clue: Clue; total: number; pending: number[] }
 
 const storageKey = 'practice'
 
+export function readingPath(id: number | string) {
+  return `/readings/${id}`
+}
+
 export function keepPractice(chosen: string, { clue, total, pending }: Practice) {
   if (clue) keep(storageKey, { chosen, clue, total, pending: pending.map(({ id }) => id) } satisfies Stored)
 }

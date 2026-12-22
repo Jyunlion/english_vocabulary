@@ -171,6 +171,10 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 }
 
 func (p plan) reviewsInRound() int {
+	reviewsFinished := p.counts.reviewsDone > 0 && p.counts.reviewsDone%reviewsPerRound == 0
+	if reviewsFinished && len(p.newWords)+len(p.toRecall) > 0 {
+		return 0
+	}
 	return min(len(p.reviews), reviewsPerRound-p.counts.reviewsDone%reviewsPerRound)
 }
 

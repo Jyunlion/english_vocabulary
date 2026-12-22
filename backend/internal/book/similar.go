@@ -15,12 +15,24 @@ const (
 	minSimilarLength     = 4
 	twoTyposLength       = 7
 	mostSimilarSuggested = 5
+	sharedOpening        = 3
 )
 
 type spelling struct {
 	ID       int64
 	Headword string
 	Related  []string
+}
+
+func (s spelling) recognizableForms() []string {
+	headword := strings.ToLower(s.Headword)
+	forms := []string{headword}
+	for _, related := range s.Related {
+		if term := strings.ToLower(related); strings.HasPrefix(term, headword[:min(len(headword), sharedOpening)]) {
+			forms = append(forms, term)
+		}
+	}
+	return forms
 }
 
 func (s *Store) Similar(ctx context.Context, text string) ([]int64, error) {
@@ -30,7 +42,7 @@ func (s *Store) Similar(ctx context.Context, text string) ([]int64, error) {
 		return nil, nil
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, headword, ARRAY(SELECT term #>> '{}' FROM jsonb_path_query(detail, '$.related[*].term') term)
+		SELECT id, headword, ARRAY(SELECT term #>> '{}' FROM jsonb_path_query(detail, '$.related[*] ? (@.relation == "derivative").term') term)
 		FROM words`)
 	if err != nil {
 		return nil, fmt.Errorf("list spellings: %w", err)
@@ -66,8 +78,8 @@ func closest(spellings []spelling, typed string, allowed int) []int64 {
 	matches := []match{}
 	for _, candidate := range spellings {
 		fewest := math.MaxInt
-		for _, term := range append([]string{candidate.Headword}, candidate.Related...) {
-			fewest = min(fewest, typosBetween(typed, strings.ToLower(term)))
+		for _, term := range candidate.recognizableForms() {
+			fewest = min(fewest, typosBetween(typed, term))
 		}
 		if fewest <= allowed {
 			matches = append(matches, match{candidate, fewest})

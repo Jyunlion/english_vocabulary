@@ -7,6 +7,7 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { fromToday, useReadings } from '@/features/book/api'
+import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
 import { fetchSession, keptSession } from '@/features/study/kept-session'
 import { stepsLeft, type Session } from '@/features/study/session'
 import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
@@ -124,7 +125,9 @@ function Assignment({ summary }: { summary: Summary }) {
       <p className="mt-3 text-lg">共 {stepsInRound(summary)} 步，大約 {minutesFor(stepsInRound(summary))} 分鐘，隨時可以離開，下次接著學。</p>
       {summary.reviewsDue > summary.reviewsInRound && (
         <p className="mt-3">
-          總共累積了 {summary.reviewsDue} 個，一輪先做 {summary.reviewsInRound} 個。
+          {summary.reviewsInRound > 0
+            ? `總共累積了 ${summary.reviewsDue} 個，一輪先做 ${summary.reviewsInRound} 個。`
+            : `另外累積的 ${summary.reviewsDue} 個複習，留到下一輪再做。`}
           {summary.newWordsPaused && '降到 100 個以下再學新單字。'}
         </p>
       )}
@@ -145,6 +148,27 @@ function NextReading({ summary }: { summary: Summary }) {
       <Link to="/articles/new">貼上自己找的英文文章</Link>
     </Button>
   )
+  const unfinished = readings?.find(({ id }) => practiceLeft(readingPath(id)) > 0)
+  if (unfinished) {
+    return (
+      <section>
+        <h2 className="text-xl font-bold">短文的單字還沒練完</h2>
+        <Link
+          to={`${readingPath(unfinished.id)}/practice`}
+          className="mt-3 flex min-h-11 items-center gap-3 border-y py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          <span className="flex-1">
+            <span lang="en" className="block text-lg font-bold">
+              {unfinished.title}
+            </span>
+            接著練習，還剩 {practiceLeft(readingPath(unfinished.id))} 個
+          </span>
+          <ChevronRight aria-hidden className="size-5 shrink-0" />
+        </Link>
+        <div className="mt-2">{pasteLink}</div>
+      </section>
+    )
+  }
   if (!next) return pasteLink
   return (
     <section>

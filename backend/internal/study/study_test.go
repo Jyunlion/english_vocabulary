@@ -312,7 +312,39 @@ func TestLeavingInTheMiddleOfARoundDoesNotRefillIt(t *testing.T) {
 			f.review(item.Word.ID, study.Recalled)
 		}
 	}
-	if got := f.summary(); got.ReviewsInRound != 5 || got.ReviewsDue != 5 {
+	if got := f.summary(); got.ReviewsInRound != 0 || got.ReviewsDue != 5 {
+		t.Fatalf("reviews finished: got %+v", got)
+	}
+}
+
+func TestReviewsAreNotRefilledUntilTheNewWordsOfTheRoundAreDone(t *testing.T) {
+	f := newFixture(t, 40)
+	_, err := f.pool.Exec(context.Background(), `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-02-10', 3, 5, '2026-02-01' FROM words WHERE ordinal < 38`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newWords := []int64{}
+	for _, item := range f.queue() {
+		if item.Mode == "review" {
+			f.review(item.Word.ID, study.Recalled)
+		} else {
+			newWords = append(newWords, item.Word.ID)
+		}
+	}
+	f.introduce(newWords[0])
+	if got := f.summary(); got.ReviewsInRound != 0 || got.NewInRound != 1 || got.ToRecall != 1 || got.ReviewsDue != 8 {
+		t.Fatalf("after leaving: got %+v", got)
+	}
+	if items := f.queue(); len(items) != 2 {
+		t.Fatalf("got %d items", len(items))
+	}
+	f.introduce(newWords[1])
+	for _, id := range newWords {
+		f.review(id, study.Recalled)
+	}
+	if got := f.summary(); got.ReviewsInRound != 8 {
 		t.Fatalf("next round: got %+v", got)
 	}
 }
