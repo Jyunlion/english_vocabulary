@@ -18,7 +18,7 @@ export function ExtraWordsButton({ summary, onAdded }: Props) {
   })
   return (
     <div>
-      <Button variant="outline" className="h-14 px-8 text-lg" disabled={add.isPending} onClick={() => add.mutate()}>
+      <Button variant="outline" className="h-auto min-h-14 px-6 py-3 text-lg whitespace-normal sm:px-8" disabled={add.isPending} onClick={() => add.mutate()}>
         再學 {Math.min(extraWordsStep, summary.notIntroduced)} 個新單字
       </Button>
       {add.error && (

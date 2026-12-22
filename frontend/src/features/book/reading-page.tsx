@@ -1,13 +1,13 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { splitByFocus } from '@/lib/book'
 import { cn } from '@/lib/utils'
-import type { Paragraph, Reading } from './api'
+import { fromToday, type Paragraph, type Reading } from './api'
 import { savedPlace, savePlace } from './reading-place'
 import { WordLookup } from './word-lookup'
 
@@ -16,15 +16,17 @@ const scrollSettledMs = 200
 
 export function ReadingPage() {
   const { readingId } = useParams()
+  const { state } = useLocation() as { state: typeof fromToday | null }
+  const cameFromToday = state?.from === fromToday.from
   const reading = useQuery({
     queryKey: ['readings', readingId],
     queryFn: () => api<Reading>(`/readings/${readingId}`),
   })
   return (
     <>
-      <Link to="/book" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
+      <Link to={cameFromToday ? '/' : '/book'} className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
         <ChevronLeft className="size-5" />
-        全書
+        {cameFromToday ? '今天' : '全書'}
       </Link>
       <QueryState query={reading}>{(data) => <Article key={data.id} reading={data} />}</QueryState>
     </>

@@ -18,7 +18,6 @@ const maxListedFiles = 20
 
 export function ImportPage() {
   const summary = useSummary()
-  const audio = useQuery({ queryKey: ['audio'], queryFn: () => api<{ tracks: AudioTrack[] }>('/audio') })
   return (
     <>
       <Link to="/" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
@@ -26,26 +25,42 @@ export function ImportPage() {
         今天
       </Link>
       <h1 className="text-3xl font-bold">匯入與備份</h1>
-      <h2 className="mt-8 text-xl font-bold">匯入內容</h2>
+      <div className="mt-8 space-y-10 [&>*+*]:border-t [&>*+*]:pt-8">
+        <QueryState query={summary}>
+          {({ wordCount, learnedCount }) => {
+            const backup = <ProgressBackup key="backup" learnedCount={learnedCount} />
+            const content = <ContentImport key="content" wordCount={wordCount} />
+            return learnedCount > 0 ? [backup, content] : [content, backup]
+          }}
+        </QueryState>
+      </div>
+    </>
+  )
+}
+
+function ContentImport({ wordCount }: { wordCount: number }) {
+  const audio = useQuery({ queryKey: ['audio'], queryFn: () => api<{ tracks: AudioTrack[] }>('/audio') })
+  return (
+    <section>
+      <h2 className="text-xl font-bold">匯入內容</h2>
       <p className="mt-3">一次選好所有單字檔（.json，或整包 .zip）和音檔（001.mp3 這類檔名）。重複匯入會更新內容，學習進度會保留。</p>
       <div className="mt-8">
         <QueryState query={audio}>
           {({ tracks }) => (
             <>
               <p className="mb-6 text-lg">
-                目前有 {summary.data?.wordCount ?? 0} 個單字、{tracks.length} 個音檔。
+                目前有 {wordCount} 個單字、{tracks.length} 個音檔。
               </p>
-              <Uploader tracks={tracks} />
+              <Uploader tracks={tracks} isFirstImport={wordCount === 0} />
             </>
           )}
         </QueryState>
       </div>
-      <ProgressBackup learnedCount={summary.data?.learnedCount ?? 0} />
-    </>
+    </section>
   )
 }
 
-function Uploader({ tracks }: { tracks: AudioTrack[] }) {
+function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImport: boolean }) {
   const queryClient = useQueryClient()
   const picker = useRef<HTMLInputElement>(null)
   const leaving = useRef(new AbortController())
@@ -109,7 +124,12 @@ function Uploader({ tracks }: { tracks: AudioTrack[] }) {
         tabIndex={-1}
         onChange={(event) => void choose(event)}
       />
-      <Button className="h-14 w-full text-lg sm:w-56" disabled={opening || uploading} onClick={() => picker.current?.click()}>
+      <Button
+        variant={isFirstImport ? 'default' : 'outline'}
+        className="h-14 w-full text-lg sm:w-56"
+        disabled={opening || uploading}
+        onClick={() => picker.current?.click()}
+      >
         {opening ? '讀取中' : uploading ? '上傳中' : '選擇檔案'}
       </Button>
       {run && (

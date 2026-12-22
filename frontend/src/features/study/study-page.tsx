@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Undo2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { QueryState } from '@/components/query-state'
@@ -13,6 +12,7 @@ import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
 import { keepSession, loadSession } from './kept-session'
 import { LeaveLink } from './leave-link'
+import { RoundHeader } from './round-header'
 import { afterLearning, afterRating, progress, returnsIn, stepsLeft, withNextReview, type NextReview, type QueueItem, type Rating, type Session } from './session'
 
 const preloadedCards = 4
@@ -100,22 +100,13 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      <header className="flex items-center gap-4 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-5">
-        <LeaveLink />
-        <progress className="book-progress" aria-label="這一輪的進度" max={1} value={progress(session)} />
-        {current && <p className="shrink-0 pr-2 tabular-nums">還剩 {stepsLeft(session)} 步</p>}
-        {lastRating && (
-          <Button
-            variant="ghost"
-            className="h-11 shrink-0 px-3"
-            aria-label="復原上一次評分"
-            onClick={() => undo(lastRating)}
-          >
-            <Undo2 className="size-5" />
-            復原
-          </Button>
-        )}
-      </header>
+      <RoundHeader
+        label="這一輪的進度"
+        done={progress(session)}
+        total={1}
+        remaining={current ? `還剩 ${stepsLeft(session)} 步` : null}
+        onUndo={lastRating && (() => undo(lastRating))}
+      />
       {outbox.stuck && (
         <p role="status" className="px-5 pb-3 sm:px-8">
           現在連不上，{outbox.waiting} 筆紀錄先存在這台裝置，連上後會自動儲存。你可以繼續學。
@@ -155,6 +146,9 @@ function Finished({ learned, recalled, onNextRound }: FinishedProps) {
     <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
       <h1 className="text-3xl font-bold">{remaining > 0 ? '這一輪做完了' : '今天的份做完了'}</h1>
       {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
+      {remaining > 0 && summary.data && summary.data.reviewsDue > 0 && (
+        <p className="mt-3">還累積 {summary.data.reviewsDue} 個要複習。今天先休息也可以，明天再做。</p>
+      )}
       <div className="mt-7 flex flex-wrap gap-3">
         {remaining > 0 && (
           <Button className="h-14 px-8 text-lg" onClick={onNextRound}>
