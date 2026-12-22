@@ -3,7 +3,7 @@ import { affixColor } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { useAffixes, type SectionProgress } from './api'
 
-export function SectionLinks({ sections }: { sections: SectionProgress[] }) {
+export function SectionLinks({ sections, showsGroup = false }: { sections: SectionProgress[]; showsGroup?: boolean }) {
   const { data: affixes } = useAffixes()
   const translations = new Map(affixes?.map(({ affix, translation }) => [affix, translation]))
   return (
@@ -19,7 +19,12 @@ export function SectionLinks({ sections }: { sections: SectionProgress[] }) {
                 {section.affix}
               </span>
               <span lang="en">{section.meaning}</span>
-              {translations.has(section.affix) && <span className="ml-2">{translations.get(section.affix)}</span>}
+              {translations.has(section.affix) && <span className="block">{translations.get(section.affix)}</span>}
+              {showsGroup && (
+                <span className="block text-muted-foreground">
+                  Part {section.part}：{section.group}
+                </span>
+              )}
             </span>
             <span>
               學過 {section.learnedCount}，共 {section.wordCount}

@@ -47,6 +47,7 @@ type Summary struct {
 	Date               string   `json:"date"`
 	ReviewsDue         int      `json:"reviewsDue"`
 	ReviewsInRound     int      `json:"reviewsInRound"`
+	RoundFinished      bool     `json:"roundFinished"`
 	NewInRound         int      `json:"newInRound"`
 	ToRecall           int      `json:"toRecall"`
 	NewWordsPaused     bool     `json:"newWordsPaused"`
@@ -181,9 +182,12 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 	return p, nil
 }
 
+func (p plan) reviewsFinished() bool {
+	return p.counts.reviewsDone > 0 && p.counts.reviewsDone%reviewsPerRound == 0
+}
+
 func (p plan) reviewsInRound() int {
-	reviewsFinished := p.counts.reviewsDone > 0 && p.counts.reviewsDone%reviewsPerRound == 0
-	if reviewsFinished && len(p.newWords)+len(p.toRecall) > 0 {
+	if p.reviewsFinished() && len(p.newWords)+len(p.toRecall) > 0 {
 		return 0
 	}
 	return min(len(p.reviews), reviewsPerRound-p.counts.reviewsDone%reviewsPerRound)
@@ -202,6 +206,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		Date:            p.today.Format(time.DateOnly),
 		ReviewsDue:      len(p.reviews),
 		ReviewsInRound:  p.reviewsInRound(),
+		RoundFinished:   p.reviewsFinished() && len(p.newWords)+len(p.toRecall) == 0,
 		NewInRound:      len(p.newWords),
 		ToRecall:        len(p.toRecall),
 		NewWordsPaused:  p.paused,

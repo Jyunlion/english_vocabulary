@@ -349,7 +349,7 @@ func TestReviewsAreNotRefilledUntilTheNewWordsOfTheRoundAreDone(t *testing.T) {
 		}
 	}
 	f.introduce(newWords[0])
-	if got := f.summary(); got.ReviewsInRound != 0 || got.NewInRound != 1 || got.ToRecall != 1 || got.ReviewsDue != 8 {
+	if got := f.summary(); got.ReviewsInRound != 0 || got.NewInRound != 1 || got.ToRecall != 1 || got.ReviewsDue != 8 || got.RoundFinished {
 		t.Fatalf("after leaving: got %+v", got)
 	}
 	if items := f.queue(); len(items) != 2 {
@@ -359,7 +359,7 @@ func TestReviewsAreNotRefilledUntilTheNewWordsOfTheRoundAreDone(t *testing.T) {
 	for _, id := range newWords {
 		f.review(id, study.Recalled)
 	}
-	if got := f.summary(); got.ReviewsInRound != 8 {
+	if got := f.summary(); got.ReviewsInRound != 8 || !got.RoundFinished {
 		t.Fatalf("next round: got %+v", got)
 	}
 }

@@ -6,6 +6,7 @@ export type Summary = {
   date: string
   reviewsDue: number
   reviewsInRound: number
+  roundFinished: boolean
   newInRound: number
   toRecall: number
   newWordsPaused: boolean

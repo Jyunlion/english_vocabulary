@@ -34,6 +34,7 @@ const summary: Summary = {
   date: '2026-03-10',
   reviewsDue: 1,
   reviewsInRound: 1,
+  roundFinished: false,
   newInRound: 0,
   toRecall: 0,
   newWordsPaused: false,
@@ -133,6 +134,13 @@ test('reviews beyond the finished round wait until the new words are done', asyn
   open('/')
   expect(await screen.findByRole('heading', { name: '學 8 個新單字' })).toBeInTheDocument()
   expect(screen.getByText('另外累積的 7 個複習，留到下一輪再做。')).toBeInTheDocument()
+})
+
+test('after a full round the start page says that resting is fine', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 18, reviewsInRound: 18, roundFinished: true, reviewedToday: 40 } }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '今天的一輪做完了' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '再複習 18 個' })).toBeInTheDocument()
 })
 
 test('an unfinished practice of a text is offered on the first page', async () => {
