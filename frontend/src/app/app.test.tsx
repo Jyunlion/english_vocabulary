@@ -172,8 +172,8 @@ test('extra new words are not offered while there is work left', async () => {
 
 test('searching replaces the section list and waits for typing to pause', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...section, wordCount: 1, learnedCount: 0, firmCount: 0 }] } }]
-  replies['GET /api/words?q=r'] = [{ status: 200, body: { words: [] } }]
-  replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', affix: 're-' }] } }]
+  replies['GET /api/words?q=r'] = [{ status: 200, body: { words: [], similar: false } }]
+  replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', affix: 're-' }], similar: false } }]
   open('/book')
   expect(await screen.findByRole('heading', { name: 'Part 1' })).toBeInTheDocument()
   await userEvent.type(screen.getByRole('searchbox', { name: '搜尋單字' }), 'refill')
@@ -183,6 +183,14 @@ test('searching replaces the section list and waits for typing to pause', async 
   expect(requests.filter(({ key }) => key.includes('/words'))).toHaveLength(2)
   await userEvent.clear(screen.getByRole('searchbox'))
   expect(await screen.findByRole('heading', { name: 'Part 1' })).toBeInTheDocument()
+})
+
+test('a misspelled search offers words with a similar spelling', async () => {
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [] } }]
+  replies['GET /api/words?q=refilable'] = [{ status: 200, body: { words: [{ ...word, status: 'new', affix: 're-' }], similar: true } }]
+  open('/book?q=refilable')
+  expect(await screen.findByText('找不到「refilable」，拼法接近的有：')).toBeInTheDocument()
+  expect(screen.getByText('refillable', { selector: 'summary span' })).toBeInTheDocument()
 })
 
 test('restoring a backup asks first, then replaces the progress', async () => {

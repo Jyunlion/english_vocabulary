@@ -163,18 +163,24 @@ func TestSearch(t *testing.T) {
 	c.signIn()
 	c.expect(http.StatusOK, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
 	for query, want := range map[string][]string{
-		"BETA": {"beta"},
-		"al":   {"alpha"},
-		"a":    {"alpha", "beta", "unlockable"},
-		"解鎖":   {"unlockable"},
-		"鎖匠":   {"unlockable"},
-		"%":    {},
-		"zzz":  {},
+		"BETA":      {"beta"},
+		"al":        {"alpha"},
+		"a":         {"alpha", "beta", "unlockable"},
+		"解鎖":        {"unlockable"},
+		"鎖匠":        {"unlockable"},
+		"%":         {},
+		"zzz":       {},
+		"alhpa":     {"alpha"},
+		"unlokabel": {"unlockable"},
 	} {
-		var found struct{ Words []study.SearchResult }
+		var found study.SearchResults
 		response := c.expect(http.StatusOK, "GET", "/api/words?q="+url.QueryEscape(query), "")
 		if err := json.Unmarshal(response.Body.Bytes(), &found); err != nil {
 			t.Fatal(err)
+		}
+		misspelled := query == "alhpa" || query == "unlokabel"
+		if found.Similar != misspelled {
+			t.Errorf("%q: got similar %v", query, found.Similar)
 		}
 		got := []string{}
 		for _, word := range found.Words {
