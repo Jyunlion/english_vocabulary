@@ -11,6 +11,11 @@ export function keepPractice(chosen: string, { clue, total, pending }: Practice)
   if (clue) keep(storageKey, { chosen, clue, total, pending: pending.map(({ id }) => id) } satisfies Stored)
 }
 
+export function practiceLeft(chosen: string) {
+  const stored = kept<Stored>(storageKey)
+  return stored?.chosen === chosen ? stored.pending.length : 0
+}
+
 export function resumePractice(chosen: string, words: StudiedWord[]): Practice {
   const stored = kept<Stored>(storageKey)
   if (stored?.chosen === chosen) {

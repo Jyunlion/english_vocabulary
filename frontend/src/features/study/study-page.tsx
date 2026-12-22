@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ExtraWordsButton } from '@/components/extra-words-button'
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater, useOutbox } from '@/lib/outbox'
+import { recordStep } from '@/lib/pace'
 import { canLearnMore, inRound, useSummary } from '@/lib/summary'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
@@ -61,9 +62,14 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
   const [lastRating, setLastRating] = useState<SavedRating | null>(null)
   const [restored, setRestored] = useState(false)
   const outbox = useOutbox()
+  const shownAt = useRef(0)
   const current = session.pending[0]
 
   useEffect(() => keepSession(session), [session])
+
+  useEffect(() => {
+    shownAt.current = performance.now()
+  }, [turn])
 
   useEffect(() => {
     const upcoming = session.pending.slice(0, preloadedCards).filter(({ word }) => word.audio)
@@ -81,11 +87,13 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
   }
 
   function learned(item: QueueItem) {
+    recordStep((performance.now() - shownAt.current) / 1000)
     saveLater(`/words/${item.word.id}/card`, 'PUT')
     advance(afterLearning(session), null)
   }
 
   function rated(item: QueueItem, rating: Rating) {
+    recordStep((performance.now() - shownAt.current) / 1000)
     const reviewPath = `/words/${item.word.id}/reviews/${createUUID()}`
     saveLater<{ next: NextReview }>(reviewPath, 'PUT', { rating }, ({ next }) => {
       setSession((latest) => withNextReview(latest, reviewPath, next))

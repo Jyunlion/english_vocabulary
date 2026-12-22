@@ -5,6 +5,7 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import type { Word } from '@/lib/book'
+import { useLookup } from '@/lib/lookup'
 
 const firstShown = 10
 
@@ -46,6 +47,7 @@ function Families({ wordId }: { wordId: number }) {
 
 function FamilyList({ family: { root, meaning, words } }: { family: Family }) {
   const [showsAll, setShowsAll] = useState(false)
+  const lookUp = useLookup()
   const shown = showsAll ? words : words.slice(0, firstShown)
   return (
     <section>
@@ -53,14 +55,22 @@ function FamilyList({ family: { root, meaning, words } }: { family: Family }) {
         <span className="mr-2 text-xl font-bold text-root-part">{root}</span>
         {meaning}
       </h3>
-      <ul className="mt-2 space-y-1">
+      <ul className="mt-2 divide-y">
         {shown.map((member) => (
           <li key={member.headword}>
-            <span lang="en" className="mr-2 font-bold">
-              {member.headword}
-            </span>
-            {member.meaning}
-            {member.learned && <span className="ml-2 text-muted-foreground">學過</span>}
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center gap-3 py-2 text-left outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              onClick={() => lookUp?.(member.headword)}
+            >
+              <span className="flex-1">
+                <span lang="en" className="mr-2 font-bold underline underline-offset-4">
+                  {member.headword}
+                </span>
+                {member.meaning}
+              </span>
+              {member.learned && <span className="shrink-0 text-muted-foreground">學過</span>}
+            </button>
           </li>
         ))}
       </ul>

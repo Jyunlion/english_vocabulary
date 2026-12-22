@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { QueryState } from '@/components/query-state'
 import { useClipPlayer } from '@/lib/use-clip-player'
-import { searchQuery } from './api'
+import { searchQuery, useSections } from './api'
+import { matchingSections } from './groups'
+import { SectionLinks } from './section-links'
 import { WordItem } from './word-item'
 
 const typingPauseMs = 250
@@ -16,6 +18,7 @@ export function SearchResults({ text }: { text: string }) {
     <QueryState query={results}>
       {({ words, similar }) => (
         <>
+          <MatchingSections text={settled} />
           <p role="status">
             {words.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或改用中文意思找。`}
             {similar && `找不到「${settled}」，拼法接近的有：`}
@@ -39,6 +42,18 @@ export function SearchResults({ text }: { text: string }) {
         </>
       )}
     </QueryState>
+  )
+}
+
+function MatchingSections({ text }: { text: string }) {
+  const { data: sections } = useSections()
+  const matches = matchingSections(sections ?? [], text)
+  if (matches.length === 0) return null
+  return (
+    <section className="mb-8">
+      <h2 className="mb-3 text-xl font-bold">字首、字根、字尾</h2>
+      <SectionLinks sections={matches} />
+    </section>
   )
 }
 

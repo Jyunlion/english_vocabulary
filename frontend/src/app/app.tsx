@@ -16,6 +16,7 @@ import { api, ApiError, isUnreachable, signedOutEvent } from '@/lib/api'
 import { forgetKept } from '@/lib/kept-today'
 import { sendWaiting } from '@/lib/outbox'
 import { cn } from '@/lib/utils'
+import { LookupLayer } from './lookup-layer'
 
 export function App() {
   const [queryClient] = useState(
@@ -27,7 +28,9 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <Gate />
+        <LookupLayer>
+          <Gate />
+        </LookupLayer>
       </BrowserRouter>
     </QueryClientProvider>
   )

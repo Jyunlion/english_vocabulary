@@ -48,6 +48,10 @@ export function isExtra({ newInRound, introducedToday, newPerDay, reviewsInRound
   return newInRound > 0 && introducedToday >= Math.max(newPerDay, 1) && reviewsInRound + toRecall === 0
 }
 
+export function stepsInRound({ reviewsInRound, newInRound, toRecall }: Summary) {
+  return reviewsInRound + newInRound * 2 + toRecall
+}
+
 export function inRound(summary: Summary) {
   return summary.reviewsInRound + summary.newInRound + summary.toRecall
 }
