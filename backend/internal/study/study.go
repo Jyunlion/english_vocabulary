@@ -94,6 +94,11 @@ type SearchResult struct {
 	Affix string `json:"affix"`
 }
 
+type SearchResults struct {
+	Words   []SearchResult `json:"words"`
+	Similar bool           `json:"similar"`
+}
+
 type plan struct {
 	today    time.Time
 	reviews  []int64
@@ -302,11 +307,23 @@ func (s *Service) Section(ctx context.Context, id int64) (SectionDetail, error) 
 	return SectionDetail{}, fmt.Errorf("section %d: %w", id, ErrNotFound)
 }
 
-func (s *Service) Search(ctx context.Context, text string) ([]SearchResult, error) {
+func (s *Service) Search(ctx context.Context, text string) (SearchResults, error) {
 	ids, err := s.book.Search(ctx, text, searchLimit)
 	if err != nil {
-		return nil, err
+		return SearchResults{}, err
 	}
+	similar := false
+	if len(ids) == 0 {
+		if ids, err = s.book.Similar(ctx, text); err != nil {
+			return SearchResults{}, err
+		}
+		similar = len(ids) > 0
+	}
+	words, err := s.searchResults(ctx, ids)
+	return SearchResults{Words: words, Similar: similar}, err
+}
+
+func (s *Service) searchResults(ctx context.Context, ids []int64) ([]SearchResult, error) {
 	words, err := s.book.Words(ctx, ids)
 	if err != nil {
 		return nil, err

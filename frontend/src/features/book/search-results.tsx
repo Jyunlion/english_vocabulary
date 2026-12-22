@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { QueryState } from '@/components/query-state'
 import { api } from '@/lib/api'
 import { useClipPlayer } from '@/lib/use-clip-player'
-import type { SearchResult } from './api'
+import type { SearchResults as Results } from './api'
 import { WordItem } from './word-item'
 
 const typingPauseMs = 250
@@ -14,15 +14,16 @@ export function SearchResults({ text }: { text: string }) {
   const player = useClipPlayer()
   const results = useQuery({
     queryKey: ['sections', 'search', settled],
-    queryFn: () => api<{ words: SearchResult[] }>(`/words?q=${encodeURIComponent(settled)}`),
+    queryFn: () => api<Results>(`/words?q=${encodeURIComponent(settled)}`),
   })
   return (
     <QueryState query={results}>
-      {({ words }) => (
+      {({ words, similar }) => (
         <>
           <p role="status">
             {words.length === 0 && `找不到「${settled}」。`}
-            {words.length > 0 && words.length < maxResults && `找到 ${words.length} 個單字。`}
+            {similar && `找不到「${settled}」，拼法接近的有：`}
+            {!similar && words.length > 0 && words.length < maxResults && `找到 ${words.length} 個單字。`}
             {words.length >= maxResults && `先列出 ${maxResults} 個，多打幾個字可以縮小範圍。`}
           </p>
           {words.length > 0 && (

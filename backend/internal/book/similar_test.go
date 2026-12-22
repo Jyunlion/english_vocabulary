@@ -1,0 +1,47 @@
+package book
+
+import (
+	"slices"
+	"testing"
+)
+
+func TestTyposBetween(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want int
+	}{
+		{"refill", "refill", 0},
+		{"refil", "refill", 1},
+		{"refiill", "refill", 1},
+		{"rafill", "refill", 1},
+		{"erfill", "refill", 1},
+		{"rafil", "refill", 2},
+		{"", "refill", 6},
+	} {
+		if got := typosBetween(c.a, c.b); got != c.want {
+			t.Errorf("%q to %q: got %d, want %d", c.a, c.b, got, c.want)
+		}
+	}
+}
+
+func TestClosestPutsTheFewestTyposFirst(t *testing.T) {
+	spellings := []spelling{
+		{ID: 1, Headword: "refile"},
+		{ID: 2, Headword: "refill", Related: []string{"Refillable"}},
+		{ID: 3, Headword: "unlock"},
+	}
+	if got := closest(spellings, "refil", 1); !slices.Equal(got, []int64{1, 2}) {
+		t.Errorf("got %v", got)
+	}
+	if got := closest(spellings, "refilable", 2); !slices.Equal(got, []int64{2}) {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestAllowedTyposGrowWithLength(t *testing.T) {
+	for typed, want := range map[string]int{"cat": 0, "refil": 1, "unlokable": 2, "鎖匠鎖匠": 0, "100%": 0} {
+		if got := allowedTypos(typed); got != want {
+			t.Errorf("%q: got %d, want %d", typed, got, want)
+		}
+	}
+}

@@ -50,8 +50,8 @@ func (h studyHandler) search(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusUnprocessableEntity, fmt.Sprintf("搜尋的字要在 1 到 %d 個字之間。", maxSearchLength))
 		return
 	}
-	words, err := h.study.Search(r.Context(), text)
-	respond(w, r, map[string]any{"words": words}, err)
+	results, err := h.study.Search(r.Context(), text)
+	respond(w, r, results, err)
 }
 
 func (h studyHandler) addExtraWords(w http.ResponseWriter, r *http.Request) {
