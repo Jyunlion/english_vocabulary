@@ -8,7 +8,8 @@ import (
 )
 
 type Family struct {
-	Root    string         `json:"root"`
+	Form    string         `json:"form"`
+	Kind    string         `json:"kind"`
 	Meaning string         `json:"meaning"`
 	Words   []FamilyMember `json:"words"`
 }
@@ -23,53 +24,67 @@ func (s *Service) Families(ctx context.Context, wordID int64) ([]Family, error) 
 	return s.store.families(ctx, wordID)
 }
 
-type rootSpellings struct {
+type wordPart struct {
 	Form      string
 	Meaning   string
+	Kind      string
 	Spellings []string
+	Meanings  []string
+	Sections  []int64
 }
 
 func (s *Store) families(ctx context.Context, wordID int64) ([]Family, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT part->>'form', part->>'meaning', ARRAY(
-			SELECT part->>'form' UNION
-			SELECT unnest(affix || variants) FROM sections
-			WHERE sections.part IN (2, 4) AND root.part->>'form' = ANY (affix || variants)
+		WITH parts AS (
+			SELECT position, trim(part->>'form', '-') AS form, part->>'meaning' AS meaning, part->>'kind' AS kind
+			FROM words, jsonb_path_query(detail, '$.parts[*] ? (@.kind != "suffix")') WITH ORDINALITY found(part, position)
+			WHERE id = $1
 		)
-		FROM words, jsonb_path_query(detail, '$.parts[*] ? (@.kind == "root")') WITH ORDINALITY root(part, position)
-		WHERE id = $1 ORDER BY position`, wordID)
+		SELECT form, meaning, kind,
+		       ARRAY(SELECT form UNION SELECT trim(unnest(affix || variants), '-') FROM sections WHERE sections.id = ANY (matching)),
+		       ARRAY(SELECT unnest(string_to_array(meaning, ', ')) UNION
+		             SELECT unnest(string_to_array(sections.meaning, ', ')) FROM sections WHERE sections.id = ANY (matching)),
+		       matching
+		FROM parts, LATERAL (SELECT ARRAY(
+			SELECT id FROM sections
+			WHERE part = ANY (CASE kind WHEN 'prefix' THEN ARRAY[1, 3] ELSE ARRAY[2, 4] END)
+			  AND '-' || form || '-' = ANY (SELECT '-' || trim(unnest(affix || variants), '-') || '-')
+			  AND string_to_array(sections.meaning, ', ') && string_to_array(parts.meaning, ', ')
+		) AS matching) found
+		ORDER BY position`, wordID)
 	if err != nil {
-		return nil, fmt.Errorf("list roots of word %d: %w", wordID, err)
+		return nil, fmt.Errorf("list parts of word %d: %w", wordID, err)
 	}
-	roots, err := pgx.CollectRows(rows, pgx.RowToStructByPos[rootSpellings])
+	parts, err := pgx.CollectRows(rows, pgx.RowToStructByPos[wordPart])
 	if err != nil {
-		return nil, fmt.Errorf("read roots of word %d: %w", wordID, err)
+		return nil, fmt.Errorf("read parts of word %d: %w", wordID, err)
 	}
 	families := []Family{}
-	for _, root := range roots {
-		members, err := s.familyMembers(ctx, wordID, root.Spellings)
+	for _, part := range parts {
+		members, err := s.familyMembers(ctx, wordID, part)
 		if err != nil {
 			return nil, err
 		}
 		if len(members) > 0 {
-			families = append(families, Family{Root: root.Form, Meaning: root.Meaning, Words: members})
+			families = append(families, Family{Form: part.Form, Kind: part.Kind, Meaning: part.Meaning, Words: members})
 		}
 	}
 	return families, nil
 }
 
-func (s *Store) familyMembers(ctx context.Context, wordID int64, spellings []string) ([]FamilyMember, error) {
+func (s *Store) familyMembers(ctx context.Context, wordID int64, part wordPart) ([]FamilyMember, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT headword, meaning, learned FROM (
 			SELECT DISTINCT ON (lower(headword))
 			       words.id, page, headword, detail->'senses'->0->>'meaning' AS meaning, last_reviewed_on IS NOT NULL AS learned
 			FROM words LEFT JOIN cards ON word_id = words.id
 			WHERE EXISTS (
-				SELECT 1 FROM jsonb_path_query(detail, '$.parts[*] ? (@.kind == "root")') part
-				WHERE part->>'form' = ANY ($2)
-			) AND lower(headword) <> (SELECT lower(headword) FROM words WHERE id = $1)
+				SELECT 1 FROM jsonb_path_query(detail, '$.parts[*]') part
+				WHERE part->>'kind' = $2 AND trim(part->>'form', '-') = ANY ($3) AND string_to_array(part->>'meaning', ', ') && $4
+			) AND ($2 = 'root' OR section_id = ANY ($5))
+			  AND lower(headword) <> (SELECT lower(headword) FROM words WHERE id = $1)
 			ORDER BY lower(headword), last_reviewed_on IS NULL, page
-		) members ORDER BY learned DESC, page, id`, wordID, spellings)
+		) members ORDER BY learned DESC, page, id`, wordID, part.Kind, part.Spellings, part.Meanings, part.Sections)
 	if err != nil {
 		return nil, fmt.Errorf("list family of word %d: %w", wordID, err)
 	}

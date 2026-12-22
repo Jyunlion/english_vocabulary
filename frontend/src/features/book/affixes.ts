@@ -16,11 +16,12 @@ export function byFirstLetter(affixes: ListedAffix[]) {
 export function matchingAffixes(affixes: ListedAffix[], text: string) {
   const typed = text.trim().toLowerCase().replaceAll('-', '')
   if (typed === '') return affixes
-  return affixes.filter(({ affix, variants, meaning, sample }) => {
+  return affixes.filter(({ affix, variants, meaning, translation, sample }) => {
     const spellings = [affix, ...variants].map((form) => form.toLowerCase().replaceAll('-', ''))
     return (
       spellings.some((form) => form.startsWith(typed)) ||
       (typed.length >= shortestMeaning && (meaning.toLowerCase().includes(typed) || sample.headword.startsWith(typed))) ||
+      translation.includes(typed) ||
       sample.senses.some((sense) => sense.meaning.includes(typed))
     )
   })

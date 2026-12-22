@@ -6,18 +6,19 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import type { Word } from '@/lib/book'
 import { useLookup } from '@/lib/lookup'
+import { cn } from '@/lib/utils'
 
 const firstShown = 10
 
-type Family = { root: string; meaning: string; words: { headword: string; meaning: string; learned: boolean }[] }
+type Family = { form: string; kind: 'prefix' | 'root'; meaning: string; words: { headword: string; meaning: string; learned: boolean }[] }
 
 export function WordFamilies({ word }: { word: Word }) {
   const [opened, setOpened] = useState(false)
-  if (!word.parts?.some(({ kind }) => kind === 'root')) return null
+  if (!word.parts?.some(({ kind }) => kind !== 'suffix')) return null
   return (
     <details className="group/family border-y" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <span className="flex-1 group-open/family:font-bold">同字根的單字</span>
+        <span className="flex-1 group-open/family:font-bold">同字首、字根的單字</span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/family:rotate-180" />
       </summary>
       {opened && <Families wordId={word.id} />}
@@ -35,9 +36,9 @@ function Families({ wordId }: { wordId: number }) {
       <QueryState query={families}>
         {(found) =>
           found.length === 0 ? (
-            <p>書裡沒有其他同字根的單字。</p>
+            <p>書裡沒有其他同字首、字根的單字。</p>
           ) : (
-            found.map((family) => <FamilyList key={family.root} family={family} />)
+            found.map((family) => <FamilyList key={`${family.kind}-${family.form}`} family={family} />)
           )
         }
       </QueryState>
@@ -45,14 +46,14 @@ function Families({ wordId }: { wordId: number }) {
   )
 }
 
-function FamilyList({ family: { root, meaning, words } }: { family: Family }) {
+function FamilyList({ family: { form, kind, meaning, words } }: { family: Family }) {
   const [showsAll, setShowsAll] = useState(false)
   const lookUp = useLookup()
   const shown = showsAll ? words : words.slice(0, firstShown)
   return (
     <section>
       <h3 lang="en">
-        <span className="mr-2 text-xl font-bold text-root-part">{root}</span>
+        <span className={cn('mr-2 text-xl font-bold', kind === 'prefix' ? 'text-prefix' : 'text-root-part')}>{kind === 'prefix' ? `${form}-` : form}</span>
         {meaning}
       </h3>
       <ul className="mt-2 divide-y">
