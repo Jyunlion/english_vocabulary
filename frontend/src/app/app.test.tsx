@@ -40,6 +40,7 @@ const summary: Summary = {
   days: [{ date: '2026-03-10', active: false }],
   wordCount: 20,
   learnedCount: 5,
+  notIntroduced: 15,
 }
 
 let replies: Record<string, Reply[]>
@@ -147,6 +148,24 @@ test('undoing a rating brings the word back with its answer and saves a new rati
   const undone = requests.filter(({ key }) => key.startsWith('DELETE'))
   expect(undone[1].key.replace('DELETE', 'PUT')).toBe(first.key)
   expect(second.key).not.toBe(first.key)
+})
+
+test('after finishing for the day, extra new words can be added', async () => {
+  const finished = { ...summary, reviewsDue: 0, reviewsInRound: 0, introducedToday: 10, reviewedToday: 10 }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...finished, notIntroduced: 3 } }]
+  replies['POST /api/extra-words'] = [{ status: 500, body: { detail: '伺服器出了問題。' } }, { status: 204 }]
+  open('/')
+  await userEvent.click(await screen.findByRole('button', { name: '再學 3 個新單字' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('伺服器出了問題。')
+  await userEvent.click(screen.getByRole('button', { name: '再學 3 個新單字' }))
+  expect(await screen.findByRole('button', { name: '看答案' })).toBeInTheDocument()
+  expect(window.location.pathname).toBe('/study')
+})
+
+test('extra new words are not offered while there is work left', async () => {
+  open('/')
+  expect(await screen.findByRole('link', { name: '開始' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /再學/ })).not.toBeInTheDocument()
 })
 
 test('searching replaces the section list and waits for typing to pause', async () => {

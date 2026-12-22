@@ -90,6 +90,28 @@ func (s *Store) setNewPerDay(ctx context.Context, count int) error {
 	return nil
 }
 
+func (s *Store) extraWords(ctx context.Context, today time.Time) (int, error) {
+	var count int
+	err := s.pool.QueryRow(ctx, `
+		SELECT CASE WHEN extra_words_on = $1 THEN extra_words ELSE 0 END FROM study_settings`, today).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("read extra words: %w", err)
+	}
+	return count, nil
+}
+
+func (s *Store) addExtraWords(ctx context.Context, today time.Time, step int) error {
+	_, err := s.pool.Exec(ctx, `
+		UPDATE study_settings SET
+			extra_words_on = $1::date,
+			extra_words = $2::int + greatest(0,
+				(SELECT count(*) FROM cards WHERE introduced_on = $1::date) - new_per_day)`, today, step)
+	if err != nil {
+		return fmt.Errorf("add extra words: %w", err)
+	}
+	return nil
+}
+
 func (s *Store) introduce(ctx context.Context, wordID int64, today time.Time) error {
 	_, err := s.pool.Exec(ctx, `
 		INSERT INTO cards (word_id, introduced_on, due_on) VALUES ($1, $2, $2)

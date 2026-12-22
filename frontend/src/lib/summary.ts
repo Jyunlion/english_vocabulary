@@ -16,10 +16,15 @@ export type Summary = {
   days: { date: string; active: boolean }[]
   wordCount: number
   learnedCount: number
+  notIntroduced: number
 }
 
 export function useSummary() {
   return useQuery({ queryKey: ['summary'], queryFn: () => api<Summary>('/summary') })
+}
+
+export function canLearnMore(summary: Summary) {
+  return inRound(summary) === 0 && !summary.newWordsPaused && summary.notIntroduced > 0
 }
 
 export function inRound(summary: Summary) {

@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { ExtraWordsButton } from '@/components/extra-words-button'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
-import { inRound, useSummary, type Summary } from '@/lib/summary'
+import { canLearnMore, inRound, useSummary, type Summary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
@@ -38,6 +39,7 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
 }
 
 function Assignment({ summary }: { summary: Summary }) {
+  const navigate = useNavigate()
   const total = inRound(summary)
   const started = summary.introducedToday + summary.reviewedToday > 0
   if (total === 0) {
@@ -47,6 +49,11 @@ function Assignment({ summary }: { summary: Summary }) {
         <p className="mt-3 text-lg">
           {summary.dueTomorrow > 0 ? `明天要複習 ${summary.dueTomorrow} 個單字。` : '明天沒有要複習的單字。'}
         </p>
+        {canLearnMore(summary) && (
+          <div className="mt-7">
+            <ExtraWordsButton summary={summary} onAdded={() => void navigate('/study')} />
+          </div>
+        )}
       </section>
     )
   }
