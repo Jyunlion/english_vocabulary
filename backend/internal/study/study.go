@@ -50,6 +50,7 @@ type Summary struct {
 	ReviewsInRound     int      `json:"reviewsInRound"`
 	RoundFinished      bool     `json:"roundFinished"`
 	NewInRound         int      `json:"newInRound"`
+	RepeatsInRound     int      `json:"repeatsInRound"`
 	ToRecall           int      `json:"toRecall"`
 	NewWordsPaused     bool     `json:"newWordsPaused"`
 	IntroducedToday    int      `json:"introducedToday"`
@@ -72,11 +73,12 @@ type Summary struct {
 }
 
 type QueueItem struct {
-	Mode         string        `json:"mode"`
-	Word         book.Word     `json:"word"`
-	Section      book.Section  `json:"section"`
-	Next         NextReview    `json:"next"`
-	Introduction *Introduction `json:"introduction"`
+	Mode          string        `json:"mode"`
+	Word          book.Word     `json:"word"`
+	Section       book.Section  `json:"section"`
+	Next          NextReview    `json:"next"`
+	Introduction  *Introduction `json:"introduction"`
+	LearnedOnPage int           `json:"learnedOnPage"`
 }
 
 type Introduction struct {
@@ -205,12 +207,23 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	if err != nil {
 		return Summary{}, err
 	}
+	before, err := s.store.learnedBefore(ctx)
+	if err != nil {
+		return Summary{}, err
+	}
+	repeats := 0
+	for _, id := range p.newWords {
+		if _, repeated := before[id]; repeated {
+			repeats++
+		}
+	}
 	summary := Summary{
 		Date:            p.today.Format(time.DateOnly),
 		ReviewsDue:      len(p.reviews),
 		ReviewsInRound:  p.reviewsInRound(),
 		RoundFinished:   p.reviewsFinished() && len(p.newWords)+len(p.toRecall) == 0,
 		NewInRound:      len(p.newWords),
+		RepeatsInRound:  repeats,
 		ToRecall:        len(p.toRecall),
 		NewWordsPaused:  p.paused,
 		IntroducedToday: p.counts.introduced,
@@ -311,6 +324,10 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 	for _, affix := range affixes {
 		translations[affix.Affix] = affix.Translation
 	}
+	before, err := s.store.learnedBefore(ctx)
+	if err != nil {
+		return Queue{}, err
+	}
 	items := make([]QueueItem, 0, len(words))
 	for _, word := range words {
 		section := sections[word.SectionID]
@@ -320,10 +337,13 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 			if section.Part != book.AlphabeticalPart && word.ID == section.WordIDs[0] {
 				item.Introduction = &Introduction{Translation: translations[section.Affix], WordCount: len(section.WordIDs)}
 			}
+			if earlier, repeats := before[word.ID]; repeats {
+				item.Mode, item.LearnedOnPage, item.Next = "review", earlier.page, earlier.nextReview(p.today)
+			}
 		}
 		items = append(items, item)
 	}
-	return Queue{Date: p.today.Format(time.DateOnly), Items: items, LearnedToday: p.counts.introduced, RecalledToday: p.counts.recalled}, nil
+	return Queue{Date: p.today.Format(time.DateOnly), Items: items, LearnedToday: p.counts.introduced - p.counts.repeats, RecalledToday: p.counts.recalled}, nil
 }
 
 func (s *Service) Today() time.Time {

@@ -3,7 +3,7 @@ import type { Section, Word } from '@/lib/book'
 export type Rating = 'forgot' | 'recalled' | 'easy'
 export type NextReview = { recalled: number; easy: number }
 export type Introduction = { translation: string; wordCount: number }
-export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section; next: NextReview | null; introduction?: Introduction | null; awaiting?: string }
+export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section; next: NextReview | null; introduction?: Introduction | null; learnedOnPage?: number; awaiting?: string }
 
 export type Queue = { date: string; items: QueueItem[]; learnedToday: number; recalledToday: number }
 export type Session = { pending: QueueItem[]; learned: number; recalled: number }
@@ -23,7 +23,7 @@ export function afterLearning(session: Session): Session {
 
 export function afterRating(session: Session, rating: Rating, reviewPath: string): Session {
   const [current, ...rest] = session.pending
-  if (rating === 'forgot') return { ...session, pending: [...rest, { ...current, next: null, awaiting: reviewPath }] }
+  if (rating === 'forgot') return { ...session, pending: [...rest, { ...current, next: null, introduction: null, learnedOnPage: 0, awaiting: reviewPath }] }
   return { ...session, pending: rest, recalled: session.recalled + 1 }
 }
 

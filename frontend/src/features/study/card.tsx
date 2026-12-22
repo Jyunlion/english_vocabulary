@@ -21,7 +21,7 @@ export type Choice = { value: Rating; label: string; shortcut: string; hint?: st
 export type Clue = 'word' | 'parts' | 'sentence' | 'new-sentence' | 'sound'
 
 type CardProps = {
-  item: Pick<QueueItem, 'mode' | 'word' | 'introduction'> & { section?: Section }
+  item: Pick<QueueItem, 'mode' | 'word' | 'introduction' | 'learnedOnPage'> & { section?: Section }
   choices: Choice[]
   startRevealed: boolean
   clue?: Clue
@@ -30,7 +30,7 @@ type CardProps = {
 }
 
 export function Card({ item, choices, startRevealed, clue = 'word', onLearned, onRated }: CardProps) {
-  const { word, section, mode, introduction } = item
+  const { word, section, mode, introduction, learnedOnPage } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const heading = useRef<HTMLHeadingElement>(null)
   const meaning = useRef<HTMLUListElement>(null)
@@ -97,7 +97,8 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
   return (
     <>
       <div className="flex-1">
-        {mode === 'learn' && section && introduction && <AffixIntroduction section={section} introduction={introduction} />}
+        {(mode === 'learn' || learnedOnPage) && section && introduction ? <AffixIntroduction section={section} introduction={introduction} /> : null}
+        {learnedOnPage ? <p className="px-5 pb-6 text-muted-foreground sm:px-8">這個單字你在書本第 {learnedOnPage} 頁學過，這裡又出現一次。</p> : null}
         <section className="space-y-7 bg-field px-5 py-8 sm:px-8">
           {sentence && <SentencePrompt example={sentence} />}
           {sound && <SoundPrompt player={player} track={word.track} clip={sound} />}
