@@ -232,6 +232,11 @@ function Attendance({ summary }: { summary: Summary }) {
           </li>
         ))}
       </ol>
+      {summary.activeDayCount > 0 && (
+        <Button asChild variant="ghost" className="mt-1 -ml-4 h-11 text-base text-muted-foreground">
+          <Link to="/calendar">看每個月的紀錄</Link>
+        </Button>
+      )}
     </section>
   )
 }

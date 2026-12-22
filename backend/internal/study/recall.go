@@ -46,3 +46,34 @@ func (s *Store) upcoming(ctx context.Context, today time.Time, days int) ([]DueD
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[DueDay])
 }
+
+type StudiedDay struct {
+	Date     string `json:"date"`
+	Learned  int    `json:"learned"`
+	Reviewed int    `json:"reviewed"`
+}
+
+type History struct {
+	Today string       `json:"today"`
+	Days  []StudiedDay `json:"days"`
+}
+
+func (s *Service) History(ctx context.Context) (History, error) {
+	days, err := s.store.studiedDays(ctx)
+	return History{Today: s.Today().Format(time.DateOnly), Days: days}, err
+}
+
+func (s *Store) studiedDays(ctx context.Context) ([]StudiedDay, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT to_char(day, 'YYYY-MM-DD'), COALESCE(learned, 0), COALESCE(reviewed, 0)
+		FROM (SELECT introduced_on AS day, count(*) AS learned FROM cards GROUP BY day) new_words
+		FULL JOIN (
+			SELECT reviewed_on AS day, count(DISTINCT word_id) FILTER (WHERE prior_last_reviewed_on < reviewed_on) AS reviewed
+			FROM reviews GROUP BY day
+		) reviewed_words USING (day)
+		ORDER BY day`)
+	if err != nil {
+		return nil, fmt.Errorf("list studied days: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[StudiedDay])
+}

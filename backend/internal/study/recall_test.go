@@ -1,6 +1,8 @@
 package study_test
 
 import (
+	"context"
+	"slices"
 	"testing"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
@@ -50,5 +52,32 @@ func TestUpcomingCountsUnfinishedReviewsForTomorrow(t *testing.T) {
 		if day.Count != want {
 			t.Errorf("%s: got %d, want %d", day.Date, day.Count, want)
 		}
+	}
+}
+
+func TestHistoryCountsNewAndReviewedWordsByDay(t *testing.T) {
+	f := newFixture(t, 3)
+	history := func() []study.StudiedDay {
+		t.Helper()
+		got, err := f.service.History(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Days
+	}
+	if got := history(); len(got) != 0 {
+		t.Fatalf("got %+v", got)
+	}
+	items := f.queue()
+	for _, item := range items[:2] {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	f.now = f.now.AddDate(0, 0, 40)
+	f.review(items[0].Word.ID, study.Forgot)
+	f.review(items[0].Word.ID, study.Recalled)
+	want := []study.StudiedDay{{Date: "2026-03-10", Learned: 2}, {Date: "2026-04-19", Reviewed: 1}}
+	if got := history(); !slices.Equal(got, want) {
+		t.Fatalf("got %+v", got)
 	}
 }

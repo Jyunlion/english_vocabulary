@@ -27,6 +27,11 @@ func (h studyHandler) summary(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, summary, err)
 }
 
+func (h studyHandler) history(w http.ResponseWriter, r *http.Request) {
+	history, err := h.study.History(r.Context())
+	respond(w, r, history, err)
+}
+
 func (h studyHandler) queue(w http.ResponseWriter, r *http.Request) {
 	queue, err := h.study.Queue(r.Context())
 	respond(w, r, queue, err)
