@@ -5,12 +5,16 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
+
+const maxSearchLength = 50
 
 type studyHandler struct {
 	study *study.Service
@@ -38,6 +42,16 @@ func (h studyHandler) section(w http.ResponseWriter, r *http.Request) {
 	}
 	section, err := h.study.Section(r.Context(), id)
 	respond(w, r, section, err)
+}
+
+func (h studyHandler) search(w http.ResponseWriter, r *http.Request) {
+	text := strings.TrimSpace(r.URL.Query().Get("q"))
+	if text == "" || utf8.RuneCountInString(text) > maxSearchLength || strings.ContainsRune(text, 0) || !utf8.ValidString(text) {
+		writeProblem(w, http.StatusUnprocessableEntity, fmt.Sprintf("搜尋的字要在 1 到 %d 個字之間。", maxSearchLength))
+		return
+	}
+	words, err := h.study.Search(r.Context(), text)
+	respond(w, r, map[string]any{"words": words}, err)
 }
 
 func (h studyHandler) introduce(w http.ResponseWriter, r *http.Request) {

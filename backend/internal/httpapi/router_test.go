@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -88,7 +90,7 @@ func (c *client) signIn() {
 
 func TestBookContentNeedsSignIn(t *testing.T) {
 	c := newClient(t)
-	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/sections", "/api/sections/1", "/api/audio", "/api/audio/1", "/api/backup"} {
+	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/sections", "/api/sections/1", "/api/words?q=alpha", "/api/audio", "/api/audio/1", "/api/backup"} {
 		c.expect(http.StatusUnauthorized, "GET", path, "")
 	}
 	c.expect(http.StatusUnauthorized, "PUT", "/api/settings", `{"newPerDay":5}`)
@@ -154,6 +156,39 @@ func TestSettingsAreValidated(t *testing.T) {
 	if summary.NewPerDay != 1 || summary.NewInRound != 1 {
 		t.Fatalf("got %+v", summary)
 	}
+}
+
+func TestSearch(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusOK, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
+	for query, want := range map[string][]string{
+		"BETA": {"beta"},
+		"al":   {"alpha"},
+		"a":    {"alpha", "beta", "unlockable"},
+		"解鎖":   {"unlockable"},
+		"%":    {},
+		"zzz":  {},
+	} {
+		var found struct{ Words []study.SearchResult }
+		response := c.expect(http.StatusOK, "GET", "/api/words?q="+url.QueryEscape(query), "")
+		if err := json.Unmarshal(response.Body.Bytes(), &found); err != nil {
+			t.Fatal(err)
+		}
+		got := []string{}
+		for _, word := range found.Words {
+			got = append(got, word.Headword)
+			if word.Affix == "" || word.Status != "new" {
+				t.Errorf("%q: got %+v", query, word)
+			}
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%q: got %v, want %v", query, got, want)
+		}
+	}
+	c.expect(http.StatusUnprocessableEntity, "GET", "/api/words?q=+", "")
+	c.expect(http.StatusUnprocessableEntity, "GET", "/api/words?q="+strings.Repeat("a", 51), "")
+	c.expect(http.StatusUnprocessableEntity, "GET", "/api/words?q=%00", "")
 }
 
 func TestBackupRoundTrip(t *testing.T) {

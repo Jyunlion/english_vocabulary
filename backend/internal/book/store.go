@@ -106,3 +106,28 @@ func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 	})
 	return words, nil
 }
+
+func (s *Store) Search(ctx context.Context, text string, limit int) ([]int64, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id FROM (
+			SELECT id, headword, CASE
+				WHEN lower(headword) = lower($1) THEN 1
+				WHEN starts_with(lower(headword), lower($1)) THEN 2
+				WHEN strpos(lower(headword), lower($1)) > 0 THEN 3
+				WHEN EXISTS (
+					SELECT 1 FROM jsonb_path_query(detail, '$.related[*].term') term
+					WHERE strpos(lower(term #>> '{}'), lower($1)) > 0) THEN 4
+				WHEN EXISTS (
+					SELECT 1 FROM jsonb_path_query(detail, '$.senses[*].meaning') meaning
+					WHERE strpos(meaning #>> '{}', $1) > 0) THEN 5
+			END AS rank
+			FROM words
+		) matches
+		WHERE rank IS NOT NULL
+		ORDER BY rank, headword, id
+		LIMIT $2`, text, limit)
+	if err != nil {
+		return nil, fmt.Errorf("search words: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[int64])
+}
