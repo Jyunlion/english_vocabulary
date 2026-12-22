@@ -6,6 +6,7 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { useSummary } from '@/lib/summary'
+import { openArchives } from './archives'
 import { ProgressBackup } from './progress-backup'
 import { runUploads, sortFiles, type Upload } from './uploads'
 
@@ -26,7 +27,7 @@ export function ImportPage() {
       </Link>
       <h1 className="text-3xl font-bold">匯入與備份</h1>
       <h2 className="mt-8 text-xl font-bold">匯入內容</h2>
-      <p className="mt-3">一次選好所有單字檔（.json）和音檔（001.mp3 這類檔名）。重複匯入會更新內容，學習進度會保留。</p>
+      <p className="mt-3">一次選好所有單字檔（.json，或整包 .zip）和音檔（001.mp3 這類檔名）。重複匯入會更新內容，學習進度會保留。</p>
       <div className="mt-8">
         <QueryState query={audio}>
           {({ tracks }) => (
@@ -49,6 +50,7 @@ function Uploader({ tracks }: { tracks: AudioTrack[] }) {
   const picker = useRef<HTMLInputElement>(null)
   const leaving = useRef(new AbortController())
   const [run, setRun] = useState<Run | null>(null)
+  const [opening, setOpening] = useState(false)
   const uploading = run !== null && run.finished < run.total
 
   useEffect(() => {
@@ -81,10 +83,15 @@ function Uploader({ tracks }: { tracks: AudioTrack[] }) {
     for (const key of ['summary', 'sections', 'audio']) void queryClient.invalidateQueries({ queryKey: [key] })
   }
 
-  function choose(event: ChangeEvent<HTMLInputElement>) {
-    const { uploads, ignored } = sortFiles([...(event.target.files ?? [])])
+  async function choose(event: ChangeEvent<HTMLInputElement>) {
+    const chosen = [...(event.target.files ?? [])]
     event.target.value = ''
-    if (uploads.length + ignored.length > 0) void start(uploads, ignored.map((file) => file.name))
+    if (chosen.length === 0) return
+    setOpening(true)
+    const { files, broken } = await openArchives(chosen)
+    setOpening(false)
+    const { uploads, ignored } = sortFiles(files)
+    void start(uploads, [...broken.map((name) => `${name}：打不開這個壓縮檔`), ...ignored.map((file) => file.name)])
   }
 
   return (
@@ -93,14 +100,14 @@ function Uploader({ tracks }: { tracks: AudioTrack[] }) {
         ref={picker}
         type="file"
         multiple
-        accept=".json,.mp3,application/json,audio/mpeg"
+        accept=".json,.mp3,.zip,application/json,audio/mpeg,application/zip"
         aria-label="單字檔和音檔"
         className="sr-only"
         tabIndex={-1}
-        onChange={choose}
+        onChange={(event) => void choose(event)}
       />
-      <Button className="h-14 w-full text-lg sm:w-56" disabled={uploading} onClick={() => picker.current?.click()}>
-        {uploading ? '上傳中' : '選擇檔案'}
+      <Button className="h-14 w-full text-lg sm:w-56" disabled={opening || uploading} onClick={() => picker.current?.click()}>
+        {opening ? '讀取中' : uploading ? '上傳中' : '選擇檔案'}
       </Button>
       {run && (
         <section className="mt-8" aria-label="上傳結果">
@@ -125,7 +132,7 @@ function Uploader({ tracks }: { tracks: AudioTrack[] }) {
           {run.ignored.length > 0 && (
             <div className="mt-6">
               <h2 className="text-xl font-bold">{run.ignored.length} 個檔案沒有使用</h2>
-              <p className="mt-2">檔名要是三位數編號的 .mp3，或 .json。</p>
+              <p className="mt-2">檔名要是三位數編號的 .mp3、.json，或包含這些檔案的 .zip。</p>
               <FileList items={run.ignored} />
             </div>
           )}

@@ -34,9 +34,11 @@ export function WordItem({ word, affix, player }: WordItemProps) {
           <span className="text-lg">{word.pronunciations.map((ipa) => `[${ipa}]`).join(' ')}</span>
           <PlayButton player={player} track={word.track} clip={word.audio} label={`播放 ${word.headword} 的發音`} />
         </div>
-        <div className="bg-field px-5 py-5">
-          <WordParts parts={word.parts} />
-        </div>
+        {word.parts && word.parts.length > 0 && (
+          <div className="bg-field px-5 py-5">
+            <WordParts parts={word.parts} />
+          </div>
+        )}
         <WordDetail word={word} player={player} />
       </div>
     </details>
