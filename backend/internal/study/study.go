@@ -13,13 +13,13 @@ import (
 )
 
 const (
-	reviewsPerRound     = 30
-	pauseNewWordsBeyond = 100
-	recentDays          = 14
-	paceDays            = 28
-	MaxNewPerDay        = 50
-	searchLimit         = 30
-	extraWordsStep      = 5
+	reviewsPerRound       = 30
+	pauseExtraWordsBeyond = 100
+	recentDays            = 14
+	paceDays              = 28
+	MaxNewPerDay          = 50
+	searchLimit           = 30
+	extraWordsStep        = 5
 )
 
 var (
@@ -53,6 +53,7 @@ type Summary struct {
 	RepeatsInRound     int      `json:"repeatsInRound"`
 	ToRecall           int      `json:"toRecall"`
 	NewWordsPaused     bool     `json:"newWordsPaused"`
+	NewGoal            int      `json:"newGoal"`
 	IntroducedToday    int      `json:"introducedToday"`
 	ReviewedToday      int      `json:"reviewedToday"`
 	DueTomorrow        int      `json:"dueTomorrow"`
@@ -132,6 +133,7 @@ type plan struct {
 	newWords []int64
 	toRecall []int64
 	paused   bool
+	newGoal  int
 	settings int
 	extra    int
 	counts   dayCounts
@@ -168,11 +170,12 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 			p.reviews = append(p.reviews, id)
 		}
 	}
-	p.paused = len(p.reviews) > pauseNewWordsBeyond
+	p.newGoal = newWordGoal(p.settings, len(p.reviews)+p.counts.reviewsDone)
+	p.paused = p.settings > 0 && p.newGoal == 0 && len(p.reviews) > pauseExtraWordsBeyond
 	if p.paused {
 		return p, nil
 	}
-	remaining := p.settings + p.extra - p.counts.introduced - p.counts.carriedOver
+	remaining := p.newGoal + p.extra - p.counts.introduced - p.counts.carriedOver
 	for _, section := range p.sections {
 		for _, id := range section.WordIDs {
 			if remaining <= 0 {
@@ -226,6 +229,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		RepeatsInRound:  repeats,
 		ToRecall:        len(p.toRecall),
 		NewWordsPaused:  p.paused,
+		NewGoal:         p.newGoal,
 		IntroducedToday: p.counts.introduced,
 		ReviewedToday:   p.counts.reviewed,
 		NewPerDay:       p.settings,
@@ -372,7 +376,11 @@ func (s *Service) SetNewPerDay(ctx context.Context, count int) error {
 }
 
 func (s *Service) AddExtraWords(ctx context.Context) error {
-	return s.store.addExtraWords(ctx, s.Today(), extraWordsStep)
+	p, err := s.plan(ctx, s.Today())
+	if err != nil {
+		return err
+	}
+	return s.store.addExtraWords(ctx, p.today, extraWordsStep, p.newGoal)
 }
 
 func (s *Service) Sections(ctx context.Context) ([]SectionProgress, error) {

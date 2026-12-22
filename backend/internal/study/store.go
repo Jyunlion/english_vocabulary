@@ -137,12 +137,12 @@ func (s *Store) extraWords(ctx context.Context, today time.Time) (int, error) {
 	return count, nil
 }
 
-func (s *Store) addExtraWords(ctx context.Context, today time.Time, step int) error {
+func (s *Store) addExtraWords(ctx context.Context, today time.Time, step, goal int) error {
 	_, err := s.pool.Exec(ctx, `
 		UPDATE study_settings SET
 			extra_words_on = $1::date,
 			extra_words = $2::int + greatest(0,
-				(SELECT count(*) FROM cards WHERE introduced_on = $1::date) + `+countCarriedOver+` - new_per_day)`, today, step)
+				(SELECT count(*) FROM cards WHERE introduced_on = $1::date) + `+countCarriedOver+` - $3::int)`, today, step, goal)
 	if err != nil {
 		return fmt.Errorf("add extra words: %w", err)
 	}

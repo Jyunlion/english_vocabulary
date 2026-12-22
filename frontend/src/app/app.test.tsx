@@ -39,6 +39,7 @@ const summary: Summary = {
   repeatsInRound: 0,
   toRecall: 0,
   newWordsPaused: false,
+  newGoal: 10,
   introducedToday: 0,
   reviewedToday: 0,
   dueTomorrow: 2,
@@ -113,7 +114,13 @@ test('signing in shows why a password was refused, then opens today', async () =
 test('a large backlog explains the round size and the paused new words', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 180, reviewsInRound: 30, newWordsPaused: true } }]
   open('/')
-  expect(await screen.findByText(/總共累積了 180 個，一輪先做 30 個。降到 100 個以下再學新單字。/)).toBeInTheDocument()
+  expect(await screen.findByText(/總共累積了 180 個，一輪先做 30 個。今天先不學新單字。/)).toBeInTheDocument()
+})
+
+test('a growing backlog explains why there are fewer new words', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, newPerDay: 10, reviewsDue: 90, reviewsInRound: 30, newInRound: 5, newGoal: 5 } }]
+  open('/')
+  expect(await screen.findByText('累積的複習比較多，今天的新單字從 10 個減為 5 個。')).toBeInTheDocument()
 })
 
 test('the first new word of a prefix introduces the prefix', async () => {
