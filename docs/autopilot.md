@@ -86,6 +86,10 @@
 | 62 | 維運與品質 | 測試 | 瀏覽器測試改用 Playwright 映像檔，不再卡在下載套件 | 中 | 低 | 完成 | [PR 50](https://github.com/Jyunlion/english_vocabulary/pull/50) |
 | 63 | 學習體驗 | 修正 | 保留寫到一半的記法與文章，貼文章更順手（使用者測試第 6 輪） | 高 | 中 | 完成 | [PR 51](https://github.com/Jyunlion/english_vocabulary/pull/51) |
 | 64 | 學習體驗 | 改善 | 離開後仍能復原、新單字回上一個、搜尋記法、登出其他裝置先確認（使用者測試第 6 輪） | 中 | 中 | 完成 | [PR 52](https://github.com/Jyunlion/english_vocabulary/pull/52) |
+| 65 | 書的內容 | 內容 | 逐頁核對全書，補上漏掉的兩篇書內短文（第 33、82 頁），並用書末索引比對單字 | 高 | 中 | 完成 | 不開 PR |
+| 66 | 書的內容 | 功能 | 附錄的字首字根一覽表，可以遮住意思自己想 | 高 | 中 | 完成 | [PR 53](https://github.com/Jyunlion/english_vocabulary/pull/53) |
+| 67 | 書的內容 | 功能 | 書裡的學習方法、同化作用、使用說明、廣讀與前言，共 5 篇 | 高 | 中 | 完成 | [PR 54](https://github.com/Jyunlion/english_vocabulary/pull/54) |
+| 68 | 維運與品質 | 測試 | 第七輪模擬使用者測試：學了幾週的通勤族，試字首字根表、說明文章與單字卡的短文句子，並複測第 5、6 輪的修正 | 中 | 中 | 進行中 | |
 
 ### #1 登入後從網站上傳單字檔與音檔
 - 使用者故事：身為擁有者，我想要直接在瀏覽器選檔案上傳，以便不用操作資料庫或指令。
@@ -119,6 +123,7 @@
 | 2026-12-22 | 前一天看過但沒回想的單字，佔掉今天的新單字名額 | 避免昨天沒做完的疊到今天 | [PR 19](https://github.com/Jyunlion/english_vocabulary/pull/19) |
 | 2026-12-23 | 在書以外加入自己寫的延伸短文，用已經學過的單字，不算進每天的份 | 擁有者同意擴充；新單字在另一個情境再出現一次，比較容易記住 | [PR 33](https://github.com/Jyunlion/english_vocabulary/pull/33) |
 | 2026-12-23 | 自己貼的文章用 Google 翻譯的網頁，按下才傳送那一段 | 不用付費，也不必把文章自動交給別的服務 | [PR 51](https://github.com/Jyunlion/english_vocabulary/pull/51) |
+| 2026-12-23 | 書裡的說明放原書頁面的圖片，加上自己寫的重點 | 文字辨識的錯字太多，圖片保證完整 | [PR 54](https://github.com/Jyunlion/english_vocabulary/pull/54) |
 
 ## 循環紀錄
 | 日期 | 需求 | PR | 結果 |
@@ -184,10 +189,14 @@
 | 2026-12-23 | #60 第六輪使用者測試 | [回饋](user-feedback.md) | 15 個問題，14 個採納、1 個部分採納 |
 | 2026-12-23 | #62 瀏覽器測試環境 | [PR 50](https://github.com/Jyunlion/english_vocabulary/pull/50) | 已合併 |
 | 2026-12-23 | #63 保留寫到一半的內容 | [PR 51](https://github.com/Jyunlion/english_vocabulary/pull/51) | 已合併 |
+| 2026-12-23 | #64 離開後復原與搜尋記法 | [PR 52](https://github.com/Jyunlion/english_vocabulary/pull/52) | 已合併 |
+| 2026-12-23 | #65 逐頁核對全書 | 不開 PR | 找到漏掉的兩篇短文、字首字根表與 5 篇說明；索引列出的單字都在網站裡 |
+| 2026-12-23 | #66 字首字根一覽表 | [PR 53](https://github.com/Jyunlion/english_vocabulary/pull/53) | 已合併 |
+| 2026-12-23 | #67 書裡的說明 | [PR 54](https://github.com/Jyunlion/english_vocabulary/pull/54) | 已合併；整包單字檔匯入空的資料庫，內容都在 |
 
 ## 需要你處理
 - 照[部署文件](deploy.md)步驟 1 到 6 建立 Neon、Google Cloud 與 GitHub 變數，完成後說「上線」
-- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 、`perf/preload-pronunciation`、`feat/sentence-practice`、`feat/sign-out-everywhere`、`feat/book-readings`、`fix/resume-interrupted-rounds`、`fix/lookup-from-reading`、`feat/open-offline`、`feat/listening-practice`、`fix/first-pronunciation-play`、`feat/extra-readings`、`feat/backup-reminder`、`fix/large-text-layout`、`fix/user-test-round-four`、`feat/read-aloud`、`feat/practice-reading-words`、`feat/daily-reminder`、`test/browser-smoke`、`feat/word-family`、`fix/finish-round-offline`、`feat/keep-tomorrow-round`、`feat/connected-lookups`、`docs/research-vocabulary-learning`、`feat/own-articles`、`feat/word-notes`、`feat/recall-stats`、`feat/story-sentences`、`ci/browser-test-image` 與 `fix/keep-notes-and-articles`（這個環境無法刪除遠端分支）
+- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 、`perf/preload-pronunciation`、`feat/sentence-practice`、`feat/sign-out-everywhere`、`feat/book-readings`、`fix/resume-interrupted-rounds`、`fix/lookup-from-reading`、`feat/open-offline`、`feat/listening-practice`、`fix/first-pronunciation-play`、`feat/extra-readings`、`feat/backup-reminder`、`fix/large-text-layout`、`fix/user-test-round-four`、`feat/read-aloud`、`feat/practice-reading-words`、`feat/daily-reminder`、`test/browser-smoke`、`feat/word-family`、`fix/finish-round-offline`、`feat/keep-tomorrow-round`、`feat/connected-lookups`、`docs/research-vocabulary-learning`、`feat/own-articles`、`feat/word-notes`、`feat/recall-stats`、`feat/story-sentences`、`ci/browser-test-image` 與 `fix/keep-notes-and-articles`、`fix/easier-recovery`、`feat/affix-table`、`feat/book-guides`（這個環境無法刪除遠端分支）
 
 ## 提案（未實作）
 - 無
