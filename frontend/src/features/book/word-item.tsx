@@ -14,29 +14,31 @@ export function WordItem({ word, affix, note, via, player }: WordItemProps) {
   return (
     <details className="group">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <span className="min-w-0 flex-1">
-          <span lang="en" className="block text-xl font-bold break-words">
-            {word.headword}
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="min-w-0 flex-[1_1_8rem]">
+            <span lang="en" className="block text-xl font-bold break-words">
+              {word.headword}
+            </span>
+            {via && (
+              <span className="mt-1 block">
+                {relationLabel[via.relation]}{' '}
+                <span lang="en" className="font-bold">
+                  {via.term}
+                </span>{' '}
+                {via.meaning}
+              </span>
+            )}
+            <span className="mt-1 line-clamp-2 text-muted-foreground group-open:hidden">
+              {[...new Set(word.senses.map((sense) => sense.meaning))].join('；')}
+            </span>
           </span>
-          {via && (
-            <span className="mt-1 block">
-              {relationLabel[via.relation]}{' '}
-              <span lang="en" className="font-bold">
-                {via.term}
-              </span>{' '}
-              {via.meaning}
+          {affix && (
+            <span lang="en" className="shrink-0 text-muted-foreground">
+              {affix}
             </span>
           )}
-          <span className="mt-1 line-clamp-2 text-muted-foreground group-open:hidden">
-            {[...new Set(word.senses.map((sense) => sense.meaning))].join('；')}
-          </span>
+          <span className="shrink-0">{note ?? statusLabel[word.status]}</span>
         </span>
-        {affix && (
-          <span lang="en" className="shrink-0 text-muted-foreground">
-            {affix}
-          </span>
-        )}
-        <span className="shrink-0">{note ?? statusLabel[word.status]}</span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
       </summary>
       <div className="space-y-6 pt-2 pb-8">

@@ -8,7 +8,7 @@ type Props = { word: Word; player: ClipPlayer; ref?: Ref<HTMLHeadingElement> }
 export function WordHeading({ word, player, ref }: Props) {
   return (
     <div>
-      <h1 ref={ref} tabIndex={-1} lang="en" className="text-[clamp(2.25rem,11vw,4rem)] leading-none font-bold outline-none">
+      <h1 ref={ref} tabIndex={-1} lang="en" className="text-[clamp(2.25rem,11vw,4rem)] leading-none font-bold wrap-anywhere outline-none">
         {word.headword}
       </h1>
       <div className="mt-3 flex items-center gap-1">
