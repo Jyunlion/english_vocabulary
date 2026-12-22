@@ -21,6 +21,10 @@ const countCarriedOver = `
 			WHERE reviews.word_id = cards.word_id AND reviewed_on = $1::date
 			  AND prior_due_on IS NOT NULL AND prior_last_reviewed_on IS NULL)))`
 
+const bornFromReview = `
+	coalesce((SELECT prior_last_reviewed_on IS NOT NULL FROM reviews
+		WHERE reviews.word_id = cards.word_id ORDER BY reviewed_at LIMIT 1), false)`
+
 type Store struct {
 	pool *pgxpool.Pool
 }
@@ -35,6 +39,7 @@ type dayCounts struct {
 	recalled    int
 	carriedOver int
 	reviewsDone int
+	repeats     int
 }
 
 func (s *Store) cards(ctx context.Context) (map[int64]card, error) {
@@ -56,7 +61,11 @@ func (s *Store) cards(ctx context.Context) (map[int64]card, error) {
 
 func (s *Store) dueWordIDs(ctx context.Context, today time.Time) ([]int64, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT word_id FROM cards WHERE due_on <= $1
+		SELECT word_id FROM (
+			SELECT DISTINCT ON (lower(headword)) word_id, stability, last_reviewed_on
+			FROM cards JOIN words ON words.id = word_id WHERE due_on <= $1
+			ORDER BY lower(headword), last_reviewed_on NULLS LAST,
+				(SELECT max(reviewed_at) FROM reviews WHERE reviews.word_id = cards.word_id) NULLS FIRST, word_id) due
 		ORDER BY ($1::date - last_reviewed_on) / greatest(stability, 0.1) DESC NULLS LAST, word_id`, today)
 	if err != nil {
 		return nil, fmt.Errorf("list due cards: %w", err)
@@ -69,12 +78,14 @@ func (s *Store) countsOn(ctx context.Context, day time.Time) (dayCounts, error) 
 	err := s.pool.QueryRow(ctx, `
 		SELECT (SELECT count(*) FROM cards WHERE introduced_on = $1),
 		       (SELECT count(DISTINCT word_id) FROM reviews WHERE reviewed_on = $1),
-		       (SELECT count(*) FROM cards WHERE last_reviewed_on = $1 AND due_on > $1),
-		       `+countCarriedOver+`,
 		       (SELECT count(*) FROM cards WHERE last_reviewed_on = $1 AND due_on > $1 AND EXISTS (
+		           SELECT 1 FROM reviews WHERE reviews.word_id = cards.word_id AND reviewed_on = $1)),
+		       `+countCarriedOver+`,
+		       (SELECT count(*) FROM cards WHERE last_reviewed_on = $1 AND due_on > $1 AND introduced_on < $1 AND EXISTS (
 		           SELECT 1 FROM reviews
-		           WHERE reviews.word_id = cards.word_id AND reviewed_on = $1 AND prior_last_reviewed_on < $1))`, day,
-	).Scan(&counts.introduced, &counts.reviewed, &counts.recalled, &counts.carriedOver, &counts.reviewsDone)
+		           WHERE reviews.word_id = cards.word_id AND reviewed_on = $1 AND prior_last_reviewed_on < $1)),
+		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND `+bornFromReview+`)`, day,
+	).Scan(&counts.introduced, &counts.reviewed, &counts.recalled, &counts.carriedOver, &counts.reviewsDone, &counts.repeats)
 	if err != nil {
 		return counts, fmt.Errorf("count day: %w", err)
 	}
@@ -155,16 +166,7 @@ func (s *Store) introduce(ctx context.Context, wordID int64, today time.Time) er
 func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, rating Rating, today time.Time) (card, error) {
 	var reviewed card
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `
-			SELECT word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on
-			FROM cards WHERE word_id = $1 FOR UPDATE`, wordID)
-		if err != nil {
-			return err
-		}
-		current, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[card])
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNotFound
-		}
+		current, repeats, err := cardForReview(ctx, tx, wordID, today)
 		if err != nil {
 			return err
 		}
@@ -177,14 +179,11 @@ func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, ra
 			reviewed = current
 			return nil
 		}
-		if current.DueOn.After(today) {
+		if current.DueOn.After(today) && !repeats {
 			return ErrNotDue
 		}
 		reviewed = current.after(rating, today)
-		_, err = tx.Exec(ctx, `
-			UPDATE cards SET due_on = $2, stability = $3, difficulty = $4, last_reviewed_on = $5 WHERE word_id = $1`,
-			wordID, reviewed.DueOn, reviewed.Stability, reviewed.Difficulty, reviewed.LastReviewedOn)
-		if err != nil {
+		if err := saveMemory(ctx, tx, reviewed); err != nil {
 			return err
 		}
 		_, err = tx.Exec(ctx, `
@@ -222,15 +221,7 @@ func (s *Store) undoReview(ctx context.Context, wordID int64, reviewID uuid.UUID
 		if !undoable {
 			return ErrNotUndoable
 		}
-		_, err = tx.Exec(ctx, `
-			UPDATE cards SET due_on = r.prior_due_on, stability = r.prior_stability,
-				difficulty = r.prior_difficulty, last_reviewed_on = r.prior_last_reviewed_on
-			FROM reviews r WHERE r.id = $1 AND cards.word_id = r.word_id`, reviewID)
-		if err != nil {
-			return err
-		}
-		_, err = tx.Exec(ctx, `DELETE FROM reviews WHERE id = $1`, reviewID)
-		return err
+		return restoreMemory(ctx, tx, wordID, reviewID)
 	})
 	if err != nil {
 		return fmt.Errorf("undo review of word %d: %w", wordID, err)

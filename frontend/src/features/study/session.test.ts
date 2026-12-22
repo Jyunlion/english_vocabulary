@@ -70,3 +70,8 @@ test('each rating tells when the word returns', () => {
   expect(returnsIn('recalled', later)).toBe('59 天後')
   expect(returnsIn('easy', later)).toBe('約 3 個月後')
 })
+
+test('a forgotten repeated word comes back as a plain review', () => {
+  const repeated = { ...item(1, 'review'), learnedOnPage: 28, introduction: { translation: '測試', wordCount: 2 } }
+  expect(afterRating(start(repeated), 'forgot', 'first').pending[0]).toMatchObject({ learnedOnPage: 0, introduction: null })
+})

@@ -38,7 +38,7 @@ func (s *Store) recall(ctx context.Context, since time.Time) (Recall, error) {
 func (s *Store) upcoming(ctx context.Context, today time.Time, days int) ([]DueDay, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT to_char($1::date + day, 'YYYY-MM-DD'), (
-			SELECT count(*) FROM cards WHERE due_on = $1::date + day OR (day = 1 AND due_on <= $1)
+			SELECT count(DISTINCT lower(headword)) FROM cards JOIN words ON words.id = word_id WHERE due_on = $1::date + day OR (day = 1 AND due_on <= $1)
 		)
 		FROM generate_series(1, $2::int) day ORDER BY day`, today, days)
 	if err != nil {

@@ -8,6 +8,7 @@ export type Summary = {
   reviewsInRound: number
   roundFinished: boolean
   newInRound: number
+  repeatsInRound: number
   toRecall: number
   newWordsPaused: boolean
   introducedToday: number
@@ -80,8 +81,8 @@ export function isExtra({ newInRound, introducedToday, newPerDay, reviewsInRound
   return newInRound > 0 && introducedToday >= Math.max(newPerDay, 1) && reviewsInRound + toRecall === 0
 }
 
-export function stepsInRound({ reviewsInRound, newInRound, toRecall }: Summary) {
-  return reviewsInRound + newInRound * 2 + toRecall
+export function stepsInRound({ reviewsInRound, newInRound, repeatsInRound, toRecall }: Summary) {
+  return reviewsInRound + newInRound * 2 - repeatsInRound + toRecall
 }
 
 export function inRound(summary: Summary) {
