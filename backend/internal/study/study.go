@@ -347,6 +347,26 @@ func (s *Service) Search(ctx context.Context, text string) (SearchResults, error
 	return SearchResults{Words: words, Similar: similar}, err
 }
 
+func (s *Service) ReadingWords(ctx context.Context, readingID int64) ([]WordProgress, error) {
+	ids, err := s.book.ReadingWordIDs(ctx, readingID)
+	if err != nil {
+		return nil, err
+	}
+	words, err := s.book.Words(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	cards, err := s.store.cards(ctx)
+	if err != nil {
+		return nil, err
+	}
+	results := make([]WordProgress, 0, len(words))
+	for _, word := range words {
+		results = append(results, WordProgress{Word: word, Status: status(cards, word.ID)})
+	}
+	return results, nil
+}
+
 func (s *Service) searchResults(ctx context.Context, text string, ids []int64) ([]SearchResult, error) {
 	words, err := s.book.Words(ctx, ids)
 	if err != nil {

@@ -8,7 +8,7 @@ import { ReadingPage } from '@/features/book/reading-page'
 import { SectionPage } from '@/features/book/section-page'
 import { ImportPage } from '@/features/import/import-page'
 import { LearnedPage } from '@/features/learned/learned-page'
-import { PracticePage } from '@/features/learned/practice-page'
+import { PracticePage, ReadingPracticePage } from '@/features/learned/practice-page'
 import { isUnreachable, keptSession } from '@/features/study/kept-session'
 import { StudyPage } from '@/features/study/study-page'
 import { TodayPage } from '@/features/today/today-page'
@@ -63,6 +63,7 @@ function Gate() {
     <Routes>
       <Route path="/study" element={<StudyPage />} />
       <Route path="/practice/:words" element={<PracticePage />} />
+      <Route path="/readings/:readingId/practice" element={<ReadingPracticePage />} />
       <Route element={<Shell />}>
         <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />
         <Route path="/book" element={<BookPage />} />

@@ -438,6 +438,11 @@ test('an extra reading is offered once its words are learned, until it is finish
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: /Two Pens/ }))
   await userEvent.click(await screen.findByRole('button', { name: '讀完了' }))
+  replies['GET /api/readings/2/words'] = [{ status: 200, body: { words: [{ ...word, status: 'learning' }] } }]
+  await userEvent.click(await screen.findByRole('link', { name: '練習這篇的單字' }))
+  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
+  expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: '離開，進度已保留' }))
   await userEvent.click(await screen.findByRole('link', { name: '回今天' }))
   await screen.findByRole('link', { name: '開始' })
   expect(screen.queryByRole('link', { name: /Pens/ })).not.toBeInTheDocument()
