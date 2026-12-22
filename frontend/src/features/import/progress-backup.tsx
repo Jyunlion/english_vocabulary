@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
@@ -7,6 +7,7 @@ import { readBackup, type BackupFile } from './backup-file'
 export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
   const queryClient = useQueryClient()
   const picker = useRef<HTMLInputElement>(null)
+  const question = useRef<HTMLDivElement>(null)
   const [backup, setBackup] = useState<BackupFile | null>(null)
   const [unreadable, setUnreadable] = useState(false)
   const restore = useMutation({
@@ -16,6 +17,10 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
       for (const key of ['summary', 'sections']) void queryClient.invalidateQueries({ queryKey: [key] })
     },
   })
+
+  useEffect(() => {
+    question.current?.scrollIntoView({ block: 'nearest' })
+  }, [backup])
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -57,7 +62,7 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
         </Button>
       </div>
       {backup && (
-        <div className="mt-6 bg-field px-5 py-6">
+        <div ref={question} className="mt-6 scroll-mb-6 bg-field px-5 py-6">
           <p>
             {backup.createdAt.toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })} 的備份，學過 {backup.learnedCount}{' '}
             個單字。

@@ -7,6 +7,7 @@ import { affixColor } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { cn } from '@/lib/utils'
 import type { SectionDetail } from './api'
+import { groupLink } from './groups'
 import { WordItem } from './word-item'
 
 export function SectionPage() {
@@ -18,7 +19,7 @@ export function SectionPage() {
   })
   return (
     <>
-      <Link to="/book" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
+      <Link to={section.data ? groupLink(section.data) : '/book'} className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
         <ChevronLeft className="size-5" />
         全書
       </Link>
@@ -40,7 +41,7 @@ export function SectionPage() {
               ))}
             </ul>
             {player.failed && (
-              <p role="alert" className="mt-4 text-destructive">
+              <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
                 這段發音播不出來，請再按一次。
               </p>
             )}

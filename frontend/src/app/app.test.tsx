@@ -55,6 +55,7 @@ beforeEach(() => {
     'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section }], learnedToday: 0, recalledToday: 0 } }],
   }
   vi.stubGlobal('scrollTo', vi.fn())
+  Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const key = `${init.method} ${url.replace(/reviews\/.+/, 'reviews')}`
     requests.push({ key: `${init.method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
@@ -174,14 +175,14 @@ test('searching replaces the section list and waits for typing to pause', async 
   replies['GET /api/words?q=r'] = [{ status: 200, body: { words: [] } }]
   replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', affix: 're-' }] } }]
   open('/book')
-  expect(await screen.findByRole('heading', { name: 'Part 1 測試字首' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Part 1' })).toBeInTheDocument()
   await userEvent.type(screen.getByRole('searchbox', { name: '搜尋單字' }), 'refill')
   expect(await screen.findByText('找到 1 個單字。')).toBeInTheDocument()
   expect(screen.getByText('refillable', { selector: 'summary span' })).toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: 'Part 1 測試字首' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Part 1' })).not.toBeInTheDocument()
   expect(requests.filter(({ key }) => key.includes('/words'))).toHaveLength(2)
   await userEvent.clear(screen.getByRole('searchbox'))
-  expect(await screen.findByRole('heading', { name: 'Part 1 測試字首' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Part 1' })).toBeInTheDocument()
 })
 
 test('restoring a backup asks first, then replaces the progress', async () => {
@@ -239,4 +240,25 @@ test('an interrupted day shows what is left without mixing just learned words in
   open('/')
   expect(await screen.findByRole('heading', { name: '學 6 個新單字，回想剛學的 4 個' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: '繼續' })).toBeInTheDocument()
+})
+
+test('coming back to the book keeps the search', async () => {
+  replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', affix: 're-' }] } }]
+  open('/book?q=refill')
+  expect(await screen.findByText('找到 1 個單字。')).toBeInTheDocument()
+  expect(screen.getByRole('searchbox', { name: '搜尋單字' })).toHaveValue('refill')
+})
+
+test('the book opens at the group being studied, one group at a time', async () => {
+  const sections = [
+    { ...section, wordCount: 2, learnedCount: 2, firmCount: 0 },
+    { ...section, id: 2, group: '測試字尾', affix: '-able', wordCount: 3, learnedCount: 1, firmCount: 0 },
+  ]
+  replies['GET /api/sections'] = [{ status: 200, body: { sections } }]
+  open('/book')
+  expect(await screen.findByRole('link', { name: /-able/ })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /re-/ })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /測試字首/ }))
+  expect(screen.getByRole('link', { name: /re-/ })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /-able/ })).not.toBeInTheDocument()
 })

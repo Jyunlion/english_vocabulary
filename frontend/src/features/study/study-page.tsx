@@ -192,7 +192,7 @@ function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
           </div>
         )}
       </div>
-      <footer className="sticky bottom-0 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
+      <footer className="sticky bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-10 before:bg-linear-to-t before:from-background before:to-transparent px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
         {offline && (
           <p role="status" className="mb-3">
             沒有網路。先別關掉這個畫面，連上後會自動儲存並繼續。

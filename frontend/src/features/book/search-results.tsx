@@ -35,7 +35,7 @@ export function SearchResults({ text }: { text: string }) {
             </ul>
           )}
           {player.failed && (
-            <p role="alert" className="mt-4 text-destructive">
+            <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
               這段發音播不出來，請再按一次。
             </p>
           )}
