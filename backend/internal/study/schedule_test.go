@@ -76,7 +76,7 @@ func TestNewWordGoalFollowsTheBacklog(t *testing.T) {
 	for _, tc := range []struct{ perDay, perRound, backlog, want int }{
 		{10, 30, 0, 10}, {10, 30, 30, 10}, {10, 30, 31, 10}, {10, 30, 90, 5}, {10, 30, 149, 1}, {10, 30, 150, 0}, {10, 30, 400, 0}, {0, 30, 0, 0}, {10, 50, 50, 10}, {10, 50, 150, 5}, {10, 50, 250, 0},
 	} {
-		if got := newWordGoal(settings{tc.perDay, tc.perRound}, tc.backlog); got != tc.want {
+		if got := newWordGoal(settings{tc.perDay, tc.perRound}, tc.backlog, 101); got != tc.want {
 			t.Errorf("%d a day with %d waiting: got %d, want %d", tc.perDay, tc.backlog, got, tc.want)
 		}
 	}
@@ -92,5 +92,15 @@ func TestARecalledWordAlwaysWaitsLongerThanLastTime(t *testing.T) {
 			t.Fatalf("got %d days, want at least %d", got, want)
 		}
 		today = hard.DueOn
+	}
+}
+
+func TestTheLastWordsAreNotHeldBackByTheBacklog(t *testing.T) {
+	usual := settings{10, 40}
+	if got := newWordGoal(usual, 160, 100); got != 10 {
+		t.Fatalf("got %d with 100 words left", got)
+	}
+	if got := newWordGoal(usual, 200, 100); got != 0 {
+		t.Fatalf("got %d with too many reviews waiting", got)
 	}
 }

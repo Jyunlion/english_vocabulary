@@ -129,7 +129,7 @@ func TestExtraWordsAddFiveBeyondTheDailyLimitForToday(t *testing.T) {
 	f := newFixture(t, 30)
 	addExtra := func() {
 		t.Helper()
-		if err := f.service.AddExtraWords(context.Background()); err != nil {
+		if err := f.service.AddExtraWords(context.Background(), 5); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -285,7 +285,7 @@ func TestUnknownWord(t *testing.T) {
 }
 
 func TestBacklogIsSplitIntoRoundsAndPausesNewWords(t *testing.T) {
-	f := newFixture(t, 180)
+	f := newFixture(t, 260)
 	_, err := f.pool.Exec(context.Background(), `
 		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
 		SELECT id, '2026-02-01', '2026-02-10', ordinal + 1, 5, '2026-02-01' FROM words WHERE ordinal < 151`)
@@ -386,7 +386,7 @@ func TestWordsNotYetRecalledTakeThePlaceOfNewWordsTheNextDay(t *testing.T) {
 	if got := f.summary(); got.ToRecall != 0 || got.NewInRound != 0 {
 		t.Fatalf("new words came back after the recall: %+v", got)
 	}
-	if err := f.service.AddExtraWords(context.Background()); err != nil {
+	if err := f.service.AddExtraWords(context.Background(), 5); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.summary(); got.NewInRound != 5 {
@@ -521,7 +521,7 @@ func TestSummaryTellsWhenStudyStartedAndHowMuchIsFirm(t *testing.T) {
 
 func TestNewWordsShrinkWithTheBacklogTheDayStartedWith(t *testing.T) {
 	ctx := context.Background()
-	f := newFixture(t, 120)
+	f := newFixture(t, 200)
 	_, err := f.pool.Exec(ctx, `
 		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
 		SELECT id, '2026-02-01', '2026-02-10', ordinal + 1, 5, '2026-02-01' FROM words WHERE ordinal < 90`)
@@ -543,7 +543,7 @@ func TestNewWordsShrinkWithTheBacklogTheDayStartedWith(t *testing.T) {
 		f.review(item.Word.ID, study.Recalled)
 	}
 	for range 2 {
-		if err := f.service.AddExtraWords(ctx); err != nil {
+		if err := f.service.AddExtraWords(ctx, 5); err != nil {
 			t.Fatal(err)
 		}
 		if got := f.summary().NewInRound; got != 5 {
@@ -631,5 +631,29 @@ func TestAForgottenWordStaysInTheRoundAfterLeaving(t *testing.T) {
 	left := f.queue()
 	if len(left) != len(opening)-1 || left[len(left)-1].Word.ID != missed {
 		t.Fatalf("got %d items ending with word %d, want word %d", len(left), left[len(left)-1].Word.ID, missed)
+	}
+}
+
+func TestMissedPracticeWordsCanBeReviewedTomorrow(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 3)
+	ids := []int64{}
+	for _, item := range f.queue() {
+		ids = append(ids, item.Word.ID)
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Easy)
+	}
+	if got := f.summary().DueTomorrow; got != 0 {
+		t.Fatalf("got %d due tomorrow", got)
+	}
+	if err := f.service.ReviewByTomorrow(ctx, ids[:2]); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.summary().DueTomorrow; got != 2 {
+		t.Fatalf("got %d due tomorrow, want 2", got)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if got := f.queue(); len(got) != 2 {
+		t.Fatalf("got %d reviews the next day", len(got))
 	}
 }
