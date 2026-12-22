@@ -20,6 +20,7 @@ import { canLearnMore, describeJourney, finishEstimate, hasFinishedBook, inRound
 import { useReconnect } from '@/lib/use-reconnect'
 import { cn } from '@/lib/utils'
 import { DailyReminder } from './daily-reminder'
+import { HomeScreenHint } from './home-screen-hint'
 
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
 const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', recent: '最近學的' }
@@ -80,6 +81,7 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
       <NextReading summary={summary} />
       <Attendance summary={summary} />
       <BookProgress summary={summary} />
+      {summary.learnedCount > 0 && <HomeScreenHint />}
       {summary.backupOverdue && <BackupReminder />}
       <Preferences summary={summary} onSignedOut={onSignedOut} />
     </div>
