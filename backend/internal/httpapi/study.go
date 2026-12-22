@@ -152,6 +152,24 @@ func (h studyHandler) families(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, map[string]any{"families": families}, err)
 }
 
+func (h studyHandler) setNote(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var note struct {
+		Text string `json:"text"`
+	}
+	if !readJSON(w, r, &note) {
+		return
+	}
+	if err := h.study.SetNote(r.Context(), id, note.Text); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func respond(w http.ResponseWriter, r *http.Request, body any, err error) {
 	if err != nil {
 		writeStudyError(w, r, err)
@@ -164,6 +182,8 @@ func writeStudyError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, study.ErrNotFound), errors.Is(err, book.ErrNotFound):
 		writeProblem(w, http.StatusNotFound, "找不到這個內容。")
+	case errors.Is(err, study.ErrNoteTooLong):
+		writeProblem(w, http.StatusUnprocessableEntity, "記法太長，請寫在 500 個字以內。")
 	case errors.Is(err, study.ErrNotDue):
 		writeProblem(w, http.StatusConflict, "這個單字今天已經複習過了。")
 	case errors.Is(err, study.ErrNotUndoable):

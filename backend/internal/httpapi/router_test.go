@@ -387,6 +387,14 @@ func TestArticlesAreAddedAndDeleted(t *testing.T) {
 	c.expect(http.StatusNotFound, "DELETE", path, "")
 }
 
+func TestNotesAreValidated(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusNoContent, "PUT", "/api/words/1/note", `{"text":"mine"}`)
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/words/1/note", `{"text":"`+strings.Repeat("a", 501)+`"}`)
+	c.expect(http.StatusNotFound, "PUT", "/api/words/999/note", `{"text":"mine"}`)
+}
+
 func TestReminderIsADailyCalendarEvent(t *testing.T) {
 	c := newClient(t)
 	c.expect(http.StatusUnauthorized, "GET", "/api/reminder.ics?time=07:30", "")

@@ -11,6 +11,7 @@ export type Word = {
   headword: string
   page: number
   track: number
+  note: string
   pronunciations: string[]
   audio: Clip | null
   parts: WordPart[] | null

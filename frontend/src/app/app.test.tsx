@@ -14,6 +14,7 @@ const word: Word = {
   headword: 'refillable',
   page: 1,
   track: 1,
+  note: '',
   pronunciations: ['riˈfɪləbl̩'],
   audio: null,
   parts: [
