@@ -2,14 +2,13 @@
 
 ## 概觀
 
-單一 Go 後端提供 JSON API，React 前端是獨立建置的靜態檔。只有一位使用者。書的內容（單字、例句、音檔）不在 repo，由匯入指令寫進資料庫，音檔從本機目錄讀取。
+單一 Go 後端提供 JSON API，React 前端是獨立建置的靜態檔。只有一位使用者。書的內容（單字、例句、音檔）不在 repo，由擁有者登入後上傳，或用匯入指令，存進資料庫。
 
 ```mermaid
 flowchart LR
-  瀏覽器 --> API[Go 後端]
+  瀏覽器 -->|學習、上傳單字檔與音檔| API[Go 後端]
   API --> DB[(PostgreSQL)]
-  API --> 音檔目錄
-  內容JSON[private/ 內容 JSON] --> 匯入指令 --> DB
+  檔案[private/ 單字檔與音檔] --> 匯入指令 --> DB
 ```
 
 ## 參考資料
@@ -28,17 +27,17 @@ flowchart LR
 backend/
   cmd/server/          HTTP 服務進入點
   cmd/migrate/         套用資料庫 migration
-  cmd/import/          匯入書的內容 JSON
+  cmd/import/          匯入單字檔與音檔
   migrations/          goose SQL 檔
   internal/config/     讀取並驗證環境變數
-  internal/book/       書的內容：章節、單字、匯入
+  internal/book/       書的內容：章節、單字、音檔、匯入
   internal/study/      學習：每日安排、FSRS、複習紀錄、進度
   internal/auth/       密碼登入與 session
   internal/postgres/   連線、migration、測試用資料庫
   internal/httpapi/    路由、輸入驗證、錯誤轉換
 frontend/src/
   app/                 路由與 provider
-  features/            today、study、book、auth 的畫面與 API 呼叫
+  features/            today、study、book、import、auth 的畫面與 API 呼叫
   components/word/     各頁共用的單字、構詞、發音元件
   components/ui/       shadcn/ui 元件
   lib/                 共用工具
@@ -60,6 +59,7 @@ erDiagram
 
 - `words.detail` 是 JSONB，放音標、構詞、意義、例句與音檔起訖秒數。它們永遠跟著單字一起讀寫，不單獨查詢，所以不拆表。
 - `cards` 有資料列代表已經看過，`last_reviewed_on` 有值才算學過。
+- `audio_tracks` 每個音檔一列，內容用 `bytea`，雜湊由資料庫計算，用來略過沒變動的上傳和當作 ETag。
 - `study_settings` 只有一列；`sessions` 只存 token 的雜湊。
 
 ## 資料庫規範
@@ -96,4 +96,5 @@ erDiagram
 | 2026-12-22 | PostgreSQL | SQLite | 要能從手機每天使用，部署時硬碟不一定能長期保存檔案，資料庫獨立較安全 | 本機開發需要 Docker |
 | 2026-12-22 | 用 FSRS | 自訂固定間隔、SM-2 | 有維護中的 Go 套件，依每個單字的記憶狀態調整 | 多一個依賴 |
 | 2026-12-22 | 一位使用者，用環境變數的密碼登入 | 帳號系統、第三方登入 | 只有擁有者使用 | 要給別人用時得改資料模型 |
+| 2026-12-22 | 音檔存進 PostgreSQL，取消 `AUDIO_DIR` | 本機目錄、物件儲存 | 全部約 262 MB，雲端主機不需要硬碟，也能從瀏覽器上傳 | 備份檔會變大；每次播放都要從資料庫讀取，靠瀏覽器快取減少流量 |
 | 2026-12-22 | 音檔照原檔保存，只記錄每段的起訖秒數 | 切成單獨的檔案 | 不必產生上千個檔案，改錯也容易 | 播放時要跳到指定秒數，伺服器要支援 Range |

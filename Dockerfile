@@ -15,6 +15,6 @@ RUN CGO_ENABLED=0 go build -trimpath -o /out/ ./cmd/...
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=backend /out/ /usr/local/bin/
 COPY --from=frontend /src/dist /srv/web
-ENV STATIC_DIR=/srv/web AUDIO_DIR=/srv/audio
+ENV STATIC_DIR=/srv/web
 EXPOSE 8080
 CMD ["server"]

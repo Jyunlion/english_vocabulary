@@ -1,0 +1,148 @@
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ChevronLeft } from 'lucide-react'
+import { Link } from 'react-router'
+import { QueryState } from '@/components/query-state'
+import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api'
+import { useSummary } from '@/lib/summary'
+import { runUploads, sortFiles, type Upload } from './uploads'
+
+type AudioTrack = { track: number; hash: string }
+type Failure = { upload: Upload; message: string }
+type Run = { total: number; finished: number; words: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
+
+const maxListedFiles = 20
+
+export function ImportPage() {
+  const summary = useSummary()
+  const audio = useQuery({ queryKey: ['audio'], queryFn: () => api<{ tracks: AudioTrack[] }>('/audio') })
+  return (
+    <>
+      <Link to="/" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
+        <ChevronLeft className="size-5" />
+        今天
+      </Link>
+      <h1 className="text-3xl font-bold">匯入內容</h1>
+      <p className="mt-3">一次選好所有單字檔（.json）和音檔（001.mp3 這類檔名）。重複匯入會更新內容，學習進度會保留。</p>
+      <div className="mt-8">
+        <QueryState query={audio}>
+          {({ tracks }) => (
+            <>
+              <p className="mb-6 text-lg">
+                目前有 {summary.data?.wordCount ?? 0} 個單字、{tracks.length} 個音檔。
+              </p>
+              <Uploader tracks={tracks} />
+            </>
+          )}
+        </QueryState>
+      </div>
+    </>
+  )
+}
+
+function Uploader({ tracks }: { tracks: AudioTrack[] }) {
+  const queryClient = useQueryClient()
+  const picker = useRef<HTMLInputElement>(null)
+  const leaving = useRef(new AbortController())
+  const [run, setRun] = useState<Run | null>(null)
+  const uploading = run !== null && run.finished < run.total
+
+  useEffect(() => {
+    const controller = new AbortController()
+    leaving.current = controller
+    return () => controller.abort()
+  }, [])
+
+  useEffect(() => {
+    if (!uploading) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [uploading])
+
+  async function start(uploads: Upload[], ignored: string[] = []) {
+    setRun({ total: uploads.length, finished: 0, words: 0, audio: 0, unchanged: 0, failures: [], ignored })
+    const savedHashes = new Map(tracks.map(({ track, hash }) => [track, hash]))
+    await runUploads(uploads, savedHashes, leaving.current.signal, (upload, outcome) =>
+      setRun((previous) => {
+        if (!previous) return previous
+        const next = { ...previous, finished: previous.finished + 1 }
+        if (outcome.status === 'failed') next.failures = [...previous.failures, { upload, message: outcome.message }]
+        else if (outcome.status === 'unchanged') next.unchanged += 1
+        else if (upload.kind === 'audio') next.audio += 1
+        else next.words += outcome.wordCount
+        return next
+      }),
+    )
+    for (const key of ['summary', 'sections', 'audio']) void queryClient.invalidateQueries({ queryKey: [key] })
+  }
+
+  function choose(event: ChangeEvent<HTMLInputElement>) {
+    const { uploads, ignored } = sortFiles([...(event.target.files ?? [])])
+    event.target.value = ''
+    if (uploads.length + ignored.length > 0) void start(uploads, ignored.map((file) => file.name))
+  }
+
+  return (
+    <>
+      <input
+        ref={picker}
+        type="file"
+        multiple
+        accept=".json,.mp3,application/json,audio/mpeg"
+        aria-label="單字檔和音檔"
+        className="sr-only"
+        tabIndex={-1}
+        onChange={choose}
+      />
+      <Button className="h-14 w-full text-lg sm:w-56" disabled={uploading} onClick={() => picker.current?.click()}>
+        {uploading ? '上傳中' : '選擇檔案'}
+      </Button>
+      {run && (
+        <section className="mt-8" aria-label="上傳結果">
+          <progress className="book-progress" aria-label="上傳進度" max={Math.max(run.total, 1)} value={run.finished} />
+          <p role="status" className="mt-3">
+            {uploading ? `已處理 ${run.finished} 個，共 ${run.total} 個。請先不要離開這個畫面。` : describe(run)}
+          </p>
+          {run.failures.length > 0 && !uploading && (
+            <div role="alert" className="mt-6">
+              <h2 className="text-xl font-bold">{run.failures.length} 個檔案沒有傳成功</h2>
+              <FileList items={run.failures.map(({ upload, message }) => `${upload.file.name}：${message}`)} />
+              <Button variant="outline" className="mt-4 h-12 text-base" onClick={() => void start(run.failures.map(({ upload }) => upload))}>
+                重試這些檔案
+              </Button>
+            </div>
+          )}
+          {run.ignored.length > 0 && (
+            <div className="mt-6">
+              <h2 className="text-xl font-bold">{run.ignored.length} 個檔案沒有使用</h2>
+              <p className="mt-2">檔名要是三位數編號的 .mp3，或 .json。</p>
+              <FileList items={run.ignored} />
+            </div>
+          )}
+        </section>
+      )}
+    </>
+  )
+}
+
+function FileList({ items }: { items: string[] }) {
+  return (
+    <ul className="mt-2 space-y-1 break-words">
+      {items.slice(0, maxListedFiles).map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+      {items.length > maxListedFiles && <li>還有 {items.length - maxListedFiles} 個</li>}
+    </ul>
+  )
+}
+
+function describe(run: Run) {
+  const saved = [run.words > 0 && `${run.words} 個單字`, run.audio > 0 && `${run.audio} 個音檔`].filter(Boolean)
+  const sentences = [
+    saved.length > 0 && `已匯入 ${saved.join('、')}。`,
+    run.unchanged > 0 && `${run.unchanged} 個音檔沒有變動，已略過。`,
+  ].filter(Boolean)
+  return sentences.join('') || '沒有匯入任何內容。'
+}

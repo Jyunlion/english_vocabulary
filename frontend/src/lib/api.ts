@@ -10,12 +10,13 @@ export class ApiError extends Error {
 export const signedOutEvent = 'signed-out'
 
 export async function api<T = void>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const isFile = body instanceof Blob
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined || isFile ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined || isFile ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, '連不上伺服器，請檢查網路後再試一次。')

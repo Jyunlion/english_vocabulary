@@ -45,6 +45,14 @@ func Parse(r io.Reader) (ImportFile, error) {
 	return file, nil
 }
 
+func (f ImportFile) WordCount() int {
+	count := 0
+	for _, section := range f.Sections {
+		count += len(section.Words)
+	}
+	return count
+}
+
 func (f ImportFile) validate() error {
 	if len(f.Sections) == 0 {
 		return errors.New("content has no sections")

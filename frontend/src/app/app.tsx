@@ -5,6 +5,7 @@ import { QueryState } from '@/components/query-state'
 import { LoginPage } from '@/features/auth/login-page'
 import { BookPage } from '@/features/book/book-page'
 import { SectionPage } from '@/features/book/section-page'
+import { ImportPage } from '@/features/import/import-page'
 import { StudyPage } from '@/features/study/study-page'
 import { TodayPage } from '@/features/today/today-page'
 import { api, ApiError, signedOutEvent } from '@/lib/api'
@@ -54,6 +55,7 @@ function Gate() {
         <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />
         <Route path="/book" element={<BookPage />} />
         <Route path="/book/:sectionId" element={<SectionPage />} />
+        <Route path="/import" element={<ImportPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
@@ -62,7 +64,7 @@ function Gate() {
 
 function Shell() {
   return (
-    <div className="mx-auto max-w-2xl px-5 pb-16">
+    <div className="mx-auto max-w-2xl px-5 pt-[env(safe-area-inset-top)] pb-16">
       <nav aria-label="主要" className="flex gap-6 py-4 text-lg">
         {[
           { to: '/', label: '今天' },

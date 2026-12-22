@@ -8,18 +8,22 @@
 
 需要 Docker。
 
-1. 把內容 JSON 放進 `private/content/`，把 `000.mp3` 到 `512.mp3` 放進 `private/audio/`。
-2. 把 `.env.example` 複製成 `.env`，填入至少 12 個字元的 `OWNER_PASSWORD`。
-3. 啟動並匯入：
+1. 把 `.env.example` 複製成 `.env`，填入至少 12 個字元的 `OWNER_PASSWORD`。
+2. 啟動：
 
 ```bash
 docker compose up -d --build
-docker compose run --rm import /content/01-negation.json
 ```
 
-打開 <http://localhost:8080>。要用同一個 Wi-Fi 下的手機開，在 `.env` 加上 `BIND_ADDRESS=0.0.0.0`，再執行一次 `docker compose up -d`。
+3. 打開 <http://localhost:8080> 並登入，按「匯入內容」，一次選好單字檔（`.json`）和音檔（`000.mp3` 到 `512.mp3`）。
 
-重新匯入同一份檔案會更新內容，學習進度會保留。進度存在 Docker volume `db-data`，備份：
+也可以用指令匯入：把檔案放進 `private/`，執行 `docker compose run --rm import /content`，它會找出資料夾裡所有單字檔和音檔。
+
+要用同一個 Wi-Fi 下的手機開，在 `.env` 加上 `BIND_ADDRESS=0.0.0.0`，再執行一次 `docker compose up -d`。
+
+在手機瀏覽器選「加入主畫面」，之後就能像 App 一樣打開。
+
+重新匯入同一份檔案會更新內容，學習進度會保留。單字、音檔和進度都存在 Docker volume `db-data`，備份：
 
 ```bash
 docker compose exec db pg_dump -U vocab vocab > private/backup.sql
@@ -33,9 +37,9 @@ docker compose exec db pg_dump -U vocab vocab > private/backup.sql
 docker compose up -d db
 cd backend
 export DATABASE_URL='postgres://vocab:vocab@localhost:5432/vocab?sslmode=disable'
-export OWNER_PASSWORD='local-dev-password' AUDIO_DIR=../private/audio COOKIE_SECURE=false
+export OWNER_PASSWORD='local-dev-password' COOKIE_SECURE=false
 go run ./cmd/migrate
-go run ./cmd/import ../private/content/01-negation.json
+go run ./cmd/import ../private
 go run ./cmd/server
 ```
 

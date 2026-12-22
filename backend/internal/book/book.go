@@ -2,7 +2,10 @@ package book
 
 import "errors"
 
-var ErrNotFound = errors.New("not found")
+var (
+	ErrNotFound  = errors.New("not found")
+	ErrWordInUse = errors.New("a word missing from the file already has study progress")
+)
 
 type Clip struct {
 	Start float64 `json:"start"`
