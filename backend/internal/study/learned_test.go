@@ -78,3 +78,24 @@ func TestLookalikesAreListedOnceBothWereReviewed(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+func TestLearnedTellsWhatTheLastSevenDaysBrought(t *testing.T) {
+	f := newFixture(t, 2)
+	ids := []int64{f.queue()[0].Word.ID, f.queue()[1].Word.ID}
+	for _, id := range ids {
+		f.introduce(id)
+		f.review(id, study.Forgot)
+		f.review(id, study.Recalled)
+	}
+	got := f.learned()
+	if len(got.ForgottenLately) != 0 || len(got.SectionsLately) != 1 || got.SectionsLately[0].Count != 2 {
+		t.Fatalf("got %+v and %+v on the first day", got.ForgottenLately, got.SectionsLately)
+	}
+	f.now = f.now.AddDate(0, 0, 7)
+	f.review(ids[1], study.Forgot)
+	f.review(ids[1], study.Forgot)
+	got = f.learned()
+	if len(got.ForgottenLately) != 1 || got.ForgottenLately[0].ID != ids[1] || got.ForgottenLately[0].Times != 1 || len(got.SectionsLately) != 0 {
+		t.Fatalf("got %+v and %+v a week later", got.ForgottenLately, got.SectionsLately)
+	}
+}

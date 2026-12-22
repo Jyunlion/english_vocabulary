@@ -306,7 +306,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	summary.DaysToFinish = projected.daysToFinish()
 	summary.DaysToFinishAtPace = summary.DaysToFinish
 	summary.ActiveLately, summary.LatelyDays = recentAttendance(activeDays, p.today)
-	if summary.LatelyDays >= enoughPaceDays && summary.ActiveLately > 0 && summary.ActiveLately < summary.LatelyDays {
+	if summary.LatelyDays >= enoughPaceDays && summary.ActiveLately > 0 && summary.ActiveLately < summary.LatelyDays && summary.DaysToFinish < farthestProjectedDay {
 		projected.attendance = float64(summary.ActiveLately) / float64(summary.LatelyDays)
 		summary.DaysToFinishAtPace = projected.daysToFinish()
 	}

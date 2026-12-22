@@ -25,7 +25,7 @@ import { HomeScreenHint, HomeScreenSteps } from './home-screen-hint'
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
 const reviewsPerRoundChoices = [20, 30, 40, 50]
 const mostReviewsPerRound = Math.max(...reviewsPerRoundChoices)
-const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', recent: '最近學的' }
+const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', recent: '最近學的', week: '最近 7 天忘過的' }
 const weekdays = ['日', '一', '二', '三', '四', '五', '六']
 
 export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {

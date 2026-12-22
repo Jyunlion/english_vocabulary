@@ -23,13 +23,14 @@ const choices: Choice[] = [
 export function PracticePage() {
   const { words: chosen = '' } = useParams()
   const learned = useLearned()
+  const leaveTo = chosen === 'week' ? '/calendar' : '/learned'
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       {learned.isSuccess ? (
-        <Round chosen={chosen} words={chosenWords(learned.data, chosen)} />
+        <Round chosen={chosen} words={chosenWords(learned.data, chosen)} leaveTo={leaveTo} />
       ) : (
         <div className="px-5 py-6">
-          <LeaveLink to="/learned" />
+          <LeaveLink to={leaveTo} />
           <div className="mt-6">
             <QueryState query={learned}>{() => null}</QueryState>
           </div>
@@ -211,7 +212,7 @@ function Finished({ total, missed, leaveTo, onRepeat }: FinishedProps) {
           <Link to="/">回到今天</Link>
         </Button>
         <Button asChild variant="outline" className="h-14 px-8 text-lg">
-          <Link to={leaveTo}>{leaveTo === '/learned' ? '練別組' : leaveTo.startsWith(readingPath('')) ? '回到短文' : '回到這一組'}</Link>
+          <Link to={leaveTo}>{leaveTo === '/learned' ? '練別組' : leaveTo === '/calendar' ? '回到學習紀錄' : leaveTo.startsWith(readingPath('')) ? '回到短文' : '回到這一組'}</Link>
         </Button>
       </div>
     </section>

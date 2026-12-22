@@ -8,6 +8,8 @@ import { api } from '@/lib/api'
 import { savedFirst } from '@/lib/outbox'
 import { cn } from '@/lib/utils'
 import { dayLabel } from './day-label'
+import { practiceLeft } from './kept-practice'
+import { useLearned } from './api'
 import { daysOf, monthOf, monthTitle, neighborMonth } from './months'
 
 type StudiedDay = { date: string; learned: number; reviewed: number }
@@ -25,7 +27,51 @@ export function CalendarPage() {
       </Link>
       <h1 className="mb-6 text-3xl font-bold">學習紀錄</h1>
       <QueryState query={history}>{(data) => (data.days.length === 0 ? <p>還沒有學習紀錄。</p> : <Calendar {...data} />)}</QueryState>
+      <LastSevenDays />
     </>
+  )
+}
+
+function LastSevenDays() {
+  const learned = useLearned()
+  if (!learned.isSuccess) return null
+  const { sectionsLately, forgottenLately } = learned.data
+  if (sectionsLately.length + forgottenLately.length === 0) return null
+  const left = practiceLeft('week')
+  return (
+    <section className="mt-10">
+      <h2 className="text-2xl font-bold">最近 7 天</h2>
+      {sectionsLately.length > 0 && (
+        <>
+          <h3 className="mt-5 text-lg font-bold">學了哪些字首字根</h3>
+          <ul className="mt-2 border-t">
+            {sectionsLately.map(({ id, affix, count }) => (
+              <li key={id} className="border-b">
+                <Link to={`/book/${id}`} className="flex min-h-12 items-center justify-between gap-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                  <span lang="en" className="text-lg">
+                    {affix}
+                  </span>
+                  <span className="text-muted-foreground">新學 {count} 個</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {forgottenLately.length > 0 && (
+        <>
+          <h3 className="mt-7 text-lg font-bold">忘過的單字</h3>
+          <ul lang="en" className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-lg">
+            {forgottenLately.map(({ id, headword }) => (
+              <li key={id}>{headword}</li>
+            ))}
+          </ul>
+          <Button asChild variant="outline" className="mt-4 h-12 text-base">
+            <Link to="/practice/week">{left > 0 ? `接著練，還剩 ${left} 個` : `練習這 ${forgottenLately.length} 個`}</Link>
+          </Button>
+        </>
+      )}
+    </section>
   )
 }
 
