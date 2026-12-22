@@ -49,6 +49,7 @@ export function SearchResults({ text }: { text: string }) {
             {words.length === 0 && sections.length + groups.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或換個意思找。`}
             {similar && `找不到「${settled}」，拼法接近的有：`}
             {!similar && words.length > 0 && words.length < maxResults && `找到 ${words.length} 個單字。`}
+            {words.some(({ headword }, index) => words.findIndex((word) => word.headword === headword) < index) && '同一個單字在書裡不只出現一次時，每一處都列出來。'}
             {words.length >= maxResults && `先列出 ${maxResults} 個，多打幾個字可以縮小範圍。`}
           </p>
           {words.length > 0 && (

@@ -16,6 +16,7 @@ const (
 	reviewsPerRound     = 30
 	pauseNewWordsBeyond = 100
 	recentDays          = 14
+	paceDays            = 28
 	MaxNewPerDay        = 50
 	searchLimit         = 30
 	extraWordsStep      = 5
@@ -67,6 +68,7 @@ type Summary struct {
 	ActiveDayCount     int      `json:"activeDayCount"`
 	FirmCount          int      `json:"firmCount"`
 	ForgottenCount     int      `json:"forgottenCount"`
+	IntroducedLately   int      `json:"introducedLately"`
 }
 
 type QueueItem struct {
@@ -229,7 +231,11 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		summary.Days = append(summary.Days, Day{Date: day.Format(time.DateOnly), Active: active[day]})
 	}
 	tomorrow := p.today.AddDate(0, 0, 1)
+	paceStart := p.today.AddDate(0, 0, -paceDays)
 	for _, c := range p.cards {
+		if !c.IntroducedOn.Before(paceStart) && c.IntroducedOn.Before(p.today) {
+			summary.IntroducedLately++
+		}
 		if !c.DueOn.After(tomorrow) {
 			summary.DueTomorrow++
 		}

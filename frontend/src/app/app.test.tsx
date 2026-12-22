@@ -54,6 +54,7 @@ const summary: Summary = {
   activeDayCount: 40,
   firmCount: 12,
   forgottenCount: 0,
+  introducedLately: 0,
 }
 
 const reviewed = { status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }
