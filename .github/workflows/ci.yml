@@ -64,6 +64,7 @@ jobs:
         run: npm audit --audit-level=high
   browser:
     runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -76,14 +77,13 @@ jobs:
           POSTGRES_USER: vocab
           POSTGRES_PASSWORD: vocab
           POSTGRES_DB: vocab
-        ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U vocab"
           --health-interval 2s
           --health-timeout 3s
           --health-retries 20
     env:
-      DATABASE_URL: postgres://vocab:vocab@localhost:5432/vocab?sslmode=disable
+      DATABASE_URL: postgres://vocab:vocab@postgres:5432/vocab?sslmode=disable
       OWNER_PASSWORD: browser-test-password
       COOKIE_SECURE: 'false'
       STATIC_DIR: ../frontend/dist
@@ -98,11 +98,11 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci && npm run build && npx playwright install --with-deps ${{ matrix.project }}
+      - run: npm ci && npm run build
         working-directory: frontend
       - run: |
           go run ./cmd/migrate
-          go build -o /tmp/server ./cmd/server
+          go build -buildvcs=false -o /tmp/server ./cmd/server
           /tmp/server > /tmp/server.log 2>&1 &
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:8080/api/health
         working-directory: backend
