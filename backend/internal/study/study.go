@@ -66,6 +66,12 @@ type QueueItem struct {
 	Section book.Section `json:"section"`
 }
 
+type Queue struct {
+	Items         []QueueItem `json:"items"`
+	LearnedToday  int         `json:"learnedToday"`
+	RecalledToday int         `json:"recalledToday"`
+}
+
 type SectionProgress struct {
 	book.Section
 	WordCount    int `json:"wordCount"`
@@ -194,16 +200,16 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	return summary, nil
 }
 
-func (s *Service) Queue(ctx context.Context) ([]QueueItem, error) {
+func (s *Service) Queue(ctx context.Context) (Queue, error) {
 	p, err := s.plan(ctx)
 	if err != nil {
-		return nil, err
+		return Queue{}, err
 	}
 	reviews := p.reviews[:min(len(p.reviews), reviewsPerRound)]
 	ids := append(append(append([]int64{}, reviews...), p.newWords...), p.toRecall...)
 	words, err := s.book.Words(ctx, ids)
 	if err != nil {
-		return nil, err
+		return Queue{}, err
 	}
 	sections := make(map[int64]book.Section, len(p.sections))
 	for _, section := range p.sections {
@@ -217,7 +223,7 @@ func (s *Service) Queue(ctx context.Context) ([]QueueItem, error) {
 		}
 		items = append(items, QueueItem{Mode: mode, Word: word, Section: sections[word.SectionID]})
 	}
-	return items, nil
+	return Queue{Items: items, LearnedToday: p.counts.introduced, RecalledToday: p.counts.recalled}, nil
 }
 
 func (s *Service) Today() time.Time {

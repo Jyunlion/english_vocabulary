@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Undo2, X } from 'lucide-react'
 import { Link } from 'react-router'
@@ -12,7 +12,9 @@ import { api, ApiError } from '@/lib/api'
 import { canLearnMore, inRound, useSummary } from '@/lib/summary'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { createUUID } from '@/lib/uuid'
-import { afterLearning, afterRating, progress, startSession, type QueueItem, type Rating, type Session } from './session'
+import { afterLearning, afterRating, progress, startSession, stepsLeft, type Queue, type QueueItem, type Rating, type Session } from './session'
+
+const doubleTapMs = 400
 
 const ratings: { value: Rating; label: string; shortcut: string }[] = [
   { value: 'forgot', label: '忘了', shortcut: '1' },
@@ -24,7 +26,7 @@ export function StudyPage() {
   const [round, setRound] = useState(1)
   const queue = useQuery({
     queryKey: ['queue', round],
-    queryFn: () => api<{ items: QueueItem[] }>('/queue'),
+    queryFn: () => api<Queue>('/queue'),
     staleTime: Infinity,
     gcTime: 0,
   })
@@ -38,13 +40,13 @@ export function StudyPage() {
       </main>
     )
   }
-  return <Round key={round} items={queue.data.items} onNextRound={() => setRound(round + 1)} />
+  return <Round key={round} queue={queue.data} onNextRound={() => setRound(round + 1)} />
 }
 
 type SavedRating = { before: Session; reviewPath: string }
 
-function Round({ items, onNextRound }: { items: QueueItem[]; onNextRound: () => void }) {
-  const [session, setSession] = useState(() => startSession(items))
+function Round({ queue, onNextRound }: { queue: Queue; onNextRound: () => void }) {
+  const [session, setSession] = useState(() => startSession(queue))
   const [turn, setTurn] = useState(0)
   const [lastRating, setLastRating] = useState<SavedRating | null>(null)
   const [restored, setRestored] = useState(false)
@@ -69,6 +71,7 @@ function Round({ items, onNextRound }: { items: QueueItem[]; onNextRound: () => 
       <header className="flex items-center gap-4 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-5">
         <LeaveLink />
         <progress className="book-progress" aria-label="這一輪的進度" max={1} value={progress(session)} />
+        {current && <p className="shrink-0 pr-2 tabular-nums">還剩 {stepsLeft(session)} 步</p>}
         {lastRating && (
           <Button
             variant="ghost"
@@ -85,6 +88,11 @@ function Round({ items, onNextRound }: { items: QueueItem[]; onNextRound: () => 
       {undo.error && (
         <p role="alert" className="px-5 pb-3 text-destructive sm:px-8">
           沒有復原：{undo.error.message}
+        </p>
+      )}
+      {undo.isPaused && (
+        <p role="status" className="px-5 pb-3 sm:px-8">
+          沒有網路。連上後會自動復原。
         </p>
       )}
       {current ? (
@@ -132,6 +140,20 @@ function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
   })
   const saving = useIsMutating() > 0
   const error = learn.error ?? rate.error
+  const offline = learn.isPaused || rate.isPaused
+
+  const shownAt = useRef(0)
+  useEffect(() => {
+    shownAt.current = performance.now()
+  }, [revealed])
+
+  function unlessDoubleTap(action: () => void) {
+    return (event: MouseEvent) => {
+      const usedPointer = event.detail > 0
+      if (usedPointer && performance.now() - shownAt.current < doubleTapMs) return
+      action()
+    }
+  }
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
@@ -171,18 +193,28 @@ function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
         )}
       </div>
       <footer className="sticky bottom-0 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
+        {offline && (
+          <p role="status" className="mb-3">
+            沒有網路。先別關掉這個畫面，連上後會自動儲存並繼續。
+          </p>
+        )}
+        {saving && !offline && (
+          <p role="status" className="delayed mb-3 [animation-delay:1s]">
+            儲存中
+          </p>
+        )}
         {(error || player.failed) && (
           <p role="alert" className="mb-3 text-destructive">
             {error ? `沒有存到：${error.message}` : '這段發音播不出來，請再按一次。'}
           </p>
         )}
         {!revealed && (
-          <Button className="h-14 w-full text-lg" onClick={() => setRevealed(true)}>
+          <Button className="h-14 w-full text-lg" onClick={unlessDoubleTap(() => setRevealed(true))}>
             看答案
           </Button>
         )}
         {revealed && mode === 'learn' && (
-          <Button className="h-14 w-full text-lg" disabled={saving} onClick={() => learn.mutate()}>
+          <Button className="h-14 w-full text-lg" disabled={saving} onClick={unlessDoubleTap(() => learn.mutate())}>
             下一個
           </Button>
         )}
@@ -195,7 +227,7 @@ function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
                 className="h-14 px-2 text-lg"
                 aria-keyshortcuts={shortcut}
                 disabled={saving}
-                onClick={() => rate.mutate(value)}
+                onClick={unlessDoubleTap(() => rate.mutate(value))}
               >
                 {label}
                 <kbd aria-hidden className="hidden font-sans text-sm opacity-70 [@media(hover:hover)]:inline">
@@ -225,7 +257,7 @@ function Finished({ learned, recalled, onNextRound }: FinishedProps) {
   return (
     <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
       <h1 className="text-3xl font-bold">{remaining > 0 ? '這一輪做完了' : '今天的份做完了'}</h1>
-      {results.length > 0 && <p className="mt-3 text-lg">{results.join('，')}。</p>}
+      {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
       <div className="mt-7 flex flex-wrap gap-3">
         {remaining > 0 && (
           <Button className="h-14 px-8 text-lg" onClick={onNextRound}>

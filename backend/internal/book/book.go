@@ -64,3 +64,10 @@ type Section struct {
 	Meaning  string   `json:"meaning"`
 	WordIDs  []int64  `json:"-"`
 }
+
+func (w *Word) removeClips() {
+	w.Audio = nil
+	for i := range w.Examples {
+		w.Examples[i].Audio = nil
+	}
+}

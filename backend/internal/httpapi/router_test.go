@@ -119,7 +119,7 @@ func TestSignInAttemptsAreLimited(t *testing.T) {
 func TestStudyFlow(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
-	var queue struct{ Items []study.QueueItem }
+	var queue study.Queue
 	response := c.expect(http.StatusOK, "GET", "/api/queue", "")
 	if err := json.Unmarshal(response.Body.Bytes(), &queue); err != nil {
 		t.Fatal(err)

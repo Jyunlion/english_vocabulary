@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/button'
 type Props<T> = { query: UseQueryResult<T, Error>; children: (data: T) => ReactNode }
 
 export function QueryState<T>({ query, children }: Props<T>) {
+  if (query.isPending && query.fetchStatus === 'paused') {
+    return <p role="status">沒有網路。連上後會自動載入。</p>
+  }
   if (query.isPending) {
     return (
       <div role="status" className="delayed space-y-4">

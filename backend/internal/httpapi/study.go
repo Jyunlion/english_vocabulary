@@ -26,8 +26,8 @@ func (h studyHandler) summary(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h studyHandler) queue(w http.ResponseWriter, r *http.Request) {
-	items, err := h.study.Queue(r.Context())
-	respond(w, r, map[string]any{"items": items}, err)
+	queue, err := h.study.Queue(r.Context())
+	respond(w, r, queue, err)
 }
 
 func (h studyHandler) sections(w http.ResponseWriter, r *http.Request) {

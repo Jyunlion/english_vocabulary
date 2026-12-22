@@ -70,3 +70,34 @@ func TestImportKeepsWordsWithProgress(t *testing.T) {
 		t.Fatalf("got %v", got)
 	}
 }
+
+func TestWordsOfferClipsOnlyOnceTheTrackIsUploaded(t *testing.T) {
+	ctx := context.Background()
+	store := book.NewStore(postgrestest.New(t))
+	file := booktest.File("alpha")
+	file.Sections[0].Words[0].Examples[0].Audio = &book.Clip{Start: 1, End: 2}
+	if err := store.Import(ctx, file); err != nil {
+		t.Fatal(err)
+	}
+	word := func() book.Word {
+		t.Helper()
+		sections, err := store.Sections(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		words, err := store.Words(ctx, sections[0].WordIDs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return words[0]
+	}
+	if got := word(); got.Audio != nil || got.Examples[0].Audio != nil {
+		t.Fatalf("clips offered without a track: %+v", got)
+	}
+	if err := store.SaveAudio(ctx, 1, []byte("ID3 content")); err != nil {
+		t.Fatal(err)
+	}
+	if got := word(); got.Audio == nil || got.Examples[0].Audio == nil {
+		t.Fatalf("clips missing after upload: %+v", got)
+	}
+}
