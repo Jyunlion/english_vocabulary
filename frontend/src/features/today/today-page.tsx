@@ -147,9 +147,10 @@ function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: 
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['summary'] }),
   })
   const signOut = useMutation({ mutationFn: () => api('/session', 'DELETE'), onSuccess: onSignedOut })
+  const signOutOthers = useMutation({ mutationFn: () => api('/sessions/others', 'DELETE') })
   const selected = save.isPending ? save.variables : summary.newPerDay
   const choices = [...new Set([...newPerDayChoices, summary.newPerDay])].sort((a, b) => a - b)
-  const error = save.error ?? signOut.error
+  const error = save.error ?? signOut.error ?? signOutOthers.error
   return (
     <section className="border-t pt-6">
       <Label className="mb-4 flex min-h-11 w-fit items-center gap-3 text-base font-normal">
@@ -182,15 +183,23 @@ function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: 
             ))}
           </select>
         </div>
-        <div className="-ml-4 flex sm:ml-0">
+        <div className="-ml-4 flex flex-wrap sm:ml-0">
           <Button asChild variant="ghost" className="h-11 text-base">
             <Link to="/import">匯入與備份</Link>
           </Button>
           <Button variant="ghost" className="h-11 text-base" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
             登出
           </Button>
+          <Button variant="ghost" className="h-11 text-base" disabled={signOutOthers.isPending} onClick={() => signOutOthers.mutate()}>
+            登出其他裝置
+          </Button>
         </div>
       </div>
+      {signOutOthers.isSuccess && (
+        <p role="status" className="mt-3">
+          其他裝置都已登出。
+        </p>
+      )}
       {error && (
         <p role="alert" className="mt-3 text-destructive">
           {error.message}

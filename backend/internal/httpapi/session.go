@@ -46,6 +46,19 @@ func (h sessionHandler) signOut(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (h sessionHandler) signOutOthers(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie(cookieName)
+	if err != nil {
+		writeInternalError(w, r, err)
+		return
+	}
+	if err := h.auth.SignOutOthers(r.Context(), cookie.Value); err != nil {
+		writeInternalError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (h sessionHandler) show(w http.ResponseWriter, r *http.Request) {
 	if cookie, err := r.Cookie(cookieName); err == nil {
 		renewed, err := h.auth.Renew(r.Context(), cookie.Value)
