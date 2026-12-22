@@ -61,6 +61,7 @@ erDiagram
 - `cards` 有資料列代表已經看過，`last_reviewed_on` 有值才算學過。
 - `audio_tracks` 每個音檔一列，內容用 `bytea`，雜湊由資料庫計算，用來略過沒變動的上傳和當作 ETag。
 - `readings.paragraphs` 是 JSONB，段落永遠整篇一起讀寫。
+- `affixes` 是附錄的字首字根表，用拼法對應 `sections`，不設外鍵，所以兩種檔案匯入的先後沒有關係。
 - `study_settings` 只有一列；`sessions` 只存 token 的雜湊。
 
 ## 資料庫規範
@@ -79,6 +80,7 @@ erDiagram
 - 每個 `GET /api/queue` 項目與評分的回應都帶 `next`，是接下來評「想起來了」或「很熟」時幾天後再複習；用和實際排程相同的函式計算。
 - `GET /api/words?q=` 在單字、衍生字（只比對開頭）、中文意思與自己的記法裡找，英文不分大小寫，最多回 30 個，完全相同的排最前面。都找不到時改回拼法最接近的最多 5 個（`similar` 為 true）：4 到 6 個字母容許錯 1 處，7 個以上容許錯 2 處。
 - `GET /api/readings` 列出書裡的閱讀短文，`GET /api/readings/{id}` 回傳全文、逐段翻譯與可以查的單字。短文和單字用同一種匯入檔，放在 `readings`，同標題重新匯入會取代內容，保留讀過的紀錄。`extra` 為 true 的是另外寫的延伸短文，`page` 是用到的單字最後在第幾頁。`PUT /api/readings/{id}/finished` 記錄讀完，重送不會改變時間；`GET /api/readings/{id}/words` 回傳文章裡標出的單字，同一個字在書裡出現多次時，取這篇用到的頁碼以前最後一次。
+- `GET /api/affixes` 依書的順序列出附錄的字首字根，`sectionId` 指向書裡第一個同名的章節。匯入檔的 `affixes` 會整份取代，因為它是一張完整的表，沒有學習紀錄要保留。
 - `POST /api/readings` 存一篇自己貼的文章（`is_own`），`DELETE /api/readings/{id}` 只能刪自己貼的。標題空白時取第一行英文，重複就加編號。書裡有的單字在讀取時才比對，不存起來，網址裡的字不比對；匯入同名短文不會蓋掉自己的文章。文章包含在備份裡，備份沒有 `articles` 欄位時保留現有的。
 - `PUT /api/words/{id}/note` 存自己的記法（500 個字以內，空白就是刪除），單字資料的 `note` 會帶出來，也包含在備份裡。有記法的單字不能因為重新匯入而消失。
 - `GET /api/learned` 的 `recall` 只算隔天以後的複習，每個單字每天看第一次的評分；`upcoming` 是接下來 7 天到期的個數，還沒做完的算在明天。

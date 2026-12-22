@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tan
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { LoginPage } from '@/features/auth/login-page'
+import { AffixesPage } from '@/features/book/affixes-page'
 import { BookPage } from '@/features/book/book-page'
 import { NewArticlePage } from '@/features/book/new-article-page'
 import { ReadingPage } from '@/features/book/reading-page'
@@ -72,6 +73,7 @@ function Gate() {
         <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />
         <Route path="/book" element={<BookPage />} />
         <Route path="/book/:sectionId" element={<SectionPage />} />
+        <Route path="/affixes" element={<AffixesPage />} />
         <Route path="/articles/new" element={<NewArticlePage />} />
         <Route path="/readings/:readingId" element={<ReadingPage />} />
         <Route path="/learned" element={<LearnedPage />} />

@@ -94,7 +94,12 @@ func (h contentHandler) importWords(w http.ResponseWriter, r *http.Request) {
 		writeInternalError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]int{"wordCount": file.WordCount(), "readingCount": len(file.Readings)})
+	writeJSON(w, http.StatusOK, map[string]int{"wordCount": file.WordCount(), "readingCount": len(file.Readings), "affixCount": len(file.Affixes)})
+}
+
+func (h contentHandler) affixes(w http.ResponseWriter, r *http.Request) {
+	affixes, err := h.book.Affixes(r.Context())
+	respond(w, r, map[string]any{"affixes": affixes}, err)
 }
 
 func (h contentHandler) readings(w http.ResponseWriter, r *http.Request) {

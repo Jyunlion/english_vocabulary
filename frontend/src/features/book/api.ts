@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import type { Related, Section, Word } from '@/lib/book'
+import type { Related, Section, Sense, Word, WordPart } from '@/lib/book'
 
 export type SectionProgress = Section & { wordCount: number; learnedCount: number; firmCount: number }
 export type WordStatus = 'new' | 'learning' | 'firm'
@@ -12,6 +12,13 @@ export type SearchResults = { words: SearchResult[]; similar: boolean }
 export type ReadingTitle = { id: number; title: string; translation: string; page: number; extra: boolean; own: boolean; finished: boolean }
 export type Paragraph = { text: string; translation: string; focus: string[] | null }
 export type Reading = ReadingTitle & { paragraphs: Paragraph[] }
+export type ListedAffix = {
+  affix: string
+  variants: string[]
+  meaning: string
+  sectionId: number | null
+  sample: { headword: string; parts: WordPart[]; senses: Sense[] }
+}
 
 const mostKeptLookups = 60
 const lookupsKeptMs = 60 * 60 * 1000
@@ -49,6 +56,14 @@ export function useSections() {
   return useQuery({
     queryKey: ['sections'],
     queryFn: async () => (await api<{ sections: SectionProgress[] }>('/sections')).sections,
+  })
+}
+
+export function useAffixes() {
+  return useQuery({
+    queryKey: ['affixes'],
+    queryFn: async () => (await api<{ affixes: ListedAffix[] }>('/affixes')).affixes,
+    staleTime: Infinity,
   })
 }
 

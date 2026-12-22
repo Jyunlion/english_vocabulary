@@ -34,6 +34,9 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 				return fmt.Errorf("reading %q: %w", reading.Title, err)
 			}
 		}
+		if err := importAffixes(ctx, tx, file.Affixes); err != nil {
+			return fmt.Errorf("affixes: %w", err)
+		}
 		return nil
 	})
 }
