@@ -1,24 +1,16 @@
 import type { ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, ChevronLeft } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
-import type { StudiedWord } from '@/features/book/api'
+import { Button } from '@/components/ui/button'
 import { WordItem } from '@/features/book/word-item'
-import { api } from '@/lib/api'
-import { savedFirst } from '@/lib/outbox'
 import { useClipPlayer } from '@/lib/use-clip-player'
+import { useLearned } from './api'
 import { dayLabel } from './day-label'
-
-type Learned = {
-  today: string
-  days: { date: string; words: StudiedWord[] }[]
-  oftenForgotten: (StudiedWord & { times: number })[]
-}
 
 export function LearnedPage() {
   const player = useClipPlayer()
-  const learned = useQuery({ queryKey: ['learned'], queryFn: () => savedFirst(() => api<Learned>('/learned')) })
+  const learned = useLearned()
   return (
     <>
       <Link to="/" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
@@ -40,7 +32,15 @@ export function LearnedPage() {
                 </Fold>
               ))}
               {oftenForgotten.length > 0 && (
-                <Fold title="常忘記的" count={oftenForgotten.length}>
+                <Fold
+                  title="常忘記的"
+                  count={oftenForgotten.length}
+                  action={
+                    <Button asChild variant="outline" className="mb-4 ml-4 h-12 text-base">
+                      <Link to="/practice">練習這 {oftenForgotten.length} 個</Link>
+                    </Button>
+                  }
+                >
                   {oftenForgotten.map((word) => (
                     <WordItem key={word.id} word={word} note={`忘過 ${word.times} 次`} player={player} />
                   ))}
@@ -60,9 +60,9 @@ export function LearnedPage() {
   )
 }
 
-type FoldProps = { title: string; count: number; startsOpen?: boolean; children: ReactNode[] }
+type FoldProps = { title: string; count: number; startsOpen?: boolean; action?: ReactNode; children: ReactNode[] }
 
-function Fold({ title, count, startsOpen = false, children }: FoldProps) {
+function Fold({ title, count, startsOpen = false, action, children }: FoldProps) {
   return (
     <details open={startsOpen} className="group/fold border-b">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
@@ -70,6 +70,7 @@ function Fold({ title, count, startsOpen = false, children }: FoldProps) {
         <span className="text-muted-foreground">{count} 個</span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
       </summary>
+      {action}
       <ul className="mb-4 ml-4 border-t">
         {children.map((child, index) => (
           <li key={index} className="border-b last:border-b-0">

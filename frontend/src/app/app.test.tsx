@@ -352,3 +352,19 @@ test('learned words are listed by day, with the often forgotten ones', async () 
   expect(screen.getByRole('heading', { name: '常忘記的' })).toBeInTheDocument()
   expect(screen.getByText('忘過 3 次')).toBeInTheDocument()
 })
+
+test('practicing forgotten words repeats the unsure ones and saves nothing', async () => {
+  const other = { ...word, id: 8, headword: 'reusable' }
+  replies['GET /api/learned'] = [
+    { status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [word, other].map((item) => ({ ...item, status: 'learning', times: 2 })) } },
+  ]
+  open('/practice')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 1')
+  await screen.findByRole('heading', { name: 'reusable' })
+  await userEvent.keyboard(' 2')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(requests.filter(({ key }) => !key.startsWith('GET'))).toEqual([])
+})
