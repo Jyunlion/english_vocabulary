@@ -21,7 +21,11 @@ export type Summary = {
 }
 
 export function useSummary() {
-  return useQuery({ queryKey: ['summary'], queryFn: () => savedFirst(() => api<Summary>('/summary')) })
+  return useQuery({
+    queryKey: ['summary'],
+    queryFn: () => savedFirst(() => api<Summary>('/summary')),
+    networkMode: 'offlineFirst',
+  })
 }
 
 export function canLearnMore(summary: Summary) {
