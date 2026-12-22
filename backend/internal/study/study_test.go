@@ -107,6 +107,20 @@ func TestNewWordsFollowBookOrderAndDailyLimit(t *testing.T) {
 	}
 }
 
+func TestOnlyTheFirstNewWordOfAnAffixIntroducesIt(t *testing.T) {
+	f := newFixture(t, 3)
+	items := f.queue()
+	if got := items[0].Introduction; got == nil || got.WordCount != 3 || items[1].Introduction != nil {
+		t.Fatalf("got %+v", items)
+	}
+	f.introduce(items[0].Word.ID)
+	for _, item := range f.queue() {
+		if item.Introduction != nil {
+			t.Fatalf("introduced again by %+v", item)
+		}
+	}
+}
+
 func TestExtraWordsAddFiveBeyondTheDailyLimitForToday(t *testing.T) {
 	f := newFixture(t, 30)
 	addExtra := func() {
