@@ -62,3 +62,9 @@ jobs:
       - run: npm run build
       - if: github.base_ref == 'main'
         run: npm audit --audit-level=high
+  docker:
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build .
