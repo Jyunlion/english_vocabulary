@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -465,6 +466,26 @@ func TestLearnedThroughPageStopsBeforeTheFirstUnlearnedWord(t *testing.T) {
 	f.review(items[1].Word.ID, study.Recalled)
 	if got := f.summary().LearnedThroughPage; got != 3 {
 		t.Fatalf("got %d", got)
+	}
+}
+
+func TestASectionIsFinishedOnTheDayItsLastWordIsRecalled(t *testing.T) {
+	f := newFixture(t, 2)
+	items := f.queue()
+	for _, item := range items {
+		f.introduce(item.Word.ID)
+	}
+	f.review(items[0].Word.ID, study.Recalled)
+	if got := f.summary().SectionsFinished; len(got) != 0 {
+		t.Fatalf("got %v with a word left", got)
+	}
+	f.review(items[1].Word.ID, study.Recalled)
+	if got := f.summary().SectionsFinished; !slices.Equal(got, []string{"test-"}) {
+		t.Fatalf("got %v", got)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if got := f.summary().SectionsFinished; len(got) != 0 {
+		t.Fatalf("got %v a day later", got)
 	}
 }
 

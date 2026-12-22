@@ -60,6 +60,41 @@ func (s *Store) Lookalikes(ctx context.Context, wordID int64) ([]int64, error) {
 	return lookalikes(spellings, spellings[index]), nil
 }
 
+func (s *Store) LookalikePairs(ctx context.Context, wordIDs, among []int64, limit int) ([][2]int64, error) {
+	spellings, err := s.spellings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	candidates := make(map[int64]bool, len(among))
+	for _, id := range among {
+		candidates[id] = true
+	}
+	spellings = slices.DeleteFunc(spellings, func(word spelling) bool { return !candidates[word.ID] })
+	return lookalikePairs(spellings, wordIDs, limit), nil
+}
+
+func lookalikePairs(spellings []spelling, wordIDs []int64, limit int) [][2]int64 {
+	pairs := [][2]int64{}
+	paired := map[int64]bool{}
+	for _, id := range wordIDs {
+		index := slices.IndexFunc(spellings, func(word spelling) bool { return word.ID == id })
+		if index < 0 || paired[id] {
+			continue
+		}
+		found := lookalikes(spellings, spellings[index])
+		next := slices.IndexFunc(found, func(other int64) bool { return !paired[other] })
+		if next < 0 {
+			continue
+		}
+		pairs = append(pairs, [2]int64{id, found[next]})
+		paired[id], paired[found[next]] = true, true
+		if len(pairs) == limit {
+			break
+		}
+	}
+	return pairs
+}
+
 func (s *Store) spellings(ctx context.Context) ([]spelling, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT id, headword, ARRAY(SELECT term #>> '{}' FROM jsonb_path_query(detail, '$.related[*] ? (@.relation == "derivative").term') term)
@@ -77,9 +112,10 @@ func (s *Store) spellings(ctx context.Context) ([]spelling, error) {
 func lookalikes(spellings []spelling, word spelling) []int64 {
 	others := []spelling{}
 	seen := map[string]bool{}
+	allowed := allowedTypos(strings.ToLower(word.Headword))
 	for _, other := range spellings {
 		headword := strings.ToLower(other.Headword)
-		if seen[headword] || word.isFormOf(other) || other.isFormOf(word) || len(headword) < minSimilarLength {
+		if abs(len(headword)-len(word.Headword)) > allowed || seen[headword] || word.isFormOf(other) || other.isFormOf(word) || len(headword) < minSimilarLength {
 			continue
 		}
 		if min(len(headword), len(word.Headword)) < twoTyposLength && typosBetween(headword, strings.ToLower(word.Headword)) > 1 {
@@ -88,7 +124,11 @@ func lookalikes(spellings []spelling, word spelling) []int64 {
 		seen[headword] = true
 		others = append(others, spelling{ID: other.ID, Headword: other.Headword})
 	}
-	return closest(others, strings.ToLower(word.Headword), allowedTypos(strings.ToLower(word.Headword)))
+	return closest(others, strings.ToLower(word.Headword), allowed)
+}
+
+func abs(n int) int {
+	return max(n, -n)
 }
 
 func (s spelling) isFormOf(base spelling) bool {

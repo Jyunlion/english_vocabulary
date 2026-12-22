@@ -4,16 +4,19 @@ import { api } from '@/lib/api'
 import { savedFirst } from '@/lib/outbox'
 
 export type ForgottenWord = StudiedWord & { times: number }
+export type LookalikeWord = StudiedWord & { looksLike: string }
 export type Learned = {
   today: string
   days: { date: string; words: StudiedWord[] }[]
   oftenForgotten: ForgottenWord[]
+  lookalikes: LookalikeWord[]
   recall: { reviewed: number; remembered: number }
   upcoming: { date: string; count: number }[]
 }
 
-export function chosenWords({ days, oftenForgotten }: Learned, chosen: string): StudiedWord[] {
+export function chosenWords({ days, oftenForgotten, lookalikes }: Learned, chosen: string): StudiedWord[] {
   if (chosen === 'forgotten') return oftenForgotten
+  if (chosen === 'lookalikes') return lookalikes
   if (chosen === 'recent') return days.flatMap(({ words }) => words)
   return days.find(({ date }) => date === chosen)?.words ?? []
 }

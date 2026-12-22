@@ -48,6 +48,7 @@ const summary: Summary = {
   notIntroduced: 15,
   learnedThroughPage: 0,
   backupOverdue: false,
+  sectionsFinished: [],
   startedOn: '2026-01-05',
   activeDayCount: 40,
   firmCount: 12,
@@ -394,6 +395,7 @@ test('learned words are listed by day, with the often forgotten ones', async () 
         today: '2026-03-10',
         days: [{ date: '2026-03-09', words: [{ ...word, status: 'learning' }] }],
         oftenForgotten: [{ ...word, status: 'learning', times: 3 }],
+        lookalikes: [{ ...word, id: 8, headword: 'refutable', status: 'learning', looksLike: 'refillable' }],
         recall: { reviewed: 40, remembered: 36 },
         upcoming: [{ date: '2026-03-11', count: 4 }],
       },
@@ -405,12 +407,14 @@ test('learned words are listed by day, with the often forgotten ones', async () 
   expect(screen.getByRole('heading', { name: '最近 30 天記得 90%' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '常忘記的' })).toBeInTheDocument()
   expect(screen.getByText('忘過 3 次')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '容易搞混的' })).toBeInTheDocument()
+  expect(screen.getByText('像 refillable')).toBeInTheDocument()
 })
 
 test('practicing forgotten words repeats the unsure ones and saves nothing', async () => {
   const other = { ...word, id: 8, headword: 'reusable' }
   replies['GET /api/learned'] = [
-    { status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [word, other].map((item) => ({ ...item, status: 'learning', times: 2 })) } },
+    { status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [word, other].map((item) => ({ ...item, status: 'learning', times: 2 })) } },
   ]
   open('/practice/forgotten')
   await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
@@ -426,7 +430,7 @@ test('practicing forgotten words repeats the unsure ones and saves nothing', asy
 
 test('practicing from a sentence hides the word until the answer is shown', async () => {
   replies['GET /api/learned'] = [
-    { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [{ ...word, status: 'learning' }] }], oftenForgotten: [] } },
+    { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [{ ...word, status: 'learning' }] }], lookalikes: [], oftenForgotten: [] } },
   ]
   open('/practice/2026-03-09')
   await userEvent.click(await screen.findByRole('button', { name: '看例句，想單字' }))
@@ -520,7 +524,7 @@ test('practice continues where it stopped', async () => {
   replies['GET /api/learned'] = [
     {
       status: 200,
-      body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [word, other].map((item) => ({ ...item, status: 'learning' })) }], oftenForgotten: [] },
+      body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [word, other].map((item) => ({ ...item, status: 'learning' })) }], lookalikes: [], oftenForgotten: [] },
     },
   ]
   open('/practice/2026-03-09')
@@ -551,7 +555,7 @@ test('the site opens without a network when a round was kept today', async () =>
 test('listening practice hides the word until the answer is shown', async () => {
   const heard = { ...word, audio: { start: 0, end: 1 }, status: 'learning' }
   replies['GET /api/learned'] = [
-    { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [heard] }], oftenForgotten: [] } },
+    { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [heard] }], lookalikes: [], oftenForgotten: [] } },
   ]
   replies['GET /api/audio/1'] = [{ status: 404 }]
   open('/practice/2026-03-09')
@@ -654,7 +658,7 @@ test('learned words with sound can be stepped through on the listening page', as
   const silent = { ...audible, id: 8, headword: 'refit', audio: null }
   const last = { ...audible, id: 9, headword: 'remake' }
   const days = [{ date: '2026-03-09', words: [audible, silent, last] }]
-  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days, oftenForgotten: [], recall: { reviewed: 0, remembered: 0 }, upcoming: [] } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days, lookalikes: [], oftenForgotten: [], recall: { reviewed: 0, remembered: 0 }, upcoming: [] } }]
   open('/learned')
   await userEvent.click(await screen.findByRole('link', { name: '連續播放' }))
   expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
@@ -673,7 +677,7 @@ test('all recently learned words can be played in one go', async () => {
     { date: '2026-03-09', words: [audible] },
     { date: '2026-03-08', words: [{ ...audible, id: 9, headword: 'remake' }] },
   ]
-  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days, oftenForgotten: [], recall: { reviewed: 0, remembered: 0 }, upcoming: [] } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days, lookalikes: [], oftenForgotten: [], recall: { reviewed: 0, remembered: 0 }, upcoming: [] } }]
   open('/learned')
   await userEvent.click(await screen.findByRole('link', { name: '連續播放最近學的 2 個' }))
   expect(await screen.findByText('第 1 個，共 2 個')).toBeInTheDocument()

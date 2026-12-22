@@ -21,7 +21,7 @@ export function LearnedPage() {
       </Link>
       <h1 className="mb-6 text-3xl font-bold">學過的單字</h1>
       <QueryState query={learned}>
-        {({ today, days, oftenForgotten, recall, upcoming }) =>
+        {({ today, days, oftenForgotten, lookalikes, recall, upcoming }) =>
           days.length === 0 ? (
             <p>還沒有學過的單字。</p>
           ) : (
@@ -42,6 +42,13 @@ export function LearnedPage() {
                   >
                     {oftenForgotten.map((word) => (
                       <WordItem key={word.id} word={word} note={`忘過 ${word.times} 次`} player={player} />
+                    ))}
+                  </Fold>
+                )}
+                {lookalikes.length > 0 && (
+                  <Fold title="容易搞混的" count={lookalikes.length} practice="lookalikes" hasSound={canListen(lookalikes)}>
+                    {lookalikes.map((word) => (
+                      <WordItem key={word.id} word={word} note={`像 ${word.looksLike}`} player={player} />
                     ))}
                   </Fold>
                 )}
