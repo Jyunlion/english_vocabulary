@@ -145,8 +145,11 @@ function Assignment({ summary }: { summary: Summary }) {
           {summary.reviewsInRound > 0
             ? `總共累積了 ${summary.reviewsDue} 個，一輪先做 ${summary.reviewsInRound} 個。`
             : `另外累積的 ${summary.reviewsDue} 個複習，留到下一輪再做。`}
-          {summary.newWordsPaused && '降到 100 個以下再學新單字。'}
+          {summary.newWordsPaused && '今天先不學新單字。'}
         </p>
+      )}
+      {summary.newInRound > 0 && summary.newGoal < summary.newPerDay && (
+        <p className="mt-3">累積的複習比較多，今天的新單字從 {summary.newPerDay} 個減為 {summary.newGoal} 個。</p>
       )}
       {summary.reviewedToday > 0 && <p className="mt-3">今天已經回想 {summary.reviewedToday} 個。</p>}
       {summary.newInRound > 0 && <p className="mt-3">新單字先看一遍，最後再回想一遍。</p>}

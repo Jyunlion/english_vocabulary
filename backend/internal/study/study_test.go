@@ -282,15 +282,15 @@ func TestUnknownWord(t *testing.T) {
 }
 
 func TestBacklogIsSplitIntoRoundsAndPausesNewWords(t *testing.T) {
-	f := newFixture(t, 120)
+	f := newFixture(t, 180)
 	_, err := f.pool.Exec(context.Background(), `
 		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
-		SELECT id, '2026-02-01', '2026-02-10', ordinal + 1, 5, '2026-02-01' FROM words WHERE ordinal < 101`)
+		SELECT id, '2026-02-01', '2026-02-10', ordinal + 1, 5, '2026-02-01' FROM words WHERE ordinal < 151`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	summary := f.summary()
-	if !summary.NewWordsPaused || summary.ReviewsDue != 101 || summary.ReviewsInRound != 30 || summary.NewInRound != 0 {
+	if !summary.NewWordsPaused || summary.ReviewsDue != 151 || summary.ReviewsInRound != 30 || summary.NewInRound != 0 {
 		t.Fatalf("got %+v", summary)
 	}
 	items := f.queue()
@@ -298,7 +298,7 @@ func TestBacklogIsSplitIntoRoundsAndPausesNewWords(t *testing.T) {
 		t.Fatalf("got %d items, first %s", len(items), items[0].Word.Headword)
 	}
 	f.review(items[0].Word.ID, study.Recalled)
-	if summary := f.summary(); summary.NewWordsPaused || summary.NewInRound != 10 || summary.ReviewsInRound != 29 {
+	if summary := f.summary(); !summary.NewWordsPaused || summary.NewInRound != 0 || summary.ReviewsInRound != 29 {
 		t.Fatalf("got %+v", summary)
 	}
 }
@@ -513,5 +513,44 @@ func TestSummaryTellsWhenStudyStartedAndHowMuchIsFirm(t *testing.T) {
 	summary := f.summary()
 	if summary.StartedOn != "2026-03-10" || summary.ActiveDayCount != 2 || summary.FirmCount != 1 || summary.LearnedCount != summary.WordCount {
 		t.Fatalf("got %+v", summary)
+	}
+}
+
+func TestNewWordsShrinkWithTheBacklogTheDayStartedWith(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 120)
+	_, err := f.pool.Exec(ctx, `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-02-10', ordinal + 1, 5, '2026-02-01' FROM words WHERE ordinal < 90`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if summary := f.summary(); summary.NewGoal != 5 || summary.NewInRound != 5 || summary.NewWordsPaused {
+		t.Fatalf("got %+v", summary)
+	}
+	for _, item := range f.queue()[:30] {
+		f.review(item.Word.ID, study.Recalled)
+	}
+	items := f.queue()
+	if len(items) != 5 {
+		t.Fatalf("got %d new words after a round", len(items))
+	}
+	for _, item := range items {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	for range 2 {
+		if err := f.service.AddExtraWords(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if got := f.summary().NewInRound; got != 5 {
+			t.Fatalf("got %d extra words", got)
+		}
+		for _, item := range f.queue() {
+			if item.Mode == "learn" {
+				f.introduce(item.Word.ID)
+				f.review(item.Word.ID, study.Recalled)
+			}
+		}
 	}
 }
