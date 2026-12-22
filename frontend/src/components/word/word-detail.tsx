@@ -2,6 +2,7 @@ import type { Ref } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Highlighted } from '@/components/word/highlighted'
 import { PlayButton } from '@/components/word/play-button'
+import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordFamilies } from '@/components/word/word-families'
 import { WordNote } from '@/components/word/word-note'
 import { fromStudy } from '@/features/book/api'
@@ -33,6 +34,7 @@ export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
               <Highlighted example={newSentence} />
             </p>
             <p className="mt-1 leading-relaxed text-muted-foreground">{newSentence.translation}</p>
+            <ReadAloudButton text={newSentence.text} onStart={player.stop} />
           </li>
         )}
         {word.examples.map((example, index) => (

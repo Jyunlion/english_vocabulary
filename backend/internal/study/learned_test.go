@@ -53,6 +53,9 @@ func TestOnlyWordsForgottenMoreThanOnceAndNotYetFirmAreOftenForgotten(t *testing
 	if len(got) != 2 || got[0].Headword != "word002" || got[0].Times != 3 || got[1].Headword != "word001" {
 		t.Fatalf("got %+v", got)
 	}
+	if count := f.summary().ForgottenCount; count != 2 {
+		t.Fatalf("got %d often forgotten words", count)
+	}
 }
 
 func TestLookalikesAreListedOnceBothWereReviewed(t *testing.T) {

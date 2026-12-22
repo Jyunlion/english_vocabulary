@@ -25,6 +25,7 @@ export type Summary = {
   startedOn: string
   activeDayCount: number
   firmCount: number
+  forgottenCount: number
 }
 
 export function useSummary() {

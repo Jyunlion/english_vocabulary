@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { fromToday, useReadings } from '@/features/book/api'
 import { dayLabel } from '@/features/learned/day-label'
-import { readingPath, unfinishedPractices } from '@/features/learned/kept-practice'
+import { practiceLeft, readingPath, unfinishedPractices } from '@/features/learned/kept-practice'
 import { fetchSession, keptSession } from '@/features/study/kept-session'
 import { stepsLeft, type Session } from '@/features/study/session'
 import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
@@ -104,6 +104,7 @@ function Assignment({ summary }: { summary: Summary }) {
             <ExtraWordsButton summary={summary} onAdded={() => void navigate('/study')} />
           </div>
         )}
+        <ForgottenPractice summary={summary} />
       </section>
     )
   }
@@ -115,6 +116,7 @@ function Assignment({ summary }: { summary: Summary }) {
         <Button asChild variant="outline" className="mt-7 h-14 w-full text-lg sm:w-56">
           <Link to="/study">再複習 {summary.reviewsInRound} 個</Link>
         </Button>
+        <ForgottenPractice summary={summary} />
       </section>
     )
   }
@@ -152,6 +154,18 @@ function Assignment({ summary }: { summary: Summary }) {
         <Link to="/study">{started ? '繼續' : '開始'}</Link>
       </Button>
     </section>
+  )
+}
+
+function ForgottenPractice({ summary }: { summary: Summary }) {
+  if (summary.forgottenCount === 0 || practiceLeft('forgotten') > 0) return null
+  return (
+    <p className="mt-5">
+      還有力氣的話，
+      <Link to="/practice/forgotten" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        練一練常忘記的 {summary.forgottenCount} 個
+      </Link>
+    </p>
   )
 }
 
