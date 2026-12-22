@@ -42,6 +42,8 @@ func NewRouter(options Options) http.Handler {
 	private.HandleFunc("GET /api/audio", contents.tracks)
 	private.HandleFunc("GET /api/audio/{track}", contents.audio)
 	private.HandleFunc("PUT /api/audio/{track}", contents.saveAudio)
+	private.HandleFunc("GET /api/readings", contents.readings)
+	private.HandleFunc("GET /api/readings/{id}", contents.reading)
 	private.HandleFunc("POST /api/imports", contents.importWords)
 	private.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeProblem(w, http.StatusNotFound, "找不到這個功能。")

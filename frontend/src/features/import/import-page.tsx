@@ -12,7 +12,7 @@ import { runUploads, sortFiles, type Upload } from './uploads'
 
 type AudioTrack = { track: number; hash: string }
 type Failure = { upload: Upload; message: string }
-type Run = { total: number; finished: number; words: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
+type Run = { total: number; finished: number; words: number; readings: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
 
 const maxListedFiles = 20
 
@@ -67,7 +67,7 @@ function Uploader({ tracks }: { tracks: AudioTrack[] }) {
   }, [uploading])
 
   async function start(uploads: Upload[], ignored: string[] = []) {
-    setRun({ total: uploads.length, finished: 0, words: 0, audio: 0, unchanged: 0, failures: [], ignored })
+    setRun({ total: uploads.length, finished: 0, words: 0, readings: 0, audio: 0, unchanged: 0, failures: [], ignored })
     const savedHashes = new Map(tracks.map(({ track, hash }) => [track, hash]))
     await runUploads(uploads, savedHashes, leaving.current.signal, (upload, outcome) =>
       setRun((previous) => {
@@ -76,11 +76,14 @@ function Uploader({ tracks }: { tracks: AudioTrack[] }) {
         if (outcome.status === 'failed') next.failures = [...previous.failures, { upload, message: outcome.message }]
         else if (outcome.status === 'unchanged') next.unchanged += 1
         else if (upload.kind === 'audio') next.audio += 1
-        else next.words += outcome.wordCount
+        else {
+          next.words += outcome.wordCount
+          next.readings += outcome.readingCount
+        }
         return next
       }),
     )
-    for (const key of ['summary', 'sections', 'audio']) void queryClient.invalidateQueries({ queryKey: [key] })
+    for (const key of ['summary', 'sections', 'readings', 'audio']) void queryClient.invalidateQueries({ queryKey: [key] })
   }
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
@@ -154,7 +157,11 @@ function FileList({ items }: { items: string[] }) {
 }
 
 function describe(run: Run) {
-  const saved = [run.words > 0 && `${run.words} 個單字`, run.audio > 0 && `${run.audio} 個音檔`].filter(Boolean)
+  const saved = [
+    run.words > 0 && `${run.words} 個單字`,
+    run.readings > 0 && `${run.readings} 篇短文`,
+    run.audio > 0 && `${run.audio} 個音檔`,
+  ].filter(Boolean)
   const sentences = [
     saved.length > 0 && `已匯入 ${saved.join('、')}。`,
     run.unchanged > 0 && `${run.unchanged} 個音檔沒有變動，已略過。`,

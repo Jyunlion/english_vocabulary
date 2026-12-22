@@ -327,6 +327,11 @@ func (s *Service) Search(ctx context.Context, text string) (SearchResults, error
 	if err != nil {
 		return SearchResults{}, err
 	}
+	if len(ids) == 0 {
+		if ids, err = s.book.Uninflected(ctx, text, searchLimit); err != nil {
+			return SearchResults{}, err
+		}
+	}
 	similar := false
 	if len(ids) == 0 {
 		if ids, err = s.book.Similar(ctx, text); err != nil {

@@ -28,6 +28,11 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 				return fmt.Errorf("section %q: %w", section.Affix, err)
 			}
 		}
+		for _, reading := range file.Readings {
+			if err := importReading(ctx, tx, reading); err != nil {
+				return fmt.Errorf("reading %q: %w", reading.Title, err)
+			}
+		}
 		return nil
 	})
 }

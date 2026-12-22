@@ -1,0 +1,77 @@
+package book
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
+)
+
+type Paragraph struct {
+	Text        string   `json:"text"`
+	Translation string   `json:"translation"`
+	Focus       []string `json:"focus"`
+}
+
+type ReadingTitle struct {
+	ID          int64  `json:"id"`
+	Title       string `json:"title"`
+	Translation string `json:"translation"`
+	Page        int    `json:"page"`
+}
+
+type Reading struct {
+	ReadingTitle
+	Paragraphs []Paragraph `json:"paragraphs"`
+}
+
+type ImportReading struct {
+	Title       string      `json:"title"`
+	Translation string      `json:"translation"`
+	Page        int         `json:"page"`
+	Paragraphs  []Paragraph `json:"paragraphs"`
+}
+
+func (r ImportReading) validate() error {
+	if r.Title == "" || r.Translation == "" || r.Page < 1 || len(r.Paragraphs) == 0 {
+		return errors.New("title, translation, page and paragraphs are required")
+	}
+	for _, paragraph := range r.Paragraphs {
+		if err := validateText(paragraph.Text, paragraph.Translation, paragraph.Focus); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func importReading(ctx context.Context, tx pgx.Tx, reading ImportReading) error {
+	_, err := tx.Exec(ctx, `
+		INSERT INTO readings (title, translation, page, paragraphs)
+		VALUES ($1, $2, $3, $4)
+		ON CONFLICT (title) DO UPDATE
+		SET translation = excluded.translation, page = excluded.page, paragraphs = excluded.paragraphs`,
+		reading.Title, reading.Translation, reading.Page, reading.Paragraphs)
+	return err
+}
+
+func (s *Store) Readings(ctx context.Context) ([]ReadingTitle, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id, title, translation, page FROM readings ORDER BY page, id`)
+	if err != nil {
+		return nil, fmt.Errorf("list readings: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[ReadingTitle])
+}
+
+func (s *Store) Reading(ctx context.Context, id int64) (Reading, error) {
+	var reading Reading
+	err := s.pool.QueryRow(ctx, `SELECT id, title, translation, page, paragraphs FROM readings WHERE id = $1`, id).
+		Scan(&reading.ID, &reading.Title, &reading.Translation, &reading.Page, &reading.Paragraphs)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Reading{}, ErrNotFound
+	}
+	if err != nil {
+		return Reading{}, fmt.Errorf("read reading %d: %w", id, err)
+	}
+	return reading, nil
+}

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { LoginPage } from '@/features/auth/login-page'
 import { BookPage } from '@/features/book/book-page'
+import { ReadingPage } from '@/features/book/reading-page'
 import { SectionPage } from '@/features/book/section-page'
 import { ImportPage } from '@/features/import/import-page'
 import { LearnedPage } from '@/features/learned/learned-page'
@@ -63,6 +64,7 @@ function Gate() {
         <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />
         <Route path="/book" element={<BookPage />} />
         <Route path="/book/:sectionId" element={<SectionPage />} />
+        <Route path="/readings/:readingId" element={<ReadingPage />} />
         <Route path="/learned" element={<LearnedPage />} />
         <Route path="/import" element={<ImportPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -71,7 +73,16 @@ function Gate() {
   )
 }
 
+function useNewPageAtTop() {
+  const { pathname } = useLocation()
+  const isReturning = useNavigationType() === 'POP'
+  useLayoutEffect(() => {
+    if (!isReturning) window.scrollTo(0, 0)
+  }, [pathname, isReturning])
+}
+
 function Shell() {
+  useNewPageAtTop()
   return (
     <div className="mx-auto max-w-2xl px-5 pt-[env(safe-area-inset-top)] pb-16">
       <nav aria-label="主要" className="flex gap-6 py-4 text-lg">
