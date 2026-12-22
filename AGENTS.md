@@ -7,27 +7,28 @@ only point here. Keep it short: every line costs context in every session.
 <!-- ai-workflow:project:start -->
 ## Project
 
-If a field below is still a placeholder, infer it from the repo (package.json, Makefile, pyproject.toml, go.mod, CI config) and fill it in.
-
-- **What it is:** TODO one sentence.
-- **Stack:** TODO (language, framework, runtime versions).
-- **Layout:** TODO (key directories and what lives there).
+- **What it is:** a private, single-user website for finishing a prefix/root vocabulary book through daily new words and spaced review.
+- **Stack:** Go 1.27 (`net/http`), PostgreSQL 17; React 19 + TypeScript + Vite + Tailwind CSS 4 + shadcn/ui.
+- **Layout:** `backend/` (`cmd/` entry points, `internal/` domain packages), `frontend/` (`src/app`, `src/features`, `src/components/ui`), `docs/`, `private/` (gitignored book content and audio).
 
 ### Commands
 
+Run Go commands in `backend/`, npm commands in `frontend/`. `docker compose up -d db` starts PostgreSQL.
+
 | Purpose   | Command        |
 |-----------|----------------|
-| Install   | `TODO`         |
-| Dev/run   | `TODO`         |
-| Test      | `TODO`         |
-| Lint      | `TODO`         |
-| Typecheck | `TODO`         |
-| Build     | `TODO`         |
-| Audit     | `TODO`         |
+| Install   | `go mod download`; `npm ci` |
+| Dev/run   | `go run ./cmd/server`; `npm run dev` |
+| Test      | `go test ./...`; `npm test -- --run` |
+| Lint      | `golangci-lint run`; `npm run lint` |
+| Typecheck | `go vet ./...`; `npm run typecheck` |
+| Build     | `go build ./...`; `npm run build` |
+| Audit     | `govulncheck ./...`; `npm audit --audit-level=high` |
 
 ### Project rules
 
-- TODO project-specific conventions, gotchas, things that must never be changed.
+- This repository is public and the book is copyrighted. Never commit book text, page images, audio or the PDF, including in tests, docs, plans, commit messages and PRs. Fixtures use sentences written for this project.
+- Book content reaches the app only through the import command, and is served only to a signed-in owner.
 - Involvement default: autonomous <!-- autonomous | involved -->
 <!-- ai-workflow:project:end -->
 
