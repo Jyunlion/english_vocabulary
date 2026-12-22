@@ -497,10 +497,18 @@ func TestSummaryTellsWhenStudyStartedAndHowMuchIsFirm(t *testing.T) {
 	id := f.queue()[0].Word.ID
 	f.introduce(id)
 	f.review(id, study.Recalled)
-	if summary := f.summary(); summary.FirmCount != 0 {
-		t.Fatalf("got %d firm words after one review", summary.FirmCount)
+	if summary := f.summary(); summary.FirmCount != 0 || summary.IntroducedLately != 0 {
+		t.Fatalf("got %+v after one review", summary)
 	}
-	f.now = f.now.AddDate(0, 0, 60)
+	f.now = f.now.AddDate(0, 0, 28)
+	if got := f.summary().IntroducedLately; got != 1 {
+		t.Fatalf("got %d words introduced in the last 28 days", got)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if got := f.summary().IntroducedLately; got != 0 {
+		t.Fatalf("got %d words introduced in the last 28 days", got)
+	}
+	f.now = f.now.AddDate(0, 0, 31)
 	f.review(id, study.Easy)
 	summary := f.summary()
 	if summary.StartedOn != "2026-03-10" || summary.ActiveDayCount != 2 || summary.FirmCount != 1 || summary.LearnedCount != summary.WordCount {

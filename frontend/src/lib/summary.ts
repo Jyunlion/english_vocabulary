@@ -26,6 +26,7 @@ export type Summary = {
   activeDayCount: number
   firmCount: number
   forgottenCount: number
+  introducedLately: number
 }
 
 export function useSummary() {
@@ -50,11 +51,26 @@ export function canLearnMore(summary: Summary) {
   return inRound(summary) === 0 && !summary.newWordsPaused && summary.notIntroduced > 0
 }
 
+const paceDays = 28
+const enoughPaceDays = 14
+const nearlyAsPlanned = 0.8
+const dayMs = 86_400_000
+
 export function finishEstimate({ date, newPerDay, newInRound, notIntroduced }: Summary) {
   if (newPerDay === 0 || notIntroduced === 0) return null
-  const daysAfterToday = Math.ceil((notIntroduced - newInRound) / newPerDay)
+  return partOfMonth(date, Math.ceil((notIntroduced - newInRound) / newPerDay))
+}
+
+export function finishAtRecentPace({ date, startedOn, newPerDay, notIntroduced, introducedLately }: Summary) {
+  const daysStudied = Math.min(paceDays, (Date.parse(date) - Date.parse(startedOn)) / dayMs)
+  const perDay = introducedLately / daysStudied
+  if (!(daysStudied >= enoughPaceDays) || perDay === 0 || perDay >= newPerDay * nearlyAsPlanned || notIntroduced === 0) return null
+  return { perDay: perDay.toFixed(1), finish: partOfMonth(date, Math.ceil(notIntroduced / perDay)) }
+}
+
+function partOfMonth(date: string, daysLater: number) {
   const finish = new Date(`${date}T00:00:00Z`)
-  finish.setUTCDate(finish.getUTCDate() + daysAfterToday)
+  finish.setUTCDate(finish.getUTCDate() + daysLater)
   const day = finish.getUTCDate()
   const third = day <= 10 ? '上旬' : day <= 20 ? '中旬' : '下旬'
   return `${finish.getUTCFullYear()} 年 ${finish.getUTCMonth() + 1} 月${third}`

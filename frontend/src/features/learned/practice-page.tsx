@@ -159,7 +159,7 @@ function Round({ chosen, title, words, leaveTo = '/learned' }: RoundProps) {
             item={{ mode: 'review', word: current }}
             choices={choices}
             startRevealed={restored}
-            clue={clue}
+            clue={clue === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : clue}
             onLearned={() => show(answer(practice, false))}
             onRated={(rating) => show(answer(practice, rating === 'forgot'))}
           />

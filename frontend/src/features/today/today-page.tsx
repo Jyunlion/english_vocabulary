@@ -16,7 +16,7 @@ import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { api, isUnreachable } from '@/lib/api'
 import { useOutbox } from '@/lib/outbox'
 import { minutesFor } from '@/lib/pace'
-import { canLearnMore, describeJourney, finishEstimate, hasFinishedBook, inRound, isExtra, stepsInRound, useSummary, type Summary } from '@/lib/summary'
+import { canLearnMore, describeJourney, finishAtRecentPace, finishEstimate, hasFinishedBook, inRound, isExtra, stepsInRound, useSummary, type Summary } from '@/lib/summary'
 import { useReconnect } from '@/lib/use-reconnect'
 import { cn } from '@/lib/utils'
 import { DailyReminder } from './daily-reminder'
@@ -267,6 +267,7 @@ function Attendance({ summary }: { summary: Summary }) {
 
 function BookProgress({ summary }: { summary: Summary }) {
   const finish = finishEstimate(summary)
+  const recent = finishAtRecentPace(summary)
   if (hasFinishedBook(summary)) {
     return (
       <section className="bg-field px-5 py-8 sm:px-8">
@@ -288,7 +289,8 @@ function BookProgress({ summary }: { summary: Summary }) {
       {summary.newPerDay === 0 && summary.notIntroduced > 0 && <p className="mt-3">每天新單字是 0 個，現在只複習，不學新的。</p>}
       {finish && (
         <p className="mt-3">
-          每天學 {summary.newPerDay} 個，大約 {finish}學完已匯入的新單字。
+          {recent && `最近平均一天學 ${recent.perDay} 個，照這樣大約 ${recent.finish}學完。`}
+          {recent ? `每天都學 ${summary.newPerDay} 個的話，是 ${finish}。` : `每天學 ${summary.newPerDay} 個，大約 ${finish}學完已匯入的新單字。`}
         </p>
       )}
       {summary.notIntroduced < summary.wordCount && (
