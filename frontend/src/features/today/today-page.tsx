@@ -1,0 +1,144 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router'
+import { QueryState } from '@/components/query-state'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { api } from '@/lib/api'
+import { inRound, useSummary, type Summary } from '@/lib/summary'
+import { cn } from '@/lib/utils'
+
+const newPerDayChoices = [0, 5, 10, 15, 20, 30]
+const weekdays = ['日', '一', '二', '三', '四', '五', '六']
+
+export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
+  const summary = useSummary()
+  return <QueryState query={summary}>{(data) => <Today summary={data} onSignedOut={onSignedOut} />}</QueryState>
+}
+
+function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => void }) {
+  if (summary.wordCount === 0) {
+    return (
+      <section className="bg-field px-5 py-8 sm:px-8">
+        <h1 className="text-3xl font-bold">還沒有單字</h1>
+        <p className="mt-3">先匯入書的內容，匯入方式寫在專案的 README。</p>
+      </section>
+    )
+  }
+  return (
+    <div className="space-y-10">
+      <Assignment summary={summary} />
+      <Attendance summary={summary} />
+      <BookProgress summary={summary} />
+      <Preferences summary={summary} onSignedOut={onSignedOut} />
+    </div>
+  )
+}
+
+function Assignment({ summary }: { summary: Summary }) {
+  const total = inRound(summary)
+  const started = summary.introducedToday + summary.reviewedToday > 0
+  if (total === 0) {
+    return (
+      <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
+        <h1 className="text-3xl font-bold sm:text-4xl">{started ? '今天的份做完了' : '今天沒有要學的'}</h1>
+        <p className="mt-3 text-lg">
+          {summary.dueTomorrow > 0 ? `明天要複習 ${summary.dueTomorrow} 個單字。` : '明天沒有要複習的單字。'}
+        </p>
+      </section>
+    )
+  }
+  const recalls = summary.reviewsInRound + summary.toRecall
+  const parts = [recalls > 0 && `複習 ${recalls} 個`, summary.newInRound > 0 && `學 ${summary.newInRound} 個新單字`]
+  return (
+    <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
+      <h1 className="text-3xl leading-snug font-bold sm:text-4xl">{parts.filter(Boolean).join('，')}</h1>
+      {summary.reviewsDue > summary.reviewsInRound && (
+        <p className="mt-3">
+          總共累積了 {summary.reviewsDue} 個，一輪先做 {summary.reviewsInRound} 個。
+          {summary.newWordsPaused && '降到 100 個以下再學新單字。'}
+        </p>
+      )}
+      <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
+        <Link to="/study">{started ? '繼續' : '開始'}</Link>
+      </Button>
+    </section>
+  )
+}
+
+function Attendance({ summary }: { summary: Summary }) {
+  const activeCount = summary.days.filter((day) => day.active).length
+  return (
+    <section>
+      <h2 className="text-xl font-bold">{summary.streak > 0 ? `連續 ${summary.streak} 天` : '最近兩週'}</h2>
+      <p className="sr-only">最近兩週有 {activeCount} 天來學習</p>
+      <ol aria-hidden className="mt-3 grid grid-cols-14 gap-1 sm:gap-1.5">
+        {summary.days.map((day, index) => (
+          <li key={day.date} title={day.date} className="text-center text-sm text-muted-foreground">
+            <span
+              className={cn(
+                'mb-1 block h-9 border-2',
+                day.active ? 'border-foreground bg-foreground' : 'border-border',
+                index === summary.days.length - 1 && !day.active && 'border-foreground',
+              )}
+            />
+            {weekdays[new Date(`${day.date}T00:00:00Z`).getUTCDay()]}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function BookProgress({ summary }: { summary: Summary }) {
+  return (
+    <section>
+      <h2 className="text-xl font-bold">
+        學過 {summary.learnedCount} 個，已匯入 {summary.wordCount} 個
+      </h2>
+      <progress className="book-progress mt-3" aria-label="全書進度" max={summary.wordCount} value={summary.learnedCount} />
+    </section>
+  )
+}
+
+function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => void }) {
+  const queryClient = useQueryClient()
+  const save = useMutation({
+    mutationFn: (newPerDay: number) => api('/settings', 'PUT', { newPerDay }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['summary'] }),
+  })
+  const signOut = useMutation({ mutationFn: () => api('/session', 'DELETE'), onSuccess: onSignedOut })
+  const selected = save.isPending ? save.variables : summary.newPerDay
+  const choices = [...new Set([...newPerDayChoices, summary.newPerDay])].sort((a, b) => a - b)
+  const error = save.error ?? signOut.error
+  return (
+    <section className="border-t pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Label htmlFor="new-per-day" className="text-base font-normal">
+            每天新單字
+          </Label>
+          <select
+            id="new-per-day"
+            className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            value={selected}
+            onChange={(event) => save.mutate(Number(event.target.value))}
+          >
+            {choices.map((count) => (
+              <option key={count} value={count}>
+                {count} 個
+              </option>
+            ))}
+          </select>
+        </div>
+        <Button variant="ghost" className="h-11 text-base" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
+          登出
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-3 text-destructive">
+          {error.message}
+        </p>
+      )}
+    </section>
+  )
+}

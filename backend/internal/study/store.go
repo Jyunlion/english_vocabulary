@@ -1,0 +1,152 @@
+package study
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+const foreignKeyViolation = "23503"
+
+type Store struct {
+	pool *pgxpool.Pool
+}
+
+func NewStore(pool *pgxpool.Pool) *Store {
+	return &Store{pool: pool}
+}
+
+type dayCounts struct {
+	introduced int
+	reviewed   int
+}
+
+func (s *Store) cards(ctx context.Context) (map[int64]card, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on FROM cards`)
+	if err != nil {
+		return nil, fmt.Errorf("list cards: %w", err)
+	}
+	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[card])
+	if err != nil {
+		return nil, fmt.Errorf("read cards: %w", err)
+	}
+	cards := make(map[int64]card, len(list))
+	for _, c := range list {
+		cards[c.WordID] = c
+	}
+	return cards, nil
+}
+
+func (s *Store) dueWordIDs(ctx context.Context, today time.Time) ([]int64, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT word_id FROM cards WHERE due_on <= $1
+		ORDER BY ($1::date - last_reviewed_on) / greatest(stability, 0.1) DESC NULLS LAST, word_id`, today)
+	if err != nil {
+		return nil, fmt.Errorf("list due cards: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[int64])
+}
+
+func (s *Store) countsOn(ctx context.Context, day time.Time) (dayCounts, error) {
+	var counts dayCounts
+	err := s.pool.QueryRow(ctx, `
+		SELECT (SELECT count(*) FROM cards WHERE introduced_on = $1),
+		       (SELECT count(DISTINCT word_id) FROM reviews WHERE reviewed_on = $1)`, day,
+	).Scan(&counts.introduced, &counts.reviewed)
+	if err != nil {
+		return counts, fmt.Errorf("count day: %w", err)
+	}
+	return counts, nil
+}
+
+func (s *Store) activeDays(ctx context.Context) ([]time.Time, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT introduced_on FROM cards UNION SELECT reviewed_on FROM reviews`)
+	if err != nil {
+		return nil, fmt.Errorf("list active days: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[time.Time])
+}
+
+func (s *Store) newPerDay(ctx context.Context) (int, error) {
+	var count int
+	if err := s.pool.QueryRow(ctx, `SELECT new_per_day FROM study_settings`).Scan(&count); err != nil {
+		return 0, fmt.Errorf("read settings: %w", err)
+	}
+	return count, nil
+}
+
+func (s *Store) setNewPerDay(ctx context.Context, count int) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET new_per_day = $1`, count); err != nil {
+		return fmt.Errorf("save settings: %w", err)
+	}
+	return nil
+}
+
+func (s *Store) introduce(ctx context.Context, wordID int64, today time.Time) error {
+	_, err := s.pool.Exec(ctx, `
+		INSERT INTO cards (word_id, introduced_on, due_on) VALUES ($1, $2, $2)
+		ON CONFLICT (word_id) DO NOTHING`, wordID, today)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == foreignKeyViolation {
+		return ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("introduce word: %w", err)
+	}
+	return nil
+}
+
+func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, rating Rating, today time.Time) (time.Time, error) {
+	var due time.Time
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `
+			SELECT word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on
+			FROM cards WHERE word_id = $1 FOR UPDATE`, wordID)
+		if err != nil {
+			return err
+		}
+		current, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[card])
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		var repeated bool
+		err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM reviews WHERE id = $1)`, reviewID).Scan(&repeated)
+		if err != nil {
+			return err
+		}
+		if repeated {
+			due = current.DueOn
+			return nil
+		}
+		if current.DueOn.After(today) {
+			return ErrNotDue
+		}
+		next := current.after(rating, today)
+		due = next.DueOn
+		_, err = tx.Exec(ctx, `
+			UPDATE cards SET due_on = $2, stability = $3, difficulty = $4, last_reviewed_on = $5 WHERE word_id = $1`,
+			wordID, next.DueOn, next.Stability, next.Difficulty, next.LastReviewedOn)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO reviews (id, word_id, rating, reviewed_on) VALUES ($1, $2, $3, $4)`,
+			reviewID, wordID, rating, today)
+		return err
+	})
+	if err != nil {
+		return time.Time{}, fmt.Errorf("review word %d: %w", wordID, err)
+	}
+	return due, nil
+}

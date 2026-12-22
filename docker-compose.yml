@@ -14,5 +14,37 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
+  prepare:
+    build: .
+    image: english-vocabulary
+    command: ["migrate"]
+    environment: &database
+      DATABASE_URL: postgres://vocab:vocab@db:5432/vocab?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    image: english-vocabulary
+    environment:
+      <<: *database
+      OWNER_PASSWORD: ${OWNER_PASSWORD:-}
+      COOKIE_SECURE: "false"
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:8080:8080"
+    volumes:
+      - ./private/audio:/srv/audio:ro
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
+  import:
+    image: english-vocabulary
+    profiles: [import]
+    entrypoint: ["import"]
+    environment: *database
+    volumes:
+      - ./private/content:/content:ro
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
 volumes:
   db-data:

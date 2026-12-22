@@ -27,11 +27,19 @@ flowchart LR
 ```
 backend/
   cmd/server/          HTTP 服務進入點
+  cmd/migrate/         套用資料庫 migration
+  cmd/import/          匯入書的內容 JSON
+  migrations/          goose SQL 檔
   internal/config/     讀取並驗證環境變數
+  internal/book/       書的內容：章節、單字、匯入
+  internal/study/      學習：每日安排、FSRS、複習紀錄、進度
+  internal/auth/       密碼登入與 session
+  internal/postgres/   連線、migration、測試用資料庫
   internal/httpapi/    路由、輸入驗證、錯誤轉換
 frontend/src/
   app/                 路由與 provider
-  features/            各功能的畫面、API 呼叫、型別
+  features/            today、study、book、auth 的畫面與 API 呼叫
+  components/word/     各頁共用的單字、構詞、發音元件
   components/ui/       shadcn/ui 元件
   lib/                 共用工具
 private/               書的內容與音檔（git 忽略）
@@ -39,7 +47,20 @@ private/               書的內容與音檔（git 忽略）
 
 ## 依賴方向
 
-`cmd` → `httpapi` → 領域模組。領域模組不可匯入 `httpapi`，也不可讀取其他模組的資料表。前端 `lib`、`components` → `features` → `app`，`features` 之間不互相匯入內部檔案。
+`cmd` → `httpapi` → 領域模組。`study` 可以用 `book` 的 Go API，反過來不行。領域模組不可匯入 `httpapi`，也不可查詢其他模組的資料表（外鍵可以）。前端 `lib`、`components` → `features` → `app`，`features` 之間不互相匯入內部檔案。
+
+## 資料模型
+
+```mermaid
+erDiagram
+  sections ||--o{ words : 包含
+  words ||--o| cards : 學習狀態
+  cards ||--o{ reviews : 每次評分
+```
+
+- `words.detail` 是 JSONB，放音標、構詞、意義、例句與音檔起訖秒數。它們永遠跟著單字一起讀寫，不單獨查詢，所以不拆表。
+- `cards` 有資料列代表已經看過，`last_reviewed_on` 有值才算學過。
+- `study_settings` 只有一列；`sessions` 只存 token 的雜湊。
 
 ## 資料庫規範
 
@@ -50,6 +71,9 @@ private/               書的內容與音檔（git 忽略）
 
 - 路由以 `/api` 開頭，資源用複數名詞，JSON 欄位用 camelCase。
 - 錯誤一律用 RFC 9457 Problem Details（`application/problem+json`），`detail` 是可以直接顯示的繁體中文。
+
+- 評分的路由帶有前端產生的編號，重送同一個編號只算一次。
+- 除了 `GET /api/health` 與 `POST`、`DELETE /api/session`，所有 API 都要登入，音檔也是。
 
 ## 設定、錯誤與日誌
 
@@ -62,6 +86,7 @@ private/               書的內容與音檔（git 忽略）
 ## 本專案的架構規則
 
 - repo 是公開的，任何書的內容都不可進 repo，測試資料要自己寫。
+- 學習日從凌晨 4 點換日（`TIME_ZONE`，預設 `Asia/Taipei`），所有「今天」的計算都用 `study.studyDay`。
 
 ## 決策紀錄
 
@@ -70,3 +95,5 @@ private/               書的內容與音檔（git 忽略）
 | 2026-12-22 | repo 公開，書的內容只放資料庫 | 改成私人 repo | 擁有者的選擇 | 內容要另外備份 |
 | 2026-12-22 | PostgreSQL | SQLite | 要能從手機每天使用，部署時硬碟不一定能長期保存檔案，資料庫獨立較安全 | 本機開發需要 Docker |
 | 2026-12-22 | 用 FSRS | 自訂固定間隔、SM-2 | 有維護中的 Go 套件，依每個單字的記憶狀態調整 | 多一個依賴 |
+| 2026-12-22 | 一位使用者，用環境變數的密碼登入 | 帳號系統、第三方登入 | 只有擁有者使用 | 要給別人用時得改資料模型 |
+| 2026-12-22 | 音檔照原檔保存，只記錄每段的起訖秒數 | 切成單獨的檔案 | 不必產生上千個檔案，改錯也容易 | 播放時要跳到指定秒數，伺服器要支援 Range |

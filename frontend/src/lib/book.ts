@@ -1,0 +1,45 @@
+export type Clip = { start: number; end: number }
+export type PartKind = 'prefix' | 'root' | 'suffix'
+export type WordPart = { form: string; meaning: string; kind: PartKind }
+export type Sense = { partOfSpeech: string; meaning: string }
+export type Related = Sense & { relation: 'derivative' | 'synonym' | 'antonym'; term: string }
+export type Example = { text: string; translation: string; focus: string[] | null; audio: Clip | null }
+
+export type Word = {
+  id: number
+  sectionId: number
+  headword: string
+  page: number
+  track: number
+  pronunciations: string[]
+  audio: Clip | null
+  parts: WordPart[] | null
+  senses: Sense[]
+  related: Related[] | null
+  examples: Example[]
+}
+
+export type Section = {
+  id: number
+  part: number
+  group: string
+  affix: string
+  variants: string[]
+  meaning: string
+}
+
+export function affixColor(part: number) {
+  if (part === 1 || part === 3) return 'text-prefix'
+  if (part === 2 || part === 4) return 'text-root-part'
+  return 'text-foreground'
+}
+
+export function groupRelated(related: Related[] | null) {
+  const groups: { relation: Related['relation']; term: string; senses: Sense[] }[] = []
+  for (const { relation, term, partOfSpeech, meaning } of related ?? []) {
+    const last = groups.at(-1)
+    if (last?.term === term && last.relation === relation) last.senses.push({ partOfSpeech, meaning })
+    else groups.push({ relation, term, senses: [{ partOfSpeech, meaning }] })
+  }
+  return groups
+}

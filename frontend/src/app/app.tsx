@@ -1,7 +1,98 @@
+import { useEffect, useState } from 'react'
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
+import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-router'
+import { QueryState } from '@/components/query-state'
+import { LoginPage } from '@/features/auth/login-page'
+import { BookPage } from '@/features/book/book-page'
+import { SectionPage } from '@/features/book/section-page'
+import { StudyPage } from '@/features/study/study-page'
+import { TodayPage } from '@/features/today/today-page'
+import { api, ApiError, signedOutEvent } from '@/lib/api'
+import { cn } from '@/lib/utils'
+
 export function App() {
-  return (
-    <main className="mx-auto max-w-2xl px-5 py-10">
-      <h1 className="text-2xl font-bold">字彙</h1>
-    </main>
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: { queries: { retry: (count, error) => !(error instanceof ApiError && error.status > 0) && count < 2 } },
+      }),
   )
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <Gate />
+      </BrowserRouter>
+    </QueryClientProvider>
+  )
+}
+
+function Gate() {
+  const queryClient = useQueryClient()
+  const session = useQuery({ queryKey: ['session'], queryFn: loadSession, staleTime: Infinity })
+
+  useEffect(() => {
+    function signedOut() {
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'session' })
+      queryClient.setQueryData(['session'], false)
+    }
+    window.addEventListener(signedOutEvent, signedOut)
+    return () => window.removeEventListener(signedOutEvent, signedOut)
+  }, [queryClient])
+
+  if (!session.isSuccess) {
+    return (
+      <main className="mx-auto max-w-2xl px-5 py-10">
+        <QueryState query={session}>{() => null}</QueryState>
+      </main>
+    )
+  }
+  if (!session.data) return <LoginPage onSignedIn={() => queryClient.setQueryData(['session'], true)} />
+  return (
+    <Routes>
+      <Route path="/study" element={<StudyPage />} />
+      <Route element={<Shell />}>
+        <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />
+        <Route path="/book" element={<BookPage />} />
+        <Route path="/book/:sectionId" element={<SectionPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  )
+}
+
+function Shell() {
+  return (
+    <div className="mx-auto max-w-2xl px-5 pb-16">
+      <nav aria-label="主要" className="flex gap-6 py-4 text-lg">
+        {[
+          { to: '/', label: '今天' },
+          { to: '/book', label: '全書' },
+        ].map(({ to, label }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/'}
+            className={({ isActive }) =>
+              cn('flex h-11 items-center border-b-4', isActive ? 'border-foreground font-bold' : 'border-transparent')
+            }
+          >
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+      <main className="pt-4">
+        <Outlet />
+      </main>
+    </div>
+  )
+}
+
+async function loadSession() {
+  try {
+    await api('/session')
+    return true
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return false
+    throw error
+  }
 }

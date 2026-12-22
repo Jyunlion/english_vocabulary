@@ -1,15 +1,170 @@
-package httpapi
+package httpapi_test
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/auth"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book/booktest"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/httpapi"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/postgres/postgrestest"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
 
-func TestHealth(t *testing.T) {
-	rec := httptest.NewRecorder()
-	NewRouter().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/health", nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status %d", rec.Code)
+const password = "a-long-password"
+
+type client struct {
+	t       *testing.T
+	handler http.Handler
+	cookie  *http.Cookie
+}
+
+func newClient(t *testing.T) *client {
+	t.Helper()
+	pool := postgrestest.New(t)
+	store := book.NewStore(pool)
+	if err := store.Import(context.Background(), booktest.File("alpha", "beta")); err != nil {
+		t.Fatal(err)
 	}
+	audio, static := t.TempDir(), t.TempDir()
+	for path, content := range map[string]string{
+		filepath.Join(audio, "001.mp3"):     "0123456789",
+		filepath.Join(static, "index.html"): "<title>app</title>",
+	} {
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return &client{t: t, handler: httpapi.NewRouter(httpapi.Options{
+		Auth:      auth.NewService(pool, password),
+		Study:     study.NewService(study.NewStore(pool), store, time.UTC, time.Now),
+		AudioDir:  audio,
+		StaticDir: static,
+	})}
+}
+
+func (c *client) do(method, path, body string, headers ...string) *httptest.ResponseRecorder {
+	c.t.Helper()
+	request := httptest.NewRequest(method, path, strings.NewReader(body))
+	for i := 0; i+1 < len(headers); i += 2 {
+		request.Header.Set(headers[i], headers[i+1])
+	}
+	if c.cookie != nil {
+		request.AddCookie(c.cookie)
+	}
+	recorder := httptest.NewRecorder()
+	c.handler.ServeHTTP(recorder, request)
+	return recorder
+}
+
+func (c *client) expect(status int, method, path, body string) *httptest.ResponseRecorder {
+	c.t.Helper()
+	response := c.do(method, path, body)
+	if response.Code != status {
+		c.t.Fatalf("%s %s: got %d %s, want %d", method, path, response.Code, response.Body, status)
+	}
+	return response
+}
+
+func (c *client) signIn() {
+	c.t.Helper()
+	response := c.expect(http.StatusNoContent, "POST", "/api/session", `{"password":"`+password+`"}`)
+	c.cookie = response.Result().Cookies()[0]
+	if !c.cookie.HttpOnly || c.cookie.SameSite != http.SameSiteStrictMode {
+		c.t.Fatalf("cookie %+v", c.cookie)
+	}
+}
+
+func TestBookContentNeedsSignIn(t *testing.T) {
+	c := newClient(t)
+	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/sections", "/api/sections/1", "/api/audio/1"} {
+		c.expect(http.StatusUnauthorized, "GET", path, "")
+	}
+	c.expect(http.StatusUnauthorized, "PUT", "/api/settings", `{"newPerDay":5}`)
+	c.expect(http.StatusOK, "GET", "/api/health", "")
+}
+
+func TestSignOutEndsSession(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusNoContent, "GET", "/api/session", "")
+	c.expect(http.StatusNoContent, "DELETE", "/api/session", "")
+	c.expect(http.StatusUnauthorized, "GET", "/api/session", "")
+}
+
+func TestSignInAttemptsAreLimited(t *testing.T) {
+	c := newClient(t)
+	for range 5 {
+		c.expect(http.StatusUnauthorized, "POST", "/api/session", `{"password":"wrong"}`)
+	}
+	c.expect(http.StatusTooManyRequests, "POST", "/api/session", `{"password":"`+password+`"}`)
+}
+
+func TestStudyFlow(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	var queue struct{ Items []study.QueueItem }
+	response := c.expect(http.StatusOK, "GET", "/api/queue", "")
+	if err := json.Unmarshal(response.Body.Bytes(), &queue); err != nil {
+		t.Fatal(err)
+	}
+	if len(queue.Items) != 2 || queue.Items[0].Word.ID < 1 {
+		t.Fatalf("got %+v", queue)
+	}
+	c.expect(http.StatusNoContent, "PUT", "/api/words/1/card", "")
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/words/1/reviews/"+uuid.NewString(), `{"rating":"hard"}`)
+	c.expect(http.StatusBadRequest, "PUT", "/api/words/1/reviews/not-an-id", `{"rating":"easy"}`)
+	c.expect(http.StatusOK, "PUT", "/api/words/1/reviews/"+uuid.NewString(), `{"rating":"easy"}`)
+	c.expect(http.StatusConflict, "PUT", "/api/words/1/reviews/"+uuid.NewString(), `{"rating":"easy"}`)
+	c.expect(http.StatusNotFound, "PUT", "/api/words/99/card", "")
+	c.expect(http.StatusOK, "GET", "/api/sections/1", "")
+	c.expect(http.StatusNotFound, "GET", "/api/sections/99", "")
+}
+
+func TestSettingsAreValidated(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	for _, body := range []string{`{}`, `{"newPerDay":-1}`, `{"newPerDay":51}`} {
+		c.expect(http.StatusUnprocessableEntity, "PUT", "/api/settings", body)
+	}
+	c.expect(http.StatusBadRequest, "PUT", "/api/settings", `{"other":1}`)
+	c.expect(http.StatusNoContent, "PUT", "/api/settings", `{"newPerDay":1}`)
+	var summary study.Summary
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/summary", "").Body.Bytes(), &summary); err != nil {
+		t.Fatal(err)
+	}
+	if summary.NewPerDay != 1 || summary.NewInRound != 1 {
+		t.Fatalf("got %+v", summary)
+	}
+}
+
+func TestAudioSupportsRanges(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	response := c.do("GET", "/api/audio/1", "", "Range", "bytes=2-4")
+	if response.Code != http.StatusPartialContent || response.Body.String() != "234" {
+		t.Fatalf("got %d %q", response.Code, response.Body)
+	}
+	for _, track := range []string{"2", "1000", "..%2f001"} {
+		c.expect(http.StatusNotFound, "GET", "/api/audio/"+track, "")
+	}
+}
+
+func TestStaticFallsBackToApp(t *testing.T) {
+	c := newClient(t)
+	response := c.expect(http.StatusOK, "GET", "/book/3", "")
+	if !strings.Contains(response.Body.String(), "app") {
+		t.Fatalf("got %q", response.Body)
+	}
+	c.expect(http.StatusNotFound, "GET", "/assets/missing.js", "")
 }

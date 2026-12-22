@@ -1,0 +1,109 @@
+package book
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"slices"
+	"strings"
+)
+
+type ImportFile struct {
+	Sections []ImportSection `json:"sections"`
+}
+
+type ImportSection struct {
+	Part     int          `json:"part"`
+	Group    string       `json:"group"`
+	Affix    string       `json:"affix"`
+	Variants []string     `json:"variants"`
+	Meaning  string       `json:"meaning"`
+	Words    []ImportWord `json:"words"`
+}
+
+type ImportWord struct {
+	Headword string `json:"headword"`
+	Page     int    `json:"page"`
+	Track    int    `json:"track"`
+	Detail
+}
+
+var partKinds = []string{"prefix", "root", "suffix"}
+var relations = []string{"derivative", "synonym", "antonym"}
+
+func Parse(r io.Reader) (ImportFile, error) {
+	var file ImportFile
+	decoder := json.NewDecoder(r)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&file); err != nil {
+		return ImportFile{}, fmt.Errorf("decode content: %w", err)
+	}
+	if err := file.validate(); err != nil {
+		return ImportFile{}, err
+	}
+	return file, nil
+}
+
+func (f ImportFile) validate() error {
+	if len(f.Sections) == 0 {
+		return errors.New("content has no sections")
+	}
+	var problems []error
+	for _, section := range f.Sections {
+		if section.Part < 1 || section.Part > 5 || section.Group == "" || section.Affix == "" || len(section.Words) == 0 {
+			problems = append(problems, fmt.Errorf("section %q: part, group, affix and words are required", section.Affix))
+		}
+		seen := map[string]bool{}
+		for _, word := range section.Words {
+			if seen[word.Headword] {
+				problems = append(problems, fmt.Errorf("section %q: duplicate word %q", section.Affix, word.Headword))
+			}
+			seen[word.Headword] = true
+			if err := word.validate(); err != nil {
+				problems = append(problems, fmt.Errorf("word %q: %w", word.Headword, err))
+			}
+		}
+	}
+	return errors.Join(problems...)
+}
+
+func (w ImportWord) validate() error {
+	if w.Headword == "" || w.Page < 1 || w.Track < 0 || w.Track > 999 {
+		return errors.New("headword, page and track are required")
+	}
+	if len(w.Pronunciations) == 0 || len(w.Senses) == 0 || len(w.Examples) == 0 {
+		return errors.New("pronunciations, senses and examples are required")
+	}
+	if !w.Audio.valid() {
+		return errors.New("audio clip must end after it starts")
+	}
+	for _, part := range w.Parts {
+		if part.Form == "" || part.Meaning == "" || !slices.Contains(partKinds, part.Kind) {
+			return fmt.Errorf("invalid part %q", part.Form)
+		}
+	}
+	for _, related := range w.Related {
+		if related.Term == "" || !slices.Contains(relations, related.Relation) {
+			return fmt.Errorf("invalid related term %q", related.Term)
+		}
+	}
+	for _, example := range w.Examples {
+		if example.Text == "" || example.Translation == "" {
+			return errors.New("example needs text and translation")
+		}
+		if !example.Audio.valid() {
+			return errors.New("example audio clip must end after it starts")
+		}
+		for _, focus := range example.Focus {
+			if !strings.Contains(example.Text, focus) {
+				return fmt.Errorf("focus %q is not in the example", focus)
+			}
+		}
+	}
+	return nil
+}
+
+func (c *Clip) valid() bool {
+	return c == nil || (c.Start >= 0 && c.End > c.Start)
+}

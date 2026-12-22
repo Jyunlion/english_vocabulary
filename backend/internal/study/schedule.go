@@ -1,0 +1,88 @@
+package study
+
+import (
+	"math"
+	"time"
+
+	"github.com/open-spaced-repetition/go-fsrs/v4"
+)
+
+const (
+	dayStartHour     = 4
+	desiredRetention = 0.9
+	maxIntervalDays  = 365
+	firmStability    = 21
+)
+
+type Rating string
+
+const (
+	Forgot   Rating = "forgot"
+	Recalled Rating = "recalled"
+	Easy     Rating = "easy"
+)
+
+var grades = map[Rating]fsrs.Rating{
+	Forgot:   fsrs.Again,
+	Recalled: fsrs.Good,
+	Easy:     fsrs.Easy,
+}
+
+func (r Rating) Valid() bool {
+	_, ok := grades[r]
+	return ok
+}
+
+type card struct {
+	WordID         int64
+	IntroducedOn   time.Time
+	DueOn          time.Time
+	Stability      float64
+	Difficulty     float64
+	LastReviewedOn *time.Time
+}
+
+func (c card) after(rating Rating, today time.Time) card {
+	params := fsrs.DefaultParam()
+	var memory *fsrs.MemoryState
+	var elapsed uint64
+	if c.LastReviewedOn != nil {
+		memory = &fsrs.MemoryState{Stability: c.Stability, Difficulty: c.Difficulty}
+		elapsed = uint64(max(0, daysBetween(*c.LastReviewedOn, today)))
+	}
+	next := params.NextState(memory, desiredRetention, elapsed, grades[rating])
+	c.Stability, c.Difficulty = next.Memory.Stability, next.Memory.Difficulty
+	c.LastReviewedOn = &today
+	c.DueOn = today
+	if rating != Forgot {
+		days := min(max(int(math.Round(next.Interval)), 1), maxIntervalDays)
+		c.DueOn = today.AddDate(0, 0, days)
+	}
+	return c
+}
+
+func studyDay(now time.Time, zone *time.Location) time.Time {
+	local := now.In(zone).Add(-dayStartHour * time.Hour)
+	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+func daysBetween(from, to time.Time) int {
+	return int(math.Round(to.Sub(from).Hours() / 24))
+}
+
+func streak(activeDays []time.Time, today time.Time) int {
+	active := make(map[time.Time]bool, len(activeDays))
+	for _, day := range activeDays {
+		active[day.UTC()] = true
+	}
+	day := today
+	if !active[day] {
+		day = day.AddDate(0, 0, -1)
+	}
+	count := 0
+	for active[day] {
+		count++
+		day = day.AddDate(0, 0, -1)
+	}
+	return count
+}

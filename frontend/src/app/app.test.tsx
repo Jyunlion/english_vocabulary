@@ -1,8 +1,123 @@
-import { render, screen } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import type { Section, Word } from '@/lib/book'
+import type { Summary } from '@/lib/summary'
 import { App } from './app'
 
-test('renders the app heading', () => {
+type Reply = { status: number; body?: unknown }
+
+const section: Section = { id: 1, part: 1, group: '測試字首', affix: 're-', variants: [], meaning: 'again' }
+const word: Word = {
+  id: 7,
+  sectionId: 1,
+  headword: 'refillable',
+  page: 1,
+  track: 1,
+  pronunciations: ['riˈfɪləbl̩'],
+  audio: null,
+  parts: [
+    { form: 're', meaning: 'again', kind: 'prefix' },
+    { form: 'fill', meaning: 'fill', kind: 'root' },
+    { form: 'able', meaning: 'able', kind: 'suffix' },
+  ],
+  senses: [{ partOfSpeech: '形', meaning: '可重新裝填的' }],
+  related: [],
+  examples: [{ text: 'This pen is refillable.', translation: '這枝筆可以換筆芯。', focus: ['refillable'], audio: null }],
+}
+const summary: Summary = {
+  date: '2026-03-10',
+  reviewsDue: 1,
+  reviewsInRound: 1,
+  newInRound: 0,
+  toRecall: 0,
+  newWordsPaused: false,
+  introducedToday: 0,
+  reviewedToday: 0,
+  dueTomorrow: 2,
+  newPerDay: 10,
+  streak: 3,
+  days: [{ date: '2026-03-10', active: false }],
+  wordCount: 20,
+  learnedCount: 5,
+}
+
+let replies: Record<string, Reply[]>
+let requests: { key: string; body: unknown }[]
+
+beforeEach(() => {
+  requests = []
+  replies = {
+    'GET /api/session': [{ status: 204 }],
+    'GET /api/summary': [{ status: 200, body: summary }],
+    'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section }] } }],
+  }
+  vi.stubGlobal('scrollTo', vi.fn())
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    const key = `${init.method} ${url.replace(/reviews\/.+/, 'reviews')}`
+    requests.push({ key: `${init.method} ${url}`, body: init.body ? JSON.parse(init.body as string) : undefined })
+    const queue = replies[key]
+    if (!queue) throw new Error(`unexpected request ${key}`)
+    const reply = queue.length > 1 ? queue.shift()! : queue[0]
+    return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), { status: reply.status })
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  window.history.replaceState(null, '', '/')
+})
+
+function open(path: string) {
+  window.history.replaceState(null, '', path)
   render(<App />)
-  expect(screen.getByRole('heading', { name: '字彙' })).toBeInTheDocument()
+}
+
+test('signing in shows why a password was refused, then opens today', async () => {
+  replies['GET /api/session'] = [{ status: 401, body: { detail: '請先登入。' } }]
+  replies['POST /api/session'] = [{ status: 401, body: { detail: '密碼不對，請再輸入一次。' } }, { status: 204 }]
+  open('/')
+  await userEvent.type(await screen.findByLabelText('密碼'), 'guess')
+  await userEvent.click(screen.getByRole('button', { name: '登入' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('密碼不對')
+  await userEvent.click(screen.getByRole('button', { name: '登入' }))
+  expect(await screen.findByRole('heading', { name: '複習 1 個' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '連續 3 天' })).toBeInTheDocument()
+})
+
+test('a large backlog explains the round size and the paused new words', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 180, reviewsInRound: 30, newWordsPaused: true } }]
+  open('/')
+  expect(await screen.findByText(/總共累積了 180 個，一輪先做 30 個。降到 100 個以下再學新單字。/)).toBeInTheDocument()
+})
+
+test('the answer stays hidden until asked for', async () => {
+  open('/study')
+  expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+  expect(screen.queryByText('可重新裝填的')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '忘了' })).not.toBeInTheDocument()
+  await userEvent.keyboard(' ')
+  expect(screen.getByText('可重新裝填的')).toBeInTheDocument()
+  expect(screen.getByRole('list', { name: '構詞' })).toHaveTextContent('reagainfillfillableable')
+})
+
+test('a rating that fails to save keeps the word and retries with the same id', async () => {
+  replies['PUT /api/words/7/reviews'] = [{ status: 500, body: { detail: '伺服器出了問題。' } }, { status: 200, body: { dueOn: '2026-03-13' } }]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByRole('alert')).toHaveTextContent('沒有存到')
+  await userEvent.keyboard('2')
+  expect(await screen.findByText('想起 1 個單字。')).toBeInTheDocument()
+  const saves = requests.filter(({ key }) => key.startsWith('PUT'))
+  expect(saves).toHaveLength(2)
+  expect(saves[0].key).toBe(saves[1].key)
+  expect(saves[1].body).toEqual({ rating: 'recalled' })
+})
+
+test('an expired session returns to sign in', async () => {
+  replies['GET /api/queue'] = [{ status: 401, body: { detail: '登入已過期。' } }]
+  open('/study')
+  expect(await screen.findByLabelText('密碼')).toBeInTheDocument()
 })

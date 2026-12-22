@@ -10,9 +10,14 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata"
 
+	"github.com/Jyunlion/english_vocabulary/backend/internal/auth"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/config"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/httpapi"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/postgres"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
 
 func main() {
@@ -31,9 +36,21 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	pool, err := postgres.Connect(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
 	server := &http.Server{
-		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           httpapi.NewRouter(),
+		Addr: fmt.Sprintf(":%d", cfg.Port),
+		Handler: httpapi.NewRouter(httpapi.Options{
+			Auth:         auth.NewService(pool, cfg.OwnerPassword),
+			Study:        study.NewService(study.NewStore(pool), book.NewStore(pool), cfg.Zone, time.Now),
+			AudioDir:     cfg.AudioDir,
+			StaticDir:    cfg.StaticDir,
+			CookieSecure: cfg.CookieSecure,
+		}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	failed := make(chan error, 1)

@@ -1,0 +1,192 @@
+package study_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book/booktest"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/postgres/postgrestest"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
+)
+
+type fixture struct {
+	t       *testing.T
+	pool    *pgxpool.Pool
+	service *study.Service
+	now     time.Time
+}
+
+func newFixture(t *testing.T, words int) *fixture {
+	t.Helper()
+	f := &fixture{t: t, pool: postgrestest.New(t), now: time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC)}
+	names := make([]string, words)
+	for i := range names {
+		names[i] = fmt.Sprintf("word%03d", i)
+	}
+	store := book.NewStore(f.pool)
+	if err := store.Import(context.Background(), booktest.File(names...)); err != nil {
+		t.Fatal(err)
+	}
+	f.service = study.NewService(study.NewStore(f.pool), store, time.UTC, func() time.Time { return f.now })
+	return f
+}
+
+func (f *fixture) queue() []study.QueueItem {
+	f.t.Helper()
+	items, err := f.service.Queue(context.Background())
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return items
+}
+
+func (f *fixture) summary() study.Summary {
+	f.t.Helper()
+	summary, err := f.service.Summary(context.Background())
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return summary
+}
+
+func (f *fixture) introduce(id int64) {
+	f.t.Helper()
+	if err := f.service.Introduce(context.Background(), id); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func (f *fixture) review(id int64, rating study.Rating) time.Time {
+	f.t.Helper()
+	due, err := f.service.Review(context.Background(), id, uuid.New(), rating)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return due
+}
+
+func TestNewWordsFollowBookOrderAndDailyLimit(t *testing.T) {
+	f := newFixture(t, 15)
+	items := f.queue()
+	if len(items) != 10 || items[0].Mode != "learn" || items[0].Word.Headword != "word000" || items[9].Word.Headword != "word009" {
+		t.Fatalf("got %d items starting with %+v", len(items), items[0])
+	}
+	for _, item := range items {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	if rest := f.queue(); len(rest) != 0 {
+		t.Fatalf("%d items left after the daily limit", len(rest))
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	next := f.queue()
+	if len(next) != 5 || next[0].Word.Headword != "word010" {
+		t.Fatalf("next day has %d items", len(next))
+	}
+}
+
+func TestIntroducedWordWaitsForRecall(t *testing.T) {
+	f := newFixture(t, 1)
+	id := f.queue()[0].Word.ID
+	f.introduce(id)
+	f.introduce(id)
+	items := f.queue()
+	if len(items) != 1 || items[0].Mode != "review" {
+		t.Fatalf("got %+v", items)
+	}
+	if s := f.summary(); s.ToRecall != 1 || s.LearnedCount != 0 || s.Streak != 1 {
+		t.Fatalf("got %+v", s)
+	}
+	f.review(id, study.Forgot)
+	if items := f.queue(); len(items) != 1 {
+		t.Fatal("forgotten word left today's queue")
+	}
+	f.review(id, study.Recalled)
+	if s := f.summary(); s.LearnedCount != 1 || s.ReviewedToday != 1 || s.IntroducedToday != 1 {
+		t.Fatalf("got %+v", s)
+	}
+}
+
+func TestRepeatedReviewCountsOnce(t *testing.T) {
+	f := newFixture(t, 1)
+	id := f.queue()[0].Word.ID
+	f.introduce(id)
+	reviewID := uuid.New()
+	first, err := f.service.Review(context.Background(), id, reviewID, study.Recalled)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := f.service.Review(context.Background(), id, reviewID, study.Recalled)
+	if err != nil || !first.Equal(second) {
+		t.Fatalf("retry returned %s, %v; want %s", second, err, first)
+	}
+	if _, err := f.service.Review(context.Background(), id, uuid.New(), study.Recalled); !errors.Is(err, study.ErrNotDue) {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestUnknownWord(t *testing.T) {
+	f := newFixture(t, 1)
+	if err := f.service.Introduce(context.Background(), 9999); !errors.Is(err, study.ErrNotFound) {
+		t.Fatalf("introduce: %v", err)
+	}
+	if _, err := f.service.Review(context.Background(), 9999, uuid.New(), study.Recalled); !errors.Is(err, study.ErrNotFound) {
+		t.Fatalf("review: %v", err)
+	}
+}
+
+func TestBacklogIsSplitIntoRoundsAndPausesNewWords(t *testing.T) {
+	f := newFixture(t, 120)
+	_, err := f.pool.Exec(context.Background(), `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-02-10', ordinal + 1, 5, '2026-02-01' FROM words WHERE ordinal < 101`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	summary := f.summary()
+	if !summary.NewWordsPaused || summary.ReviewsDue != 101 || summary.ReviewsInRound != 30 || summary.NewInRound != 0 {
+		t.Fatalf("got %+v", summary)
+	}
+	items := f.queue()
+	if len(items) != 30 || items[0].Word.Headword != "word000" {
+		t.Fatalf("got %d items, first %s", len(items), items[0].Word.Headword)
+	}
+	f.review(items[0].Word.ID, study.Recalled)
+	if summary := f.summary(); summary.NewWordsPaused || summary.NewInRound != 10 {
+		t.Fatalf("got %+v", summary)
+	}
+}
+
+func TestSectionProgress(t *testing.T) {
+	f := newFixture(t, 3)
+	_, err := f.pool.Exec(context.Background(), `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-04-01', CASE ordinal WHEN 0 THEN 30 ELSE 2 END, 5, '2026-02-01'
+		FROM words WHERE ordinal < 2`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sections, err := f.service.Sections(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := sections[0]; got.WordCount != 3 || got.LearnedCount != 2 || got.FirmCount != 1 {
+		t.Fatalf("got %+v", got)
+	}
+	detail, err := f.service.Section(context.Background(), sections[0].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []string{"firm", "learning", "new"} {
+		if detail.Words[i].Status != want {
+			t.Errorf("word %d: got %s, want %s", i, detail.Words[i].Status, want)
+		}
+	}
+}
