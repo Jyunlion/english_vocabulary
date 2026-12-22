@@ -1,0 +1,76 @@
+import { ChevronRight } from 'lucide-react'
+import { Link } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { fromToday, useReadings } from '@/features/book/api'
+import { dayLabel } from '@/features/learned/day-label'
+import { readingPath, unfinishedPractices } from '@/features/learned/kept-practice'
+import { type Summary } from '@/lib/summary'
+
+const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', recent: '最近學的', week: '最近 7 天忘過的' }
+
+export function NextReading({ summary }: { summary: Summary }) {
+  const { data: readings } = useReadings()
+  const next = readings?.find((reading) => reading.extra && !reading.finished && reading.page <= summary.learnedThroughPage)
+  const pasteLink = (
+    <Button asChild variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground">
+      <Link to="/articles/new">貼上自己找的英文文章</Link>
+    </Button>
+  )
+  const unfinished = unfinishedPractices().flatMap(({ chosen, left, title }) => {
+    const reading = readings?.find(({ id }) => readingPath(id) === chosen)
+    if (reading) return { path: `${chosen}/practice`, title: reading.title, lang: 'en', left }
+    if (title) return { path: `${chosen}/practice`, title, lang: 'en', left }
+    if (chosen.startsWith(readingPath(''))) return []
+    return { path: `/practice/${chosen}`, title: listNames[chosen] ?? `${dayLabel(chosen, summary.date)}學的`, lang: undefined, left }
+  })
+  const practices = unfinished.length > 0 && (
+    <section>
+      <h2 className="text-xl font-bold">練習還沒做完</h2>
+      <ul className="mt-3 border-t">
+        {unfinished.map(({ path, title, lang, left }) => (
+          <li key={path} className="border-b">
+            <Link to={path} className="flex min-h-11 items-center gap-3 py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+              <span className="flex-1">
+                <span lang={lang} className="block text-lg font-bold">
+                  {title}
+                </span>
+                接著練習，還剩 {left} 個
+              </span>
+              <ChevronRight aria-hidden className="size-5 shrink-0" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+  if (!next) {
+    return (
+      <div className="space-y-2">
+        {practices}
+        {pasteLink}
+      </div>
+    )
+  }
+  return (
+    <div className="space-y-10">
+      {practices}
+      <section>
+        <h2 className="text-xl font-bold">用學過的單字讀一篇短文</h2>
+        <Link
+          to={`/readings/${next.id}`}
+          state={fromToday}
+          className="mt-3 flex min-h-11 items-center gap-3 border-y py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          <span className="flex-1">
+            <span lang="en" className="block text-lg font-bold">
+              {next.title}
+            </span>
+            {next.translation}
+          </span>
+          <ChevronRight aria-hidden className="size-5 shrink-0" />
+        </Link>
+        <div className="mt-2">{pasteLink}</div>
+      </section>
+    </div>
+  )
+}
