@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { ChevronDown } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Input } from '@/components/ui/input'
-import { api } from '@/lib/api'
-import { affixColor } from '@/lib/book'
 import { cn } from '@/lib/utils'
-import type { SectionProgress } from './api'
+import { useSections } from './api'
 import { currentGroup, groupKey, groupSections, type Group } from './groups'
 import { ReadingLists } from './reading-list'
 import { SearchResults } from './search-results'
+import { SectionLinks } from './section-links'
 
 export function BookPage() {
   const [params, setParams] = useSearchParams()
@@ -44,14 +42,11 @@ export function BookPage() {
 }
 
 function GroupList() {
-  const sections = useQuery({
-    queryKey: ['sections'],
-    queryFn: () => api<{ sections: SectionProgress[] }>('/sections'),
-  })
+  const sections = useSections()
   return (
     <QueryState query={sections}>
       {(data) =>
-        data.sections.length === 0 ? (
+        data.length === 0 ? (
           <p>
             還沒有單字。
             <Link to="/import" className="inline-flex min-h-11 items-center underline underline-offset-4">
@@ -59,7 +54,7 @@ function GroupList() {
             </Link>
           </p>
         ) : (
-          <Groups groups={groupSections(data.sections)} />
+          <Groups groups={groupSections(data)} />
         )
       }
     </QueryState>
@@ -105,42 +100,15 @@ function Groups({ groups }: { groups: Group[] }) {
                     <ChevronDown aria-hidden className={cn('size-5 shrink-0', isOpen && 'rotate-180')} />
                   </button>
                 </h3>
-                {isOpen && <SectionLinks sections={group.sections} />}
+                {isOpen && (
+                  <div className="mb-4 ml-4">
+                    <SectionLinks sections={group.sections} />
+                  </div>
+                )}
               </li>
             )
           })}
       </ul>
     </section>
   ))
-}
-
-function SectionLinks({ sections }: { sections: SectionProgress[] }) {
-  return (
-    <ul className="mb-4 ml-4 border-t">
-      {sections.map((section) => (
-        <li key={section.id} className="border-b last:border-b-0">
-          <Link
-            to={`/book/${section.id}`}
-            className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          >
-            <span>
-              <span lang="en" className={cn('mr-3 text-xl font-bold', affixColor(section.part))}>
-                {section.affix}
-              </span>
-              <span lang="en">{section.meaning}</span>
-            </span>
-            <span>
-              學過 {section.learnedCount}，共 {section.wordCount}
-            </span>
-            <progress
-              aria-hidden
-              className="book-progress col-span-2 h-1.5!"
-              max={section.wordCount}
-              value={section.learnedCount}
-            />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  )
 }

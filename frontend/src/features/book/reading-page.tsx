@@ -4,6 +4,7 @@ import { ChevronLeft, Square, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
+import { practiceLeft } from '@/features/learned/kept-practice'
 import { api } from '@/lib/api'
 import { splitByFocus } from '@/lib/book'
 import { saveLater, useOutbox } from '@/lib/outbox'
@@ -125,6 +126,8 @@ function FinishReading({ reading }: { reading: Reading }) {
   }
 
   if (reading.finished) {
+    const practice = `/readings/${reading.id}`
+    const left = practiceLeft(practice)
     return (
       <div className="mt-10 border-t pt-6">
         <p role="status" className="text-xl font-bold">
@@ -133,7 +136,7 @@ function FinishReading({ reading }: { reading: Reading }) {
         {stuck && <p className="mt-2">現在連不上，紀錄先存在這台裝置，連上後會自動儲存。</p>}
         <div className="mt-4 flex flex-wrap gap-3">
           <Button asChild className="h-12 text-base">
-            <Link to={`/readings/${reading.id}/practice`}>練習這篇的單字</Link>
+            <Link to={`${practice}/practice`}>{left > 0 ? `接著練習，還剩 ${left} 個` : '練習這篇的單字'}</Link>
           </Button>
           <Button asChild variant="outline" className="h-12 text-base">
             <Link to="/">回今天</Link>

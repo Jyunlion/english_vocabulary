@@ -28,3 +28,17 @@ export function groupKey({ part, title }: Pick<Group, 'part' | 'title'>) {
 export function groupLink({ part, group }: { part: number; group: string }) {
   return `/book?open=${encodeURIComponent(groupKey({ part, title: group }))}`
 }
+
+const shortestMeaning = 3
+const mostMatches = 6
+
+export function matchingSections(sections: SectionProgress[], text: string) {
+  const typed = text.toLowerCase().replaceAll('-', '')
+  if (typed === '') return []
+  return sections
+    .filter(({ affix, variants, meaning }) => {
+      const spellings = [affix, ...variants].map((form) => form.toLowerCase().replaceAll('-', ''))
+      return spellings.includes(typed) || (typed.length >= shortestMeaning && meaning.toLowerCase().split(/[^a-z]+/).includes(typed))
+    })
+    .slice(0, mostMatches)
+}

@@ -44,6 +44,13 @@ export function useKeptLookups(paragraphs: Paragraph[]) {
   }, [paragraphs, queryClient])
 }
 
+export function useSections() {
+  return useQuery({
+    queryKey: ['sections'],
+    queryFn: async () => (await api<{ sections: SectionProgress[] }>('/sections')).sections,
+  })
+}
+
 export const fromToday = { from: 'today' }
 
 export function useReadings() {

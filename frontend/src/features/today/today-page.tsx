@@ -13,7 +13,8 @@ import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { api, isUnreachable } from '@/lib/api'
 import { isAutoPlayOn, setAutoPlay } from '@/lib/auto-play'
 import { useOutbox } from '@/lib/outbox'
-import { canLearnMore, finishEstimate, inRound, isExtra, useSummary, type Summary } from '@/lib/summary'
+import { minutesFor } from '@/lib/pace'
+import { canLearnMore, finishEstimate, inRound, isExtra, stepsInRound, useSummary, type Summary } from '@/lib/summary'
 import { useReconnect } from '@/lib/use-reconnect'
 import { cn } from '@/lib/utils'
 import { DailyReminder } from './daily-reminder'
@@ -50,7 +51,7 @@ function OfflineRound({ session, waiting }: { session: Session; waiting: number 
   return (
     <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
       <h1 className="text-3xl leading-snug font-bold sm:text-4xl">現在連不上，還是可以學</h1>
-      <p className="mt-3 text-lg">這一輪還剩 {stepsLeft(session)} 步。紀錄先存在這台裝置，連上後會自動儲存。</p>
+      <p className="mt-3 text-lg">這一輪還剩 {stepsLeft(session)} 步，大約 {minutesFor(stepsLeft(session))} 分鐘。紀錄先存在這台裝置，連上後會自動儲存。</p>
       <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
         <Link to="/study">接著學</Link>
       </Button>
@@ -120,6 +121,7 @@ function Assignment({ summary }: { summary: Summary }) {
   return (
     <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
       <h1 className="text-3xl leading-snug font-bold sm:text-4xl">{parts.filter(Boolean).join('，')}</h1>
+      <p className="mt-3 text-lg">大約 {minutesFor(stepsInRound(summary))} 分鐘，隨時可以離開，下次接著學。</p>
       {summary.reviewsDue > summary.reviewsInRound && (
         <p className="mt-3">
           總共累積了 {summary.reviewsDue} 個，一輪先做 {summary.reviewsInRound} 個。
