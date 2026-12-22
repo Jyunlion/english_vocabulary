@@ -21,6 +21,7 @@ export type ListedAffix = {
   translation: string
   sectionId: number | null
   learned: boolean
+  timesForgotten: number
   sample: { headword: string; parts: WordPart[]; senses: Sense[] }
 }
 

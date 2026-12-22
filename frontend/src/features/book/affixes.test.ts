@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
-import { byFirstLetter, matchingAffixes } from './affixes'
+import { byFirstLetter, filterAffixes, matchingAffixes } from './affixes'
 import type { ListedAffix } from './api'
 
 function affix(spelling: string, variants: string[], meaning: string, headword: string, translation: string, sampleMeaning: string): ListedAffix {
-  return { affix: spelling, variants, meaning, translation, sectionId: null, learned: false, sample: { headword, parts: [], senses: [{ partOfSpeech: '名', meaning: sampleMeaning }] } }
+  return { affix: spelling, variants, meaning, translation, sectionId: null, learned: false, timesForgotten: 0, sample: { headword, parts: [], senses: [{ partOfSpeech: '名', meaning: sampleMeaning }] } }
 }
 
 const affixes = [
@@ -31,4 +31,12 @@ test('affixes are grouped by their first letter', () => {
     ['A', 2],
     ['B', 1],
   ])
+})
+
+test('affixes can be limited to the learned or the often forgotten ones', () => {
+  const [once, often, untouched] = affixes
+  const studied = [{ ...once, learned: true, timesForgotten: 2 }, { ...often, learned: true, timesForgotten: 3 }, untouched]
+  expect(filterAffixes(studied, 'learned').map(({ affix }) => affix)).toEqual(['ab-', 'aud'])
+  expect(filterAffixes(studied, 'forgotten').map(({ affix }) => affix)).toEqual(['aud'])
+  expect(filterAffixes(studied, 'all')).toHaveLength(3)
 })

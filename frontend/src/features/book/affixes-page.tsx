@@ -5,12 +5,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { AffixSample } from './affix-sample'
-import { byFirstLetter, matchingAffixes } from './affixes'
+import { byFirstLetter, filterAffixes, matchingAffixes, type AffixFilter } from './affixes'
 import { useAffixes, type ListedAffix } from './api'
 
-type View = { text: string; covered: boolean; learnedOnly: boolean; revealed: string[] }
+type View = { text: string; covered: boolean; filter: AffixFilter; revealed: string[] }
 
-const firstView: View = { text: '', covered: false, learnedOnly: false, revealed: [] }
+const firstView: View = { text: '', covered: false, filter: 'all', revealed: [] }
 
 function useKeptView() {
   const { state } = useLocation()
@@ -21,8 +21,12 @@ function useKeptView() {
 
 export function AffixesPage() {
   const affixes = useAffixes()
-  const [{ text, covered, learnedOnly, revealed }, change] = useKeptView()
-  const hasLearned = affixes.data?.some(({ learned }) => learned)
+  const [{ text, covered, filter, revealed }, change] = useKeptView()
+  const filters = [
+    { value: 'all', label: '全部' },
+    { value: 'learned', label: '學過的' },
+    { value: 'forgotten', label: '常忘記的' },
+  ].filter(({ value }) => value === filter || value === 'all' || filterAffixes(affixes.data ?? [], value as AffixFilter).length > 0)
   return (
     <>
       <Link to="/book" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
@@ -43,16 +47,24 @@ export function AffixesPage() {
         defaultValue={text}
         onChange={(event) => change({ text: event.target.value })}
       />
-      {hasLearned && (
-        <Label className="mt-3 flex min-h-11 w-fit items-center gap-3 text-base font-normal">
-          <input
-            type="checkbox"
-            className="size-5 accent-foreground"
-            checked={learnedOnly}
-            onChange={(event) => change({ learnedOnly: event.target.checked })}
-          />
-          只看學過的
-        </Label>
+      {filters.length > 1 && (
+        <div className="mt-3 flex items-center gap-3">
+          <Label htmlFor="affix-filter" className="text-base font-normal">
+            顯示
+          </Label>
+          <select
+            id="affix-filter"
+            className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            value={filter}
+            onChange={(event) => change({ filter: event.target.value as AffixFilter })}
+          >
+            {filters.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
       )}
       <Button variant="outline" aria-pressed={covered} className="mt-3 mb-8 h-12 text-base" onClick={() => change({ covered: !covered, revealed: [] })}>
         {covered ? '顯示全部意思' : '遮住意思，自己想想看'}
@@ -60,7 +72,7 @@ export function AffixesPage() {
       <QueryState query={affixes}>
         {(data) => (
           <Letters
-            affixes={matchingAffixes(learnedOnly ? data.filter(({ learned }) => learned) : data, text)}
+            affixes={matchingAffixes(filterAffixes(data, filter), text)}
             isCovered={({ affix }) => covered && !revealed.includes(affix)}
             onReveal={({ affix }) => change({ revealed: [...revealed, affix] })}
           />
@@ -119,6 +131,7 @@ function Row({ affix, covered, onReveal }: { affix: ListedAffix; covered: boolea
       <p lang="en" className="text-lg">
         {affix.meaning}
       </p>
+      {affix.timesForgotten > 0 && <p className="float-right text-muted-foreground">單字忘過 {affix.timesForgotten} 次</p>}
       {affix.translation && <p className="text-lg">{affix.translation}</p>}
       <AffixSample sample={affix.sample} />
     </li>
