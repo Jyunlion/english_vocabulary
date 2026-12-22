@@ -554,3 +554,31 @@ func TestNewWordsShrinkWithTheBacklogTheDayStartedWith(t *testing.T) {
 		}
 	}
 }
+
+func TestTheRoundSizeCanBeChanged(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 60)
+	_, err := f.pool.Exec(ctx, `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-02-10', ordinal + 1, 5, '2026-02-01' FROM words WHERE ordinal < 45`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.SetReviewsPerRound(ctx, 50); err != nil {
+		t.Fatal(err)
+	}
+	if summary := f.summary(); summary.ReviewsPerRound != 50 || summary.ReviewsInRound != 45 || summary.NewInRound != 10 {
+		t.Fatalf("got %+v", summary)
+	}
+	backup, err := f.service.Backup(ctx)
+	if err != nil || backup.ReviewsPerRound != 50 {
+		t.Fatalf("got %d, %v", backup.ReviewsPerRound, err)
+	}
+	backup.ReviewsPerRound = 0
+	if err := f.service.Restore(ctx, backup); err != nil {
+		t.Fatal(err)
+	}
+	if summary := f.summary(); summary.ReviewsPerRound != 30 {
+		t.Fatalf("got %d after restoring an older backup", summary.ReviewsPerRound)
+	}
+}

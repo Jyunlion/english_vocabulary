@@ -8,12 +8,11 @@ import (
 )
 
 const (
-	dayStartHour      = 4
-	desiredRetention  = 0.9
-	maxIntervalDays   = 365
-	firmStability     = 21
-	fullGoalBacklog   = 30
-	noNewWordsBacklog = 150
+	dayStartHour     = 4
+	desiredRetention = 0.9
+	maxIntervalDays  = 365
+	firmStability    = 21
+	noNewWordsRounds = 5
 )
 
 type Rating string
@@ -75,9 +74,16 @@ func (c card) after(rating Rating, today time.Time) card {
 	return c
 }
 
-func newWordGoal(perDay, backlog int) int {
-	room := min(max(noNewWordsBacklog-backlog, 0), noNewWordsBacklog-fullGoalBacklog)
-	return int(math.Ceil(float64(perDay*room) / (noNewWordsBacklog - fullGoalBacklog)))
+type settings struct {
+	newPerDay       int
+	reviewsPerRound int
+}
+
+func newWordGoal(s settings, backlog int) int {
+	tooMany := noNewWordsRounds * s.reviewsPerRound
+	most := tooMany - s.reviewsPerRound
+	room := min(max(tooMany-backlog, 0), most)
+	return int(math.Ceil(float64(s.newPerDay*room) / float64(most)))
 }
 
 func studyDay(now time.Time, zone *time.Location) time.Time {

@@ -73,10 +73,10 @@ func TestStreak(t *testing.T) {
 }
 
 func TestNewWordGoalFollowsTheBacklog(t *testing.T) {
-	for _, tc := range []struct{ perDay, backlog, want int }{
-		{10, 0, 10}, {10, 30, 10}, {10, 31, 10}, {10, 90, 5}, {10, 149, 1}, {10, 150, 0}, {10, 400, 0}, {0, 0, 0},
+	for _, tc := range []struct{ perDay, perRound, backlog, want int }{
+		{10, 30, 0, 10}, {10, 30, 30, 10}, {10, 30, 31, 10}, {10, 30, 90, 5}, {10, 30, 149, 1}, {10, 30, 150, 0}, {10, 30, 400, 0}, {0, 30, 0, 0}, {10, 50, 50, 10}, {10, 50, 150, 5}, {10, 50, 250, 0},
 	} {
-		if got := newWordGoal(tc.perDay, tc.backlog); got != tc.want {
+		if got := newWordGoal(settings{tc.perDay, tc.perRound}, tc.backlog); got != tc.want {
 			t.Errorf("%d a day with %d waiting: got %d, want %d", tc.perDay, tc.backlog, got, tc.want)
 		}
 	}

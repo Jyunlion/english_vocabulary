@@ -101,12 +101,20 @@ func (s *Store) activeDays(ctx context.Context) ([]time.Time, error) {
 	return pgx.CollectRows(rows, pgx.RowTo[time.Time])
 }
 
-func (s *Store) newPerDay(ctx context.Context) (int, error) {
-	var count int
-	if err := s.pool.QueryRow(ctx, `SELECT new_per_day FROM study_settings`).Scan(&count); err != nil {
-		return 0, fmt.Errorf("read settings: %w", err)
+func (s *Store) settings(ctx context.Context) (settings, error) {
+	var saved settings
+	err := s.pool.QueryRow(ctx, `SELECT new_per_day, reviews_per_round FROM study_settings`).Scan(&saved.newPerDay, &saved.reviewsPerRound)
+	if err != nil {
+		return settings{}, fmt.Errorf("read settings: %w", err)
 	}
-	return count, nil
+	return saved, nil
+}
+
+func (s *Store) setReviewsPerRound(ctx context.Context, count int) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET reviews_per_round = $1`, count); err != nil {
+		return fmt.Errorf("save settings: %w", err)
+	}
+	return nil
 }
 
 func (s *Store) learnedThroughPage(ctx context.Context) (int, error) {

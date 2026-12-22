@@ -124,16 +124,33 @@ func (h studyHandler) undoReview(w http.ResponseWriter, r *http.Request) {
 
 func (h studyHandler) updateSettings(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		NewPerDay *int `json:"newPerDay"`
+		NewPerDay       *int `json:"newPerDay"`
+		ReviewsPerRound *int `json:"reviewsPerRound"`
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
-	if body.NewPerDay == nil || *body.NewPerDay < 0 || *body.NewPerDay > study.MaxNewPerDay {
+	if body.ReviewsPerRound != nil && body.NewPerDay == nil {
+		h.updateReviewsPerRound(w, r, *body.ReviewsPerRound)
+		return
+	}
+	if body.NewPerDay == nil || body.ReviewsPerRound != nil || *body.NewPerDay < 0 || *body.NewPerDay > study.MaxNewPerDay {
 		writeProblem(w, http.StatusUnprocessableEntity, fmt.Sprintf("每天新單字要在 0 到 %d 個之間。", study.MaxNewPerDay))
 		return
 	}
 	if err := h.study.SetNewPerDay(r.Context(), *body.NewPerDay); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h studyHandler) updateReviewsPerRound(w http.ResponseWriter, r *http.Request, count int) {
+	if count < study.MinReviewsPerRound || count > study.MaxReviewsPerRound {
+		writeProblem(w, http.StatusUnprocessableEntity, fmt.Sprintf("每輪複習要在 %d 到 %d 個之間。", study.MinReviewsPerRound, study.MaxReviewsPerRound))
+		return
+	}
+	if err := h.study.SetReviewsPerRound(r.Context(), count); err != nil {
 		writeStudyError(w, r, err)
 		return
 	}

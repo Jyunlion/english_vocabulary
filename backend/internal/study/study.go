@@ -13,13 +13,15 @@ import (
 )
 
 const (
-	reviewsPerRound       = 30
-	pauseExtraWordsBeyond = 100
-	recentDays            = 14
-	paceDays              = 28
-	MaxNewPerDay          = 50
-	searchLimit           = 30
-	extraWordsStep        = 5
+	pauseExtraWordsBeyond  = 100
+	recentDays             = 14
+	paceDays               = 28
+	MaxNewPerDay           = 50
+	MinReviewsPerRound     = 10
+	MaxReviewsPerRound     = 100
+	defaultReviewsPerRound = 30
+	searchLimit            = 30
+	extraWordsStep         = 5
 )
 
 var (
@@ -58,6 +60,7 @@ type Summary struct {
 	ReviewedToday      int      `json:"reviewedToday"`
 	DueTomorrow        int      `json:"dueTomorrow"`
 	NewPerDay          int      `json:"newPerDay"`
+	ReviewsPerRound    int      `json:"reviewsPerRound"`
 	Streak             int      `json:"streak"`
 	Days               []Day    `json:"days"`
 	WordCount          int      `json:"wordCount"`
@@ -135,7 +138,7 @@ type plan struct {
 	toRecall []int64
 	paused   bool
 	newGoal  int
-	settings int
+	settings settings
 	extra    int
 	counts   dayCounts
 	sections []book.Section
@@ -151,7 +154,7 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 	if p.cards, err = s.store.cards(ctx); err != nil {
 		return p, err
 	}
-	if p.settings, err = s.store.newPerDay(ctx); err != nil {
+	if p.settings, err = s.store.settings(ctx); err != nil {
 		return p, err
 	}
 	if p.extra, err = s.store.extraWords(ctx, p.today); err != nil {
@@ -172,7 +175,7 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 		}
 	}
 	p.newGoal = newWordGoal(p.settings, len(p.reviews)+p.counts.reviewsDone)
-	p.paused = p.settings > 0 && p.newGoal == 0 && len(p.reviews) > pauseExtraWordsBeyond
+	p.paused = p.settings.newPerDay > 0 && p.newGoal == 0 && len(p.reviews) > pauseExtraWordsBeyond
 	if p.paused {
 		return p, nil
 	}
@@ -192,14 +195,14 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 }
 
 func (p plan) reviewsFinished() bool {
-	return p.counts.reviewsDone > 0 && p.counts.reviewsDone%reviewsPerRound == 0
+	return p.counts.reviewsDone > 0 && p.counts.reviewsDone%p.settings.reviewsPerRound == 0
 }
 
 func (p plan) reviewsInRound() int {
 	if p.reviewsFinished() && len(p.newWords)+len(p.toRecall) > 0 {
 		return 0
 	}
-	return min(len(p.reviews), reviewsPerRound-p.counts.reviewsDone%reviewsPerRound)
+	return min(len(p.reviews), p.settings.reviewsPerRound-p.counts.reviewsDone%p.settings.reviewsPerRound)
 }
 
 func (s *Service) Summary(ctx context.Context) (Summary, error) {
@@ -233,7 +236,8 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		NewGoal:         p.newGoal,
 		IntroducedToday: p.counts.introduced,
 		ReviewedToday:   p.counts.reviewed,
-		NewPerDay:       p.settings,
+		NewPerDay:       p.settings.newPerDay,
+		ReviewsPerRound: p.settings.reviewsPerRound,
 		Streak:          streak(activeDays, p.today),
 		ActiveDayCount:  len(activeDays),
 	}
@@ -278,7 +282,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		return Summary{}, err
 	}
 	summary.ForgottenCount = len(often)
-	projected := projection{today: p.today, perDay: p.settings, reviewsNow: p.reviewsInRound(), newNow: len(p.newWords)}
+	projected := projection{today: p.today, settings: p.settings, reviewsNow: p.reviewsInRound(), newNow: len(p.newWords)}
 	if projected.cards, projected.unseen, projected.fresh, err = s.store.distinctCards(ctx); err != nil {
 		return Summary{}, err
 	}
@@ -375,6 +379,10 @@ func (s *Service) Review(ctx context.Context, wordID int64, reviewID uuid.UUID, 
 
 func (s *Service) UndoReview(ctx context.Context, wordID int64, reviewID uuid.UUID) error {
 	return s.store.undoReview(ctx, wordID, reviewID)
+}
+
+func (s *Service) SetReviewsPerRound(ctx context.Context, count int) error {
+	return s.store.setReviewsPerRound(ctx, count)
 }
 
 func (s *Service) SetNewPerDay(ctx context.Context, count int) error {
