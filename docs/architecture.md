@@ -79,6 +79,7 @@ erDiagram
 - `GET /api/words?q=` 在單字、衍生字（只比對開頭）與中文意思裡找，英文不分大小寫，最多回 30 個，完全相同的排最前面。都找不到時改回拼法最接近的最多 5 個（`similar` 為 true）：4 到 6 個字母容許錯 1 處，7 個以上容許錯 2 處。
 - `GET /api/readings` 列出書裡的閱讀短文，`GET /api/readings/{id}` 回傳全文、逐段翻譯與可以查的單字。短文和單字用同一種匯入檔，放在 `readings`，同標題重新匯入會取代內容，保留讀過的紀錄。`extra` 為 true 的是另外寫的延伸短文，`page` 是用到的單字最後在第幾頁。`PUT /api/readings/{id}/finished` 記錄讀完，重送不會改變時間；`GET /api/readings/{id}/words` 回傳文章裡標出的單字，同一個字在書裡出現多次時，取這篇用到的頁碼以前最後一次。
 - `GET /api/summary` 的 `learnedThroughPage` 是「這一頁以前的單字都學過」的最大頁碼，前端用它決定哪一篇延伸短文可以讀。
+- `GET /api/words/{id}/families` 依單字的每個字根，列出書裡其他同字根的單字，學過的在前。同一個字根的不同拼法，以 Part 2 與 Part 4 章節列的變化為準。
 - `GET /api/learned` 回傳最近 7 個有學新單字的日子各學了哪些，以及忘過兩次以上、還沒記牢的單字（最多 20 個，次數多的在前）。
 - `POST /api/extra-words` 讓今天可以多學 5 個新單字，只對當天有效；還沒學新的之前重複呼叫不會再增加。
 - `GET /api/reminder.ics?time=HH:MM` 回傳每天重複的行事曆事件，時間不帶時區，以手機所在地為準。
