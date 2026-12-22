@@ -73,6 +73,25 @@ func (s *Store) dueWordIDs(ctx context.Context, today time.Time) ([]int64, error
 	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
+func (s *Store) missesOn(ctx context.Context, day time.Time) (map[int64]int, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT word_id, count(*) FROM reviews WHERE reviewed_on = $1 AND rating = $2 GROUP BY word_id`, day, Forgot)
+	if err != nil {
+		return nil, fmt.Errorf("count misses: %w", err)
+	}
+	misses := map[int64]int{}
+	var id int64
+	var count int
+	_, err = pgx.ForEachRow(rows, []any{&id, &count}, func() error {
+		misses[id] = count
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read misses: %w", err)
+	}
+	return misses, nil
+}
+
 func (s *Store) countsOn(ctx context.Context, day time.Time) (dayCounts, error) {
 	var counts dayCounts
 	err := s.pool.QueryRow(ctx, `
@@ -182,7 +201,16 @@ func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, ra
 		if current.DueOn.After(today) && !repeats {
 			return ErrNotDue
 		}
+		var missed int
+		err = tx.QueryRow(ctx, `
+			SELECT count(*) FROM reviews WHERE word_id = $1 AND reviewed_on = $2 AND rating = $3`, wordID, today, Forgot).Scan(&missed)
+		if err != nil {
+			return err
+		}
 		reviewed = current.after(rating, today)
+		if rating == Forgot && missed+1 >= missesPerDay {
+			reviewed.DueOn = today.AddDate(0, 0, 1)
+		}
 		if err := saveMemory(ctx, tx, reviewed); err != nil {
 			return err
 		}

@@ -12,6 +12,7 @@ const (
 	desiredRetention  = 0.9
 	maxIntervalDays   = 365
 	firmStability     = 21
+	missesPerDay      = 3
 	fullGoalBacklog   = 30
 	noNewWordsBacklog = 150
 )
