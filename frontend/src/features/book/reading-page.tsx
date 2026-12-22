@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router'
@@ -6,7 +6,13 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { splitByFocus } from '@/lib/book'
+import { cn } from '@/lib/utils'
 import type { Paragraph, Reading } from './api'
+import { savedPlace, savePlace } from './reading-place'
+import { WordLookup } from './word-lookup'
+
+const topMargin = 80
+const scrollSettledMs = 200
 
 export function ReadingPage() {
   const { readingId } = useParams()
@@ -20,38 +26,75 @@ export function ReadingPage() {
         <ChevronLeft className="size-5" />
         全書
       </Link>
-      <QueryState query={reading}>
-        {({ title, translation, page, paragraphs }) => (
-          <>
-            <h1 lang="en" className="text-3xl font-bold text-balance">
-              {title}
-            </h1>
-            <p className="mt-2 text-lg">{translation}</p>
-            <p className="mt-2 text-muted-foreground">書本第 {page} 頁。點有底線的單字，可以查意思。</p>
-            {paragraphs.map((paragraph, index) => (
-              <ReadingParagraph key={index} paragraph={paragraph} />
-            ))}
-          </>
-        )}
-      </QueryState>
+      <QueryState query={reading}>{(data) => <Article key={data.id} reading={data} />}</QueryState>
     </>
   )
 }
 
-function ReadingParagraph({ paragraph }: { paragraph: Paragraph }) {
+function Article({ reading }: { reading: Reading }) {
+  const { id, title, translation, page, paragraphs } = reading
+  const [lookup, setLookup] = useState<string | null>(null)
+  const [place] = useState(() => savedPlace(id))
+  const body = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function rememberPlace() {
+      const current = [...(body.current?.children ?? [])].findIndex((paragraph) => paragraph.getBoundingClientRect().bottom > topMargin)
+      if (current >= 0) savePlace(id, current)
+    }
+    let settling: number | undefined
+    function onScroll() {
+      window.clearTimeout(settling)
+      settling = window.setTimeout(rememberPlace, scrollSettledMs)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.clearTimeout(settling)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [id])
+
+  return (
+    <article className={cn(lookup && 'pb-[55dvh]')}>
+      <h1 lang="en" className="text-3xl font-bold text-balance">
+        {title}
+      </h1>
+      <p className="mt-2 text-lg">{translation}</p>
+      <p className="mt-2 text-muted-foreground">書本第 {page} 頁。點有底線的單字，可以查意思。</p>
+      {place > 0 && place < paragraphs.length && (
+        <Button
+          variant="outline"
+          className="mt-5 h-12 text-base"
+          onClick={() => body.current?.children[place].scrollIntoView({ block: 'start' })}
+        >
+          從上次讀到的地方繼續
+        </Button>
+      )}
+      <div ref={body}>
+        {paragraphs.map((paragraph, index) => (
+          <ReadingParagraph key={index} paragraph={paragraph} onLookup={setLookup} />
+        ))}
+      </div>
+      {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
+    </article>
+  )
+}
+
+function ReadingParagraph({ paragraph, onLookup }: { paragraph: Paragraph; onLookup: (text: string) => void }) {
   const [translated, setTranslated] = useState(false)
   return (
-    <section className="mt-8">
+    <section className="scroll-mt-4 pt-8">
       <p lang="en" className="text-lg leading-loose">
         {splitByFocus(paragraph).map(({ text, isFocus }, index) =>
           isFocus ? (
-            <Link
+            <button
               key={index}
-              to={`/book?q=${encodeURIComponent(text.toLowerCase())}`}
-              className="font-bold underline decoration-2 underline-offset-4"
+              type="button"
+              className="cursor-pointer rounded-sm font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              onClick={() => onLookup(text.toLowerCase())}
             >
               {text}
-            </Link>
+            </button>
           ) : (
             <Fragment key={index}>{text}</Fragment>
           ),

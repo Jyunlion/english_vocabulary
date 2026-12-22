@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { QueryState } from '@/components/query-state'
-import { api } from '@/lib/api'
 import { useClipPlayer } from '@/lib/use-clip-player'
-import type { SearchResults as Results } from './api'
+import { searchQuery } from './api'
 import { WordItem } from './word-item'
 
 const typingPauseMs = 250
@@ -12,10 +11,7 @@ const maxResults = 30
 export function SearchResults({ text }: { text: string }) {
   const settled = useSettled(text)
   const player = useClipPlayer()
-  const results = useQuery({
-    queryKey: ['sections', 'search', settled],
-    queryFn: () => api<Results>(`/words?q=${encodeURIComponent(settled)}`),
-  })
+  const results = useQuery(searchQuery(settled))
   return (
     <QueryState query={results}>
       {({ words, similar }) => (
@@ -30,7 +26,7 @@ export function SearchResults({ text }: { text: string }) {
             <ul className="mt-4 border-t">
               {words.map((word) => (
                 <li key={word.id} className="border-b">
-                  <WordItem word={word} affix={word.affix} player={player} />
+                  <WordItem word={word} affix={word.affix} via={word.via} player={player} />
                 </li>
               ))}
             </ul>

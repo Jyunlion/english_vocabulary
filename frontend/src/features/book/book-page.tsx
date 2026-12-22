@@ -37,8 +37,8 @@ export function BookPage() {
         value={text}
         onChange={(event) => search(event.target.value)}
       />
-      {isSearching ? <SearchResults text={text.trim()} /> : <GroupList />}
       {!isSearching && <ReadingList />}
+      {isSearching ? <SearchResults text={text.trim()} /> : <GroupList />}
     </>
   )
 }

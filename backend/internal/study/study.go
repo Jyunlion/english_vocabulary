@@ -97,7 +97,8 @@ type SectionDetail struct {
 
 type SearchResult struct {
 	WordProgress
-	Affix string `json:"affix"`
+	Affix string        `json:"affix"`
+	Via   *book.Related `json:"via"`
 }
 
 type SearchResults struct {
@@ -327,11 +328,6 @@ func (s *Service) Search(ctx context.Context, text string) (SearchResults, error
 	if err != nil {
 		return SearchResults{}, err
 	}
-	if len(ids) == 0 {
-		if ids, err = s.book.Uninflected(ctx, text, searchLimit); err != nil {
-			return SearchResults{}, err
-		}
-	}
 	similar := false
 	if len(ids) == 0 {
 		if ids, err = s.book.Similar(ctx, text); err != nil {
@@ -339,11 +335,11 @@ func (s *Service) Search(ctx context.Context, text string) (SearchResults, error
 		}
 		similar = len(ids) > 0
 	}
-	words, err := s.searchResults(ctx, ids)
+	words, err := s.searchResults(ctx, text, ids)
 	return SearchResults{Words: words, Similar: similar}, err
 }
 
-func (s *Service) searchResults(ctx context.Context, ids []int64) ([]SearchResult, error) {
+func (s *Service) searchResults(ctx context.Context, text string, ids []int64) ([]SearchResult, error) {
 	words, err := s.book.Words(ctx, ids)
 	if err != nil {
 		return nil, err
@@ -365,6 +361,7 @@ func (s *Service) searchResults(ctx context.Context, ids []int64) ([]SearchResul
 		results = append(results, SearchResult{
 			WordProgress: WordProgress{Word: word, Status: status(cards, word.ID)},
 			Affix:        affixes[word.SectionID],
+			Via:          word.RelatedMatch(text),
 		})
 	}
 	return results, nil
