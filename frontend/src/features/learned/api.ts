@@ -11,6 +11,8 @@ export type Learned = {
   oftenForgotten: ForgottenWord[]
   lookalikes: LookalikeWord[]
   recall: { reviewed: number; remembered: number }
+  recallBefore: { reviewed: number; remembered: number }
+  firmCount: number
   upcoming: { date: string; count: number }[]
 }
 

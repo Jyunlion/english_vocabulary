@@ -5,18 +5,29 @@ import { dayLabel } from './day-label'
 const enoughReviews = 20
 const lowShare = 0.8
 
-export function RecallShare({ reviewed, remembered }: Learned['recall']) {
-  if (reviewed < enoughReviews) return null
-  const share = remembered / reviewed
+type RecallShareProps = Pick<Learned, 'recall' | 'recallBefore' | 'firmCount'>
+
+export function RecallShare({ recall, recallBefore, firmCount }: RecallShareProps) {
+  if (recall.reviewed < enoughReviews) return null
   return (
     <section className="mb-8 bg-field px-5 py-6 sm:px-8">
-      <h2 className="text-2xl font-bold">最近 30 天記得 {Math.round(share * 100)}%</h2>
+      <h2 className="text-2xl font-bold">最近 30 天記得 {percent(recall)}%</h2>
       <p className="mt-2">
-        複習 {reviewed} 次，第一次就想起來 {remembered} 次。
-        {share < lowShare ? '忘得比較多，可以先把每天新單字調少。' : '照這個步調就可以。'}
+        複習 {recall.reviewed} 次，第一次就想起來 {recall.remembered} 次。{recallBefore.reviewed >= enoughReviews && compared(percent(recall), percent(recallBefore))}
+        {recall.remembered / recall.reviewed < lowShare && '忘掉的會自動多複習幾次。'}
       </p>
+      {firmCount > 0 && <p className="mt-2">已經記牢 {firmCount} 個，隔三個星期以上還想得起來。</p>}
     </section>
   )
+}
+
+function percent({ reviewed, remembered }: Learned['recall']) {
+  return Math.round((remembered / reviewed) * 100)
+}
+
+function compared(now: number, before: number) {
+  if (now === before) return '和再前 30 天一樣。'
+  return `再前 30 天是 ${before}%，${now > before ? '進步了' : '少了'} ${Math.abs(now - before)}%。`
 }
 
 export function UpcomingReviews({ upcoming, today }: Pick<Learned, 'upcoming' | 'today'>) {

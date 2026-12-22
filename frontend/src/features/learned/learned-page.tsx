@@ -22,12 +22,12 @@ export function LearnedPage() {
       </Link>
       <h1 className="mb-6 text-3xl font-bold">學過的單字</h1>
       <QueryState query={learned}>
-        {({ today, days, oftenForgotten, lookalikes, recall, upcoming }) =>
+        {({ today, days, oftenForgotten, lookalikes, recall, recallBefore, firmCount, upcoming }) =>
           days.length === 0 ? (
             <p>還沒有學過的單字。</p>
           ) : (
             <>
-              <RecallShare {...recall} />
+              <RecallShare recall={recall} recallBefore={recallBefore} firmCount={firmCount} />
               {days.length > 1 && canListen(days.flatMap(({ words }) => words)) && (
                 <Button asChild variant="outline" className="mb-8 h-auto min-h-12 py-2 text-base whitespace-normal">
                   <Link to="/listen/recent">連續播放最近學的 {days.reduce((sum, { words }) => sum + words.length, 0)} 個</Link>

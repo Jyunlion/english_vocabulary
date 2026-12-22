@@ -58,7 +58,9 @@ const summary: Summary = {
   activeDayCount: 40,
   firmCount: 12,
   forgottenCount: 0,
-  introducedLately: 0,
+  activeLately: 0,
+  latelyDays: 0,
+  daysToFinishAtPace: 0,
 }
 
 const reviewed = { status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }
@@ -422,6 +424,8 @@ test('learned words are listed by day, with the often forgotten ones', async () 
         oftenForgotten: [{ ...word, status: 'learning', times: 3 }],
         lookalikes: [{ ...word, id: 8, headword: 'refutable', status: 'learning', looksLike: 'refillable' }],
         recall: { reviewed: 40, remembered: 36 },
+        recallBefore: { reviewed: 20, remembered: 16 },
+        firmCount: 12,
         upcoming: [{ date: '2026-03-11', count: 4 }],
       },
     },
@@ -430,6 +434,8 @@ test('learned words are listed by day, with the often forgotten ones', async () 
   await userEvent.click(await screen.findByRole('link', { name: '看學過的單字' }))
   expect(await screen.findByRole('heading', { name: '昨天' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '最近 30 天記得 90%' })).toBeInTheDocument()
+  expect(screen.getByText(/再前 30 天是 80%，進步了 10%/)).toBeInTheDocument()
+  expect(screen.getByText(/已經記牢 12 個/)).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '常忘記的' })).toBeInTheDocument()
   expect(screen.getByText('忘過 3 次')).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '容易搞混的' })).toBeInTheDocument()
@@ -796,7 +802,7 @@ test('learned words with sound can be stepped through on the listening page', as
   const silent = { ...audible, id: 8, headword: 'refit', audio: null }
   const last = { ...audible, id: 9, headword: 'remake' }
   const days = [{ date: '2026-03-09', words: [audible, silent, last] }]
-  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days, lookalikes: [], oftenForgotten: [], recall: { reviewed: 0, remembered: 0 }, upcoming: [] } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days, lookalikes: [], oftenForgotten: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
   open('/learned')
   await userEvent.click(await screen.findByRole('link', { name: '連續播放' }))
   expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
@@ -815,7 +821,7 @@ test('all recently learned words can be played in one go', async () => {
     { date: '2026-03-09', words: [audible] },
     { date: '2026-03-08', words: [{ ...audible, id: 9, headword: 'remake' }] },
   ]
-  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days, lookalikes: [], oftenForgotten: [], recall: { reviewed: 0, remembered: 0 }, upcoming: [] } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days, lookalikes: [], oftenForgotten: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
   open('/learned')
   await userEvent.click(await screen.findByRole('link', { name: '連續播放最近學的 2 個' }))
   expect(await screen.findByText('第 1 個，共 2 個')).toBeInTheDocument()

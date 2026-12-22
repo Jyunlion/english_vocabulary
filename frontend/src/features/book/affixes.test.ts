@@ -38,5 +38,6 @@ test('affixes can be limited to the learned or the often forgotten ones', () => 
   const studied = [{ ...once, learned: true, timesForgotten: 2 }, { ...often, learned: true, timesForgotten: 3 }, untouched]
   expect(filterAffixes(studied, 'learned').map(({ affix }) => affix)).toEqual(['ab-', 'aud'])
   expect(filterAffixes(studied, 'forgotten').map(({ affix }) => affix)).toEqual(['aud'])
+  expect(filterAffixes([studied[1], { ...once, timesForgotten: 9 }], 'forgotten').map(({ timesForgotten }) => timesForgotten)).toEqual([9, 3])
   expect(filterAffixes(studied, 'all')).toHaveLength(3)
 })

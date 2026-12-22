@@ -7,7 +7,7 @@ export type AffixFilter = 'all' | 'learned' | 'forgotten'
 
 export function filterAffixes(affixes: ListedAffix[], filter: AffixFilter) {
   if (filter === 'learned') return affixes.filter(({ learned }) => learned)
-  if (filter === 'forgotten') return affixes.filter(({ timesForgotten }) => timesForgotten >= oftenForgottenTimes)
+  if (filter === 'forgotten') return affixes.filter(({ timesForgotten }) => timesForgotten >= oftenForgottenTimes).sort((a, b) => b.timesForgotten - a.timesForgotten)
   return affixes
 }
 

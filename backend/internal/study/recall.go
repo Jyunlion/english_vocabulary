@@ -23,16 +23,25 @@ type DueDay struct {
 	Count int    `json:"count"`
 }
 
-func (s *Store) recall(ctx context.Context, since time.Time) (Recall, error) {
+func (s *Store) recall(ctx context.Context, since, until time.Time) (Recall, error) {
 	var recall Recall
 	err := s.pool.QueryRow(ctx, `
 		SELECT count(*), count(*) FILTER (WHERE rating <> 'forgot')
-		FROM reviews WHERE reviewed_on >= $1 AND prior_last_reviewed_on < reviewed_on`, since).
+		FROM reviews WHERE reviewed_on BETWEEN $1 AND $2 AND prior_last_reviewed_on < reviewed_on`, since, until).
 		Scan(&recall.Reviewed, &recall.Remembered)
 	if err != nil {
 		return Recall{}, fmt.Errorf("count remembered reviews: %w", err)
 	}
 	return recall, nil
+}
+
+func (s *Store) firmCount(ctx context.Context) (int, error) {
+	var count int
+	err := s.pool.QueryRow(ctx, `SELECT count(*) FROM cards WHERE stability >= $1`, firmStability).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count firm words: %w", err)
+	}
+	return count, nil
 }
 
 func (s *Store) upcoming(ctx context.Context, today time.Time, days int) ([]DueDay, error) {

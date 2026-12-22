@@ -26,8 +26,12 @@ func TestRecallCountsTheFirstAnswerOfEachReviewDay(t *testing.T) {
 		t.Fatalf("got %+v", recall)
 	}
 	f.now = f.now.AddDate(0, 0, 31)
-	if recall := f.learned().Recall; recall.Reviewed != 0 {
-		t.Fatalf("got %+v after a month", recall)
+	learned := f.learned()
+	if learned.Recall.Reviewed != 0 || learned.RecallBefore != (study.Recall{Reviewed: 2, Remembered: 1}) {
+		t.Fatalf("got %+v and %+v after a month", learned.Recall, learned.RecallBefore)
+	}
+	if learned.FirmCount != f.summary().FirmCount {
+		t.Fatalf("got %d firm words, want %d", learned.FirmCount, f.summary().FirmCount)
 	}
 }
 

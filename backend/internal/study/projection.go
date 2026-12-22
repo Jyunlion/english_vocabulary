@@ -23,6 +23,7 @@ type projection struct {
 	cards      []card
 	settings   settings
 	memory     float64
+	attendance float64
 	reviewsNow int
 	newNow     int
 	unseen     int
@@ -88,8 +89,12 @@ func (p projection) daysToFinish() int {
 		}
 	}
 	freshShare := float64(p.fresh) / float64(p.unseen)
-	forgetting, added := 0.0, 0.0
+	forgetting, added, attended := 0.0, 0.0, 1-p.attendance
 	for day := range farthestProjectedDay {
+		if attended += p.attendance; attended < 1 {
+			continue
+		}
+		attended--
 		today := p.today.AddDate(0, 0, day)
 		due := mostForgotten(cards, today)
 		reviews, introduced := min(len(due), p.settings.reviewsPerRound), newWordGoal(p.settings, len(due))
@@ -114,6 +119,22 @@ func (p projection) daysToFinish() int {
 		}
 	}
 	return farthestProjectedDay
+}
+
+func recentAttendance(activeDays []time.Time, today time.Time) (attended, days int) {
+	if len(activeDays) == 0 {
+		return 0, 0
+	}
+	start := today.AddDate(0, 0, -paceDays)
+	if first := slices.MinFunc(activeDays, time.Time.Compare); first.After(start) {
+		start = first
+	}
+	for _, day := range activeDays {
+		if !day.Before(start) && day.Before(today) {
+			attended++
+		}
+	}
+	return attended, daysBetween(start, today)
 }
 
 func mostForgotten(cards []card, today time.Time) []int {
