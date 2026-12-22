@@ -117,9 +117,10 @@
 | 93 | 書的內容 | 功能 | 看一個字首或字根時，可以一起練習這組學過的單字。驗收：章節頁有練習與連續播放；只包含學過的；不影響複習安排 | 高 | 低 | 完成 | [PR 69](https://github.com/Jyunlion/english_vocabulary/pull/69) |
 | 94 | 手機與上線 | 改善 | 第一次用手機打開時，引導加到主畫面。驗收：只在還沒加過、學完第一輪後出現一次；可以關掉；iPhone 與 Android 各有步驟 | 中 | 中 | 完成，還沒用真的手機試過 | [PR 70](https://github.com/Jyunlion/english_vocabulary/pull/70) |
 | 95 | 學習體驗 | 功能 | 學新單字前先看拆解猜意思 | 低 | 低 | 不做：研究結果不一致，外語單字先猜再看，之後回想意思沒有比較好（[2021 年實驗](https://pmc.ncbi.nlm.nih.gov/articles/PMC8673917)） | |
-| 96 | 維運與品質 | 改善 | 手機第一次打開要下載多少、多久能用。驗收：量出模擬手機網路的時間；找到明顯可以減少的部分才改 | 中 | 低 | 待開發 | |
-| 97 | 學習體驗 | 功能 | 看完一篇短文後，用學過的單字造的新句子做填空。驗收：句子是自己寫的，不是書或短文裡的原句；不影響複習安排 | 中 | 高 | 待開發 | |
-| 98 | 維運與品質 | 測試 | 第十輪模擬使用者測試，複測第 8、9 輪的修正與新的配對、月曆、單組練習 | 中 | 中 | 待開發 | |
+| 96 | 維運與品質 | 改善 | 手機第一次打開要下載多少、多久能用。驗收：量出模擬手機網路的時間；找到明顯可以減少的部分才改 | 中 | 低 | 不用改：模擬慢速 4G，登入頁約 1.8 秒可用、下載約 340 KB，第二次開啟約 0.9 秒 | |
+| 97 | 學習體驗 | 功能 | 用沒讀過的新句子練習單字，短文、章節和「學過的單字」都能用。驗收：句子是自己寫的，不是書或短文裡的原句；不影響複習安排 | 中 | 高 | 完成 | [PR 71](https://github.com/Jyunlion/english_vocabulary/pull/71) |
+| 98 | 維運與品質 | 測試 | 第十輪模擬使用者測試，複測第 8、9 輪的修正與新的配對、月曆、單組練習 | 中 | 中 | 進行中 | |
+| 99 | 書的內容 | 功能 | 把練習用的新句子補到全部單字。驗收：1,704 個不重複的單字都有一句，英文與中文都是自己寫的；重包單字檔 | 中 | 高 | 進行中，已寫 450 句，分批補 | |
 
 ### #1 登入後從網站上傳單字檔與音檔
 - 使用者故事：身為擁有者，我想要直接在瀏覽器選檔案上傳，以便不用操作資料庫或指令。
@@ -246,10 +247,12 @@
 | 2026-12-23 | #92、#93 練習一組字首或字根、無障礙檢查 | [PR 69](https://github.com/Jyunlion/english_vocabulary/pull/69) | 已合併；9 個畫面用 axe-core 檢查，修正標題層級與一處左右捲動 |
 | 2026-12-23 | #94 引導加到主畫面 | [PR 70](https://github.com/Jyunlion/english_vocabulary/pull/70) | 已合併 |
 | 2026-12-23 | #95 先猜再學 | 不開 PR | 做到一半查了研究，沒有足夠依據，不做 |
+| 2026-12-23 | #96 首次載入時間 | 不開 PR | 量過，不用改 |
+| 2026-12-23 | #97 用沒讀過的句子練習 | [PR 71](https://github.com/Jyunlion/english_vocabulary/pull/71) | 已合併；單字檔.zip 已重包，內含 450 句 |
 
 ## 需要你處理
 - 照[部署文件](deploy.md)步驟 1 到 6 建立 Neon、Google Cloud 與 GitHub 變數，完成後說「上線」
-- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 、`perf/preload-pronunciation`、`feat/sentence-practice`、`feat/sign-out-everywhere`、`feat/book-readings`、`fix/resume-interrupted-rounds`、`fix/lookup-from-reading`、`feat/open-offline`、`feat/listening-practice`、`fix/first-pronunciation-play`、`feat/extra-readings`、`feat/backup-reminder`、`fix/large-text-layout`、`fix/user-test-round-four`、`feat/read-aloud`、`feat/practice-reading-words`、`feat/daily-reminder`、`test/browser-smoke`、`feat/word-family`、`fix/finish-round-offline`、`feat/keep-tomorrow-round`、`feat/connected-lookups`、`docs/research-vocabulary-learning`、`feat/own-articles`、`feat/word-notes`、`feat/recall-stats`、`feat/story-sentences`、`ci/browser-test-image` 與 `fix/keep-notes-and-articles`、`fix/easier-recovery`、`feat/affix-table`、`feat/book-guides`、`fix/round-refill`、`feat/affix-review`、`feat/affix-introduction`、`feat/listen-through`、`feat/lookalike-words`、`feat/forgotten-affixes`、`fix/undo-several-steps`、`feat/part-translations`、`feat/finish-book`、`feat/practice-lookalikes`、`fix/practice-progress`、`fix/clearer-search-and-rest`、`feat/own-word-pairs`、`feat/study-calendar`、`feat/practice-one-affix`、`feat/home-screen-hint`（這個環境無法刪除遠端分支）
+- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 、`perf/preload-pronunciation`、`feat/sentence-practice`、`feat/sign-out-everywhere`、`feat/book-readings`、`fix/resume-interrupted-rounds`、`fix/lookup-from-reading`、`feat/open-offline`、`feat/listening-practice`、`fix/first-pronunciation-play`、`feat/extra-readings`、`feat/backup-reminder`、`fix/large-text-layout`、`fix/user-test-round-four`、`feat/read-aloud`、`feat/practice-reading-words`、`feat/daily-reminder`、`test/browser-smoke`、`feat/word-family`、`fix/finish-round-offline`、`feat/keep-tomorrow-round`、`feat/connected-lookups`、`docs/research-vocabulary-learning`、`feat/own-articles`、`feat/word-notes`、`feat/recall-stats`、`feat/story-sentences`、`ci/browser-test-image` 與 `fix/keep-notes-and-articles`、`fix/easier-recovery`、`feat/affix-table`、`feat/book-guides`、`fix/round-refill`、`feat/affix-review`、`feat/affix-introduction`、`feat/listen-through`、`feat/lookalike-words`、`feat/forgotten-affixes`、`fix/undo-several-steps`、`feat/part-translations`、`feat/finish-book`、`feat/practice-lookalikes`、`fix/practice-progress`、`fix/clearer-search-and-rest`、`feat/own-word-pairs`、`feat/study-calendar`、`feat/practice-one-affix`、`feat/home-screen-hint`、`feat/practice-new-sentences`（這個環境無法刪除遠端分支）
 
 ## 提案（未實作）
 - 無
