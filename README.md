@@ -1,9 +1,20 @@
-# 專案名稱
+# 字彙
 
-> 本專案由 [ai-workflow](https://github.com/Jyunlion/ai-workflow) 範本建立，已設定好 Claude Code / Codex / Gemini CLI 共用的 AI 工作流程。
+每天學一點，把一整本字首字根單字書學完的個人網站。每天給新單字，並用間隔複習安排舊單字。
 
-## 開始
+> 書的內文、音檔與 PDF 有著作權，**不放在這個公開 repo**。它們放在 `private/`（已被 git 忽略），由你自己提供。
 
-對 AI 說：「這是一個 ___ 的專案，請幫我初始化」。AI 會選定技術、建立專案骨架與 CI、補完 `AGENTS.md`，並把這份 README 改成你的專案說明。
+## 開發
 
-之後共用規則有更新時，說「更新 AI 工作流程」就會同步。
+需要 Go、Node.js 22 以上與 Docker。
+
+```bash
+docker compose up -d db
+cd backend && go run ./cmd/server
+```
+
+```bash
+cd frontend && npm ci && npm run dev
+```
+
+其他指令（測試、lint、建置）見 [AGENTS.md](AGENTS.md#commands)，文件索引見 [docs/README.md](docs/README.md)。

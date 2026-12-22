@@ -1,0 +1,83 @@
+@import 'tailwindcss';
+@import '@fontsource/andika/400.css';
+@import '@fontsource/andika/700.css';
+@import '@fontsource-variable/noto-sans-tc';
+
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #17243b;
+  --field: #dfeaf5;
+  --muted: #eef3f8;
+  --muted-foreground: #51617a;
+  --border: #c5d2e0;
+  --primary: #17243b;
+  --primary-foreground: #ffffff;
+  --prefix: #1a5fb4;
+  --root-part: #a92b45;
+  --suffix: #37705a;
+  --destructive: #a92b45;
+  --ring: #1a5fb4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: #172233;
+    --foreground: #e6edf6;
+    --field: #22344d;
+    --muted: #1f2d42;
+    --muted-foreground: #a7b6ca;
+    --border: #3a4d68;
+    --primary: #e6edf6;
+    --primary-foreground: #172233;
+    --prefix: #8fbdf5;
+    --root-part: #f29cae;
+    --suffix: #93cfb5;
+    --destructive: #f29cae;
+    --ring: #8fbdf5;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-field: var(--field);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-secondary: var(--field);
+  --color-secondary-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
+  --color-ring: var(--ring);
+  --color-prefix: var(--prefix);
+  --color-root-part: var(--root-part);
+  --color-suffix: var(--suffix);
+  --font-sans: 'Andika', 'Noto Sans TC Variable', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

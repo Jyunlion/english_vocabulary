@@ -1,0 +1,72 @@
+# 架構
+
+## 概觀
+
+單一 Go 後端提供 JSON API，React 前端是獨立建置的靜態檔。只有一位使用者。書的內容（單字、例句、音檔）不在 repo，由匯入指令寫進資料庫，音檔從本機目錄讀取。
+
+```mermaid
+flowchart LR
+  瀏覽器 --> API[Go 後端]
+  API --> DB[(PostgreSQL)]
+  API --> 音檔目錄
+  內容JSON[private/ 內容 JSON] --> 匯入指令 --> DB
+```
+
+## 參考資料
+
+| 參考 | 連結 | 採用的做法 |
+|------|------|-----------|
+| Organizing a Go module | https://go.dev/doc/modules/layout | `cmd/` 放進入點，邏輯放 `internal/` |
+| go-fsrs | https://github.com/open-spaced-repetition/go-fsrs | 用 FSRS 計算記憶狀態與間隔，不自己發明演算法 |
+| Anki 手冊：Deck Options | https://docs.ankiweb.net/manual/deck-options | 目標記憶率 90%；積欠太多時先停新單字 |
+
+基本規則來自 ai-workflow 的 `wf-architecture`，這裡只寫本專案的決定。
+
+## 資料夾結構
+
+```
+backend/
+  cmd/server/          HTTP 服務進入點
+  internal/config/     讀取並驗證環境變數
+  internal/httpapi/    路由、輸入驗證、錯誤轉換
+frontend/src/
+  app/                 路由與 provider
+  features/            各功能的畫面、API 呼叫、型別
+  components/ui/       shadcn/ui 元件
+  lib/                 共用工具
+private/               書的內容與音檔（git 忽略）
+```
+
+## 依賴方向
+
+`cmd` → `httpapi` → 領域模組。領域模組不可匯入 `httpapi`，也不可讀取其他模組的資料表。前端 `lib`、`components` → `features` → `app`，`features` 之間不互相匯入內部檔案。
+
+## 資料庫規範
+
+- PostgreSQL。資料表用複數 `snake_case`，時間點用 `timestamptz`，「學習日」用 `date`。
+- Migration 用 goose，已合併的檔案不再修改。
+
+## API 規範
+
+- 路由以 `/api` 開頭，資源用複數名詞，JSON 欄位用 camelCase。
+- 錯誤一律用 RFC 9457 Problem Details（`application/problem+json`），`detail` 是可以直接顯示的繁體中文。
+
+## 設定、錯誤與日誌
+
+設定只來自環境變數，啟動時驗證，錯了就不啟動。日誌是輸出到 stdout 的 JSON。
+
+## 測試
+
+單元測試放在程式碼旁。需要資料庫的測試連線到 `TEST_DATABASE_URL` 指定的真實 PostgreSQL；CI 沒有設定時必須失敗，不可默默略過。
+
+## 本專案的架構規則
+
+- repo 是公開的，任何書的內容都不可進 repo，測試資料要自己寫。
+
+## 決策紀錄
+
+| 日期 | 決策 | 考慮過的選項 | 理由 | 影響 |
+|------|------|-------------|------|------|
+| 2026-12-22 | repo 公開，書的內容只放資料庫 | 改成私人 repo | 擁有者的選擇 | 內容要另外備份 |
+| 2026-12-22 | PostgreSQL | SQLite | 要能從手機每天使用，部署時硬碟不一定能長期保存檔案，資料庫獨立較安全 | 本機開發需要 Docker |
+| 2026-12-22 | 用 FSRS | 自訂固定間隔、SM-2 | 有維護中的 Go 套件，依每個單字的記憶狀態調整 | 多一個依賴 |
