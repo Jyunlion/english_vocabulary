@@ -42,6 +42,9 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 				return fmt.Errorf("guide %q: %w", guide.Title, err)
 			}
 		}
+		if err := importSentences(ctx, tx, file.Sentences); err != nil {
+			return fmt.Errorf("sentences: %w", err)
+		}
 		return nil
 	})
 }
@@ -122,6 +125,9 @@ func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 		return nil, fmt.Errorf("read words: %w", err)
 	}
 	if err := s.addStorySentences(ctx, words); err != nil {
+		return nil, err
+	}
+	if err := s.addNewSentences(ctx, words); err != nil {
 		return nil, err
 	}
 	slices.SortFunc(words, func(a, b Word) int {

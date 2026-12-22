@@ -7,7 +7,7 @@ function leadingMarks(text: string) {
   return marksAfterWord.exec(text)?.[0] ?? ''
 }
 
-export function SentencePrompt({ example }: { example: Example }) {
+export function SentencePrompt({ example }: { example: Pick<Example, 'text' | 'translation' | 'focus'> }) {
   return (
     <div>
       <p lang="en" className="text-2xl leading-relaxed whitespace-pre-line">

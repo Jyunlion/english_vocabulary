@@ -10,10 +10,11 @@ import (
 )
 
 type ImportFile struct {
-	Sections []ImportSection `json:"sections"`
-	Readings []ImportReading `json:"readings"`
-	Affixes  []Affix         `json:"affixes"`
-	Guides   []ImportGuide   `json:"guides"`
+	Sections  []ImportSection  `json:"sections"`
+	Readings  []ImportReading  `json:"readings"`
+	Affixes   []Affix          `json:"affixes"`
+	Guides    []ImportGuide    `json:"guides"`
+	Sentences []ImportSentence `json:"sentences"`
 }
 
 type ImportSection struct {
@@ -57,8 +58,8 @@ func (f ImportFile) WordCount() int {
 }
 
 func (f ImportFile) validate() error {
-	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 && len(f.Guides) == 0 {
-		return errors.New("content has no sections, readings, affixes or guides")
+	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 && len(f.Guides) == 0 && len(f.Sentences) == 0 {
+		return errors.New("content has no sections, readings, affixes, guides or sentences")
 	}
 	var problems []error
 	for _, section := range f.Sections {
@@ -94,6 +95,16 @@ func (f ImportFile) validate() error {
 	for _, guide := range f.Guides {
 		if err := guide.validate(); err != nil {
 			problems = append(problems, fmt.Errorf("guide %q: %w", guide.Title, err))
+		}
+	}
+	seenSentences := map[string]bool{}
+	for _, sentence := range f.Sentences {
+		if seenSentences[sentence.Headword] {
+			problems = append(problems, fmt.Errorf("duplicate sentence for %q", sentence.Headword))
+		}
+		seenSentences[sentence.Headword] = true
+		if err := sentence.validate(); err != nil {
+			problems = append(problems, fmt.Errorf("sentence for %q: %w", sentence.Headword, err))
 		}
 	}
 	return errors.Join(problems...)

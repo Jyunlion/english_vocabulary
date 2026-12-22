@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { Highlighted } from '@/components/word/highlighted'
 import { PartsPrompt } from '@/components/word/parts-prompt'
 import { SoundPrompt } from '@/components/word/sound-prompt'
 import { SentencePrompt } from '@/components/word/sentence-prompt'
@@ -18,7 +19,7 @@ const partsSpreadMs = 300
 
 export type Choice = { value: Rating; label: string; shortcut: string; hint?: string | null }
 
-export type Clue = 'word' | 'parts' | 'sentence' | 'sound'
+export type Clue = 'word' | 'parts' | 'sentence' | 'new-sentence' | 'sound'
 
 type CardProps = {
   item: Pick<QueueItem, 'mode' | 'word' | 'introduction'> & { section?: Section }
@@ -36,7 +37,9 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
   const meaning = useRef<HTMLUListElement>(null)
   const footer = useRef<HTMLElement>(null)
   const player = useClipPlayer()
-  const sentence = clue === 'sentence' && !revealed ? word.examples.find(({ focus }) => focus && focus.length > 0) : undefined
+  const newSentence = clue === 'new-sentence' ? word.newSentence : null
+  const asked = newSentence ?? (clue === 'sentence' || clue === 'new-sentence' ? word.examples.find(({ focus }) => focus && focus.length > 0) : null)
+  const sentence = revealed ? null : asked
   const sound = clue === 'sound' && !revealed ? word.audio : null
 
   const asksParts = clue === 'parts' && !revealed
@@ -109,6 +112,14 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
             <>
               <WordHeading ref={heading} word={word} player={player} />
               {revealed ? <WordParts parts={word.parts} /> : <div className="h-15 sm:h-16" />}
+              {revealed && newSentence && (
+                <div>
+                  <p lang="en" className="text-lg leading-relaxed">
+                    <Highlighted example={newSentence} />
+                  </p>
+                  <p className="leading-relaxed">{newSentence.translation}</p>
+                </div>
+              )}
             </>
           )}
         </section>

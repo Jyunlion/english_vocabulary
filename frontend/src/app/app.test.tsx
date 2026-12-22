@@ -660,6 +660,20 @@ test('a word can be recalled from the meanings of its parts', async () => {
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
 })
 
+test('a word can be recalled from a sentence that is not in the book', async () => {
+  const newSentence = { text: 'My bottle is refillable.', translation: '我的瓶子可以再裝。', focus: ['refillable'] }
+  const learned = { ...word, status: 'learning', newSentence }
+  replies['GET /api/learned'] = [
+    { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], oftenForgotten: [] } },
+  ]
+  open('/practice/2026-03-09')
+  await userEvent.click(await screen.findByRole('button', { name: '看沒讀過的句子，想單字' }))
+  expect(screen.getByText('我的瓶子可以再裝。')).toBeInTheDocument()
+  expect(document.body).not.toHaveTextContent('refillable')
+  await userEvent.keyboard(' ')
+  expect(document.body).toHaveTextContent('My bottle is refillable.')
+})
+
 test('a note that was not saved explicitly is kept when the word is rated', async () => {
   replies['PUT /api/words/7/note'] = [{ status: 204 }]
   replies['PUT /api/words/7/reviews'] = [reviewed]
