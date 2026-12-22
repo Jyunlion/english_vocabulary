@@ -151,7 +151,7 @@ func (s *Service) plan(ctx context.Context) (plan, error) {
 	if p.paused {
 		return p, nil
 	}
-	remaining := p.settings + p.extra - p.counts.introduced
+	remaining := p.settings + p.extra - p.counts.introduced - p.counts.carriedOver
 	for _, section := range p.sections {
 		for _, id := range section.WordIDs {
 			if remaining <= 0 {
@@ -166,6 +166,10 @@ func (s *Service) plan(ctx context.Context) (plan, error) {
 	return p, nil
 }
 
+func (p plan) reviewsInRound() int {
+	return min(len(p.reviews), reviewsPerRound-p.counts.reviewsDone%reviewsPerRound)
+}
+
 func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	p, err := s.plan(ctx)
 	if err != nil {
@@ -178,7 +182,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	summary := Summary{
 		Date:            p.today.Format(time.DateOnly),
 		ReviewsDue:      len(p.reviews),
-		ReviewsInRound:  min(len(p.reviews), reviewsPerRound),
+		ReviewsInRound:  p.reviewsInRound(),
 		NewInRound:      len(p.newWords),
 		ToRecall:        len(p.toRecall),
 		NewWordsPaused:  p.paused,
@@ -216,7 +220,7 @@ func (s *Service) Queue(ctx context.Context) (Queue, error) {
 	if err != nil {
 		return Queue{}, err
 	}
-	reviews := p.reviews[:min(len(p.reviews), reviewsPerRound)]
+	reviews := p.reviews[:p.reviewsInRound()]
 	ids := append(append(append([]int64{}, reviews...), p.newWords...), p.toRecall...)
 	words, err := s.book.Words(ctx, ids)
 	if err != nil {

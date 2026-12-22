@@ -262,7 +262,7 @@ test('an interrupted day shows what is left without mixing just learned words in
     { status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 6, toRecall: 4, introducedToday: 4, reviewedToday: 3 } },
   ]
   open('/')
-  expect(await screen.findByRole('heading', { name: '學 6 個新單字，回想剛學的 4 個' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: '學 6 個新單字，回想看過的 4 個' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: '繼續' })).toBeInTheDocument()
 })
 
@@ -317,4 +317,20 @@ test('the pronunciation plays with the answer once auto play is turned on', asyn
   expect(screen.queryByText('這段發音播不出來，請再按一次。')).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '播放發音' }))
   expect(await screen.findByText('這段發音播不出來，請再按一次。')).toBeInTheDocument()
+})
+
+test('extra words left for later do not undo a finished day', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 5, introducedToday: 10, reviewedToday: 10 } }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '今天的份做完了' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '學這 5 個' })).toBeInTheDocument()
+})
+
+test('ratings that lead to the same day are not both offered', async () => {
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word, section, next: { recalled: 1, easy: 1 } }], learnedToday: 0, recalledToday: 0 }
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' ')
+  expect(screen.getByRole('button', { name: /想起來了/ })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /很熟/ })).not.toBeInTheDocument()
 })
