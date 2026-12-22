@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitForElementToBeRemoved } from '@testing-lib
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
-import { keepPractice, readingPath, startPractice } from '@/features/learned/kept-practice'
+import { answer, keepPractice, readingPath, startPractice } from '@/features/learned/kept-practice'
 import type { Section, Word } from '@/lib/book'
 import type { Summary } from '@/lib/summary'
 import { App } from './app'
@@ -145,13 +145,16 @@ test('after a full round the start page says that resting is fine', async () => 
 
 test('an unfinished practice of a text is offered on the first page', async () => {
   const reading = { id: 3, title: 'A Quiet Morning', translation: '安靜的早晨', page: 9, extra: true, own: false, finished: true }
-  replies['GET /api/readings'] = [{ status: 200, body: { readings: [reading] } }]
-  keepPractice(readingPath(3), { ...startPractice([{ id: 1 }, { id: 2 }] as StudiedWord[], 'word') })
-  keepPractice('forgotten', startPractice([{ id: 1 }] as StudiedWord[], 'word'))
+  const next = { ...reading, id: 4, title: 'A Long Walk', page: 1, finished: false }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 8 } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [reading, next] } }]
+  keepPractice(readingPath(3), answer(startPractice([{ id: 1 }, { id: 2 }] as StudiedWord[], 'word'), true))
+  keepPractice('forgotten', answer(startPractice([{ id: 1 }] as StudiedWord[], 'word'), true))
   open('/')
   expect(await screen.findByRole('heading', { name: '練習還沒做完' })).toBeInTheDocument()
   expect(await screen.findByRole('link', { name: /接著練習，還剩 2 個/ })).toHaveAttribute('href', '/readings/3/practice')
   expect(screen.getByRole('link', { name: /常忘記的.*還剩 1 個/ })).toHaveAttribute('href', '/practice/forgotten')
+  expect(screen.getByRole('link', { name: /A Long Walk/ })).toBeInTheDocument()
 })
 
 test('the answer stays hidden until asked for', async () => {
@@ -446,6 +449,7 @@ test('practicing from a sentence hides the word until the answer is shown', asyn
   await userEvent.click(await screen.findByRole('button', { name: '看例句，想單字' }))
   expect(await screen.findByText('這枝筆可以換筆芯。')).toBeInTheDocument()
   expect(screen.getByRole('img', { name: '空格，r 開頭' })).toBeInTheDocument()
+  expect(screen.getByText('空格裡有 10 個字母。')).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('refillable')
   await userEvent.keyboard(' ')
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
@@ -501,6 +505,8 @@ test('an extra reading is offered once its words are learned, until it is finish
   await userEvent.click(await screen.findByRole('link', { name: '練習這篇的單字' }))
   await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+  await userEvent.keyboard(' ')
+  await userEvent.keyboard('1')
   await userEvent.click(screen.getByRole('link', { name: '離開，進度已保留' }))
   await userEvent.click(await screen.findByRole('link', { name: '回今天' }))
   await screen.findByRole('link', { name: '開始' })
@@ -549,6 +555,8 @@ test('a word can be put together with another one that gets mixed up', async () 
   expect(await screen.findByRole('heading', { name: '我會搞混的' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '拿掉 remake' }))
   await vi.waitFor(() => expect(screen.queryByRole('heading', { name: '我會搞混的' })).not.toBeInTheDocument())
+  replies['PUT /api/words/7/pairs/9'] = [{ status: 204 }]
+  await userEvent.click(screen.getByRole('button', { name: '加回來' }))
 })
 
 test('the learned words of one prefix can be practised together', async () => {
@@ -638,6 +646,7 @@ test('a phone is told how to keep the site on its home screen until that is turn
   expect(await screen.findByRole('heading', { name: '放到手機主畫面，每天點一下就開' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '不用再提醒' }))
   expect(screen.queryByRole('heading', { name: '放到手機主畫面，每天點一下就開' })).not.toBeInTheDocument()
+  expect(screen.getByText('怎麼放到手機主畫面')).toBeInTheDocument()
 })
 
 test('finishing the whole book is told on the start page', async () => {

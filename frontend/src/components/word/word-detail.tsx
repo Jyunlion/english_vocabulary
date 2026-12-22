@@ -9,9 +9,9 @@ import { groupRelated, relationLabel, type Word } from '@/lib/book'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { useWordNote } from '@/lib/use-word-note'
 
-type Props = { word: Word; player: ClipPlayer; meaningRef?: Ref<HTMLUListElement> }
+type Props = { word: Word; player: ClipPlayer; meaningRef?: Ref<HTMLUListElement>; newSentence?: Word['newSentence'] }
 
-export function WordDetail({ word, player, meaningRef }: Props) {
+export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
   const [note, setNote] = useWordNote(word)
   const { pathname } = useLocation()
   const related = groupRelated(word.related)
@@ -27,6 +27,14 @@ export function WordDetail({ word, player, meaningRef }: Props) {
       </ul>
       {note && <WordNote note={note} onSave={setNote} />}
       <ul className="space-y-5">
+        {newSentence && (
+          <li>
+            <p lang="en" className="text-lg leading-relaxed">
+              <Highlighted example={newSentence} />
+            </p>
+            <p className="mt-1 leading-relaxed text-muted-foreground">{newSentence.translation}</p>
+          </li>
+        )}
         {word.examples.map((example, index) => (
           <li key={index} className="flex items-start gap-1">
             <div className="min-w-0 flex-1">

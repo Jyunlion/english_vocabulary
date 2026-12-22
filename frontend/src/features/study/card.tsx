@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Button } from '@/components/ui/button'
-import { Highlighted } from '@/components/word/highlighted'
 import { PartsPrompt } from '@/components/word/parts-prompt'
 import { SoundPrompt } from '@/components/word/sound-prompt'
 import { SentencePrompt } from '@/components/word/sentence-prompt'
@@ -112,20 +111,12 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
             <>
               <WordHeading ref={heading} word={word} player={player} />
               {revealed ? <WordParts parts={word.parts} /> : <div className="h-15 sm:h-16" />}
-              {revealed && newSentence && (
-                <div>
-                  <p lang="en" className="text-lg leading-relaxed">
-                    <Highlighted example={newSentence} />
-                  </p>
-                  <p className="leading-relaxed">{newSentence.translation}</p>
-                </div>
-              )}
             </>
           )}
         </section>
         {revealed && (
           <div className="space-y-7 px-5 py-7 sm:px-8">
-            <WordDetail word={word} player={player} meaningRef={meaning} />
+            <WordDetail word={word} player={player} meaningRef={meaning} newSentence={newSentence} />
             <p className="text-muted-foreground">
               {section && (
                 <>

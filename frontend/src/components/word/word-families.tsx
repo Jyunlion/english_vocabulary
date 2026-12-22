@@ -32,6 +32,7 @@ export function WordFamilies({ word }: { word: Word }) {
 function Families({ word }: { word: Word }) {
   const wordId = word.id
   const pairing = usePairing(wordId)
+  const [removed, setRemoved] = useState<Member | null>(null)
   const related = useQuery({
     queryKey: ['families', wordId],
     queryFn: () => api<RelatedWords>(`/words/${wordId}/families`),
@@ -41,6 +42,31 @@ function Families({ word }: { word: Word }) {
       <QueryState query={related}>
         {({ families, lookalikes, paired }) => (
           <>
+            {paired.length > 0 && (
+              <section>
+                <h2 className="text-lg font-bold">我會搞混的</h2>
+                <Members words={paired} onRemove={(member) => pairing.mutate({ otherId: member.id, method: 'DELETE' }, { onSuccess: () => setRemoved(member) })} />
+              </section>
+            )}
+            {removed && !paired.some(({ id }) => id === removed.id) && (
+              <p role="status" className="flex flex-wrap items-center gap-x-3">
+                <span>
+                  已拿掉{' '}
+                  <span lang="en" className="font-bold">
+                    {removed.headword}
+                  </span>
+                </span>
+                <Button variant="outline" className="h-11 text-base" disabled={pairing.isPending} onClick={() => pairing.mutate({ otherId: removed.id, method: 'PUT' })}>
+                  加回來
+                </Button>
+              </p>
+            )}
+            {pairing.error && (
+              <p role="alert" className="text-destructive">
+                {pairing.error.message}
+              </p>
+            )}
+            <AddPair word={word} paired={paired.map(({ id }) => id)} />
             {families.length + lookalikes.length === 0 && <p>書裡沒有同字根或容易搞混的單字。</p>}
             {families.map(({ form, kind, meaning, translation, words }) => (
               <section key={`${kind}-${form}`}>
@@ -55,24 +81,12 @@ function Families({ word }: { word: Word }) {
               </section>
             ))}
             {families.length > 0 && lookalikes.length === 0 && <p>書裡沒有拼法很像的單字。</p>}
-            {paired.length > 0 && (
-              <section>
-                <h2 className="text-lg font-bold">我會搞混的</h2>
-                <Members words={paired} onRemove={(otherId) => pairing.mutate({ otherId, method: 'DELETE' })} />
-                {pairing.error && (
-                  <p role="alert" className="text-destructive">
-                    {pairing.error.message}
-                  </p>
-                )}
-              </section>
-            )}
             {lookalikes.length > 0 && (
               <section>
                 <h2 className="text-lg font-bold">拼法很像，別搞混</h2>
                 <Members words={lookalikes} />
               </section>
             )}
-            <AddPair word={word} paired={paired.map(({ id }) => id)} />
           </>
         )}
       </QueryState>
@@ -80,7 +94,7 @@ function Families({ word }: { word: Word }) {
   )
 }
 
-function Members({ words, onRemove }: { words: Member[]; onRemove?: (id: number) => void }) {
+function Members({ words, onRemove }: { words: Member[]; onRemove?: (member: Member) => void }) {
   const [showsAll, setShowsAll] = useState(false)
   const lookUp = useLookup()
   const shown = showsAll ? words : words.slice(0, firstShown)
@@ -103,7 +117,7 @@ function Members({ words, onRemove }: { words: Member[]; onRemove?: (id: number)
               {member.learned && <span className="shrink-0 text-muted-foreground">學過</span>}
             </button>
             {onRemove && (
-              <Button variant="ghost" className="h-11 shrink-0 px-3 text-base" aria-label={`拿掉 ${member.headword}`} onClick={() => onRemove(member.id)}>
+              <Button variant="ghost" className="h-11 shrink-0 px-3 text-base" aria-label={`拿掉 ${member.headword}`} onClick={() => onRemove(member)}>
                 拿掉
               </Button>
             )}

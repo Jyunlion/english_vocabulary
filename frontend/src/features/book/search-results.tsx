@@ -55,7 +55,7 @@ export function SearchResults({ text }: { text: string }) {
             <ul className="mt-4 border-t">
               {words.map((word) => (
                 <li key={word.id} className="border-b">
-                  <WordItem word={word} affix={word.affix} via={word.via} player={player} />
+                  <WordItem word={word} affix={word.affix} showsPage={words.some(({ id, headword }) => id !== word.id && headword === word.headword)} via={word.via} player={player} />
                 </li>
               ))}
             </ul>
