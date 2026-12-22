@@ -48,13 +48,14 @@ type Detail struct {
 }
 
 type Word struct {
-	ID        int64          `json:"id"`
-	SectionID int64          `json:"sectionId"`
-	Headword  string         `json:"headword"`
-	Page      int            `json:"page"`
-	Track     int            `json:"track"`
-	Note      string         `json:"note"`
-	Story     *StorySentence `json:"story"`
+	ID          int64          `json:"id"`
+	SectionID   int64          `json:"sectionId"`
+	Headword    string         `json:"headword"`
+	Page        int            `json:"page"`
+	Track       int            `json:"track"`
+	Note        string         `json:"note"`
+	Story       *StorySentence `json:"story"`
+	NewSentence *NewSentence   `json:"newSentence"`
 	Detail
 }
 

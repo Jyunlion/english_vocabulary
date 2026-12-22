@@ -1,10 +1,11 @@
-import { Fragment, type Ref } from 'react'
+import type { Ref } from 'react'
 import { Link, useLocation } from 'react-router'
+import { Highlighted } from '@/components/word/highlighted'
 import { PlayButton } from '@/components/word/play-button'
 import { WordFamilies } from '@/components/word/word-families'
 import { WordNote } from '@/components/word/word-note'
 import { fromStudy } from '@/features/book/api'
-import { groupRelated, relationLabel, splitByFocus, type Marked, type Word } from '@/lib/book'
+import { groupRelated, relationLabel, type Word } from '@/lib/book'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { useWordNote } from '@/lib/use-word-note'
 
@@ -86,16 +87,4 @@ export function WordDetail({ word, player, meaningRef }: Props) {
 function PartOfSpeech({ value }: { value: string }) {
   if (!value) return null
   return <span className="mr-2 text-base font-normal text-muted-foreground">{value}</span>
-}
-
-function Highlighted({ example }: { example: Marked }) {
-  return splitByFocus(example).map(({ text, isFocus }, index) =>
-    isFocus ? (
-      <strong key={index} className="underline decoration-2 underline-offset-4">
-        {text}
-      </strong>
-    ) : (
-      <Fragment key={index}>{text}</Fragment>
-    ),
-  )
 }

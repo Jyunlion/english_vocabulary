@@ -136,6 +136,11 @@ function Round({ chosen, title, words, leaveTo = '/learned' }: RoundProps) {
             <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'sentence' })}>
               看例句，想單字
             </Button>
+            {pending.some(({ newSentence }) => newSentence) && (
+              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'new-sentence' })}>
+                看沒讀過的句子，想單字
+              </Button>
+            )}
             {pending.some(({ audio }) => audio) && (
               <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'sound' })}>
                 聽發音，想單字
