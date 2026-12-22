@@ -122,7 +122,7 @@ func (s *Store) Search(ctx context.Context, text string, limit int) ([]int64, er
 				WHEN strpos(lower(headword), lower($1)) > 0 THEN 3
 				WHEN EXISTS (
 					SELECT 1 FROM jsonb_path_query(detail, '$.related[*].term') term
-					WHERE strpos(lower(term #>> '{}'), lower($1)) > 0) THEN 4
+					WHERE starts_with(lower(term #>> '{}'), lower($1))) THEN 4
 				WHEN EXISTS (
 					SELECT 1 FROM jsonb_path_query((detail->'senses') || (detail->'related'), '$[*].meaning') meaning
 					WHERE strpos(meaning #>> '{}', $1) > 0) THEN 5

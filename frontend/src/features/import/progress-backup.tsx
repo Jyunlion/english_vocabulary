@@ -9,6 +9,7 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
   const picker = useRef<HTMLInputElement>(null)
   const question = useRef<HTMLDivElement>(null)
   const [backup, setBackup] = useState<BackupFile | null>(null)
+  const [downloaded, setDownloaded] = useState(false)
   const [unreadable, setUnreadable] = useState(false)
   const restore = useMutation({
     mutationFn: ({ file }: BackupFile) => api('/backup', 'PUT', file),
@@ -41,7 +42,7 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
   return (
     <section className="mt-12 border-t pt-8">
       <h2 className="text-xl font-bold">備份學習進度</h2>
-      <p className="mt-3">備份檔有每個單字的複習紀錄，不含音檔。</p>
+      <p className="mt-3">進度平常就存在網站上，換手機時登入同一個網址就看得到。備份檔是多留一份，有每個單字的複習紀錄，不含音檔。</p>
       <input
         ref={picker}
         type="file"
@@ -53,7 +54,7 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
       />
       <div className="mt-5 flex flex-wrap gap-3">
         <Button asChild variant="outline" className="h-12 text-base">
-          <a href="/api/backup" download>
+          <a href="/api/backup" download onClick={() => setDownloaded(true)}>
             下載備份
           </a>
         </Button>
@@ -61,6 +62,11 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
           從備份還原
         </Button>
       </div>
+      {downloaded && (
+        <p role="status" className="mt-4">
+          備份檔已經交給瀏覽器下載，檔名是 vocabulary-progress 加上今天的日期。
+        </p>
+      )}
       {backup && (
         <div ref={question} className="mt-6 scroll-mb-6 bg-field px-5 py-6">
           <p>

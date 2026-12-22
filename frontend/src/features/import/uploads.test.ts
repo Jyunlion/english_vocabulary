@@ -45,6 +45,14 @@ test('unchanged audio is skipped and a failure does not stop the rest', async ()
   expect(requests).not.toContain('PUT /api/audio/1')
 })
 
+test('a progress backup chosen as a word file points to restoring instead', async () => {
+  const fetched = vi.fn()
+  vi.stubGlobal('fetch', fetched)
+  const { uploads } = sortFiles([file('progress.json', JSON.stringify({ createdAt: '2026-03-09T04:00:00Z', cards: [] }))])
+  expect(await outcomes(uploads)).toEqual({ 'progress.json': { status: 'failed', message: '這是學習進度的備份檔，請改按下面的「從備份還原」。' } })
+  expect(fetched).not.toHaveBeenCalled()
+})
+
 test('leaving the page stops the remaining uploads', async () => {
   const controller = new AbortController()
   const fetched = vi.fn(async () => {

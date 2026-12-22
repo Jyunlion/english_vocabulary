@@ -1,10 +1,12 @@
 import { api, ApiError } from '@/lib/api'
+import { readBackup } from './backup-file'
 
 export type Upload = { file: File; kind: 'words' } | { file: File; kind: 'audio'; track: number }
 export type Outcome = { status: 'saved'; wordCount: number } | { status: 'unchanged' } | { status: 'failed'; message: string }
 
 const parallelUploads = 3
 const audioFileName = /^(\d{3})\.mp3$/i
+const backupChosen = '這是學習進度的備份檔，請改按下面的「從備份還原」。'
 const unreadableFile = '讀不到這個檔案，請重新選擇。'
 
 export function sortFiles(files: File[]) {
@@ -42,6 +44,7 @@ async function send(upload: Upload, savedHashes: Map<number, string>): Promise<O
   try {
     const content = await upload.file.arrayBuffer()
     if (upload.kind === 'words') {
+      if (await readBackup(upload.file)) return { status: 'failed', message: backupChosen }
       const { wordCount } = await api<{ wordCount: number }>('/imports', 'POST', new Blob([content]))
       return { status: 'saved', wordCount }
     }
