@@ -2,7 +2,7 @@
 
 網站跑在 Google Cloud Run（台灣 `asia-east1`），資料庫用 Neon 免費版。設定只要做一次，之後每次合併進 `main` 都會自動部署：建置映像檔、更新資料庫結構、換上新版本、檢查網站有回應。
 
-這裡的步驟會建立帳號、金鑰與付款設定，所以要由擁有者執行。全部約 20 到 30 分鐘（估計）。
+這裡的步驟會建立帳號、金鑰與付款設定，所以要由擁有者執行。全部約 15 到 20 分鐘（估計）。
 
 ## 1. 建立資料庫
 
@@ -13,81 +13,31 @@
 
 1. 在 [Google Cloud](https://console.cloud.google.com/projectcreate) 建立專案，並依畫面綁定付款帳戶（需要信用卡）。
 2. 在 [預算與快訊](https://console.cloud.google.com/billing/budgets) 建立每月預算，例如 100 元。超過時會寄信提醒，**不會自動停止服務**。
-3. 打開 [Cloud Shell](https://shell.cloud.google.com)，把下面的 `你的專案ID` 換掉後執行。之後的步驟都在同一個視窗執行，視窗重開時要再執行一次這段。
 
-```bash
-export PROJECT_ID=你的專案ID
-gcloud config set project "$PROJECT_ID"
-export PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
-echo "$PROJECT_ID $PROJECT_NUMBER"
-```
+## 3. 執行設定腳本
 
-## 3. 建立映像檔存放區與服務帳號
+1. 打開 [Cloud Shell](https://shell.cloud.google.com)，把 `你的專案ID` 換掉後執行：
 
-存放區只留最近 3 個版本，避免超過免費空間。
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/Jyunlion/english_vocabulary/develop/scripts/setup-cloud.sh -o setup-cloud.sh
+   bash setup-cloud.sh 你的專案ID
+   ```
 
-```bash
-gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
-gcloud artifacts repositories create vocab --repository-format=docker --location=asia-east1
-cat > cleanup.json <<'JSON'
-[
-  {"name": "keep-recent", "action": {"type": "Keep"}, "mostRecentVersions": {"keepCount": 3}},
-  {"name": "delete-old", "action": {"type": "Delete"}, "condition": {"olderThan": "1d"}}
-]
-JSON
-gcloud artifacts repositories set-cleanup-policies vocab --location=asia-east1 --policy=cleanup.json
-gcloud iam service-accounts create vocab-app
-gcloud iam service-accounts create deployer
-```
+2. 照畫面貼上步驟 1 的連線字串，再設定登入網站的密碼（至少 12 個字元）。輸入時畫面不會顯示。
+3. 看到「完成」和兩個值就好了。中途失敗或關掉視窗時，重新執行同一行會從沒做完的地方繼續。
 
-## 4. 存入連線字串與登入密碼
+[這個腳本](../scripts/setup-cloud.sh)會開啟 Cloud Run 等服務、建立映像檔存放區（只留最近 3 個版本，避免超過免費空間）與兩個服務帳號、把連線字串與密碼存進 Secret Manager，並只允許這個 repo 的 `main` 部署。GitHub 裡不存放任何 Google 金鑰。
 
-執行後貼上 Neon 的連線字串，再按 Enter。畫面不會顯示你貼的內容。
+## 4. 告訴 GitHub 要部署到哪裡
 
-```bash
-read -rsp '連線字串：' VALUE && printf %s "$VALUE" | gcloud secrets create database-url --data-file=-; unset VALUE
-```
-
-再設定登入網站的密碼，至少 12 個字元：
-
-```bash
-read -rsp '登入密碼：' VALUE && printf %s "$VALUE" | gcloud secrets create owner-password --data-file=-; unset VALUE
-```
-
-## 5. 允許 GitHub 部署
-
-只有這個 repo 的 `main` 可以部署，GitHub 裡不存放任何 Google 金鑰。
-
-```bash
-APP="serviceAccount:vocab-app@$PROJECT_ID.iam.gserviceaccount.com"
-DEPLOYER="serviceAccount:deployer@$PROJECT_ID.iam.gserviceaccount.com"
-for SECRET in database-url owner-password; do
-  gcloud secrets add-iam-policy-binding "$SECRET" --member="$APP" --role=roles/secretmanager.secretAccessor
-done
-gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="$DEPLOYER" --role=roles/run.admin --condition=None
-gcloud artifacts repositories add-iam-policy-binding vocab --location=asia-east1 --member="$DEPLOYER" --role=roles/artifactregistry.writer
-gcloud iam service-accounts add-iam-policy-binding "vocab-app@$PROJECT_ID.iam.gserviceaccount.com" --member="$DEPLOYER" --role=roles/iam.serviceAccountUser
-gcloud iam workload-identity-pools create github --location=global
-gcloud iam workload-identity-pools providers create-oidc english-vocabulary \
-  --location=global --workload-identity-pool=github \
-  --issuer-uri=https://token.actions.githubusercontent.com \
-  --attribute-mapping=google.subject=assertion.sub,attribute.repository=assertion.repository \
-  --attribute-condition="assertion.repository == 'Jyunlion/english_vocabulary' && assertion.ref == 'refs/heads/main'"
-gcloud iam service-accounts add-iam-policy-binding "deployer@$PROJECT_ID.iam.gserviceaccount.com" \
-  --role=roles/iam.workloadIdentityUser \
-  --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/Jyunlion/english_vocabulary"
-```
-
-## 6. 告訴 GitHub 要部署到哪裡
-
-在 [Actions variables](https://github.com/Jyunlion/english_vocabulary/settings/variables/actions) 新增兩個 repository variables，值是步驟 2 最後印出的兩個值：
+在 [Actions variables](https://github.com/Jyunlion/english_vocabulary/settings/variables/actions) 新增兩個 repository variables，值是步驟 3 最後印出的兩個值：
 
 | 名稱 | 值 |
 |------|----|
 | `GCP_PROJECT_ID` | 專案 ID |
 | `GCP_PROJECT_NUMBER` | 專案編號（一串數字） |
 
-## 7. 上線
+## 5. 上線
 
 1. 在專案裡說「上線」，AI 會開出合併進 `main` 的 PR，由你合併。
 2. 到 [deploy-production](https://github.com/Jyunlion/english_vocabulary/actions/workflows/deploy-production.yml) 等部署完成，摘要裡有網址。
