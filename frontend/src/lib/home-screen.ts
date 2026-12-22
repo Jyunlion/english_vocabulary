@@ -40,10 +40,10 @@ function isDismissed() {
   }
 }
 
-function wantsHint() {
+function canBeAdded() {
   const isTouch = window.matchMedia('(pointer: coarse)').matches
   const isInstalled = window.matchMedia('(display-mode: standalone)').matches || ('standalone' in navigator && navigator.standalone === true)
-  return isTouch && !isInstalled && !isDismissed()
+  return isTouch && !isInstalled
 }
 
 function subscribe(listener: () => void) {
@@ -52,9 +52,10 @@ function subscribe(listener: () => void) {
 }
 
 export function useHomeScreenHint() {
-  const isWanted = useSyncExternalStore(subscribe, wantsHint)
+  const isWanted = useSyncExternalStore(subscribe, () => canBeAdded() && !isDismissed())
+  const isTurnedDown = useSyncExternalStore(subscribe, () => canBeAdded() && isDismissed())
   const prompt = useSyncExternalStore(subscribe, () => offered)
-  return { isWanted, prompt }
+  return { isWanted, isTurnedDown, prompt }
 }
 
 export function isApplePhone(userAgent = navigator.userAgent) {

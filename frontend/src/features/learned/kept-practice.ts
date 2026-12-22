@@ -27,7 +27,7 @@ export function keepPractice(chosen: string, { clue, pending, ...practice }: Pra
   if (!clue) return
   const others = Object.fromEntries(Object.entries(stored()).filter(([key]) => key !== chosen))
   const current = { ...practice, clue, pending: pending.map(({ id }) => id) }
-  keep(storageKey, pending.length > 0 ? { ...others, [chosen]: current } : others)
+  keep(storageKey, pending.length > 0 && practice.steps.length > 0 ? { ...others, [chosen]: current } : others)
 }
 
 export function practiceLeft(chosen: string) {

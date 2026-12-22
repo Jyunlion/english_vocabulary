@@ -8,7 +8,7 @@ beforeEach(() => localStorage.clear())
 
 test('each practice keeps its own progress', () => {
   keepPractice('forgotten', answer(startPractice(words, 'sentence'), false))
-  keepPractice('lookalikes', startPractice(words, 'word'))
+  keepPractice('lookalikes', answer(startPractice(words, 'word'), true))
   expect(practiceLeft('forgotten')).toBe(2)
   expect(resumePractice('forgotten', words)).toMatchObject({ clue: 'sentence', total: 3 })
   expect(unfinishedPractices()).toEqual([
@@ -17,6 +17,15 @@ test('each practice keeps its own progress', () => {
   ])
   keepPractice('forgotten', { ...startPractice(words, 'word'), pending: [] })
   expect(unfinishedPractices()).toEqual([{ chosen: 'lookalikes', left: 3 }])
+})
+
+test('a practice that was only looked at is not kept', () => {
+  const opening = startPractice(words, 'word')
+  keepPractice('forgotten', opening)
+  expect(unfinishedPractices()).toEqual([])
+  keepPractice('forgotten', answer(opening, true))
+  keepPractice('forgotten', opening)
+  expect(unfinishedPractices()).toEqual([])
 })
 
 test('answers can be undone after coming back', () => {

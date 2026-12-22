@@ -3,15 +3,21 @@ import { splitByFocus, type Example } from '@/lib/book'
 
 const marksAfterWord = /^[^\sA-Za-z0-9]+/
 
+function letterCount(text: string) {
+  return text.match(/\p{L}/gu)?.length ?? 0
+}
+
 function leadingMarks(text: string) {
   return marksAfterWord.exec(text)?.[0] ?? ''
 }
 
 export function SentencePrompt({ example }: { example: Pick<Example, 'text' | 'translation' | 'focus'> }) {
+  const pieces = splitByFocus(example)
+  const asked = pieces.find(({ isFocus }) => isFocus)?.text ?? ''
   return (
     <div>
       <p lang="en" className="text-2xl leading-relaxed whitespace-pre-line">
-        {splitByFocus(example).map(({ text, isFocus }, index, pieces) => {
+        {pieces.map(({ text, isFocus }, index) => {
           if (!isFocus) return <Fragment key={index}>{pieces[index - 1]?.isFocus ? text.slice(leadingMarks(text).length) : text}</Fragment>
           const next = pieces[index + 1]
           return (
@@ -25,6 +31,7 @@ export function SentencePrompt({ example }: { example: Pick<Example, 'text' | 't
         })}
       </p>
       <p className="mt-3 text-lg whitespace-pre-line">{example.translation}</p>
+      <p className="mt-3">空格裡有 {letterCount(asked)} 個字母。</p>
     </div>
   )
 }

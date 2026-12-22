@@ -9,6 +9,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+const fewestWords = 5
+
 type StorySentence struct {
 	ReadingID            int64    `json:"readingId"`
 	Title                string   `json:"title"`
@@ -59,7 +61,7 @@ func markedSentences(stories []Reading) map[string][]StorySentence {
 				sentence := StorySentence{
 					ReadingID:            story.ID,
 					Title:                story.Title,
-					Text:                 sentences[at],
+					Text:                 readableSentence(sentences, at),
 					Focus:                []string{focus},
 					ParagraphTranslation: paragraph.Translation,
 					page:                 story.Page,
@@ -71,6 +73,40 @@ func markedSentences(stories []Reading) map[string][]StorySentence {
 		}
 	}
 	return marked
+}
+
+func readableSentence(sentences []string, at int) string {
+	first, last := at, at
+	for wordCount(sentences[first:last+1]) < fewestWords {
+		switch {
+		case last+1 < len(sentences):
+			last++
+		case first > 0:
+			first--
+		default:
+			return closeQuotes(strings.Join(sentences[first:last+1], " "))
+		}
+	}
+	return closeQuotes(strings.Join(sentences[first:last+1], " "))
+}
+
+func wordCount(sentences []string) int {
+	count := 0
+	for _, sentence := range sentences {
+		count += len(strings.Fields(sentence))
+	}
+	return count
+}
+
+func closeQuotes(text string) string {
+	opening, closing := strings.Index(text, "“"), strings.Index(text, "”")
+	if closing >= 0 && (opening < 0 || closing < opening) {
+		text = "“" + text
+	}
+	if strings.LastIndex(text, "“") > strings.LastIndex(text, "”") {
+		text += "”"
+	}
+	return text
 }
 
 func containsWord(sentence, word string) bool {

@@ -47,7 +47,7 @@ export function LearnedPage() {
                   </Fold>
                 )}
                 {lookalikes.length > 0 && (
-                  <Fold title="容易搞混的" count={lookalikes.length} practice="lookalikes" hasSound={canListen(lookalikes)}>
+                  <Fold title="容易搞混的" count={lookalikes.length} practice="lookalikes" hasSound={canListen(lookalikes)} hint="想加別的單字：打開任何一個單字，展開「同字根、容易搞混的單字」，按「加一個我會搞混的單字」。">
                     {lookalikes.map((word) => (
                       <WordItem key={word.id} word={word} note={`像 ${word.looksLike}`} player={player} />
                     ))}
@@ -76,9 +76,9 @@ export function LearnedPage() {
   )
 }
 
-type FoldProps = { title: string; count: number; startsOpen?: boolean; practice: string; hasSound: boolean; children: ReactNode[] }
+type FoldProps = { title: string; count: number; startsOpen?: boolean; practice: string; hasSound: boolean; hint?: string; children: ReactNode[] }
 
-function Fold({ title, count, startsOpen = false, practice, hasSound, children }: FoldProps) {
+function Fold({ title, count, startsOpen = false, practice, hasSound, hint, children }: FoldProps) {
   const left = practiceLeft(practice)
   return (
     <details open={startsOpen} className="group/fold border-b">
@@ -97,6 +97,7 @@ function Fold({ title, count, startsOpen = false, practice, hasSound, children }
           </Button>
         )}
       </div>
+      {hint && <p className="mb-4 ml-4">{hint}</p>}
       <ul className="mb-4 ml-4 border-t">
         {children.map((child, index) => (
           <li key={index} className="border-b last:border-b-0">

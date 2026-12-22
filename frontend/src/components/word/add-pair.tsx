@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FocusEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,10 @@ import { usePairing } from '@/lib/use-pairing'
 const mostOffered = 5
 
 type Offered = Pick<Word, 'id' | 'headword' | 'senses'>
+
+function showResultsBelow({ currentTarget }: FocusEvent<HTMLInputElement>) {
+  currentTarget.closest('label')?.scrollIntoView?.({ block: 'start' })
+}
 
 export function AddPair({ word, paired }: { word: Word; paired: number[] }) {
   const [text, setText] = useState<string | null>(null)
@@ -32,7 +36,7 @@ export function AddPair({ word, paired }: { word: Word; paired: number[] }) {
   const error = pairing.error ?? found.error
   return (
     <div>
-      <label>
+      <label className="block scroll-mt-4">
         和哪個單字搞混？
         <Input
           autoFocus
@@ -44,6 +48,7 @@ export function AddPair({ word, paired }: { word: Word; paired: number[] }) {
           placeholder="輸入英文或中文"
           className="mt-2 h-12 text-base md:text-base"
           value={text}
+          onFocus={showResultsBelow}
           onChange={(event) => setText(event.target.value)}
         />
       </label>

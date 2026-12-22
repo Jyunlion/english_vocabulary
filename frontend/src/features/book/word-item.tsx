@@ -8,9 +8,9 @@ import type { StudiedWord, WordStatus } from './api'
 
 const statusLabel: Record<WordStatus, string> = { new: '還沒學', learning: '學習中', firm: '記牢了' }
 
-type WordItemProps = { word: StudiedWord; affix?: string; note?: string; via?: Related | null; player: ReturnType<typeof useClipPlayer> }
+type WordItemProps = { word: StudiedWord; affix?: string; note?: string; showsPage?: boolean; via?: Related | null; player: ReturnType<typeof useClipPlayer> }
 
-export function WordItem({ word, affix, note, via, player }: WordItemProps) {
+export function WordItem({ word, affix, note, showsPage, via, player }: WordItemProps) {
   return (
     <details className="group">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
@@ -37,7 +37,7 @@ export function WordItem({ word, affix, note, via, player }: WordItemProps) {
               {affix}
             </span>
           )}
-          <span className="shrink-0">{note ?? statusLabel[word.status]}</span>
+          <span className="shrink-0">{showsPage && `第 ${word.page} 頁，`}{note ?? statusLabel[word.status]}</span>
         </span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
       </summary>
