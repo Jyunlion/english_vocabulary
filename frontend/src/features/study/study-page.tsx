@@ -211,15 +211,15 @@ function Finished({ hasSound, learned, recalled, onNextRound }: FinishedProps) {
       )}
       <div className="mt-7 flex flex-wrap gap-3">
         {remaining > 0 && (
-          <Button className="h-14 px-8 text-lg" onClick={onNextRound}>
+          <Button className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" onClick={onNextRound}>
             再做一輪
           </Button>
         )}
-        <Button asChild variant={remaining > 0 ? 'outline' : 'default'} className="h-14 px-8 text-lg">
+        <Button asChild variant={remaining > 0 ? 'outline' : 'default'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
           <Link to="/">回到今天</Link>
         </Button>
         {finishedBook && (
-          <Button asChild variant="outline" className="h-14 px-8 text-lg">
+          <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
             <Link to="/learned">看記得多少</Link>
           </Button>
         )}
