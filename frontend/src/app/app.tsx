@@ -10,6 +10,7 @@ import { NewArticlePage } from '@/features/book/new-article-page'
 import { ReadingPage } from '@/features/book/reading-page'
 import { SectionPage } from '@/features/book/section-page'
 import { ImportPage } from '@/features/import/import-page'
+import { CalendarPage } from '@/features/learned/calendar-page'
 import { LearnedPage } from '@/features/learned/learned-page'
 import { ListenPage, SectionListenPage } from '@/features/learned/listen-page'
 import { PracticePage, ReadingPracticePage, SectionPracticePage } from '@/features/learned/practice-page'
@@ -83,6 +84,7 @@ function Gate() {
         <Route path="/articles/new" element={<NewArticlePage />} />
         <Route path="/readings/:readingId" element={<ReadingPage />} />
         <Route path="/learned" element={<LearnedPage />} />
+        <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/import" element={<ImportPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

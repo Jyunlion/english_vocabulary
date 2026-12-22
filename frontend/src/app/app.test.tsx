@@ -526,7 +526,7 @@ test('a word lists the others that share its root', async () => {
   await userEvent.click(screen.getByText('同字根、容易搞混的單字'))
   expect(await screen.findByRole('button', { name: /refutable/ })).toBeInTheDocument()
   expect((await screen.findByText('refill')).closest('li')).toHaveTextContent('refill補充學過')
-  expect(screen.getByText('填滿').closest('h3')).toHaveTextContent('fillfill填滿')
+  expect(screen.getByText('填滿').closest('h2')).toHaveTextContent('fillfill填滿')
 })
 
 test('a word can be put together with another one that gets mixed up', async () => {
@@ -547,7 +547,7 @@ test('a word can be put together with another one that gets mixed up', async () 
   await userEvent.type(screen.getByRole('searchbox', { name: '和哪個單字搞混？' }), 'p12{Backspace>3/}rema')
   await userEvent.click(await screen.findByRole('button', { name: /remake.*加入/ }))
   expect(await screen.findByRole('heading', { name: '我會搞混的' })).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '不再和 remake 放在一起' }))
+  await userEvent.click(screen.getByRole('button', { name: '拿掉 remake' }))
   await vi.waitFor(() => expect(screen.queryByRole('heading', { name: '我會搞混的' })).not.toBeInTheDocument())
 })
 
@@ -613,6 +613,23 @@ test('listening practice hides the word until the answer is shown', async () => 
   expect(document.body).not.toHaveTextContent('refillable')
   await userEvent.keyboard(' ')
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+})
+
+test('the calendar tells what was learned on a day', async () => {
+  const days = [
+    { date: '2026-02-27', learned: 4, reviewed: 0 },
+    { date: '2026-03-09', learned: 10, reviewed: 18 },
+  ]
+  replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days } }]
+  open('/')
+  await userEvent.click(await screen.findByRole('link', { name: '看每個月的紀錄' }))
+  expect(await screen.findByRole('heading', { name: '2026 年 3 月' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '9 日，學了 10 個新單字，複習 18 個' }))
+  expect(screen.getByRole('status')).toHaveTextContent('昨天學了 10 個新單字，複習 18 個。')
+  expect(screen.getByRole('button', { name: '下個月' })).toBeDisabled()
+  await userEvent.click(screen.getByRole('button', { name: '上個月' }))
+  expect(screen.getByRole('status')).toHaveTextContent('這個月來了 1 天，學了 4 個新單字。')
+  expect(screen.getByRole('button', { name: '上個月' })).toBeDisabled()
 })
 
 test('finishing the whole book is told on the start page', async () => {
