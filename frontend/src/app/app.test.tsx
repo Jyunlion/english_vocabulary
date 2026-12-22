@@ -116,6 +116,39 @@ test('a rating that fails to save keeps the word and retries with the same id', 
   expect(saves[1].body).toEqual({ rating: 'recalled' })
 })
 
+test('the last forgotten word is hidden again and its next rating is a new one', async () => {
+  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-10' } }]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 1')
+  expect(await screen.findByRole('button', { name: '看答案' })).toBeInTheDocument()
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByText('想起 1 個單字。')).toBeInTheDocument()
+  const saves = requests.filter(({ key }) => key.startsWith('PUT'))
+  expect(saves).toHaveLength(2)
+  expect(saves[0].key).not.toBe(saves[1].key)
+})
+
+test('undoing a rating brings the word back with its answer and saves a new rating', async () => {
+  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-13' } }]
+  replies['DELETE /api/words/7/reviews'] = [{ status: 500, body: { detail: '伺服器出了問題。' } }, { status: 204 }]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  expect(screen.queryByRole('button', { name: '復原上一次評分' })).not.toBeInTheDocument()
+  await userEvent.keyboard(' 3')
+  await userEvent.click(await screen.findByRole('button', { name: '復原上一次評分' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('沒有復原')
+  await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
+  expect(await screen.findByText('可重新裝填的')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '復原上一次評分' })).not.toBeInTheDocument()
+  await userEvent.keyboard('2')
+  expect(await screen.findByText('想起 1 個單字。')).toBeInTheDocument()
+  const [first, second] = requests.filter(({ key }) => key.startsWith('PUT'))
+  const undone = requests.filter(({ key }) => key.startsWith('DELETE'))
+  expect(undone[1].key.replace('DELETE', 'PUT')).toBe(first.key)
+  expect(second.key).not.toBe(first.key)
+})
+
 test('an expired session returns to sign in', async () => {
   replies['GET /api/queue'] = [{ status: 401, body: { detail: '登入已過期。' } }]
   open('/study')

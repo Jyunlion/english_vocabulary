@@ -19,8 +19,9 @@ const (
 )
 
 var (
-	ErrNotFound = errors.New("word not found")
-	ErrNotDue   = errors.New("word is not due")
+	ErrNotFound    = errors.New("word not found")
+	ErrNotDue      = errors.New("word is not due")
+	ErrNotUndoable = errors.New("review can no longer be undone")
 )
 
 type Service struct {
@@ -212,6 +213,10 @@ func (s *Service) Introduce(ctx context.Context, wordID int64) error {
 
 func (s *Service) Review(ctx context.Context, wordID int64, reviewID uuid.UUID, rating Rating) (time.Time, error) {
 	return s.store.review(ctx, wordID, reviewID, rating, studyDay(s.now(), s.zone))
+}
+
+func (s *Service) UndoReview(ctx context.Context, wordID int64, reviewID uuid.UUID) error {
+	return s.store.undoReview(ctx, wordID, reviewID)
 }
 
 func (s *Service) SetNewPerDay(ctx context.Context, count int) error {

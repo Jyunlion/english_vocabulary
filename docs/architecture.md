@@ -73,6 +73,7 @@ erDiagram
 - 錯誤一律用 RFC 9457 Problem Details（`application/problem+json`），`detail` 是可以直接顯示的繁體中文。
 
 - 評分的路由帶有前端產生的編號，重送同一個編號只算一次。
+- 評分時一併存下評分前的卡片狀態，`DELETE` 同一個路由可以復原；只能復原那個單字最後一次的評分，重送也不會出錯。
 - 除了 `GET /api/health` 與 `POST`、`DELETE /api/session`，所有 API 都要登入，音檔也是。
 
 ## 設定、錯誤與日誌

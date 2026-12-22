@@ -53,13 +53,8 @@ func (h studyHandler) introduce(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h studyHandler) review(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r)
+	id, reviewID, ok := reviewPath(w, r)
 	if !ok {
-		return
-	}
-	reviewID, err := uuid.Parse(r.PathValue("reviewID"))
-	if err != nil {
-		writeProblem(w, http.StatusBadRequest, "複習編號格式不正確。")
 		return
 	}
 	var body struct {
@@ -74,6 +69,18 @@ func (h studyHandler) review(w http.ResponseWriter, r *http.Request) {
 	}
 	due, err := h.study.Review(r.Context(), id, reviewID, body.Rating)
 	respond(w, r, map[string]string{"dueOn": due.Format(time.DateOnly)}, err)
+}
+
+func (h studyHandler) undoReview(w http.ResponseWriter, r *http.Request) {
+	id, reviewID, ok := reviewPath(w, r)
+	if !ok {
+		return
+	}
+	if err := h.study.UndoReview(r.Context(), id, reviewID); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h studyHandler) updateSettings(w http.ResponseWriter, r *http.Request) {
@@ -108,9 +115,24 @@ func writeStudyError(w http.ResponseWriter, r *http.Request, err error) {
 		writeProblem(w, http.StatusNotFound, "找不到這個內容。")
 	case errors.Is(err, study.ErrNotDue):
 		writeProblem(w, http.StatusConflict, "這個單字今天已經複習過了。")
+	case errors.Is(err, study.ErrNotUndoable):
+		writeProblem(w, http.StatusConflict, "這次評分已經不能復原。")
 	default:
 		writeInternalError(w, r, err)
 	}
+}
+
+func reviewPath(w http.ResponseWriter, r *http.Request) (int64, uuid.UUID, bool) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return 0, uuid.Nil, false
+	}
+	reviewID, err := uuid.Parse(r.PathValue("reviewID"))
+	if err != nil {
+		writeProblem(w, http.StatusBadRequest, "複習編號格式不正確。")
+		return 0, uuid.Nil, false
+	}
+	return id, reviewID, true
 }
 
 func pathID(w http.ResponseWriter, r *http.Request) (int64, bool) {

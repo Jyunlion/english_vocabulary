@@ -72,6 +72,15 @@ func (f *fixture) review(id int64, rating study.Rating) time.Time {
 	return due
 }
 
+func (f *fixture) card(id int64) string {
+	f.t.Helper()
+	var card string
+	if err := f.pool.QueryRow(context.Background(), `SELECT cards::text FROM cards WHERE word_id = $1`, id).Scan(&card); err != nil {
+		f.t.Fatal(err)
+	}
+	return card
+}
+
 func TestNewWordsFollowBookOrderAndDailyLimit(t *testing.T) {
 	f := newFixture(t, 15)
 	items := f.queue()
@@ -129,6 +138,54 @@ func TestRepeatedReviewCountsOnce(t *testing.T) {
 	}
 	if _, err := f.service.Review(context.Background(), id, uuid.New(), study.Recalled); !errors.Is(err, study.ErrNotDue) {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestUndoRestoresTheCardBeforeTheReview(t *testing.T) {
+	f := newFixture(t, 1)
+	ctx := context.Background()
+	id := f.queue()[0].Word.ID
+	f.introduce(id)
+	f.review(id, study.Recalled)
+	f.now = f.now.AddDate(0, 0, 30)
+	before := f.card(id)
+	mistaken, corrected := uuid.New(), uuid.New()
+	if _, err := f.service.Review(ctx, id, mistaken, study.Easy); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := f.service.UndoReview(ctx, id, mistaken); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if after := f.card(id); after != before {
+		t.Fatalf("got %s, want %s", after, before)
+	}
+	if s := f.summary(); s.ReviewsDue != 1 || s.ReviewedToday != 0 {
+		t.Fatalf("got %+v", s)
+	}
+	if _, err := f.service.Review(ctx, id, corrected, study.Forgot); err != nil {
+		t.Fatal(err)
+	}
+	f.review(id, study.Recalled)
+	if err := f.service.UndoReview(ctx, id, corrected); !errors.Is(err, study.ErrNotUndoable) {
+		t.Fatalf("undoing an older review: %v", err)
+	}
+}
+
+func TestUndoFirstRecallLeavesTheWordWaiting(t *testing.T) {
+	f := newFixture(t, 1)
+	id := f.queue()[0].Word.ID
+	f.introduce(id)
+	reviewID := uuid.New()
+	if _, err := f.service.Review(context.Background(), id, reviewID, study.Recalled); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.UndoReview(context.Background(), id, reviewID); err != nil {
+		t.Fatal(err)
+	}
+	if s := f.summary(); s.ToRecall != 1 || s.LearnedCount != 0 {
+		t.Fatalf("got %+v", s)
 	}
 }
 
