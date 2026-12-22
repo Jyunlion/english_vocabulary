@@ -30,10 +30,16 @@ type WordKey struct {
 }
 
 type Backup struct {
-	Version   int          `json:"version"`
-	CreatedAt time.Time    `json:"createdAt"`
-	NewPerDay int          `json:"newPerDay"`
-	Cards     []BackupCard `json:"cards"`
+	Version   int             `json:"version"`
+	CreatedAt time.Time       `json:"createdAt"`
+	NewPerDay int             `json:"newPerDay"`
+	Cards     []BackupCard    `json:"cards"`
+	Readings  []BackupReading `json:"readings"`
+}
+
+type BackupReading struct {
+	Title      string    `json:"title"`
+	FinishedAt time.Time `json:"finishedAt"`
 }
 
 type BackupCard struct {
@@ -73,6 +79,11 @@ func (b Backup) validate() error {
 				return ErrInvalidBackup
 			}
 			reviews[r.ID] = true
+		}
+	}
+	for _, reading := range b.Readings {
+		if reading.Title == "" || reading.FinishedAt.IsZero() {
+			return ErrInvalidBackup
 		}
 	}
 	return nil
@@ -133,6 +144,14 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 			card.Reviews = append(card.Reviews, r)
 			return nil
 		})
+		if err != nil {
+			return err
+		}
+		rows, err = tx.Query(ctx, `SELECT title, finished_at FROM readings WHERE finished_at IS NOT NULL ORDER BY finished_at, id`)
+		if err != nil {
+			return err
+		}
+		backup.Readings, err = pgx.CollectRows(rows, pgx.RowToStructByPos[BackupReading])
 		return err
 	})
 	if err != nil {
@@ -185,6 +204,14 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 			pgx.CopyFromRows(reviews))
 		if err != nil {
 			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE readings SET finished_at = NULL`); err != nil {
+			return err
+		}
+		for _, reading := range backup.Readings {
+			if _, err := tx.Exec(ctx, `UPDATE readings SET finished_at = $2 WHERE title = $1`, reading.Title, reading.FinishedAt); err != nil {
+				return err
+			}
 		}
 		_, err = tx.Exec(ctx, `UPDATE study_settings SET new_per_day = $1`, backup.NewPerDay)
 		return err

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ChevronRight } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { useReadings } from '@/features/book/api'
 import { fetchSession, isUnreachable, keptSession } from '@/features/study/kept-session'
 import { stepsLeft } from '@/features/study/session'
 import { api } from '@/lib/api'
@@ -55,6 +57,7 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
   return (
     <div className="space-y-10">
       <Assignment summary={summary} />
+      <NextReading summary={summary} />
       <Attendance summary={summary} />
       <BookProgress summary={summary} />
       <Preferences summary={summary} onSignedOut={onSignedOut} />
@@ -110,6 +113,29 @@ function Assignment({ summary }: { summary: Summary }) {
       <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
         <Link to="/study">{started ? '繼續' : '開始'}</Link>
       </Button>
+    </section>
+  )
+}
+
+function NextReading({ summary }: { summary: Summary }) {
+  const { data: readings } = useReadings()
+  const next = readings?.find((reading) => reading.extra && !reading.finished && reading.page <= summary.learnedThroughPage)
+  if (!next) return null
+  return (
+    <section>
+      <h2 className="text-xl font-bold">用學過的單字讀一篇短文</h2>
+      <Link
+        to={`/readings/${next.id}`}
+        className="mt-3 flex min-h-11 items-center gap-3 border-y py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      >
+        <span className="flex-1">
+          <span lang="en" className="block text-lg font-bold">
+            {next.title}
+          </span>
+          {next.translation}
+        </span>
+        <ChevronRight aria-hidden className="size-5 shrink-0" />
+      </Link>
     </section>
   )
 }

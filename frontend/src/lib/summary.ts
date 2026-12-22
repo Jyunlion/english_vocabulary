@@ -18,6 +18,7 @@ export type Summary = {
   wordCount: number
   learnedCount: number
   notIntroduced: number
+  learnedThroughPage: number
 }
 
 export function useSummary() {

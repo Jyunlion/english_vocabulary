@@ -387,3 +387,20 @@ func TestQueueCountsWhatWasDoneBeforeAnInterruption(t *testing.T) {
 		t.Fatalf("counted %+v on the next day", queue)
 	}
 }
+
+func TestLearnedThroughPageStopsBeforeTheFirstUnlearnedWord(t *testing.T) {
+	f := newFixture(t, 3)
+	items := f.queue()
+	for _, item := range items {
+		f.introduce(item.Word.ID)
+	}
+	f.review(items[0].Word.ID, study.Recalled)
+	f.review(items[2].Word.ID, study.Recalled)
+	if got := f.summary().LearnedThroughPage; got != 1 {
+		t.Fatalf("got %d", got)
+	}
+	f.review(items[1].Word.ID, study.Recalled)
+	if got := f.summary().LearnedThroughPage; got != 3 {
+		t.Fatalf("got %d", got)
+	}
+}

@@ -99,6 +99,7 @@ func TestBookContentNeedsSignIn(t *testing.T) {
 	c.expect(http.StatusUnauthorized, "PUT", "/api/settings", `{"newPerDay":5}`)
 	c.expect(http.StatusUnauthorized, "PUT", "/api/audio/1", trackContent)
 	c.expect(http.StatusUnauthorized, "PUT", "/api/backup", "{}")
+	c.expect(http.StatusUnauthorized, "PUT", "/api/readings/1/finished", "")
 	c.expect(http.StatusUnauthorized, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
 	c.expect(http.StatusOK, "GET", "/api/health", "")
 }
@@ -350,5 +351,21 @@ func TestOpeningTheAppExtendsAnAgingLogin(t *testing.T) {
 	}
 	if response, extended := open("-1 minute"); response.Code != http.StatusUnauthorized || extended {
 		t.Fatalf("an expired login was accepted: %d", response.Code)
+	}
+}
+
+func TestFinishedReadingSurvivesReimport(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	const file = `{"readings":[{"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"paragraphs":[{"text":"A pen.","translation":"一枝筆。"}]}]}`
+	c.expect(http.StatusOK, "POST", "/api/imports", file)
+	c.expect(http.StatusNotFound, "PUT", "/api/readings/999/finished", "")
+	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
+	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
+	c.expect(http.StatusOK, "POST", "/api/imports", file)
+	got := strings.TrimSpace(c.expect(http.StatusOK, "GET", "/api/readings", "").Body.String())
+	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"finished":true}]}`
+	if got != want {
+		t.Fatalf("got %s", got)
 	}
 }

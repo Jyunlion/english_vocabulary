@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
@@ -32,7 +32,7 @@ export function ReadingPage() {
 }
 
 function Article({ reading }: { reading: Reading }) {
-  const { id, title, translation, page, paragraphs } = reading
+  const { id, title, translation, page, extra, paragraphs } = reading
   const [lookup, setLookup] = useState<string | null>(null)
   const [place] = useState(() => savedPlace(id))
   const body = useRef<HTMLDivElement>(null)
@@ -60,7 +60,7 @@ function Article({ reading }: { reading: Reading }) {
         {title}
       </h1>
       <p className="mt-2 text-lg">{translation}</p>
-      <p className="mt-2 text-muted-foreground">書本第 {page} 頁。點有底線的單字，可以查意思。</p>
+      <p className="mt-2 text-muted-foreground">{extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`}點有底線的單字，可以查意思。</p>
       {place > 0 && place < paragraphs.length && (
         <Button
           variant="outline"
@@ -75,8 +75,41 @@ function Article({ reading }: { reading: Reading }) {
           <ReadingParagraph key={index} paragraph={paragraph} onLookup={setLookup} />
         ))}
       </div>
+      <FinishReading reading={reading} />
       {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
     </article>
+  )
+}
+
+function FinishReading({ reading }: { reading: Reading }) {
+  const queryClient = useQueryClient()
+  const finish = useMutation({
+    mutationFn: () => api(`/readings/${reading.id}/finished`, 'PUT'),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['readings'] }),
+  })
+  if (reading.finished || finish.isSuccess) {
+    return (
+      <div className="mt-10 border-t pt-6">
+        <p role="status" className="text-xl font-bold">
+          讀過了
+        </p>
+        <Button asChild variant="outline" className="mt-4 h-12 text-base">
+          <Link to="/">回今天</Link>
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <div className="mt-10 border-t pt-6">
+      <Button className="h-14 w-full text-lg sm:w-56" disabled={finish.isPending} onClick={() => finish.mutate()}>
+        讀完了
+      </Button>
+      {finish.error && (
+        <p role="alert" className="mt-3 text-destructive">
+          {finish.error.message}
+        </p>
+      )}
+    </div>
   )
 }
 
