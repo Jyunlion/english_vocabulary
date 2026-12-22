@@ -19,7 +19,7 @@ const (
 	MaxNewPerDay           = 50
 	MinReviewsPerRound     = 10
 	MaxReviewsPerRound     = 100
-	defaultReviewsPerRound = 30
+	defaultReviewsPerRound = 40
 	searchLimit            = 30
 	extraWordsStep         = 5
 )
@@ -206,6 +206,20 @@ func (p plan) reviewsInRound() int {
 	return min(len(p.reviews), p.settings.reviewsPerRound-p.counts.reviewsDone%p.settings.reviewsPerRound)
 }
 
+func (p plan) roundReviews() []int64 {
+	var missed, waiting []int64
+	for _, id := range p.reviews {
+		if p.cards[id].LastReviewedOn.Equal(p.today) {
+			missed = append(missed, id)
+		} else {
+			waiting = append(waiting, id)
+		}
+	}
+	size := p.reviewsInRound()
+	missed = missed[:min(len(missed), size)]
+	return append(waiting[:min(len(waiting), size-len(missed))], missed...)
+}
+
 func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	p, err := s.plan(ctx, s.Today())
 	if err != nil {
@@ -287,6 +301,9 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	if projected.cards, projected.unseen, projected.fresh, err = s.store.distinctCards(ctx); err != nil {
 		return Summary{}, err
 	}
+	if projected.memory, err = s.store.memoryQuality(ctx, p.today.AddDate(0, 0, -recallDays)); err != nil {
+		return Summary{}, err
+	}
 	summary.DaysToFinish = projected.daysToFinish()
 	lastBackup, err := s.store.lastBackupOn(ctx)
 	summary.BackupOverdue = backupOverdue(lastBackup, activeDays, p.today)
@@ -321,7 +338,7 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 	if err != nil {
 		return Queue{}, err
 	}
-	reviews := p.reviews[:p.reviewsInRound()]
+	reviews := p.roundReviews()
 	ids := append(append(append([]int64{}, reviews...), p.newWords...), p.toRecall...)
 	words, err := s.book.Words(ctx, ids)
 	if err != nil {
