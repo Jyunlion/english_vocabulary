@@ -58,7 +58,7 @@ beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn())
   vi.spyOn(Math, 'random').mockReturnValue(0)
   Element.prototype.scrollIntoView = vi.fn()
-  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit = { method: 'GET' }) => {
     const key = `${init.method} ${url.replace(/reviews\/.+/, 'reviews')}`
     requests.push({ key: `${init.method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
     const queue = replies[key]
@@ -289,31 +289,35 @@ test('the book opens at the group being studied, one group at a time', async () 
 })
 
 test('the pronunciation plays with the answer once auto play is turned on', async () => {
-  const played: string[] = []
+  const play = vi.fn(async () => {
+    throw new DOMException('needs a tap first', 'NotAllowedError')
+  })
   vi.stubGlobal(
     'Audio',
-    class extends EventTarget {
-      currentTime = 0
-      ended = false
-      set src(source: string) {
-        played.push(source)
-        setTimeout(() => this.dispatchEvent(new Event('loadedmetadata')))
-      }
+    class {
+      src = ''
       pause() {}
-      async play() {
-        throw new DOMException('needs a tap first', 'NotAllowedError')
-      }
+      play = play
     },
   )
+  vi.stubGlobal(
+    'OfflineAudioContext',
+    class {
+      decodeAudioData = async () => ({ numberOfChannels: 1, length: 30, sampleRate: 10, getChannelData: () => new Float32Array(30) })
+    },
+  )
+  URL.createObjectURL = () => 'blob:clip'
+  URL.revokeObjectURL = vi.fn()
+  replies['GET /api/audio/1'] = [{ status: 200, body: 'ID3' }]
   const spoken = { ...word, audio: { start: 1.5, end: 2.5 } }
   replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: spoken, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0 }
   open('/')
   await userEvent.click(await screen.findByRole('checkbox', { name: '看到答案時自動播放發音' }))
   await userEvent.click(screen.getByRole('link', { name: '開始' }))
   await screen.findByRole('heading', { name: 'refillable' })
-  expect(played).toEqual([])
+  expect(play).not.toHaveBeenCalled()
   await userEvent.keyboard(' ')
-  expect(played).toEqual(['/api/audio/1#t=1.5'])
+  await vi.waitFor(() => expect(play).toHaveBeenCalledOnce())
   await new Promise((resolve) => setTimeout(resolve, 20))
   expect(screen.queryByText('這段發音播不出來，請再按一次。')).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '播放發音' }))

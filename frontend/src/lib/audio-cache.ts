@@ -1,7 +1,8 @@
+import { decodeRecording, type Recording } from './recording'
+
 const maxTracks = 8
 
-const sources = new Map<number, string>()
-const loading = new Set<number>()
+const recordings = new Map<number, Promise<Recording>>()
 let upcoming: number[] = []
 let listening = false
 
@@ -11,8 +12,15 @@ export function markListening() {
   void loadUpcoming()
 }
 
-export function audioSource(track: number) {
-  return sources.get(track) ?? `/api/audio/${track}`
+export function loadRecording(track: number) {
+  const loaded = recordings.get(track)
+  if (loaded) return loaded
+  const loading = download(track)
+  recordings.set(track, loading)
+  loading.catch(() => recordings.delete(track))
+  const [oldest] = recordings.keys()
+  if (recordings.size > maxTracks) recordings.delete(oldest)
+  return loading
 }
 
 export async function preloadAudio(tracks: number[], expectsSound: boolean) {
@@ -22,23 +30,16 @@ export async function preloadAudio(tracks: number[], expectsSound: boolean) {
 
 async function loadUpcoming() {
   for (const track of new Set(upcoming)) {
-    if (sources.has(track) || loading.has(track)) continue
-    loading.add(track)
     try {
-      const response = await fetch(`/api/audio/${track}`)
-      if (response.ok) keep(track, URL.createObjectURL(await response.blob()))
+      await loadRecording(track)
     } catch {
       return
-    } finally {
-      loading.delete(track)
     }
   }
 }
 
-function keep(track: number, source: string) {
-  sources.set(track, source)
-  const [oldest] = sources
-  if (sources.size <= maxTracks) return
-  URL.revokeObjectURL(oldest[1])
-  sources.delete(oldest[0])
+async function download(track: number) {
+  const response = await fetch(`/api/audio/${track}`)
+  if (!response.ok) throw new Error(`audio track ${track}: ${response.status}`)
+  return decodeRecording(await response.arrayBuffer())
 }
