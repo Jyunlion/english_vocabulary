@@ -13,6 +13,7 @@ const (
 	maxIntervalDays  = 365
 	firmStability    = 21
 	noNewWordsRounds = 5
+	missesPerDay     = 3
 )
 
 type Rating string

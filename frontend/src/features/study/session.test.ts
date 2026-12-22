@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Section, Word } from '@/lib/book'
-import { addStep, afterLearning, afterRating, progress, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Step } from './session'
+import { addStep, afterLearning, afterRating, progress, isLastTry, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Step } from './session'
 
 const next = { recalled: 2, easy: 8 }
 
@@ -74,4 +74,14 @@ test('each rating tells when the word returns', () => {
 test('a forgotten repeated word comes back as a plain review', () => {
   const repeated = { ...item(1, 'review'), learnedOnPage: 28, introduction: { translation: '測試', wordCount: 2 } }
   expect(afterRating(start(repeated), 'forgot', 'first').pending[0]).toMatchObject({ learnedOnPage: 0, introduction: null })
+})
+
+test('a word forgotten three times in a day waits until tomorrow', () => {
+  const twice = afterRating(afterRating(start(item(1, 'review')), 'forgot', 'a'), 'forgot', 'b')
+  expect(isLastTry(twice.pending[0])).toBe(true)
+  expect(returnsIn('forgot', null, true)).toBe('明天再來')
+  const third = afterRating(twice, 'forgot', 'c')
+  expect(third.pending).toEqual([])
+  expect(third.recalled).toBe(0)
+  expect(undoStep(third, { item: twice.pending[0], rating: 'forgot', reviewPath: 'c' })).toEqual(twice)
 })
