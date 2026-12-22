@@ -19,8 +19,8 @@ func TestProjectionCountsTheReviewsThatSlowNewWordsDown(t *testing.T) {
 		{"no new words", start(0, 50), 0, 0},
 		{"finished today", start(10, 10), 0, 0},
 		{"a short list has no backlog", start(10, 50), 4, 4},
-		{"the whole book", start(10, 1898), 300, 370},
-		{"the whole book slowly", start(5, 1898), 390, 450},
+		{"the whole book", start(10, 1898), 210, 260},
+		{"the whole book slowly", start(5, 1898), 370, 420},
 	} {
 		if got := tc.plan.daysToFinish(); got < tc.from || got > tc.to {
 			t.Errorf("%s: got %d days, want %d to %d", tc.name, got, tc.from, tc.to)

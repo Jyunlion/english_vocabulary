@@ -503,12 +503,12 @@ func TestSummaryTellsWhenStudyStartedAndHowMuchIsFirm(t *testing.T) {
 	if summary := f.summary(); summary.FirmCount != 0 || summary.ActiveLately != 0 {
 		t.Fatalf("got %+v after one review", summary)
 	}
-	f.now = f.now.AddDate(0, 0, 28)
-	if got := f.summary(); got.ActiveLately != 1 || got.LatelyDays != 28 {
+	f.now = f.now.AddDate(0, 0, 56)
+	if got := f.summary(); got.ActiveLately != 1 || got.LatelyDays != 56 {
 		t.Fatalf("got %d of the last %d days", got.ActiveLately, got.LatelyDays)
 	}
 	f.now = f.now.AddDate(0, 0, 1)
-	if got := f.summary(); got.ActiveLately != 0 || got.LatelyDays != 28 {
+	if got := f.summary(); got.ActiveLately != 0 || got.LatelyDays != 56 {
 		t.Fatalf("got %d of the last %d days", got.ActiveLately, got.LatelyDays)
 	}
 	f.now = f.now.AddDate(0, 0, 31)
