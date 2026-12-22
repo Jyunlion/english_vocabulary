@@ -14,7 +14,10 @@ import (
 	"golang.org/x/time/rate"
 )
 
-const SessionLifetime = 90 * 24 * time.Hour
+const (
+	SessionLifetime = 90 * 24 * time.Hour
+	renewWhenBelow  = 60 * 24 * time.Hour
+)
 
 var (
 	ErrWrongPassword   = errors.New("wrong password")
@@ -67,6 +70,17 @@ func (s *Service) Valid(ctx context.Context, token string) (bool, error) {
 		return false, fmt.Errorf("check session: %w", err)
 	}
 	return valid, nil
+}
+
+func (s *Service) Renew(ctx context.Context, token string) (bool, error) {
+	now := time.Now()
+	result, err := s.pool.Exec(ctx, `
+		UPDATE sessions SET expires_at = $2 WHERE token_hash = $1 AND expires_at > $3 AND expires_at < $4`,
+		hash(token), now.Add(SessionLifetime), now, now.Add(renewWhenBelow))
+	if err != nil {
+		return false, fmt.Errorf("renew session: %w", err)
+	}
+	return result.RowsAffected() > 0, nil
 }
 
 func (s *Service) SignOut(ctx context.Context, token string) error {
