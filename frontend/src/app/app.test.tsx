@@ -1,5 +1,4 @@
-import { onlineManager } from '@tanstack/react-query'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitForElementToBeRemoved } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Section, Word } from '@/lib/book'
@@ -43,6 +42,8 @@ const summary: Summary = {
   learnedCount: 5,
   notIntroduced: 15,
 }
+
+const reviewed = { status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }
 
 let replies: Record<string, Reply[]>
 let requests: { key: string; body: unknown }[]
@@ -106,14 +107,15 @@ test('the answer stays hidden until asked for', async () => {
   expect(screen.getByRole('list', { name: '構詞' })).toHaveTextContent('reagainfillfillableable')
 })
 
-test('a rating that fails to save keeps the word and retries with the same id', async () => {
-  replies['PUT /api/words/7/reviews'] = [{ status: 500, body: { detail: '伺服器出了問題。' } }, { status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }]
+test('a rating that fails to save does not stop the round and is retried with the same id', async () => {
+  replies['PUT /api/words/7/reviews'] = [{ status: 500, body: { detail: '伺服器出了問題。' } }, reviewed]
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' 2')
-  expect(await screen.findByRole('alert')).toHaveTextContent('沒有存到')
-  await userEvent.keyboard('2')
   expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
+  expect(await screen.findByText(/1 筆紀錄先存在這台裝置/)).toBeInTheDocument()
+  window.dispatchEvent(new Event('online'))
+  await waitForElementToBeRemoved(() => screen.queryByText(/先存在這台裝置/))
   const saves = requests.filter(({ key }) => key.startsWith('PUT'))
   expect(saves).toHaveLength(2)
   expect(saves[0].key).toBe(saves[1].key)
@@ -134,22 +136,20 @@ test('the last forgotten word is hidden again and its next rating is a new one',
 })
 
 test('undoing a rating brings the word back with its answer and saves a new rating', async () => {
-  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }]
-  replies['DELETE /api/words/7/reviews'] = [{ status: 500, body: { detail: '伺服器出了問題。' } }, { status: 204 }]
+  replies['PUT /api/words/7/reviews'] = [reviewed]
+  replies['DELETE /api/words/7/reviews'] = [{ status: 204 }]
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
   expect(screen.queryByRole('button', { name: '復原上一次評分' })).not.toBeInTheDocument()
   await userEvent.keyboard(' 3')
   await userEvent.click(await screen.findByRole('button', { name: '復原上一次評分' }))
-  expect(await screen.findByRole('alert')).toHaveTextContent('沒有復原')
-  await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
   expect(await screen.findByText('可重新裝填的')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '復原上一次評分' })).not.toBeInTheDocument()
   await userEvent.keyboard('2')
   expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
   const [first, second] = requests.filter(({ key }) => key.startsWith('PUT'))
   const undone = requests.filter(({ key }) => key.startsWith('DELETE'))
-  expect(undone[1].key.replace('DELETE', 'PUT')).toBe(first.key)
+  expect(undone[0].key.replace('DELETE', 'PUT')).toBe(first.key)
   expect(second.key).not.toBe(first.key)
 })
 
@@ -218,7 +218,7 @@ test('an expired session returns to sign in', async () => {
 })
 
 test('a double tap does not rate a word before its answer is seen', async () => {
-  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }]
+  replies['PUT /api/words/7/reviews'] = [reviewed]
   open('/study')
   const show = await screen.findByRole('button', { name: '看答案' })
   await new Promise((resolve) => setTimeout(resolve, 450))
@@ -230,16 +230,31 @@ test('a double tap does not rate a word before its answer is seen', async () => 
   expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
 })
 
-test('losing the network while saving is explained and the rating is sent once it is back', async () => {
-  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }]
+test('ratings left unsaved when the app closes are saved before the next queue is loaded', async () => {
+  replies['PUT /api/words/7/reviews'] = [{ status: 503, body: {} }, reviewed]
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
-  act(() => onlineManager.setOnline(false))
-  await userEvent.keyboard(' 2')
-  expect(await screen.findByText(/沒有網路。先別關掉這個畫面/)).toBeInTheDocument()
-  expect(requests.filter(({ key }) => key.startsWith('PUT'))).toHaveLength(0)
-  act(() => onlineManager.setOnline(true))
-  expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
+  await userEvent.keyboard(' 1')
+  expect(await screen.findByText(/1 筆紀錄先存在這台裝置/)).toBeInTheDocument()
+  cleanup()
+  requests = []
+  open('/study')
+  await screen.findByRole('button', { name: '看答案' })
+  const order = requests.map(({ key }) => key.replace(/reviews\/.+/, 'reviews'))
+  expect(order.indexOf('PUT /api/words/7/reviews')).toBeGreaterThan(-1)
+  expect(order.indexOf('PUT /api/words/7/reviews')).toBeLessThan(order.indexOf('GET /api/queue'))
+})
+
+test('a forgotten word shows when it returns once the server has answered', async () => {
+  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-10', next: { recalled: 1, easy: 4 } } }]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' ')
+  expect(screen.getByRole('button', { name: /很熟/ })).toHaveTextContent('9 天後')
+  await userEvent.keyboard('1')
+  await screen.findByRole('button', { name: '看答案' })
+  await userEvent.keyboard(' ')
+  expect(await screen.findByText('4 天後')).toBeInTheDocument()
 })
 
 test('an interrupted day shows what is left without mixing just learned words into the reviews', async () => {

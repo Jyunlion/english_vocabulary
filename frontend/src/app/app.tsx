@@ -9,6 +9,7 @@ import { ImportPage } from '@/features/import/import-page'
 import { StudyPage } from '@/features/study/study-page'
 import { TodayPage } from '@/features/today/today-page'
 import { api, ApiError, signedOutEvent } from '@/lib/api'
+import { sendWaiting } from '@/lib/outbox'
 import { cn } from '@/lib/utils'
 
 export function App() {
@@ -39,6 +40,10 @@ function Gate() {
     window.addEventListener(signedOutEvent, signedOut)
     return () => window.removeEventListener(signedOutEvent, signedOut)
   }, [queryClient])
+
+  useEffect(() => {
+    if (session.data) void sendWaiting()
+  }, [session.data])
 
   if (!session.isSuccess) {
     return (
