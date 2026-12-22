@@ -68,6 +68,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  localStorage.clear()
   vi.unstubAllGlobals()
   window.history.replaceState(null, '', '/')
 })
@@ -269,4 +270,36 @@ test('the book opens at the group being studied, one group at a time', async () 
   await userEvent.click(screen.getByRole('button', { name: /測試字首/ }))
   expect(screen.getByRole('link', { name: /re-/ })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /-able/ })).not.toBeInTheDocument()
+})
+
+test('the pronunciation plays with the answer once auto play is turned on', async () => {
+  const played: string[] = []
+  vi.stubGlobal(
+    'Audio',
+    class extends EventTarget {
+      currentTime = 0
+      ended = false
+      set src(source: string) {
+        played.push(source)
+        setTimeout(() => this.dispatchEvent(new Event('loadedmetadata')))
+      }
+      pause() {}
+      async play() {
+        throw new DOMException('needs a tap first', 'NotAllowedError')
+      }
+    },
+  )
+  const spoken = { ...word, audio: { start: 1.5, end: 2.5 } }
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: spoken, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0 }
+  open('/')
+  await userEvent.click(await screen.findByRole('checkbox', { name: '看到答案時自動播放發音' }))
+  await userEvent.click(screen.getByRole('link', { name: '開始' }))
+  await screen.findByRole('heading', { name: 'refillable' })
+  expect(played).toEqual([])
+  await userEvent.keyboard(' ')
+  expect(played).toEqual(['/api/audio/1#t=1.5'])
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  expect(screen.queryByText('這段發音播不出來，請再按一次。')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '播放發音' }))
+  expect(await screen.findByText('這段發音播不出來，請再按一次。')).toBeInTheDocument()
 })

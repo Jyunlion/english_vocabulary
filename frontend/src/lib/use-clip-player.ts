@@ -3,42 +3,56 @@ import type { Clip } from '@/lib/book'
 
 const checkInterval = 40
 
+type Playback = { timer?: number }
+
+let sharedElement: HTMLAudioElement | null = null
+let latest: Playback | null = null
+
 export function useClipPlayer() {
-  const audio = useRef<HTMLAudioElement | null>(null)
-  const timer = useRef<number | undefined>(undefined)
+  const mine = useRef<Playback | null>(null)
   const [playing, setPlaying] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
 
   const stop = useCallback(() => {
-    window.clearInterval(timer.current)
-    audio.current?.pause()
-    audio.current = null
+    if (mine.current) {
+      window.clearInterval(mine.current.timer)
+      if (mine.current === latest) {
+        sharedElement?.pause()
+        latest = null
+      }
+    }
+    mine.current = null
     setPlaying(null)
   }, [])
 
   useEffect(() => stop, [stop])
 
   const play = useCallback(
-    async (track: number, clip: Clip) => {
+    async (track: number, clip: Clip, startedByUser = true) => {
       stop()
       setFailed(false)
-      const element = new Audio(`/api/audio/${track}#t=${clip.start}`)
-      audio.current = element
+      const playback: Playback = {}
+      mine.current = playback
+      latest = playback
+      sharedElement ??= new Audio()
+      const element = sharedElement
+      const replaced = () => mine.current !== playback || latest !== playback
       setPlaying(clipKey(track, clip))
       try {
-        await seek(element, clip.start)
-        if (audio.current !== element) return
+        await load(element, `/api/audio/${track}#t=${clip.start}`)
+        if (replaced()) return
+        element.currentTime = clip.start
         await element.play()
-      } catch {
-        if (audio.current === element) {
-          stop()
-          setFailed(true)
-        }
+      } catch (error) {
+        if (replaced()) return
+        stop()
+        const blockedByBrowser = error instanceof DOMException && error.name === 'NotAllowedError'
+        if (startedByUser || !blockedByBrowser) setFailed(true)
         return
       }
-      if (audio.current !== element) return
-      timer.current = window.setInterval(() => {
-        if (element.currentTime >= clip.end || element.ended) stop()
+      if (replaced()) return
+      playback.timer = window.setInterval(() => {
+        if (replaced() || element.currentTime >= clip.end || element.ended) stop()
       }, checkInterval)
     },
     [stop],
@@ -53,17 +67,16 @@ export function clipKey(track: number, clip: Clip) {
   return `${track}:${clip.start}`
 }
 
-function seek(element: HTMLAudioElement, time: number) {
+function load(element: HTMLAudioElement, source: string) {
   return new Promise<void>((resolve, reject) => {
-    element.addEventListener('error', () => reject(new Error('audio failed to load')), { once: true })
-    element.addEventListener(
-      'loadedmetadata',
-      () => {
-        element.currentTime = time
-        resolve()
-      },
-      { once: true },
-    )
-    element.load()
+    const listeners = new AbortController()
+    const { signal } = listeners
+    const settle = (finish: () => void) => () => {
+      listeners.abort()
+      finish()
+    }
+    element.src = source
+    element.addEventListener('error', settle(() => reject(new Error('audio failed to load'))), { signal })
+    element.addEventListener('loadedmetadata', settle(resolve), { signal })
   })
 }

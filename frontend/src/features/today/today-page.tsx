@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router'
 import { ExtraWordsButton } from '@/components/extra-words-button'
@@ -5,6 +6,7 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
+import { isAutoPlayOn, setAutoPlay } from '@/lib/auto-play'
 import { canLearnMore, inRound, useSummary, type Summary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 
@@ -115,6 +117,7 @@ function BookProgress({ summary }: { summary: Summary }) {
 
 function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => void }) {
   const queryClient = useQueryClient()
+  const [autoPlay, setAutoPlayState] = useState(isAutoPlayOn)
   const save = useMutation({
     mutationFn: (newPerDay: number) => api('/settings', 'PUT', { newPerDay }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['summary'] }),
@@ -152,6 +155,18 @@ function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: 
           </Button>
         </div>
       </div>
+      <Label className="mt-2 flex min-h-11 w-fit items-center gap-3 text-base font-normal">
+        <input
+          type="checkbox"
+          className="size-5 accent-foreground"
+          checked={autoPlay}
+          onChange={(event) => {
+            setAutoPlay(event.target.checked)
+            setAutoPlayState(event.target.checked)
+          }}
+        />
+        看到答案時自動播放發音
+      </Label>
       {error && (
         <p role="alert" className="mt-3 text-destructive">
           {error.message}

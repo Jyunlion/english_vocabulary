@@ -9,6 +9,7 @@ import { WordDetail } from '@/components/word/word-detail'
 import { WordHeading } from '@/components/word/word-heading'
 import { WordParts } from '@/components/word/word-parts'
 import { api, ApiError } from '@/lib/api'
+import { isAutoPlayOn } from '@/lib/auto-play'
 import { canLearnMore, inRound, useSummary } from '@/lib/summary'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { createUUID } from '@/lib/uuid'
@@ -145,6 +146,11 @@ function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
   useEffect(() => {
     shownAt.current = performance.now()
   }, [revealed])
+
+  const { play } = player
+  useEffect(() => {
+    if (revealed && word.audio && isAutoPlayOn()) void play(word.track, word.audio, false)
+  }, [revealed, word, play])
 
   function unlessDoubleTap(action: () => void) {
     return (event: MouseEvent) => {
