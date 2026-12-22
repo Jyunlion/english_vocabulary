@@ -8,7 +8,8 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { fromToday, useReadings } from '@/features/book/api'
-import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
+import { dayLabel } from '@/features/learned/day-label'
+import { readingPath, unfinishedPractices } from '@/features/learned/kept-practice'
 import { fetchSession, keptSession } from '@/features/study/kept-session'
 import { stepsLeft, type Session } from '@/features/study/session'
 import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
@@ -21,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { DailyReminder } from './daily-reminder'
 
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
+const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', recent: '最近學的' }
 const weekdays = ['日', '一', '二', '三', '四', '五', '六']
 
 export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
@@ -159,23 +161,31 @@ function NextReading({ summary }: { summary: Summary }) {
       <Link to="/articles/new">貼上自己找的英文文章</Link>
     </Button>
   )
-  const unfinished = readings?.find(({ id }) => practiceLeft(readingPath(id)) > 0)
-  if (unfinished) {
+  const unfinished = unfinishedPractices().flatMap(({ chosen, left }) => {
+    const reading = readings?.find(({ id }) => readingPath(id) === chosen)
+    if (reading) return { path: `${chosen}/practice`, title: reading.title, lang: 'en', left }
+    if (chosen.startsWith(readingPath(''))) return []
+    return { path: `/practice/${chosen}`, title: listNames[chosen] ?? `${dayLabel(chosen, summary.date)}學的`, lang: undefined, left }
+  })
+  if (unfinished.length > 0) {
     return (
       <section>
-        <h2 className="text-xl font-bold">短文的單字還沒練完</h2>
-        <Link
-          to={`${readingPath(unfinished.id)}/practice`}
-          className="mt-3 flex min-h-11 items-center gap-3 border-y py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        >
-          <span className="flex-1">
-            <span lang="en" className="block text-lg font-bold">
-              {unfinished.title}
-            </span>
-            接著練習，還剩 {practiceLeft(readingPath(unfinished.id))} 個
-          </span>
-          <ChevronRight aria-hidden className="size-5 shrink-0" />
-        </Link>
+        <h2 className="text-xl font-bold">練習還沒做完</h2>
+        <ul className="mt-3 border-t">
+          {unfinished.map(({ path, title, lang, left }) => (
+            <li key={path} className="border-b">
+              <Link to={path} className="flex min-h-11 items-center gap-3 py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                <span className="flex-1">
+                  <span lang={lang} className="block text-lg font-bold">
+                    {title}
+                  </span>
+                  接著練習，還剩 {left} 個
+                </span>
+                <ChevronRight aria-hidden className="size-5 shrink-0" />
+              </Link>
+            </li>
+          ))}
+        </ul>
         <div className="mt-2">{pasteLink}</div>
       </section>
     )

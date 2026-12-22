@@ -7,7 +7,7 @@ import { Card, type Choice } from '@/features/study/card'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import type { StudiedWord } from '@/features/book/api'
-import { keepPractice, resumePractice, type Practice, readingPath } from './kept-practice'
+import { answer, keepPractice, readingPath, resumePractice, startPractice, undoAnswer, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { api } from '@/lib/api'
@@ -63,14 +63,15 @@ export function ReadingPracticePage() {
   )
 }
 
-function Round({ chosen, words, leaveTo = '/learned' }: { chosen: string; words: StudiedWord[]; leaveTo?: string }) {
+type RoundProps = { chosen: string; words: StudiedWord[]; leaveTo?: string }
+
+function Round({ chosen, words, leaveTo = '/learned' }: RoundProps) {
   const queryClient = useQueryClient()
   const [practice, setPractice] = useState(() => resumePractice(chosen, words))
   const [turn, setTurn] = useState(0)
-  const [before, setBefore] = useState<StudiedWord[] | null>(null)
   const [restored, setRestored] = useState(false)
-  const { clue, total, pending } = practice
-  const [current, ...rest] = pending
+  const { clue, total, pending, steps } = practice
+  const current = pending.at(0)
 
   useEffect(() => {
     const upcoming = pending.slice(0, preloadedWords).filter(({ audio }) => audio)
@@ -85,12 +86,11 @@ function Round({ chosen, words, leaveTo = '/learned' }: { chosen: string; words:
     keepPractice(chosen, next)
   }
 
-  function show(next: StudiedWord[], undoTo: StudiedWord[] | null, isRestored = false) {
-    update({ ...practice, pending: next })
-    setBefore(undoTo)
+  function show(next: Practice, isRestored = false) {
+    update(next)
     setRestored(isRestored)
     setTurn((previous) => previous + 1)
-    if (next.length === 0) void queryClient.invalidateQueries({ queryKey: ['learned'] })
+    if (next.pending.length === 0) void queryClient.invalidateQueries({ queryKey: ['learned'] })
   }
 
   return (
@@ -101,7 +101,7 @@ function Round({ chosen, words, leaveTo = '/learned' }: { chosen: string; words:
         done={total - pending.length}
         total={total}
         remaining={current ? `還剩 ${pending.length} 個` : null}
-        onUndo={before && (() => show(before, null, true))}
+        onUndo={clue && steps.length > 0 ? () => show(undoAnswer(practice, words), true) : null}
       />
       {current && !clue && (
         <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
@@ -125,25 +125,70 @@ function Round({ chosen, words, leaveTo = '/learned' }: { chosen: string; words:
         </section>
       )}
       {current && clue && (
-        <Card
-          key={turn}
-          item={{ mode: 'review', word: current }}
-          choices={choices}
-          startRevealed={restored}
-          clue={clue}
-          onLearned={() => show(rest, null)}
-          onRated={(rating) => show(rating === 'forgot' ? [...rest, current] : rest, pending)}
-        />
+        <>
+          <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3" onClick={() => setPractice({ ...practice, clue: null })}>
+            換練法
+          </Button>
+          <Card
+            key={turn}
+            item={{ mode: 'review', word: current }}
+            choices={choices}
+            startRevealed={restored}
+            clue={clue}
+            onLearned={() => show(answer(practice, false))}
+            onRated={(rating) => show(answer(practice, rating === 'forgot'))}
+          />
+        </>
       )}
       {!current && (
-        <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
-          <h1 className="text-3xl font-bold">{total > 0 ? '練習完了' : '沒有可以練習的單字'}</h1>
-          <p className="mt-3 text-lg">練習不影響原本的複習安排，該複習時還是會出現。</p>
-          <Button asChild className="mt-7 h-14 px-8 text-lg">
-            <Link to="/">回到今天</Link>
-          </Button>
-        </section>
+        <Finished
+          total={total}
+          missed={words.filter(({ id }) => practice.missed.includes(id))}
+          leaveTo={leaveTo}
+          onRepeat={(missed) => show(startPractice(missed, clue))}
+        />
       )}
     </>
+  )
+}
+
+type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; onRepeat: (missed: StudiedWord[]) => void }
+
+function Finished({ total, missed, leaveTo, onRepeat }: FinishedProps) {
+  return (
+    <section className="mx-5 mt-6 mb-10 bg-field px-5 py-10 sm:mx-8 sm:px-8">
+      <h1 className="text-3xl font-bold">{total > 0 ? '練習完了' : '沒有可以練習的單字'}</h1>
+      {total > 0 && (
+        <p className="mt-3 text-lg">
+          {missed.length === 0 ? `${total} 個都一次就記得。` : `${total} 個裡，一次就記得 ${total - missed.length} 個。還不熟的是：`}
+        </p>
+      )}
+      {missed.length > 0 && (
+        <ul className="mt-3 divide-y border-y border-foreground/20">
+          {missed.map(({ id, headword, senses }) => (
+            <li key={id} className="py-2">
+              <span lang="en" className="mr-3 text-lg font-bold break-words">
+                {headword}
+              </span>
+              {[...new Set(senses.map(({ meaning }) => meaning))].join('；')}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-3">練習不影響原本的複習安排，該複習時還是會出現。</p>
+      <div className="mt-7 flex flex-wrap gap-3">
+        {missed.length > 0 && (
+          <Button className="h-14 px-8 text-lg" onClick={() => onRepeat(missed)}>
+            再練這 {missed.length} 個
+          </Button>
+        )}
+        <Button asChild variant={missed.length > 0 ? 'outline' : 'default'} className="h-14 px-8 text-lg">
+          <Link to="/">回到今天</Link>
+        </Button>
+        <Button asChild variant="outline" className="h-14 px-8 text-lg">
+          <Link to={leaveTo}>{leaveTo === '/learned' ? '練別組' : '回到短文'}</Link>
+        </Button>
+      </div>
+    </section>
   )
 }
