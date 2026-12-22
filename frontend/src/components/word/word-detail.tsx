@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, type Ref } from 'react'
 import { Link } from 'react-router'
 import { PlayButton } from '@/components/word/play-button'
 import { WordFamilies } from '@/components/word/word-families'
@@ -7,12 +7,14 @@ import { groupRelated, relationLabel, splitByFocus, type Marked, type Word } fro
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { useWordNote } from '@/lib/use-word-note'
 
-export function WordDetail({ word, player }: { word: Word; player: ClipPlayer }) {
+type Props = { word: Word; player: ClipPlayer; meaningRef?: Ref<HTMLUListElement> }
+
+export function WordDetail({ word, player, meaningRef }: Props) {
   const [note, setNote] = useWordNote(word)
   const related = groupRelated(word.related)
   return (
     <div className="space-y-7">
-      <ul className="space-y-1 text-xl font-bold">
+      <ul ref={meaningRef} className="space-y-1 text-xl font-bold">
         {word.senses.map((sense, index) => (
           <li key={index}>
             <PartOfSpeech value={sense.partOfSpeech} />

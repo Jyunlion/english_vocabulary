@@ -19,8 +19,12 @@ export function kept<T>(key: string): T | null {
   }
 }
 
+export function forget(key: string) {
+  localStorage.removeItem(key)
+}
+
 export function forgetKept() {
-  for (const key of ['study-round', 'tomorrow-round', 'practice', 'article-draft']) localStorage.removeItem(key)
+  for (const key of ['study-round', 'tomorrow-round', 'undo-step', 'practice', 'article-draft']) localStorage.removeItem(key)
 }
 
 export function studyDay(now = new Date()) {

@@ -3,9 +3,11 @@ package study_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
 
@@ -65,5 +67,17 @@ func TestBackupKeepsNotes(t *testing.T) {
 	backup.Notes = []study.BackupNote{{Text: ""}}
 	if err := f.service.Restore(ctx, backup); !errors.Is(err, study.ErrInvalidBackup) {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestWordsAreFoundByTheirNote(t *testing.T) {
+	f := newFixture(t, 2)
+	id := f.queue()[0].Word.ID
+	f.setNote(id, "想到 Zebra 的腿麻")
+	for _, text := range []string{"腿麻", "zebra"} {
+		found, err := book.NewStore(f.pool).Search(context.Background(), text, 5)
+		if err != nil || !slices.Equal(found, []int64{id}) {
+			t.Fatalf("%s: got %v, %v", text, found, err)
+		}
 	}
 }

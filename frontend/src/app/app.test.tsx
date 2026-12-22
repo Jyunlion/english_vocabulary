@@ -546,3 +546,43 @@ test('an article that was not saved is still there after leaving the page', asyn
   expect(screen.getByLabelText('內文')).toHaveValue('')
   expect(localStorage.getItem('article-draft')).toBeNull()
 })
+
+test('a rating can still be undone after leaving the round', async () => {
+  replies['PUT /api/words/7/reviews'] = [reviewed]
+  replies['DELETE /api/words/7/reviews'] = [{ status: 204 }]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 3')
+  expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
+  cleanup()
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [], learnedToday: 0, recalledToday: 1 } }]
+  open('/study')
+  await userEvent.click(await screen.findByRole('button', { name: '復原上一次評分' }))
+  expect(await screen.findByText('可重新裝填的')).toBeInTheDocument()
+  expect(requests.some(({ key }) => key.startsWith('DELETE'))).toBe(true)
+})
+
+test('the previous new word can be seen again', async () => {
+  const second = { ...word, id: 8, headword: 'replay' }
+  replies['GET /api/queue'] = [
+    { status: 200, body: { items: [word, second].map((item) => ({ mode: 'learn', word: item, section, next: null })), learnedToday: 0, recalledToday: 0 } },
+  ]
+  replies['PUT /api/words/7/card'] = [{ status: 204 }]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' ')
+  await screen.findByRole('heading', { name: 'replay' })
+  await userEvent.click(screen.getByRole('button', { name: '回到上一個單字' }))
+  expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '下一個' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '回到上一個單字' })).not.toBeInTheDocument()
+})
+
+test('signing out other devices asks first', async () => {
+  replies['DELETE /api/sessions/others'] = [{ status: 204 }]
+  open('/')
+  await userEvent.click(await screen.findByRole('button', { name: '登出其他裝置' }))
+  expect(requests.some(({ key }) => key.startsWith('DELETE'))).toBe(false)
+  await userEvent.click(screen.getByRole('button', { name: '確定登出其他裝置' }))
+  expect(await screen.findByText('其他裝置都已登出。')).toBeInTheDocument()
+})
