@@ -632,6 +632,14 @@ test('the calendar tells what was learned on a day', async () => {
   expect(screen.getByRole('button', { name: '上個月' })).toBeDisabled()
 })
 
+test('a phone is told how to keep the site on its home screen until that is turned down', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)', addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  open('/')
+  expect(await screen.findByRole('heading', { name: '放到手機主畫面，每天點一下就開' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '不用再提醒' }))
+  expect(screen.queryByRole('heading', { name: '放到手機主畫面，每天點一下就開' })).not.toBeInTheDocument()
+})
+
 test('finishing the whole book is told on the start page', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 20, notIntroduced: 0 } }]
   open('/')
