@@ -23,13 +23,18 @@ func TestAffixesLinkToTheirSectionAndShowWhetherAnyWordIsLearned(t *testing.T) {
 	}
 	id := f.queue()[0].Word.ID
 	f.introduce(id)
+	f.review(id, study.Forgot)
+	f.review(id, study.Forgot)
 	f.review(id, study.Recalled)
 	affixes, err := f.service.Affixes(ctx)
 	if err != nil || len(affixes) != 3 {
 		t.Fatalf("got %+v, %v", affixes, err)
 	}
-	for i, want := range []struct{ linked, learned bool }{{true, true}, {true, false}, {false, false}} {
-		if got := affixes[i]; (got.SectionID != nil) != want.linked || got.Learned != want.learned {
+	for i, want := range []struct {
+		linked, learned bool
+		forgotten       int
+	}{{true, true, 2}, {true, false, 0}, {false, false, 0}} {
+		if got := affixes[i]; (got.SectionID != nil) != want.linked || got.Learned != want.learned || got.TimesForgotten != want.forgotten {
 			t.Errorf("%s: got %+v", got.Affix.Affix, got)
 		}
 	}

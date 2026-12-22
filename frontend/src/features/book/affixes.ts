@@ -1,6 +1,15 @@
 import type { ListedAffix } from './api'
 
 const shortestMeaning = 3
+const oftenForgottenTimes = 3
+
+export type AffixFilter = 'all' | 'learned' | 'forgotten'
+
+export function filterAffixes(affixes: ListedAffix[], filter: AffixFilter) {
+  if (filter === 'learned') return affixes.filter(({ learned }) => learned)
+  if (filter === 'forgotten') return affixes.filter(({ timesForgotten }) => timesForgotten >= oftenForgottenTimes)
+  return affixes
+}
 
 export function byFirstLetter(affixes: ListedAffix[]) {
   const groups: { letter: string; affixes: ListedAffix[] }[] = []
