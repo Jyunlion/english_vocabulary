@@ -26,10 +26,10 @@
 | 3 | 手機與上線 | 功能 | Google Cloud Run 與 Neon 的部署流程和操作步驟 | 高 | 中 | 完成，尚未實際部署 | [PR 4](https://github.com/Jyunlion/english_vocabulary/pull/4) |
 | 4 | 書的內容 | 功能 | 整理 Part 1 其餘章節（共 326 個單字） | 高 | 高 | 完成 | 不開 PR |
 | 5 | 書的內容 | 功能 | 整理 Part 2 到 Part 5（Part 2 已到第 253 頁，共 897 個單字，下一頁是 MP3 242） | 高 | 高 | 進行中 | 不開 PR |
-| 6 | 學習體驗 | 功能 | 復原上一次評分 | 中 | 中 | 進行中 | [PR 5](https://github.com/Jyunlion/english_vocabulary/pull/5) |
-| 7 | 學習體驗 | 功能 | 搜尋單字 | 中 | 低 | 待辦 | |
-| 8 | 學習體驗 | 功能 | 當天學完後再加學幾個新字 | 中 | 低 | 待辦 | |
-| 9 | 維運與品質 | 功能 | 下載學習進度備份並還原 | 高 | 中 | 進行中 | `feat/progress-backup` |
+| 6 | 學習體驗 | 功能 | 復原上一次評分 | 中 | 中 | 完成 | [PR 5](https://github.com/Jyunlion/english_vocabulary/pull/5) |
+| 7 | 學習體驗 | 功能 | 搜尋單字 | 中 | 低 | 進行中 | `feat/word-search` |
+| 8 | 學習體驗 | 功能 | 當天學完後再加學幾個新字 | 中 | 低 | 進行中 | `feat/extra-new-words` |
+| 9 | 維運與品質 | 功能 | 下載學習進度備份並還原 | 高 | 中 | 進行中 | [PR 6](https://github.com/Jyunlion/english_vocabulary/pull/6) |
 
 ### #1 登入後從網站上傳單字檔與音檔
 - 使用者故事：身為擁有者，我想要直接在瀏覽器選檔案上傳，以便不用操作資料庫或指令。
