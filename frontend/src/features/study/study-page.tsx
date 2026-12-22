@@ -5,15 +5,15 @@ import { Link } from 'react-router'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
-import { api } from '@/lib/api'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
-import { saveLater, savedFirst, useOutbox } from '@/lib/outbox'
+import { saveLater, useOutbox } from '@/lib/outbox'
 import { canLearnMore, inRound, useSummary } from '@/lib/summary'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
+import { keepSession, loadSession } from './kept-session'
 import { LeaveLink } from './leave-link'
-import { afterLearning, afterRating, progress, returnsIn, startSession, stepsLeft, withNextReview, type NextReview, type Queue, type QueueItem, type Rating, type Session } from './session'
+import { afterLearning, afterRating, progress, returnsIn, stepsLeft, withNextReview, type NextReview, type QueueItem, type Rating, type Session } from './session'
 
 const preloadedCards = 4
 
@@ -34,7 +34,8 @@ export function StudyPage() {
   const [round, setRound] = useState(1)
   const queue = useQuery({
     queryKey: ['queue', round],
-    queryFn: () => savedFirst(() => api<Queue>('/queue')),
+    queryFn: loadSession,
+    networkMode: 'always',
     staleTime: Infinity,
     gcTime: 0,
   })
@@ -48,18 +49,20 @@ export function StudyPage() {
       </main>
     )
   }
-  return <Round key={round} queue={queue.data} onNextRound={() => setRound(round + 1)} />
+  return <Round key={round} opening={queue.data} onNextRound={() => setRound(round + 1)} />
 }
 
 type SavedRating = { before: Session; reviewPath: string }
 
-function Round({ queue, onNextRound }: { queue: Queue; onNextRound: () => void }) {
-  const [session, setSession] = useState(() => startSession(queue))
+function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => void }) {
+  const [session, setSession] = useState(opening)
   const [turn, setTurn] = useState(0)
   const [lastRating, setLastRating] = useState<SavedRating | null>(null)
   const [restored, setRestored] = useState(false)
   const outbox = useOutbox()
   const current = session.pending[0]
+
+  useEffect(() => keepSession(session), [session])
 
   useEffect(() => {
     const upcoming = session.pending.slice(0, preloadedCards).filter(({ word }) => word.audio)

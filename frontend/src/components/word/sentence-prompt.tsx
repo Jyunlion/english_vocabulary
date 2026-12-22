@@ -7,7 +7,9 @@ export function SentencePrompt({ example }: { example: Example }) {
       <p lang="en" className="text-2xl leading-relaxed whitespace-pre-line">
         {splitByFocus(example).map(({ text, isFocus }, index) =>
           isFocus ? (
-            <span key={index} role="img" aria-label="空格" className="mx-1 inline-block w-20 border-b-2 border-foreground" />
+            <span key={index} role="img" aria-label={`空格，${text[0]} 開頭`} className="mx-1 inline-block w-20 border-b-2 border-foreground">
+              {text[0]}
+            </span>
           ) : (
             <Fragment key={index}>{text}</Fragment>
           ),

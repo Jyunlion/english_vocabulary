@@ -56,6 +56,7 @@ beforeEach(() => {
     'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0 } }],
   }
   vi.stubGlobal('scrollTo', vi.fn())
+  vi.spyOn(Math, 'random').mockReturnValue(0)
   Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const key = `${init.method} ${url.replace(/reviews\/.+/, 'reviews')}`
@@ -377,7 +378,7 @@ test('practicing from a sentence hides the word until the answer is shown', asyn
   open('/practice/2026-03-09')
   await userEvent.click(await screen.findByRole('button', { name: '看例句，想單字' }))
   expect(await screen.findByText('這枝筆可以換筆芯。')).toBeInTheDocument()
-  expect(screen.getByRole('img', { name: '空格' })).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: '空格，r 開頭' })).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('refillable')
   await userEvent.keyboard(' ')
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
@@ -402,4 +403,32 @@ test('a reading links its words to the search and shows a translation on request
   expect(screen.queryByText('筆的事。')).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '看翻譯' }))
   expect(screen.getByText('筆的事。')).toBeInTheDocument()
+})
+
+test('a round loaded before losing the network can be left and continued', async () => {
+  open('/')
+  await screen.findByRole('link', { name: '開始' })
+  await vi.waitFor(() => expect(localStorage.getItem('study-round')).toContain('refillable'))
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
+  await userEvent.click(screen.getByRole('link', { name: '開始' }))
+  expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+})
+
+test('practice continues where it stopped', async () => {
+  const other = { ...word, id: 8, headword: 'reusable' }
+  replies['GET /api/learned'] = [
+    {
+      status: 200,
+      body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [word, other].map((item) => ({ ...item, status: 'learning' })) }], oftenForgotten: [] },
+    },
+  ]
+  open('/practice/2026-03-09')
+  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
+  await userEvent.keyboard(' 2')
+  expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
+  const remaining = screen.getByRole('heading', { level: 1 }).textContent
+  cleanup()
+  open('/practice/2026-03-09')
+  expect(await screen.findByRole('heading', { name: remaining! })).toBeInTheDocument()
+  expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
 })

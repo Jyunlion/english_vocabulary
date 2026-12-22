@@ -24,13 +24,6 @@ export function LearnedPage() {
             <p>還沒有學過的單字。</p>
           ) : (
             <div className="border-t">
-              {days.map(({ date, words }, index) => (
-                <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date}>
-                  {words.map((word) => (
-                    <WordItem key={word.id} word={word} note={word.status === 'new' ? '還沒回想' : undefined} player={player} />
-                  ))}
-                </Fold>
-              ))}
               {oftenForgotten.length > 0 && (
                 <Fold
                   title="常忘記的"
@@ -42,6 +35,13 @@ export function LearnedPage() {
                   ))}
                 </Fold>
               )}
+              {days.map(({ date, words }, index) => (
+                <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date}>
+                  {words.map((word) => (
+                    <WordItem key={word.id} word={word} note={word.status === 'new' ? '還沒回想' : undefined} player={player} />
+                  ))}
+                </Fold>
+              ))}
               <p className="mt-6 text-muted-foreground">只列出最近 7 個有學新單字的日子。更早的單字可以在「全書」找。</p>
               {player.failed && (
                 <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">

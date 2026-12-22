@@ -1,0 +1,28 @@
+import type { StudiedWord } from '@/features/book/api'
+import { keep, kept } from '@/lib/kept-today'
+
+export type Clue = 'word' | 'sentence'
+export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[] }
+type Stored = { chosen: string; clue: Clue; total: number; pending: number[] }
+
+const storageKey = 'practice'
+
+export function keepPractice(chosen: string, { clue, total, pending }: Practice) {
+  if (clue) keep(storageKey, { chosen, clue, total, pending: pending.map(({ id }) => id) } satisfies Stored)
+}
+
+export function resumePractice(chosen: string, words: StudiedWord[]): Practice {
+  const stored = kept<Stored>(storageKey)
+  if (stored?.chosen === chosen) {
+    const pending = stored.pending.flatMap((id) => words.find((word) => word.id === id) ?? [])
+    if (pending.length > 0) return { clue: stored.clue, total: stored.total, pending }
+  }
+  return { clue: null, total: words.length, pending: shuffled(words) }
+}
+
+function shuffled<T>(items: T[]) {
+  return items
+    .map((item) => ({ item, order: Math.random() }))
+    .sort((a, b) => a.order - b.order)
+    .map(({ item }) => item)
+}

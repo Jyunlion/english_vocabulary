@@ -12,6 +12,7 @@ import { PracticePage } from '@/features/learned/practice-page'
 import { StudyPage } from '@/features/study/study-page'
 import { TodayPage } from '@/features/today/today-page'
 import { api, ApiError, signedOutEvent } from '@/lib/api'
+import { forgetKept } from '@/lib/kept-today'
 import { sendWaiting } from '@/lib/outbox'
 import { cn } from '@/lib/utils'
 
@@ -37,6 +38,7 @@ function Gate() {
 
   useEffect(() => {
     function signedOut() {
+      forgetKept()
       queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'session' })
       queryClient.setQueryData(['session'], false)
     }
