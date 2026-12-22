@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { fromToday, useReadings } from '@/features/book/api'
 import { fetchSession, keptSession } from '@/features/study/kept-session'
 import { stepsLeft, type Session } from '@/features/study/session'
+import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { api, isUnreachable } from '@/lib/api'
 import { isAutoPlayOn, setAutoPlay } from '@/lib/auto-play'
 import { useOutbox } from '@/lib/outbox'
@@ -25,6 +26,7 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const { waiting, stuck } = useOutbox()
   const hasRound = summary.isSuccess && inRound(summary.data) > 0
   useQuery({ queryKey: ['next-round', summary.dataUpdatedAt], queryFn: fetchSession, enabled: hasRound, retry: false, gcTime: 0 })
+  useKeptTomorrow(summary)
 
   const isOffline = stuck || summary.fetchStatus === 'paused' || isUnreachable(summary.failureReason)
   const session = isOffline ? keptSession() : null

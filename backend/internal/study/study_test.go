@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"testing"
 	"time"
 
@@ -340,6 +341,22 @@ func TestWordsNotYetRecalledTakeThePlaceOfNewWordsTheNextDay(t *testing.T) {
 	}
 	if got := f.summary(); got.NewInRound != 5 {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestTomorrowQueueMatchesTheNextDay(t *testing.T) {
+	f := newFixture(t, 30)
+	for _, item := range f.queue() {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	tomorrow, err := f.service.TomorrowQueue(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if next := f.fullQueue(); len(next.Items) == 0 || !reflect.DeepEqual(tomorrow, next) {
+		t.Fatalf("tomorrow = %+v, next day = %+v", tomorrow, next)
 	}
 }
 

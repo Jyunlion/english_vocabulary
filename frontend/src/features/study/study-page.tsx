@@ -14,6 +14,7 @@ import { keepSession, loadSession } from './kept-session'
 import { LeaveLink } from './leave-link'
 import { RoundHeader } from './round-header'
 import { afterLearning, afterRating, progress, returnsIn, stepsLeft, withNextReview, type NextReview, type QueueItem, type Rating, type Session } from './session'
+import { useKeptTomorrow } from './use-kept-tomorrow'
 
 const preloadedCards = 4
 
@@ -139,6 +140,8 @@ function Finished({ learned, recalled, onNextRound }: FinishedProps) {
     void queryClient.invalidateQueries({ queryKey: ['summary'] })
     void queryClient.invalidateQueries({ queryKey: ['sections'] })
   }, [queryClient, waiting])
+
+  useKeptTomorrow(summary)
 
   const upToDate = waiting === 0 && summary.isSuccess && summary.fetchStatus === 'idle' ? summary.data : null
   const isOffline = stuck || summary.isError || summary.fetchStatus === 'paused'

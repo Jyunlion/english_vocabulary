@@ -75,6 +75,7 @@ type Reviewed struct {
 }
 
 type Queue struct {
+	Date          string      `json:"date"`
 	Items         []QueueItem `json:"items"`
 	LearnedToday  int         `json:"learnedToday"`
 	RecalledToday int         `json:"recalledToday"`
@@ -121,8 +122,8 @@ type plan struct {
 	cards    map[int64]card
 }
 
-func (s *Service) plan(ctx context.Context) (plan, error) {
-	p := plan{today: studyDay(s.now(), s.zone)}
+func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
+	p := plan{today: day}
 	var err error
 	if p.sections, err = s.book.Sections(ctx); err != nil {
 		return p, err
@@ -174,7 +175,7 @@ func (p plan) reviewsInRound() int {
 }
 
 func (s *Service) Summary(ctx context.Context) (Summary, error) {
-	p, err := s.plan(ctx)
+	p, err := s.plan(ctx, s.Today())
 	if err != nil {
 		return Summary{}, err
 	}
@@ -225,7 +226,15 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 }
 
 func (s *Service) Queue(ctx context.Context) (Queue, error) {
-	p, err := s.plan(ctx)
+	return s.queueOn(ctx, s.Today())
+}
+
+func (s *Service) TomorrowQueue(ctx context.Context) (Queue, error) {
+	return s.queueOn(ctx, s.Today().AddDate(0, 0, 1))
+}
+
+func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
+	p, err := s.plan(ctx, day)
 	if err != nil {
 		return Queue{}, err
 	}
@@ -247,7 +256,7 @@ func (s *Service) Queue(ctx context.Context) (Queue, error) {
 		}
 		items = append(items, QueueItem{Mode: mode, Word: word, Section: sections[word.SectionID], Next: p.cards[word.ID].nextReview(p.today)})
 	}
-	return Queue{Items: items, LearnedToday: p.counts.introduced, RecalledToday: p.counts.recalled}, nil
+	return Queue{Date: p.today.Format(time.DateOnly), Items: items, LearnedToday: p.counts.introduced, RecalledToday: p.counts.recalled}, nil
 }
 
 func (s *Service) Today() time.Time {
