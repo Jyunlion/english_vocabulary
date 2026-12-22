@@ -13,12 +13,12 @@ only point here. Keep it short: every line costs context in every session.
 
 ### Commands
 
-Run Go commands in `backend/`, npm commands in `frontend/`. `docker compose up -d db` starts PostgreSQL.
+Run Go commands in `backend/`, npm commands in `frontend/`. `docker compose up -d db` starts PostgreSQL; database tests need `TEST_DATABASE_URL=postgres://vocab:vocab@localhost:5432/vocab?sslmode=disable` (each test uses its own schema).
 
 | Purpose   | Command        |
 |-----------|----------------|
 | Install   | `go mod download`; `npm ci` |
-| Dev/run   | `go run ./cmd/server`; `npm run dev` |
+| Dev/run   | `go run ./cmd/migrate`; `go run ./cmd/import <file.json>`; `go run ./cmd/server` (env vars in README); `npm run dev` |
 | Test      | `go test ./...`; `npm test -- --run` |
 | Lint      | `golangci-lint run`; `npm run lint` |
 | Typecheck | `go vet ./...`; `npm run typecheck` |

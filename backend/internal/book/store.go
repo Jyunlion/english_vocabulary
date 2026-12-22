@@ -1,0 +1,108 @@
+package book
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+const foreignKeyViolation = "23503"
+
+type Store struct {
+	pool *pgxpool.Pool
+}
+
+func NewStore(pool *pgxpool.Pool) *Store {
+	return &Store{pool: pool}
+}
+
+func (s *Store) Import(ctx context.Context, file ImportFile) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		for ordinal, section := range file.Sections {
+			if err := importSection(ctx, tx, ordinal, section); err != nil {
+				return fmt.Errorf("section %q: %w", section.Affix, err)
+			}
+		}
+		return nil
+	})
+}
+
+func importSection(ctx context.Context, tx pgx.Tx, ordinal int, section ImportSection) error {
+	variants := section.Variants
+	if variants == nil {
+		variants = []string{}
+	}
+	var sectionID int64
+	err := tx.QueryRow(ctx, `
+		INSERT INTO sections (part, group_title, affix, variants, meaning, start_page, ordinal)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		ON CONFLICT (part, group_title, affix) DO UPDATE
+		SET variants = excluded.variants, meaning = excluded.meaning,
+		    start_page = excluded.start_page, ordinal = excluded.ordinal
+		RETURNING id`,
+		section.Part, section.Group, section.Affix, variants, section.Meaning, section.Words[0].Page, ordinal,
+	).Scan(&sectionID)
+	if err != nil {
+		return err
+	}
+	headwords := make([]string, 0, len(section.Words))
+	for wordOrdinal, word := range section.Words {
+		headwords = append(headwords, word.Headword)
+		_, err := tx.Exec(ctx, `
+			INSERT INTO words (section_id, ordinal, headword, page, track, detail)
+			VALUES ($1, $2, $3, $4, $5, $6)
+			ON CONFLICT (section_id, headword) DO UPDATE
+			SET ordinal = excluded.ordinal, page = excluded.page, track = excluded.track, detail = excluded.detail`,
+			sectionID, wordOrdinal, word.Headword, word.Page, word.Track, word.Detail)
+		if err != nil {
+			return fmt.Errorf("word %q: %w", word.Headword, err)
+		}
+	}
+	_, err = tx.Exec(ctx, `DELETE FROM words WHERE section_id = $1 AND headword <> ALL ($2)`, sectionID, headwords)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == foreignKeyViolation {
+		return errors.New("a word missing from the file already has study progress")
+	}
+	return err
+}
+
+func (s *Store) Sections(ctx context.Context) ([]Section, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT s.id, s.part, s.group_title, s.affix, s.variants, s.meaning, array_agg(w.id ORDER BY w.ordinal)
+		FROM sections s JOIN words w ON w.section_id = s.id
+		GROUP BY s.id
+		ORDER BY s.part, s.start_page, s.ordinal`)
+	if err != nil {
+		return nil, fmt.Errorf("list sections: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Section, error) {
+		var section Section
+		err := row.Scan(&section.ID, &section.Part, &section.Group, &section.Affix, &section.Variants, &section.Meaning, &section.WordIDs)
+		return section, err
+	})
+}
+
+func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, section_id, headword, page, track, detail FROM words WHERE id = ANY ($1)`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("list words: %w", err)
+	}
+	words, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Word, error) {
+		var word Word
+		err := row.Scan(&word.ID, &word.SectionID, &word.Headword, &word.Page, &word.Track, &word.Detail)
+		return word, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read words: %w", err)
+	}
+	slices.SortFunc(words, func(a, b Word) int {
+		return slices.Index(ids, a.ID) - slices.Index(ids, b.ID)
+	})
+	return words, nil
+}

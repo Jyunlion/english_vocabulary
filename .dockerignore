@@ -1,0 +1,6 @@
+.git
+.env
+private
+docs
+**/node_modules
+**/dist

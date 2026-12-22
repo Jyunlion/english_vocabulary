@@ -1,0 +1,205 @@
+import { useEffect, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { X } from 'lucide-react'
+import { Link } from 'react-router'
+import { QueryState } from '@/components/query-state'
+import { Button } from '@/components/ui/button'
+import { WordDetail } from '@/components/word/word-detail'
+import { WordHeading } from '@/components/word/word-heading'
+import { WordParts } from '@/components/word/word-parts'
+import { api, ApiError } from '@/lib/api'
+import { inRound, useSummary } from '@/lib/summary'
+import { useClipPlayer } from '@/lib/use-clip-player'
+import { createUUID } from '@/lib/uuid'
+import { afterLearning, afterRating, progress, startSession, type QueueItem, type Rating } from './session'
+
+const ratings: { value: Rating; label: string; shortcut: string }[] = [
+  { value: 'forgot', label: '忘了', shortcut: '1' },
+  { value: 'recalled', label: '想起來了', shortcut: '2' },
+  { value: 'easy', label: '很熟', shortcut: '3' },
+]
+
+export function StudyPage() {
+  const [round, setRound] = useState(1)
+  const queue = useQuery({
+    queryKey: ['queue', round],
+    queryFn: () => api<{ items: QueueItem[] }>('/queue'),
+    staleTime: Infinity,
+    gcTime: 0,
+  })
+  if (!queue.isSuccess) {
+    return (
+      <main className="mx-auto max-w-2xl px-5 py-6">
+        <LeaveLink />
+        <div className="mt-6">
+          <QueryState query={queue}>{() => null}</QueryState>
+        </div>
+      </main>
+    )
+  }
+  return <Round key={round} items={queue.data.items} onNextRound={() => setRound(round + 1)} />
+}
+
+function Round({ items, onNextRound }: { items: QueueItem[]; onNextRound: () => void }) {
+  const [session, setSession] = useState(() => startSession(items))
+  const current = session.pending[0]
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      <header className="flex items-center gap-4 px-3 py-3 sm:px-5">
+        <LeaveLink />
+        <progress className="book-progress" aria-label="這一輪的進度" max={1} value={progress(session)} />
+      </header>
+      {current ? (
+        <Card
+          key={`${current.word.id}-${current.mode}-${session.done}-${session.pending.length}`}
+          item={current}
+          onLearned={() => setSession(afterLearning)}
+          onRated={(rating) => setSession((previous) => afterRating(previous, rating))}
+        />
+      ) : (
+        <Finished learned={session.learned} recalled={session.recalled} onNextRound={onNextRound} />
+      )}
+    </main>
+  )
+}
+
+type CardProps = { item: QueueItem; onLearned: () => void; onRated: (rating: Rating) => void }
+
+function Card({ item, onLearned, onRated }: CardProps) {
+  const { word, section, mode } = item
+  const [revealed, setRevealed] = useState(mode === 'learn')
+  const [reviewID] = useState(createUUID)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const player = useClipPlayer()
+  const learn = useMutation({ mutationFn: () => api(`/words/${word.id}/card`, 'PUT'), onSuccess: onLearned })
+  const rate = useMutation({
+    mutationFn: async (rating: Rating) => {
+      try {
+        await api(`/words/${word.id}/reviews/${reviewID}`, 'PUT', { rating })
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 409) return 'recalled'
+        throw error
+      }
+      return rating
+    },
+    onSuccess: onRated,
+  })
+  const saving = learn.isPending || rate.isPending
+  const error = learn.error ?? rate.error
+
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  }, [])
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || saving) return
+      if (event.key === ' ' && !(event.target instanceof HTMLElement && event.target.closest('button, a'))) {
+        event.preventDefault()
+        if (!revealed) setRevealed(true)
+        else if (mode === 'learn') learn.mutate()
+      }
+      if (event.key.toLowerCase() === 'p' && word.audio) void player.play(word.track, word.audio)
+      const rating = ratings.find(({ shortcut }) => shortcut === event.key)
+      if (rating && revealed && mode === 'review') rate.mutate(rating.value)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
+
+  return (
+    <>
+      <div className="flex-1">
+        <section className="space-y-7 bg-field px-5 py-8 sm:px-8">
+          <WordHeading ref={heading} word={word} player={player} />
+          {revealed ? <WordParts parts={word.parts} /> : <div className="h-15 sm:h-16" />}
+        </section>
+        {revealed && (
+          <div className="space-y-7 px-5 py-7 sm:px-8">
+            <WordDetail word={word} player={player} />
+            <p className="text-muted-foreground">
+              <span lang="en">{section.affix}</span>，書本第 {word.page} 頁
+            </p>
+          </div>
+        )}
+      </div>
+      <footer className="sticky bottom-0 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
+        {(error || player.failed) && (
+          <p role="alert" className="mb-3 text-destructive">
+            {error ? `沒有存到：${error.message}` : '這段發音播不出來，請再按一次。'}
+          </p>
+        )}
+        {!revealed && (
+          <Button className="h-14 w-full text-lg" onClick={() => setRevealed(true)}>
+            看答案
+          </Button>
+        )}
+        {revealed && mode === 'learn' && (
+          <Button className="h-14 w-full text-lg" disabled={saving} onClick={() => learn.mutate()}>
+            下一個
+          </Button>
+        )}
+        {revealed && mode === 'review' && (
+          <div className="grid grid-cols-3 gap-2">
+            {ratings.map(({ value, label, shortcut }) => (
+              <Button
+                key={value}
+                variant={value === 'recalled' ? 'default' : 'outline'}
+                className="h-14 px-2 text-lg"
+                aria-keyshortcuts={shortcut}
+                disabled={saving}
+                onClick={() => rate.mutate(value)}
+              >
+                {label}
+                <kbd aria-hidden className="hidden font-sans text-sm opacity-70 [@media(hover:hover)]:inline">
+                  {shortcut}
+                </kbd>
+              </Button>
+            ))}
+          </div>
+        )}
+      </footer>
+    </>
+  )
+}
+
+type FinishedProps = { learned: number; recalled: number; onNextRound: () => void }
+
+function Finished({ learned, recalled, onNextRound }: FinishedProps) {
+  const queryClient = useQueryClient()
+  const summary = useSummary()
+  useEffect(() => {
+    void queryClient.invalidateQueries({ queryKey: ['summary'] })
+    void queryClient.invalidateQueries({ queryKey: ['sections'] })
+  }, [queryClient])
+
+  const remaining = summary.data && !summary.isFetching ? inRound(summary.data) : 0
+  const results = [learned > 0 && `學了 ${learned} 個新單字`, recalled > 0 && `想起 ${recalled} 個單字`].filter(Boolean)
+  return (
+    <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
+      <h1 className="text-3xl font-bold">{remaining > 0 ? '這一輪做完了' : '今天的份做完了'}</h1>
+      {results.length > 0 && <p className="mt-3 text-lg">{results.join('，')}。</p>}
+      <div className="mt-7 flex flex-wrap gap-3">
+        {remaining > 0 && (
+          <Button className="h-14 px-8 text-lg" onClick={onNextRound}>
+            再做一輪
+          </Button>
+        )}
+        <Button asChild variant={remaining > 0 ? 'outline' : 'default'} className="h-14 px-8 text-lg">
+          <Link to="/">回到今天</Link>
+        </Button>
+      </div>
+    </section>
+  )
+}
+
+function LeaveLink() {
+  return (
+    <Button asChild variant="ghost" size="icon" className="size-11 rounded-full">
+      <Link to="/" aria-label="離開，進度已保留">
+        <X className="size-5" />
+      </Link>
+    </Button>
+  )
+}

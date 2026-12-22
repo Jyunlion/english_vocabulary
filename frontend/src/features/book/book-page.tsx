@@ -1,0 +1,69 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router'
+import { QueryState } from '@/components/query-state'
+import { api } from '@/lib/api'
+import { affixColor } from '@/lib/book'
+import { cn } from '@/lib/utils'
+import type { SectionProgress } from './api'
+
+export function BookPage() {
+  const sections = useQuery({
+    queryKey: ['sections'],
+    queryFn: () => api<{ sections: SectionProgress[] }>('/sections'),
+  })
+  return (
+    <>
+      <h1 className="mb-8 text-3xl font-bold">全書</h1>
+      <QueryState query={sections}>
+        {(data) =>
+          data.sections.length === 0 ? (
+            <p>還沒匯入書的內容，匯入方式寫在專案的 README。</p>
+          ) : (
+            groupSections(data.sections).map(({ title, sections: members }) => (
+              <section key={title} className="mb-10">
+                <h2 className="text-xl font-bold">{title}</h2>
+                <ul className="mt-3 border-t">
+                  {members.map((section) => (
+                    <li key={section.id} className="border-b">
+                      <Link
+                        to={`/book/${section.id}`}
+                        className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      >
+                        <span>
+                          <span lang="en" className={cn('mr-3 text-xl font-bold', affixColor(section.part))}>
+                            {section.affix}
+                          </span>
+                          <span lang="en">{section.meaning}</span>
+                        </span>
+                        <span>
+                          學過 {section.learnedCount}，共 {section.wordCount}
+                        </span>
+                        <progress
+                          aria-hidden
+                          className="book-progress col-span-2 h-1.5!"
+                          max={section.wordCount}
+                          value={section.learnedCount}
+                        />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
+          )
+        }
+      </QueryState>
+    </>
+  )
+}
+
+function groupSections(sections: SectionProgress[]) {
+  const groups: { title: string; sections: SectionProgress[] }[] = []
+  for (const section of sections) {
+    const title = `Part ${section.part} ${section.group}`
+    const last = groups.at(-1)
+    if (last?.title === title) last.sections.push(section)
+    else groups.push({ title, sections: [section] })
+  }
+  return groups
+}

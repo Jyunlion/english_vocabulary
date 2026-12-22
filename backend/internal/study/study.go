@@ -1,0 +1,283 @@
+package study
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+)
+
+const (
+	reviewsPerRound     = 30
+	pauseNewWordsBeyond = 100
+	recentDays          = 14
+	MaxNewPerDay        = 50
+)
+
+var (
+	ErrNotFound = errors.New("word not found")
+	ErrNotDue   = errors.New("word is not due")
+)
+
+type Service struct {
+	store *Store
+	book  *book.Store
+	zone  *time.Location
+	now   func() time.Time
+}
+
+func NewService(store *Store, bookStore *book.Store, zone *time.Location, now func() time.Time) *Service {
+	return &Service{store: store, book: bookStore, zone: zone, now: now}
+}
+
+type Day struct {
+	Date   string `json:"date"`
+	Active bool   `json:"active"`
+}
+
+type Summary struct {
+	Date            string `json:"date"`
+	ReviewsDue      int    `json:"reviewsDue"`
+	ReviewsInRound  int    `json:"reviewsInRound"`
+	NewInRound      int    `json:"newInRound"`
+	ToRecall        int    `json:"toRecall"`
+	NewWordsPaused  bool   `json:"newWordsPaused"`
+	IntroducedToday int    `json:"introducedToday"`
+	ReviewedToday   int    `json:"reviewedToday"`
+	DueTomorrow     int    `json:"dueTomorrow"`
+	NewPerDay       int    `json:"newPerDay"`
+	Streak          int    `json:"streak"`
+	Days            []Day  `json:"days"`
+	WordCount       int    `json:"wordCount"`
+	LearnedCount    int    `json:"learnedCount"`
+}
+
+type QueueItem struct {
+	Mode    string       `json:"mode"`
+	Word    book.Word    `json:"word"`
+	Section book.Section `json:"section"`
+}
+
+type SectionProgress struct {
+	book.Section
+	WordCount    int `json:"wordCount"`
+	LearnedCount int `json:"learnedCount"`
+	FirmCount    int `json:"firmCount"`
+}
+
+type WordProgress struct {
+	book.Word
+	Status string `json:"status"`
+}
+
+type SectionDetail struct {
+	book.Section
+	Words []WordProgress `json:"words"`
+}
+
+type plan struct {
+	today    time.Time
+	reviews  []int64
+	newWords []int64
+	toRecall []int64
+	paused   bool
+	settings int
+	counts   dayCounts
+	sections []book.Section
+	cards    map[int64]card
+}
+
+func (s *Service) plan(ctx context.Context) (plan, error) {
+	p := plan{today: studyDay(s.now(), s.zone)}
+	var err error
+	if p.sections, err = s.book.Sections(ctx); err != nil {
+		return p, err
+	}
+	if p.cards, err = s.store.cards(ctx); err != nil {
+		return p, err
+	}
+	if p.settings, err = s.store.newPerDay(ctx); err != nil {
+		return p, err
+	}
+	if p.counts, err = s.store.countsOn(ctx, p.today); err != nil {
+		return p, err
+	}
+	due, err := s.store.dueWordIDs(ctx, p.today)
+	if err != nil {
+		return p, err
+	}
+	for _, id := range due {
+		if p.cards[id].LastReviewedOn == nil {
+			p.toRecall = append(p.toRecall, id)
+		} else {
+			p.reviews = append(p.reviews, id)
+		}
+	}
+	p.paused = len(p.reviews) > pauseNewWordsBeyond
+	if p.paused {
+		return p, nil
+	}
+	remaining := p.settings - p.counts.introduced
+	for _, section := range p.sections {
+		for _, id := range section.WordIDs {
+			if remaining <= 0 {
+				return p, nil
+			}
+			if _, known := p.cards[id]; !known {
+				p.newWords = append(p.newWords, id)
+				remaining--
+			}
+		}
+	}
+	return p, nil
+}
+
+func (s *Service) Summary(ctx context.Context) (Summary, error) {
+	p, err := s.plan(ctx)
+	if err != nil {
+		return Summary{}, err
+	}
+	activeDays, err := s.store.activeDays(ctx)
+	if err != nil {
+		return Summary{}, err
+	}
+	summary := Summary{
+		Date:            p.today.Format(time.DateOnly),
+		ReviewsDue:      len(p.reviews),
+		ReviewsInRound:  min(len(p.reviews), reviewsPerRound),
+		NewInRound:      len(p.newWords),
+		ToRecall:        len(p.toRecall),
+		NewWordsPaused:  p.paused,
+		IntroducedToday: p.counts.introduced,
+		ReviewedToday:   p.counts.reviewed,
+		NewPerDay:       p.settings,
+		Streak:          streak(activeDays, p.today),
+	}
+	active := make(map[time.Time]bool, len(activeDays))
+	for _, day := range activeDays {
+		active[day] = true
+	}
+	for offset := recentDays - 1; offset >= 0; offset-- {
+		day := p.today.AddDate(0, 0, -offset)
+		summary.Days = append(summary.Days, Day{Date: day.Format(time.DateOnly), Active: active[day]})
+	}
+	tomorrow := p.today.AddDate(0, 0, 1)
+	for _, c := range p.cards {
+		if !c.DueOn.After(tomorrow) {
+			summary.DueTomorrow++
+		}
+		if c.LastReviewedOn != nil {
+			summary.LearnedCount++
+		}
+	}
+	for _, section := range p.sections {
+		summary.WordCount += len(section.WordIDs)
+	}
+	return summary, nil
+}
+
+func (s *Service) Queue(ctx context.Context) ([]QueueItem, error) {
+	p, err := s.plan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	reviews := p.reviews[:min(len(p.reviews), reviewsPerRound)]
+	ids := append(append(append([]int64{}, reviews...), p.newWords...), p.toRecall...)
+	words, err := s.book.Words(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	sections := make(map[int64]book.Section, len(p.sections))
+	for _, section := range p.sections {
+		sections[section.ID] = section
+	}
+	items := make([]QueueItem, 0, len(words))
+	for _, word := range words {
+		mode := "review"
+		if _, known := p.cards[word.ID]; !known {
+			mode = "learn"
+		}
+		items = append(items, QueueItem{Mode: mode, Word: word, Section: sections[word.SectionID]})
+	}
+	return items, nil
+}
+
+func (s *Service) Introduce(ctx context.Context, wordID int64) error {
+	return s.store.introduce(ctx, wordID, studyDay(s.now(), s.zone))
+}
+
+func (s *Service) Review(ctx context.Context, wordID int64, reviewID uuid.UUID, rating Rating) (time.Time, error) {
+	return s.store.review(ctx, wordID, reviewID, rating, studyDay(s.now(), s.zone))
+}
+
+func (s *Service) SetNewPerDay(ctx context.Context, count int) error {
+	return s.store.setNewPerDay(ctx, count)
+}
+
+func (s *Service) Sections(ctx context.Context) ([]SectionProgress, error) {
+	sections, err := s.book.Sections(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cards, err := s.store.cards(ctx)
+	if err != nil {
+		return nil, err
+	}
+	progress := make([]SectionProgress, 0, len(sections))
+	for _, section := range sections {
+		item := SectionProgress{Section: section, WordCount: len(section.WordIDs)}
+		for _, id := range section.WordIDs {
+			switch status(cards, id) {
+			case "firm":
+				item.FirmCount++
+				item.LearnedCount++
+			case "learning":
+				item.LearnedCount++
+			}
+		}
+		progress = append(progress, item)
+	}
+	return progress, nil
+}
+
+func (s *Service) Section(ctx context.Context, id int64) (SectionDetail, error) {
+	sections, err := s.book.Sections(ctx)
+	if err != nil {
+		return SectionDetail{}, err
+	}
+	for _, section := range sections {
+		if section.ID != id {
+			continue
+		}
+		words, err := s.book.Words(ctx, section.WordIDs)
+		if err != nil {
+			return SectionDetail{}, err
+		}
+		cards, err := s.store.cards(ctx)
+		if err != nil {
+			return SectionDetail{}, err
+		}
+		detail := SectionDetail{Section: section}
+		for _, word := range words {
+			detail.Words = append(detail.Words, WordProgress{Word: word, Status: status(cards, word.ID)})
+		}
+		return detail, nil
+	}
+	return SectionDetail{}, fmt.Errorf("section %d: %w", id, ErrNotFound)
+}
+
+func status(cards map[int64]card, wordID int64) string {
+	c, known := cards[wordID]
+	switch {
+	case !known || c.LastReviewedOn == nil:
+		return "new"
+	case c.Stability >= firmStability:
+		return "firm"
+	default:
+		return "learning"
+	}
+}

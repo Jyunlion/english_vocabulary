@@ -1,0 +1,81 @@
+import { Fragment } from 'react'
+import { PlayButton } from '@/components/word/play-button'
+import { groupRelated, type Example, type Related, type Word } from '@/lib/book'
+import type { ClipPlayer } from '@/lib/use-clip-player'
+
+const relationLabel: Record<Related['relation'], string> = {
+  derivative: '衍生',
+  synonym: '同義',
+  antonym: '反義',
+}
+
+export function WordDetail({ word, player }: { word: Word; player: ClipPlayer }) {
+  const related = groupRelated(word.related)
+  return (
+    <div className="space-y-7">
+      <ul className="space-y-1 text-xl font-bold">
+        {word.senses.map((sense, index) => (
+          <li key={index}>
+            <PartOfSpeech value={sense.partOfSpeech} />
+            {sense.meaning}
+          </li>
+        ))}
+      </ul>
+      <ul className="space-y-5">
+        {word.examples.map((example, index) => (
+          <li key={index} className="flex items-start gap-1">
+            <div className="min-w-0 flex-1">
+              <p lang="en" className="text-lg leading-relaxed whitespace-pre-line">
+                <Highlighted example={example} />
+              </p>
+              <p className="mt-1 leading-relaxed whitespace-pre-line text-muted-foreground">{example.translation}</p>
+            </div>
+            <PlayButton player={player} track={word.track} clip={example.audio} label={`播放例句 ${index + 1}`} className="-mt-1.5" />
+          </li>
+        ))}
+      </ul>
+      {related.length > 0 && (
+        <ul className="space-y-1">
+          {related.map(({ relation, term, senses }) => (
+            <li key={`${relation}-${term}`}>
+              <span className="mr-2 text-muted-foreground">{relationLabel[relation]}</span>
+              <span lang="en" className="mr-2 font-bold">
+                {term}
+              </span>
+              {senses.map((sense, index) => (
+                <span key={index} className="mr-3">
+                  <PartOfSpeech value={sense.partOfSpeech} />
+                  {sense.meaning}
+                </span>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function PartOfSpeech({ value }: { value: string }) {
+  if (!value) return null
+  return <span className="mr-2 text-base font-normal text-muted-foreground">{value}</span>
+}
+
+function Highlighted({ example }: { example: Example }) {
+  const focus = example.focus ?? []
+  if (focus.length === 0) return example.text
+  const pattern = new RegExp(`(${focus.map(escapePattern).join('|')})`)
+  return example.text.split(pattern).map((piece, index) =>
+    focus.includes(piece) ? (
+      <strong key={index} className="underline decoration-2 underline-offset-4">
+        {piece}
+      </strong>
+    ) : (
+      <Fragment key={index}>{piece}</Fragment>
+    ),
+  )
+}
+
+function escapePattern(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
