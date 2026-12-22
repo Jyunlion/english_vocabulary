@@ -54,7 +54,6 @@ func (h studyHandler) search(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, map[string]any{"words": words}, err)
 }
 
-<<<<<<< HEAD
 func (h studyHandler) addExtraWords(w http.ResponseWriter, r *http.Request) {
 	if err := h.study.AddExtraWords(r.Context()); err != nil {
 		writeStudyError(w, r, err)
@@ -63,8 +62,6 @@ func (h studyHandler) addExtraWords(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-=======
->>>>>>> origin/develop
 func (h studyHandler) introduce(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {
