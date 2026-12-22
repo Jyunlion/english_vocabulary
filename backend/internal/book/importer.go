@@ -11,6 +11,7 @@ import (
 
 type ImportFile struct {
 	Sections []ImportSection `json:"sections"`
+	Readings []ImportReading `json:"readings"`
 }
 
 type ImportSection struct {
@@ -54,8 +55,8 @@ func (f ImportFile) WordCount() int {
 }
 
 func (f ImportFile) validate() error {
-	if len(f.Sections) == 0 {
-		return errors.New("content has no sections")
+	if len(f.Sections) == 0 && len(f.Readings) == 0 {
+		return errors.New("content has no sections or readings")
 	}
 	var problems []error
 	for _, section := range f.Sections {
@@ -71,6 +72,11 @@ func (f ImportFile) validate() error {
 			if err := word.validate(); err != nil {
 				problems = append(problems, fmt.Errorf("word %q: %w", word.Headword, err))
 			}
+		}
+	}
+	for _, reading := range f.Readings {
+		if err := reading.validate(); err != nil {
+			problems = append(problems, fmt.Errorf("reading %q: %w", reading.Title, err))
 		}
 	}
 	return errors.Join(problems...)
@@ -97,16 +103,23 @@ func (w ImportWord) validate() error {
 		}
 	}
 	for _, example := range w.Examples {
-		if example.Text == "" || example.Translation == "" {
-			return errors.New("example needs text and translation")
+		if err := validateText(example.Text, example.Translation, example.Focus); err != nil {
+			return err
 		}
 		if !example.Audio.valid() {
 			return errors.New("example audio clip must end after it starts")
 		}
-		for _, focus := range example.Focus {
-			if !strings.Contains(example.Text, focus) {
-				return fmt.Errorf("focus %q is not in the example", focus)
-			}
+	}
+	return nil
+}
+
+func validateText(text, translation string, focus []string) error {
+	if text == "" || translation == "" {
+		return errors.New("text and translation are required")
+	}
+	for _, term := range focus {
+		if !strings.Contains(text, term) {
+			return fmt.Errorf("focus %q is not in the text", term)
 		}
 	}
 	return nil

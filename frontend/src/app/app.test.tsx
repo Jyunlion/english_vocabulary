@@ -382,3 +382,24 @@ test('practicing from a sentence hides the word until the answer is shown', asyn
   await userEvent.keyboard(' ')
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
 })
+
+test('a reading links its words to the search and shows a translation on request', async () => {
+  replies['GET /api/readings/3'] = [
+    {
+      status: 200,
+      body: {
+        id: 3,
+        title: 'Two Pens',
+        translation: '兩枝筆',
+        page: 40,
+        paragraphs: [{ text: 'Pen affairs affect a refillable pen.', translation: '筆的事。', focus: ['refillable', 'affair'] }],
+      },
+    },
+  ]
+  open('/readings/3')
+  expect(await screen.findByRole('link', { name: 'refillable' })).toHaveAttribute('href', '/book?q=refillable')
+  expect(screen.queryByRole('link', { name: 'affair' })).not.toBeInTheDocument()
+  expect(screen.queryByText('筆的事。')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '看翻譯' }))
+  expect(screen.getByText('筆的事。')).toBeInTheDocument()
+})

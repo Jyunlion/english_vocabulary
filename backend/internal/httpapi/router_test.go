@@ -93,7 +93,7 @@ func (c *client) signIn() {
 
 func TestBookContentNeedsSignIn(t *testing.T) {
 	c := newClient(t)
-	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/sections", "/api/sections/1", "/api/words?q=alpha", "/api/audio", "/api/audio/1", "/api/backup"} {
+	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/sections", "/api/sections/1", "/api/words?q=alpha", "/api/audio", "/api/audio/1", "/api/backup", "/api/readings", "/api/readings/1"} {
 		c.expect(http.StatusUnauthorized, "GET", path, "")
 	}
 	c.expect(http.StatusUnauthorized, "PUT", "/api/settings", `{"newPerDay":5}`)
@@ -277,7 +277,7 @@ func TestUploadWordsKeepsOtherFilesAndProgress(t *testing.T) {
 	c.signIn()
 	c.expect(http.StatusNoContent, "PUT", "/api/words/1/card", "")
 	response := c.expect(http.StatusOK, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
-	if got := strings.TrimSpace(response.Body.String()); got != `{"wordCount":1}` {
+	if got := strings.TrimSpace(response.Body.String()); got != `{"readingCount":0,"wordCount":1}` {
 		t.Fatalf("got %s", got)
 	}
 	var summary study.Summary

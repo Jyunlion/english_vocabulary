@@ -44,9 +44,9 @@ export function groupRelated(related: Related[] | null) {
   return groups
 }
 
-export function splitByFocus({ text, focus }: Example) {
+export function splitByFocus({ text, focus }: Pick<Example, 'text' | 'focus'>) {
   if (!focus || focus.length === 0) return [{ text, isFocus: false }]
-  const pattern = new RegExp(`(${focus.map(escapePattern).join('|')})`)
+  const pattern = new RegExp(`(?<![A-Za-z])(${focus.map(escapePattern).join('|')})(?![A-Za-z])`)
   return text
     .split(pattern)
     .filter(Boolean)
