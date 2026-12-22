@@ -18,7 +18,7 @@ export function WordLookup({ text, onClose }: { text: string; onClose: () => voi
     >
       <div className="mx-auto max-w-2xl px-5">
         <div className="sticky top-0 flex items-center justify-between bg-background pt-2">
-          <h2 lang="en" className="text-lg font-bold">
+          <h2 lang="en" className="min-w-0 text-lg font-bold wrap-anywhere">
             {text}
           </h2>
           <Button variant="ghost" size="icon" className="-mr-3 size-11" aria-label="關閉" onClick={onClose}>

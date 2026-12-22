@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
+import { keepArticleDraft, keptArticleDraft } from './article-draft'
 
 const maxTitleLength = 200
 const maxTextLength = 50_000
@@ -13,15 +14,27 @@ const maxTextLength = 50_000
 export function NewArticlePage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [title, setTitle] = useState('')
-  const [text, setText] = useState('')
+  const [unsaved] = useState(keptArticleDraft)
+  const [title, setTitle] = useState(unsaved?.title ?? '')
+  const [text, setText] = useState(unsaved?.text ?? '')
+  const isRestored = unsaved !== null && (title !== '' || text !== '')
   const add = useMutation({
     mutationFn: () => api<{ id: number }>('/readings', 'POST', { title, text }),
     onSuccess: ({ id }) => {
+      keepArticleDraft({ title: '', text: '' })
       void queryClient.invalidateQueries({ queryKey: ['readings'] })
       void navigate(`/readings/${id}`, { replace: true })
     },
   })
+
+  useEffect(() => {
+    if (!add.isSuccess) keepArticleDraft({ title, text })
+  }, [title, text, add.isSuccess])
+
+  function clear() {
+    setTitle('')
+    setText('')
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -36,14 +49,21 @@ export function NewArticlePage() {
       </Link>
       <h1 className="text-3xl font-bold">貼上英文文章</h1>
       <p className="mt-3">網站會標出書裡有的單字，點了就能查。文章只存在這個網站，登入才看得到。</p>
+      {isRestored && (
+        <p role="status" className="mt-5 flex flex-wrap items-center gap-x-3 border-l-4 border-foreground pl-4">
+          上次還沒存的內容幫你留著。
+          <Button type="button" variant="outline" className="h-11 text-base" onClick={clear}>
+            全部清掉
+          </Button>
+        </p>
+      )}
       <form className="mt-7 space-y-6" onSubmit={submit}>
         <div>
           <Label htmlFor="article-title" className="mb-2 text-base">
-            標題
+            標題（可以不填）
           </Label>
           <Input
             id="article-title"
-            required
             maxLength={maxTitleLength}
             autoComplete="off"
             className="h-12 text-base md:text-base"

@@ -1,11 +1,32 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 const maxNoteLength = 500
 
+function showWholeForm(form: HTMLFormElement | null) {
+  form?.scrollIntoView({ block: 'center' })
+}
+
 export function WordNote({ note, onSave }: { note: string; onSave: (text: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
+  const saveUnsaved = useRef(() => {})
+
+  useEffect(() => {
+    saveUnsaved.current = () => {
+      const unsaved = draft?.trim()
+      if (unsaved && unsaved !== note) onSave(unsaved)
+    }
+  })
+
+  useEffect(() => {
+    const save = () => saveUnsaved.current()
+    window.addEventListener('pagehide', save)
+    return () => {
+      window.removeEventListener('pagehide', save)
+      save()
+    }
+  }, [])
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -15,7 +36,7 @@ export function WordNote({ note, onSave }: { note: string; onSave: (text: string
 
   if (draft !== null) {
     return (
-      <form className="space-y-3" onSubmit={submit}>
+      <form ref={showWholeForm} className="space-y-3" onSubmit={submit}>
         <textarea
           autoFocus
           aria-label="我的記法"
