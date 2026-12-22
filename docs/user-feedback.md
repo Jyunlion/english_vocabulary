@@ -16,6 +16,25 @@
 - 使用情境：每天晚上在客廳用 iPhone 學 15 分鐘，開聲音跟著念，曾連續三週沒開
 - 最在意：字夠大、看得懂下一步、按錯救得回來
 
+## 2026-12-23 第 8 輪：第一次使用、不熟電腦的人
+- 測試版本：develop，PR 59 之後，390×844 與 320×568（字放大 150%），從空的網站開始，學四天
+- 嘗試的目標：匯入內容、學完第一天、接著學三天、連續播放、查容易搞混的單字；全部完成
+- 限制：不是真的 iPhone；沒聽聲音；日期用腳本往前推；「使用者說」是整理後的大意
+
+| # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
+|---|------|------|---------|--------|------|----------|
+| 1 | 困惑 | 復原 | 「只能退一步，晚一個單字才發現按錯就救不回來」 | 嚴重 | 採納 | [PR 61](https://github.com/Jyunlion/english_vocabulary/pull/61) |
+| 2 | 困惑 | 單字拆解 | 「意思都是英文，看不懂」 | 嚴重 | 採納 | [PR 62](https://github.com/Jyunlion/english_vocabulary/pull/62) |
+| 3 | 困惑 | 同字根清單 | 「標題只有英文，和前面看到的意思對不起來」 | 輕微 | 採納 | [PR 62](https://github.com/Jyunlion/english_vocabulary/pull/62) |
+| 4 | 困惑 | 容易搞混的單字 | 「只看到同字根的，不知道是沒有還是壞了」 | 輕微 | 採納 | [PR 62](https://github.com/Jyunlion/english_vocabulary/pull/62) |
+| 5 | 想要 | 單字卡的短文句子 | 「只有英文，沒有中文」 | 輕微 | 採納 | [PR 62](https://github.com/Jyunlion/english_vocabulary/pull/62) |
+| 6 | 困惑 | 從單字卡點開短文 | 「返回後跑到全書，找不到剛剛在學的地方」 | 嚴重 | 採納 | [PR 61](https://github.com/Jyunlion/english_vocabulary/pull/61) |
+| 7 | 困惑 | 連續播放 | 「離開再回來又從第一個開始」 | 輕微 | 採納 | [PR 61](https://github.com/Jyunlion/english_vocabulary/pull/61) |
+| 8 | 想要 | 連續播放 | 「想一次聽完最近學的，播完也不知道怎麼回去」 | 輕微 | 採納 | [PR 61](https://github.com/Jyunlion/english_vocabulary/pull/61) |
+| 9 | 想要 | 第一輪結束 | 「不知道可以自動播放發音」 | 輕微 | 採納 | [PR 61](https://github.com/Jyunlion/english_vocabulary/pull/61) |
+| 10 | 困惑 | 匯入 | 「只傳了音檔，不知道還缺什麼」 | 輕微 | 採納 | [PR 61](https://github.com/Jyunlion/english_vocabulary/pull/61) |
+| 11 | 錯誤 | 學新單字，字放大時 | 「畫面自己捲下去，上面的按鈕不見了」 | 輕微 | 採納 | [PR 61](https://github.com/Jyunlion/english_vocabulary/pull/61) |
+
 ## 2026-12-23 第 7 輪：通勤學單字的上班族
 - 測試版本：develop，PR 54 之後，360×780 觸控畫面，已學 126 個單字
 - 嘗試的目標：被打斷又遇到不穩網路的早上、複習字首字根、看書上建議怎麼學、讀一篇短文；複習字首字根只有部分成功，其餘完成
