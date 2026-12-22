@@ -1,12 +1,13 @@
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { useSummary } from '@/lib/summary'
-import { useAffixes, useReadings, type ReadingTitle } from './api'
+import { useAffixes, useGuides, useReadings, type ReadingTitle } from './api'
 
 export function ReadingLists() {
   const { data: readings = [] } = useReadings()
   const { data: summary } = useSummary()
   const { data: affixes = [] } = useAffixes()
+  const { data: guides = [] } = useGuides()
   const extra = readings.filter((reading) => reading.extra)
   const own = readings.filter((reading) => reading.own)
   const book = readings.filter((reading) => !reading.extra && !reading.own)
@@ -22,6 +23,27 @@ export function ReadingLists() {
           <span className="text-muted-foreground">{affixes.length} 個</span>
           <ChevronRight aria-hidden className="size-5 shrink-0" />
         </Link>
+      )}
+      {guides.length > 0 && (
+        <details className="group border-b">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <h2 className="flex-1 group-open:font-bold">學習方法與使用說明</h2>
+            <span className="text-muted-foreground">{guides.length} 篇</span>
+            <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
+          </summary>
+          <ul className="mb-4 ml-4 border-t">
+            {guides.map(({ id, title }) => (
+              <li key={id} className="border-b last:border-b-0">
+                <Link
+                  to={`/guides/${id}`}
+                  className="flex min-h-14 items-center py-3 text-lg outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  {title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       <ReadingList title="書裡的短文" readings={book} />
       <ReadingList title="延伸短文" readings={extra} learnedThroughPage={summary.learnedThroughPage} />

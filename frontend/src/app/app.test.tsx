@@ -58,6 +58,7 @@ beforeEach(() => {
     'GET /api/session': [{ status: 204 }],
     'GET /api/summary': [{ status: 200, body: summary }],
     'GET /api/readings': [{ status: 200, body: { readings: [] } }],
+    'GET /api/guides': [{ status: 200, body: { guides: [] } }],
     'GET /api/affixes': [{ status: 200, body: { affixes: [] } }],
     'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0 } }],
   }

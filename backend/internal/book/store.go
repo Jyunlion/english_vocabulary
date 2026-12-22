@@ -37,6 +37,11 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 		if err := importAffixes(ctx, tx, file.Affixes); err != nil {
 			return fmt.Errorf("affixes: %w", err)
 		}
+		for ordinal, guide := range file.Guides {
+			if err := importGuide(ctx, tx, ordinal, guide); err != nil {
+				return fmt.Errorf("guide %q: %w", guide.Title, err)
+			}
+		}
 		return nil
 	})
 }

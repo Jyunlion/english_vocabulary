@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
 )
@@ -94,12 +95,48 @@ func (h contentHandler) importWords(w http.ResponseWriter, r *http.Request) {
 		writeInternalError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]int{"wordCount": file.WordCount(), "readingCount": len(file.Readings), "affixCount": len(file.Affixes)})
+	writeJSON(w, http.StatusOK, map[string]int{
+		"wordCount": file.WordCount(), "readingCount": len(file.Readings), "affixCount": len(file.Affixes), "guideCount": len(file.Guides),
+	})
 }
 
 func (h contentHandler) affixes(w http.ResponseWriter, r *http.Request) {
 	affixes, err := h.book.Affixes(r.Context())
 	respond(w, r, map[string]any{"affixes": affixes}, err)
+}
+
+func (h contentHandler) guides(w http.ResponseWriter, r *http.Request) {
+	guides, err := h.book.Guides(r.Context())
+	respond(w, r, map[string]any{"guides": guides}, err)
+}
+
+func (h contentHandler) guide(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	guide, err := h.book.Guide(r.Context(), id)
+	respond(w, r, guide, err)
+}
+
+func (h contentHandler) guidePage(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	number, err := strconv.Atoi(r.PathValue("number"))
+	if err != nil {
+		writeProblem(w, http.StatusBadRequest, "頁碼不正確。")
+		return
+	}
+	image, err := h.book.GuidePageImage(r.Context(), id, number)
+	if err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, max-age=86400")
+	w.Header().Set("Content-Type", "image/jpeg")
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(image))
 }
 
 func (h contentHandler) readings(w http.ResponseWriter, r *http.Request) {
