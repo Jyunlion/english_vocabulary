@@ -16,6 +16,33 @@
 - 使用情境：每天晚上在客廳用 iPhone 學 15 分鐘，開聲音跟著念，曾連續三週沒開
 - 最在意：字夠大、看得懂下一步、按錯救得回來
 
+## 2026-12-23 第 6 輪：第一次使用、不熟電腦的人
+- 測試版本：develop 7185048，390×844 與 320×568 觸控畫面，另用 1.5 倍字級
+- 嘗試的目標：連學三天、停三週後回來、看懂別人傳來的英文、寫記法並在複習時用到、看自己有沒有進步；看懂英文與寫記法只有部分成功，其餘完成
+- 限制：不是真的 iPhone；聽不到聲音；日期用腳本往回推
+
+| # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
+|---|------|------|---------|--------|------|----------|
+| 1 | 錯誤 | 寫自己的記法 | 「打好口訣直接按「想起來了」，寫的全沒了」 | 嚴重 | 採納 | [PR 51](https://github.com/Jyunlion/english_vocabulary/pull/51) |
+| 2 | 卡住 | 寫自己的記法 | 「找不到要按哪裡存」 | 嚴重 | 採納 | [PR 51](https://github.com/Jyunlion/english_vocabulary/pull/51) |
+| 3 | 錯誤 | 我的文章（長網址） | 「整頁比手機寬，中文意思在螢幕外面」 | 嚴重 | 採納 | [PR 51](https://github.com/Jyunlion/english_vocabulary/pull/51) |
+| 4 | 想要 | 我的文章 | 「沒有看翻譯，還是不知道孩子在講什麼」 | 嚴重 | 部分採納 | [PR 51](https://github.com/Jyunlion/english_vocabulary/pull/51) |
+| 5 | 困惑 | 貼文章（沒存就離開） | 「再返回，全部空白」 | 嚴重 | 採納 | [PR 51](https://github.com/Jyunlion/english_vocabulary/pull/51) |
+| 6 | 卡住 | 學習（離開後） | 「再進來『復原』就沒了」 | 輕微 | 採納 | [PR 52](https://github.com/Jyunlion/english_vocabulary/pull/52) |
+| 7 | 困惑 | 看新單字 | 「按太快，找不到上一個」 | 輕微 | 採納 | [PR 52](https://github.com/Jyunlion/english_vocabulary/pull/52) |
+| 8 | 困惑 | 貼文章的錯誤訊息 | 「標題明明有填，它還是叫我填」 | 輕微 | 採納 | [PR 51](https://github.com/Jyunlion/english_vocabulary/pull/51) |
+| 9 | 困惑 | 貼文章的標題 | 「孩子傳來的東西沒有標題」 | 輕微 | 採納 | [PR 51](https://github.com/Jyunlion/english_vocabulary/pull/51) |
+| 10 | 困惑 | 今天 | 「找不到可以貼文章的地方」 | 輕微 | 採納 | [PR 51](https://github.com/Jyunlion/english_vocabulary/pull/51) |
+| 11 | 困惑 | 沒有底線的文章 | 「一個底線都沒有，我以為壞了」 | 輕微 | 採納 | [PR 51](https://github.com/Jyunlion/english_vocabulary/pull/51) |
+| 12 | 困惑 | 登出其他裝置 | 「只是手滑，它沒問我」 | 輕微 | 採納 | [PR 52](https://github.com/Jyunlion/english_vocabulary/pull/52) |
+| 13 | 卡住 | 答案畫面（大字） | 「按『看答案』還是看不到中文」 | 輕微 | 採納 | [PR 52](https://github.com/Jyunlion/english_vocabulary/pull/52) |
+| 14 | 困惑 | 今天、學習 | 「複習 20 個、學 10 個，進去卻寫還剩 40 步」 | 輕微 | 採納 | [PR 52](https://github.com/Jyunlion/english_vocabulary/pull/52) |
+| 15 | 想要 | 搜尋 | 「只記得自己寫過『腿麻』，忘了是哪個字」 | 輕微 | 採納 | [PR 52](https://github.com/Jyunlion/english_vocabulary/pull/52) |
+| 16 | 喜歡 | 回來那天、復原、記法 | 「三週沒開，它沒罵我；按錯馬上復原真的回得去；口訣放在中文下面，很像我在書邊寫的字」 | | 保留 | |
+
+### 討論
+- #4：產品負責人：部分採納。網站不自動翻譯，每段附「用 Google 翻譯」，按下才把那一段傳出去。
+
 ## 2026-12-23 第 5 輪：通勤學單字的上班族
 - 測試版本：develop，PR 41 之後，360×780 觸控畫面
 - 嘗試的目標：連學幾天到 80 個單字、隧道裡學習與讀短文、看單字的關聯、設定提醒、停 6 天後回來；都完成，只有「看關聯」是部分成功
