@@ -30,6 +30,7 @@ func NewRouter(options Options) http.Handler {
 	private.HandleFunc("GET /api/queue/tomorrow", studies.tomorrowQueue)
 	private.HandleFunc("GET /api/words", studies.search)
 	private.HandleFunc("GET /api/learned", studies.learned)
+	private.HandleFunc("GET /api/history", studies.history)
 	private.HandleFunc("GET /api/words/{id}/families", studies.families)
 	private.HandleFunc("PUT /api/words/{id}/note", studies.setNote)
 	private.HandleFunc("PUT /api/words/{id}/pairs/{otherID}", studies.pair(options.Study.PairWords))

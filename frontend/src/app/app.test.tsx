@@ -598,6 +598,23 @@ test('listening practice hides the word until the answer is shown', async () => 
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
 })
 
+test('the calendar tells what was learned on a day', async () => {
+  const days = [
+    { date: '2026-02-27', learned: 4, reviewed: 0 },
+    { date: '2026-03-09', learned: 10, reviewed: 18 },
+  ]
+  replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days } }]
+  open('/')
+  await userEvent.click(await screen.findByRole('link', { name: '看每個月的紀錄' }))
+  expect(await screen.findByRole('heading', { name: '2026 年 3 月' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '9 日，學了 10 個新單字，複習 18 個' }))
+  expect(screen.getByRole('status')).toHaveTextContent('昨天學了 10 個新單字，複習 18 個。')
+  expect(screen.getByRole('button', { name: '下個月' })).toBeDisabled()
+  await userEvent.click(screen.getByRole('button', { name: '上個月' }))
+  expect(screen.getByRole('status')).toHaveTextContent('這個月來了 1 天，學了 4 個新單字。')
+  expect(screen.getByRole('button', { name: '上個月' })).toBeDisabled()
+})
+
 test('finishing the whole book is told on the start page', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 20, notIntroduced: 0 } }]
   open('/')
