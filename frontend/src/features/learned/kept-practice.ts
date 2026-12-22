@@ -1,7 +1,7 @@
 import type { StudiedWord } from '@/features/book/api'
+import type { Clue } from '@/features/study/card'
 import { keep, kept } from '@/lib/kept-today'
 
-export type Clue = 'word' | 'sentence'
 export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[] }
 type Stored = { chosen: string; clue: Clue; total: number; pending: number[] }
 

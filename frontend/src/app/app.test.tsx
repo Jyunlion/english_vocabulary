@@ -449,3 +449,17 @@ test('the site opens without a network when a round was kept today', async () =>
   open('/study')
   expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
 })
+
+test('listening practice hides the word until the answer is shown', async () => {
+  const heard = { ...word, audio: { start: 0, end: 1 }, status: 'learning' }
+  replies['GET /api/learned'] = [
+    { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [heard] }], oftenForgotten: [] } },
+  ]
+  replies['GET /api/audio/1'] = [{ status: 404 }]
+  open('/practice/2026-03-09')
+  await userEvent.click(await screen.findByRole('button', { name: '聽發音，想單字' }))
+  expect(screen.getByRole('button', { name: '再聽一次' })).toBeInTheDocument()
+  expect(document.body).not.toHaveTextContent('refillable')
+  await userEvent.keyboard(' ')
+  expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+})

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { SoundPrompt } from '@/components/word/sound-prompt'
 import { SentencePrompt } from '@/components/word/sentence-prompt'
 import { WordDetail } from '@/components/word/word-detail'
 import { WordHeading } from '@/components/word/word-heading'
@@ -13,21 +14,24 @@ const doubleTapMs = 400
 
 export type Choice = { value: Rating; label: string; shortcut: string; hint?: string | null }
 
+export type Clue = 'word' | 'sentence' | 'sound'
+
 type CardProps = {
   item: Pick<QueueItem, 'mode' | 'word'> & { section?: Section }
   choices: Choice[]
   startRevealed: boolean
-  sentenceFirst?: boolean
+  clue?: Clue
   onLearned: () => void
   onRated: (rating: Rating) => void
 }
 
-export function Card({ item, choices, startRevealed, sentenceFirst = false, onLearned, onRated }: CardProps) {
+export function Card({ item, choices, startRevealed, clue = 'word', onLearned, onRated }: CardProps) {
   const { word, section, mode } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const heading = useRef<HTMLHeadingElement>(null)
   const player = useClipPlayer()
-  const clue = sentenceFirst && !revealed ? word.examples.find(({ focus }) => focus && focus.length > 0) : undefined
+  const sentence = clue === 'sentence' && !revealed ? word.examples.find(({ focus }) => focus && focus.length > 0) : undefined
+  const sound = clue === 'sound' && !revealed ? word.audio : null
 
   const shownAt = useRef(0)
   useEffect(() => {
@@ -36,8 +40,8 @@ export function Card({ item, choices, startRevealed, sentenceFirst = false, onLe
 
   const { play } = player
   useEffect(() => {
-    if (revealed && word.audio && isAutoPlayOn()) void play(word.track, word.audio, false)
-  }, [revealed, word, play])
+    if (word.audio && (sound || (revealed && isAutoPlayOn()))) void play(word.track, word.audio, false)
+  }, [revealed, sound, word, play])
 
   function unlessDoubleTap(action: () => void) {
     return (event: MouseEvent) => {
@@ -60,7 +64,7 @@ export function Card({ item, choices, startRevealed, sentenceFirst = false, onLe
         if (!revealed) setRevealed(true)
         else if (mode === 'learn') onLearned()
       }
-      if (event.key.toLowerCase() === 'p' && word.audio && !clue) void player.play(word.track, word.audio)
+      if (event.key.toLowerCase() === 'p' && word.audio && !sentence) void player.play(word.track, word.audio)
       const rating = choices.find(({ shortcut }) => shortcut === event.key)
       if (rating && revealed && mode === 'review') onRated(rating.value)
     }
@@ -72,9 +76,9 @@ export function Card({ item, choices, startRevealed, sentenceFirst = false, onLe
     <>
       <div className="flex-1">
         <section className="space-y-7 bg-field px-5 py-8 sm:px-8">
-          {clue ? (
-            <SentencePrompt example={clue} />
-          ) : (
+          {sentence && <SentencePrompt example={sentence} />}
+          {sound && <SoundPrompt player={player} track={word.track} clip={sound} />}
+          {!sentence && !sound && (
             <>
               <WordHeading ref={heading} word={word} player={player} />
               {revealed ? <WordParts parts={word.parts} /> : <div className="h-15 sm:h-16" />}

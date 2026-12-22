@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
@@ -7,7 +7,11 @@ import { Card, type Choice } from '@/features/study/card'
 import { LeaveLink } from '@/features/study/leave-link'
 import type { StudiedWord } from '@/features/book/api'
 import { keepPractice, resumePractice, type Practice } from './kept-practice'
+import { preloadAudio } from '@/lib/audio-cache'
+import { isAutoPlayOn } from '@/lib/auto-play'
 import { useLearned, type Learned } from './api'
+
+const preloadedWords = 4
 
 const choices: Choice[] = [
   { value: 'forgot', label: '還不熟', shortcut: '1', hint: '等一下再來' },
@@ -45,6 +49,14 @@ function Round({ chosen, words }: { chosen: string; words: StudiedWord[] }) {
   const { clue, total, pending } = practice
   const [current, ...rest] = pending
 
+  useEffect(() => {
+    const upcoming = pending.slice(0, preloadedWords).filter(({ audio }) => audio)
+    void preloadAudio(
+      upcoming.map(({ track }) => track),
+      clue === 'sound' || (clue !== null && isAutoPlayOn()),
+    )
+  }, [pending, clue])
+
   function update(next: Practice) {
     setPractice(next)
     keepPractice(chosen, next)
@@ -78,6 +90,11 @@ function Round({ chosen, words }: { chosen: string; words: StudiedWord[] }) {
             <Button variant="outline" className="h-14 text-lg" onClick={() => update({ ...practice, clue: 'sentence' })}>
               看例句，想單字
             </Button>
+            {pending.some(({ audio }) => audio) && (
+              <Button variant="outline" className="h-14 text-lg" onClick={() => update({ ...practice, clue: 'sound' })}>
+                聽發音，想單字
+              </Button>
+            )}
           </div>
         </section>
       )}
@@ -87,7 +104,7 @@ function Round({ chosen, words }: { chosen: string; words: StudiedWord[] }) {
           item={{ mode: 'review', word: current }}
           choices={choices}
           startRevealed={false}
-          sentenceFirst={clue === 'sentence'}
+          clue={clue}
           onLearned={() => show(rest)}
           onRated={(rating) => show(rating === 'forgot' ? [...rest, current] : rest)}
         />
