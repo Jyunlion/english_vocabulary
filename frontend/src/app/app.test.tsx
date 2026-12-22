@@ -358,7 +358,8 @@ test('practicing forgotten words repeats the unsure ones and saves nothing', asy
   replies['GET /api/learned'] = [
     { status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [word, other].map((item) => ({ ...item, status: 'learning', times: 2 })) } },
   ]
-  open('/practice')
+  open('/practice/forgotten')
+  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' 1')
   await screen.findByRole('heading', { name: 'reusable' })
@@ -367,4 +368,17 @@ test('practicing forgotten words repeats the unsure ones and saves nothing', asy
   await userEvent.keyboard(' 2')
   expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
   expect(requests.filter(({ key }) => !key.startsWith('GET'))).toEqual([])
+})
+
+test('practicing from a sentence hides the word until the answer is shown', async () => {
+  replies['GET /api/learned'] = [
+    { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [{ ...word, status: 'learning' }] }], oftenForgotten: [] } },
+  ]
+  open('/practice/2026-03-09')
+  await userEvent.click(await screen.findByRole('button', { name: '看例句，想單字' }))
+  expect(await screen.findByText('這枝筆可以換筆芯。')).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: '空格' })).toBeInTheDocument()
+  expect(document.body).not.toHaveTextContent('refillable')
+  await userEvent.keyboard(' ')
+  expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
 })

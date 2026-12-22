@@ -25,7 +25,7 @@ export function LearnedPage() {
           ) : (
             <div className="border-t">
               {days.map(({ date, words }, index) => (
-                <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0}>
+                <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date}>
                   {words.map((word) => (
                     <WordItem key={word.id} word={word} note={word.status === 'new' ? '還沒回想' : undefined} player={player} />
                   ))}
@@ -35,11 +35,7 @@ export function LearnedPage() {
                 <Fold
                   title="常忘記的"
                   count={oftenForgotten.length}
-                  action={
-                    <Button asChild variant="outline" className="mb-4 ml-4 h-12 text-base">
-                      <Link to="/practice">練習這 {oftenForgotten.length} 個</Link>
-                    </Button>
-                  }
+                  practice="forgotten"
                 >
                   {oftenForgotten.map((word) => (
                     <WordItem key={word.id} word={word} note={`忘過 ${word.times} 次`} player={player} />
@@ -60,9 +56,9 @@ export function LearnedPage() {
   )
 }
 
-type FoldProps = { title: string; count: number; startsOpen?: boolean; action?: ReactNode; children: ReactNode[] }
+type FoldProps = { title: string; count: number; startsOpen?: boolean; practice: string; children: ReactNode[] }
 
-function Fold({ title, count, startsOpen = false, action, children }: FoldProps) {
+function Fold({ title, count, startsOpen = false, practice, children }: FoldProps) {
   return (
     <details open={startsOpen} className="group/fold border-b">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
@@ -70,7 +66,9 @@ function Fold({ title, count, startsOpen = false, action, children }: FoldProps)
         <span className="text-muted-foreground">{count} 個</span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
       </summary>
-      {action}
+      <Button asChild variant="outline" className="mb-4 ml-4 h-12 text-base">
+        <Link to={`/practice/${practice}`}>練習這 {count} 個</Link>
+      </Button>
       <ul className="mb-4 ml-4 border-t">
         {children.map((child, index) => (
           <li key={index} className="border-b last:border-b-0">

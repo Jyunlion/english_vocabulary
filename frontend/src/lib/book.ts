@@ -43,3 +43,16 @@ export function groupRelated(related: Related[] | null) {
   }
   return groups
 }
+
+export function splitByFocus({ text, focus }: Example) {
+  if (!focus || focus.length === 0) return [{ text, isFocus: false }]
+  const pattern = new RegExp(`(${focus.map(escapePattern).join('|')})`)
+  return text
+    .split(pattern)
+    .filter(Boolean)
+    .map((piece) => ({ text: piece, isFocus: focus.includes(piece) }))
+}
+
+function escapePattern(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}

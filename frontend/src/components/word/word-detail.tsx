@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { PlayButton } from '@/components/word/play-button'
-import { groupRelated, type Example, type Related, type Word } from '@/lib/book'
+import { groupRelated, splitByFocus, type Example, type Related, type Word } from '@/lib/book'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 
 const relationLabel: Record<Related['relation'], string> = {
@@ -62,20 +62,13 @@ function PartOfSpeech({ value }: { value: string }) {
 }
 
 function Highlighted({ example }: { example: Example }) {
-  const focus = example.focus ?? []
-  if (focus.length === 0) return example.text
-  const pattern = new RegExp(`(${focus.map(escapePattern).join('|')})`)
-  return example.text.split(pattern).map((piece, index) =>
-    focus.includes(piece) ? (
+  return splitByFocus(example).map(({ text, isFocus }, index) =>
+    isFocus ? (
       <strong key={index} className="underline decoration-2 underline-offset-4">
-        {piece}
+        {text}
       </strong>
     ) : (
-      <Fragment key={index}>{piece}</Fragment>
+      <Fragment key={index}>{text}</Fragment>
     ),
   )
-}
-
-function escapePattern(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
