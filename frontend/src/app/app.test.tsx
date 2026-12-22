@@ -53,6 +53,7 @@ const summary: Summary = {
   startedOn: '2026-01-05',
   activeDayCount: 40,
   firmCount: 12,
+  forgottenCount: 0,
 }
 
 const reviewed = { status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }
@@ -647,6 +648,12 @@ test('a phone is told how to keep the site on its home screen until that is turn
   await userEvent.click(screen.getByRole('button', { name: '不用再提醒' }))
   expect(screen.queryByRole('heading', { name: '放到手機主畫面，每天點一下就開' })).not.toBeInTheDocument()
   expect(screen.getByText('怎麼放到手機主畫面')).toBeInTheDocument()
+})
+
+test('words that are often forgotten can be practised once the day is done', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4, forgottenCount: 6 } }]
+  open('/')
+  expect(await screen.findByRole('link', { name: '練一練常忘記的 6 個' })).toHaveAttribute('href', '/practice/forgotten')
 })
 
 test('finishing the whole book is told on the start page', async () => {

@@ -66,6 +66,7 @@ type Summary struct {
 	StartedOn          string   `json:"startedOn"`
 	ActiveDayCount     int      `json:"activeDayCount"`
 	FirmCount          int      `json:"firmCount"`
+	ForgottenCount     int      `json:"forgottenCount"`
 }
 
 type QueueItem struct {
@@ -248,6 +249,11 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	if err != nil {
 		return Summary{}, err
 	}
+	often, err := s.store.oftenForgotten(ctx, oftenForgottenTimes, oftenForgottenLimit)
+	if err != nil {
+		return Summary{}, err
+	}
+	summary.ForgottenCount = len(often)
 	lastBackup, err := s.store.lastBackupOn(ctx)
 	summary.BackupOverdue = backupOverdue(lastBackup, activeDays, p.today)
 	return summary, err
