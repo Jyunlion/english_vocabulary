@@ -17,7 +17,12 @@ export function BookPage() {
       <QueryState query={sections}>
         {(data) =>
           data.sections.length === 0 ? (
-            <p>還沒匯入書的內容，匯入方式寫在專案的 README。</p>
+            <p>
+              還沒有單字。
+              <Link to="/import" className="inline-flex min-h-11 items-center underline underline-offset-4">
+                匯入內容
+              </Link>
+            </p>
           ) : (
             groupSections(data.sections).map(({ title, sections: members }) => (
               <section key={title} className="mb-10">

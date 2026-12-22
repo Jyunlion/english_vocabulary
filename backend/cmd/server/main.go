@@ -42,12 +42,13 @@ func run() error {
 	}
 	defer pool.Close()
 
+	books := book.NewStore(pool)
 	server := &http.Server{
 		Addr: fmt.Sprintf(":%d", cfg.Port),
 		Handler: httpapi.NewRouter(httpapi.Options{
 			Auth:         auth.NewService(pool, cfg.OwnerPassword),
-			Study:        study.NewService(study.NewStore(pool), book.NewStore(pool), cfg.Zone, time.Now),
-			AudioDir:     cfg.AudioDir,
+			Study:        study.NewService(study.NewStore(pool), books, cfg.Zone, time.Now),
+			Book:         books,
 			StaticDir:    cfg.StaticDir,
 			CookieSecure: cfg.CookieSecure,
 		}),

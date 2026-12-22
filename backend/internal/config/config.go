@@ -13,7 +13,6 @@ type Config struct {
 	Port          int
 	DatabaseURL   string
 	OwnerPassword string
-	AudioDir      string
 	StaticDir     string
 	CookieSecure  bool
 	Zone          *time.Location
@@ -24,7 +23,6 @@ func Load(getenv func(string) string) (Config, error) {
 		Port:          8080,
 		DatabaseURL:   getenv("DATABASE_URL"),
 		OwnerPassword: getenv("OWNER_PASSWORD"),
-		AudioDir:      getenv("AUDIO_DIR"),
 		StaticDir:     getenv("STATIC_DIR"),
 		CookieSecure:  true,
 	}
@@ -41,9 +39,6 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	if len(cfg.OwnerPassword) < minPasswordLength {
 		problems = append(problems, fmt.Errorf("OWNER_PASSWORD needs at least %d characters", minPasswordLength))
-	}
-	if cfg.AudioDir == "" {
-		problems = append(problems, errors.New("AUDIO_DIR is required"))
 	}
 	if raw := getenv("COOKIE_SECURE"); raw != "" {
 		secure, err := strconv.ParseBool(raw)

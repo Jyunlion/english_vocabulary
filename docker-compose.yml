@@ -31,8 +31,6 @@ services:
       COOKIE_SECURE: "false"
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:8080:8080"
-    volumes:
-      - ./private/audio:/srv/audio:ro
     depends_on:
       prepare:
         condition: service_completed_successfully
@@ -42,7 +40,7 @@ services:
     entrypoint: ["import"]
     environment: *database
     volumes:
-      - ./private/content:/content:ro
+      - ./private:/content:ro
     depends_on:
       prepare:
         condition: service_completed_successfully

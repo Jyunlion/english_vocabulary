@@ -1,0 +1,61 @@
+import { api, ApiError } from '@/lib/api'
+
+export type Upload = { file: File; kind: 'words' } | { file: File; kind: 'audio'; track: number }
+export type Outcome = { status: 'saved'; wordCount: number } | { status: 'unchanged' } | { status: 'failed'; message: string }
+
+const parallelUploads = 3
+const audioFileName = /^(\d{3})\.mp3$/i
+const unreadableFile = '讀不到這個檔案，請重新選擇。'
+
+export function sortFiles(files: File[]) {
+  const words: Upload[] = []
+  const audio: Upload[] = []
+  const ignored: File[] = []
+  for (const file of files) {
+    const track = audioFileName.exec(file.name)?.[1]
+    if (track) audio.push({ file, kind: 'audio', track: Number(track) })
+    else if (/\.json$/i.test(file.name)) words.push({ file, kind: 'words' })
+    else ignored.push(file)
+  }
+  return { uploads: [...words, ...audio], ignored }
+}
+
+export async function runUploads(
+  uploads: Upload[],
+  savedHashes: Map<number, string>,
+  signal: AbortSignal,
+  onOutcome: (upload: Upload, outcome: Outcome) => void,
+) {
+  const waiting = [...uploads]
+  async function work() {
+    while (!signal.aborted) {
+      const upload = waiting.shift()
+      if (!upload) return
+      const outcome = await send(upload, savedHashes)
+      if (!signal.aborted) onOutcome(upload, outcome)
+    }
+  }
+  await Promise.all(Array.from({ length: parallelUploads }, work))
+}
+
+async function send(upload: Upload, savedHashes: Map<number, string>): Promise<Outcome> {
+  try {
+    const content = await upload.file.arrayBuffer()
+    if (upload.kind === 'words') {
+      const { wordCount } = await api<{ wordCount: number }>('/imports', 'POST', new Blob([content]))
+      return { status: 'saved', wordCount }
+    }
+    const savedHash = savedHashes.get(upload.track)
+    if (savedHash && savedHash === (await sha256(content))) return { status: 'unchanged' }
+    await api(`/audio/${upload.track}`, 'PUT', new Blob([content]))
+    return { status: 'saved', wordCount: 0 }
+  } catch (error) {
+    return { status: 'failed', message: error instanceof ApiError ? error.message : unreadableFile }
+  }
+}
+
+async function sha256(content: ArrayBuffer) {
+  if (!globalThis.crypto?.subtle) return undefined
+  const digest = await crypto.subtle.digest('SHA-256', content)
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}

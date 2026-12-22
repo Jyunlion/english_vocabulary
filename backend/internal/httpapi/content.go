@@ -1,0 +1,124 @@
+package httpapi
+
+import (
+	"bytes"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"strconv"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+)
+
+const maxImportBytes = 10 << 20
+
+type contentHandler struct {
+	book *book.Store
+}
+
+func (h contentHandler) tracks(w http.ResponseWriter, r *http.Request) {
+	tracks, err := h.book.AudioTracks(r.Context())
+	if err != nil {
+		writeInternalError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"tracks": tracks})
+}
+
+func (h contentHandler) audio(w http.ResponseWriter, r *http.Request) {
+	number, ok := trackNumber(w, r)
+	if !ok {
+		return
+	}
+	track, err := h.book.AudioTrack(r.Context(), number)
+	if err != nil {
+		writeAudioError(w, r, err)
+		return
+	}
+	etag := `"` + track.Hash + `"`
+	w.Header().Set("ETag", etag)
+	w.Header().Set("Cache-Control", "private, max-age=604800")
+	if r.Header.Get("If-None-Match") == etag {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	content, err := h.book.AudioContent(r.Context(), number)
+	if err != nil {
+		w.Header().Del("ETag")
+		writeAudioError(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "audio/mpeg")
+	http.ServeContent(w, r, "", track.UpdatedAt, bytes.NewReader(content))
+}
+
+func (h contentHandler) saveAudio(w http.ResponseWriter, r *http.Request) {
+	number, ok := trackNumber(w, r)
+	if !ok {
+		return
+	}
+	content, err := io.ReadAll(http.MaxBytesReader(w, r.Body, book.MaxAudioBytes))
+	if err != nil {
+		writeUploadError(w, err, "音檔太大，每個不能超過 8 MB。")
+		return
+	}
+	if err := h.book.SaveAudio(r.Context(), number, content); err != nil {
+		writeAudioError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h contentHandler) importWords(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxImportBytes))
+	if err != nil {
+		writeUploadError(w, err, "單字檔太大，每個不能超過 10 MB。")
+		return
+	}
+	file, err := book.Parse(bytes.NewReader(body))
+	if err != nil {
+		slog.WarnContext(r.Context(), "import rejected", "error", err)
+		writeProblem(w, http.StatusUnprocessableEntity, "單字檔的內容不正確，沒有匯入。")
+		return
+	}
+	err = h.book.Import(r.Context(), file)
+	if errors.Is(err, book.ErrWordInUse) {
+		writeProblem(w, http.StatusConflict, "單字檔少了已經學過的單字，沒有匯入。")
+		return
+	}
+	if err != nil {
+		writeInternalError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"wordCount": file.WordCount()})
+}
+
+func trackNumber(w http.ResponseWriter, r *http.Request) (int, bool) {
+	track, err := strconv.Atoi(r.PathValue("track"))
+	if err != nil || track < 0 || track > book.MaxTrack {
+		writeProblem(w, http.StatusNotFound, "找不到這段音檔。")
+		return 0, false
+	}
+	return track, true
+}
+
+func writeAudioError(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, book.ErrNotFound):
+		writeProblem(w, http.StatusNotFound, "找不到這段音檔。")
+	case errors.Is(err, book.ErrNotMP3):
+		writeProblem(w, http.StatusUnprocessableEntity, "這個檔案不是 MP3 音檔。")
+	default:
+		writeInternalError(w, r, err)
+	}
+}
+
+func writeUploadError(w http.ResponseWriter, err error, tooLargeDetail string) {
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		writeProblem(w, http.StatusRequestEntityTooLarge, tooLargeDetail)
+		return
+	}
+	writeProblem(w, http.StatusBadRequest, "檔案沒有傳完，請再試一次。")
+}

@@ -66,7 +66,7 @@ func importSection(ctx context.Context, tx pgx.Tx, ordinal int, section ImportSe
 	_, err = tx.Exec(ctx, `DELETE FROM words WHERE section_id = $1 AND headword <> ALL ($2)`, sectionID, headwords)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == foreignKeyViolation {
-		return errors.New("a word missing from the file already has study progress")
+		return ErrWordInUse
 	}
 	return err
 }

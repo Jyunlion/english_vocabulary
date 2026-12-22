@@ -21,7 +21,10 @@ import (
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
 
-const password = "a-long-password"
+const (
+	password     = "a-long-password"
+	trackContent = "ID3456789"
+)
 
 type client struct {
 	t       *testing.T
@@ -36,19 +39,17 @@ func newClient(t *testing.T) *client {
 	if err := store.Import(context.Background(), booktest.File("alpha", "beta")); err != nil {
 		t.Fatal(err)
 	}
-	audio, static := t.TempDir(), t.TempDir()
-	for path, content := range map[string]string{
-		filepath.Join(audio, "001.mp3"):     "0123456789",
-		filepath.Join(static, "index.html"): "<title>app</title>",
-	} {
-		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
+	if err := store.SaveAudio(context.Background(), 1, []byte(trackContent)); err != nil {
+		t.Fatal(err)
+	}
+	static := t.TempDir()
+	if err := os.WriteFile(filepath.Join(static, "index.html"), []byte("<title>app</title>"), 0o600); err != nil {
+		t.Fatal(err)
 	}
 	return &client{t: t, handler: httpapi.NewRouter(httpapi.Options{
 		Auth:      auth.NewService(pool, password),
 		Study:     study.NewService(study.NewStore(pool), store, time.UTC, time.Now),
-		AudioDir:  audio,
+		Book:      store,
 		StaticDir: static,
 	})}
 }
@@ -87,10 +88,12 @@ func (c *client) signIn() {
 
 func TestBookContentNeedsSignIn(t *testing.T) {
 	c := newClient(t)
-	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/sections", "/api/sections/1", "/api/audio/1"} {
+	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/sections", "/api/sections/1", "/api/audio", "/api/audio/1"} {
 		c.expect(http.StatusUnauthorized, "GET", path, "")
 	}
 	c.expect(http.StatusUnauthorized, "PUT", "/api/settings", `{"newPerDay":5}`)
+	c.expect(http.StatusUnauthorized, "PUT", "/api/audio/1", trackContent)
+	c.expect(http.StatusUnauthorized, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
 	c.expect(http.StatusOK, "GET", "/api/health", "")
 }
 
@@ -152,12 +155,59 @@ func TestAudioSupportsRanges(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
 	response := c.do("GET", "/api/audio/1", "", "Range", "bytes=2-4")
-	if response.Code != http.StatusPartialContent || response.Body.String() != "234" {
+	if response.Code != http.StatusPartialContent || response.Body.String() != "345" {
 		t.Fatalf("got %d %q", response.Code, response.Body)
 	}
 	for _, track := range []string{"2", "1000", "..%2f001"} {
 		c.expect(http.StatusNotFound, "GET", "/api/audio/"+track, "")
 	}
+}
+
+func TestAudioIsRevalidatedByHash(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	etag := c.expect(http.StatusOK, "GET", "/api/audio/1", "").Header().Get("ETag")
+	if response := c.do("GET", "/api/audio/1", "", "If-None-Match", etag); response.Code != http.StatusNotModified {
+		t.Fatalf("got %d", response.Code)
+	}
+}
+
+func TestUploadAudio(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/audio/2", "not audio")
+	c.expect(http.StatusNotFound, "PUT", "/api/audio/1000", trackContent)
+	c.expect(http.StatusRequestEntityTooLarge, "PUT", "/api/audio/2", "ID3"+strings.Repeat("0", book.MaxAudioBytes))
+	c.expect(http.StatusNoContent, "PUT", "/api/audio/2", "ID3 new")
+	if got := c.expect(http.StatusOK, "GET", "/api/audio/2", "").Body.String(); got != "ID3 new" {
+		t.Fatalf("got %q", got)
+	}
+	var list struct{ Tracks []book.AudioTrack }
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/audio", "").Body.Bytes(), &list); err != nil {
+		t.Fatal(err)
+	}
+	if len(list.Tracks) != 2 || list.Tracks[1].Track != 2 {
+		t.Fatalf("got %+v", list)
+	}
+}
+
+func TestUploadWordsKeepsOtherFilesAndProgress(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusNoContent, "PUT", "/api/words/1/card", "")
+	response := c.expect(http.StatusOK, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
+	if got := strings.TrimSpace(response.Body.String()); got != `{"wordCount":1}` {
+		t.Fatalf("got %s", got)
+	}
+	var summary study.Summary
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/summary", "").Body.Bytes(), &summary); err != nil {
+		t.Fatal(err)
+	}
+	if summary.WordCount != 3 || summary.IntroducedToday != 1 {
+		t.Fatalf("got %+v", summary)
+	}
+	c.expect(http.StatusUnprocessableEntity, "POST", "/api/imports", booktest.JSON("unlockable", "other"))
+	c.expect(http.StatusConflict, "POST", "/api/imports", booktest.Encode(t, booktest.File("beta")))
 }
 
 func TestStaticFallsBackToApp(t *testing.T) {

@@ -20,7 +20,10 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
     return (
       <section className="bg-field px-5 py-8 sm:px-8">
         <h1 className="text-3xl font-bold">還沒有單字</h1>
-        <p className="mt-3">先匯入書的內容，匯入方式寫在專案的 README。</p>
+        <p className="mt-3">先把單字檔和音檔傳上來，就可以開始學。</p>
+        <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
+          <Link to="/import">匯入內容</Link>
+        </Button>
       </section>
     )
   }
@@ -130,9 +133,14 @@ function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: 
             ))}
           </select>
         </div>
-        <Button variant="ghost" className="h-11 text-base" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
-          登出
-        </Button>
+        <div className="-ml-4 flex sm:ml-0">
+          <Button asChild variant="ghost" className="h-11 text-base">
+            <Link to="/import">匯入內容</Link>
+          </Button>
+          <Button variant="ghost" className="h-11 text-base" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
+            登出
+          </Button>
+        </div>
       </div>
       {error && (
         <p role="alert" className="mt-3 text-destructive">

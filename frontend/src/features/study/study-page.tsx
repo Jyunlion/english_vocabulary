@@ -45,7 +45,7 @@ function Round({ items, onNextRound }: { items: QueueItem[]; onNextRound: () => 
   const current = session.pending[0]
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      <header className="flex items-center gap-4 px-3 py-3 sm:px-5">
+      <header className="flex items-center gap-4 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-5">
         <LeaveLink />
         <progress className="book-progress" aria-label="這一輪的進度" max={1} value={progress(session)} />
       </header>

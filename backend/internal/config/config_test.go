@@ -10,7 +10,6 @@ func env(overrides map[string]string) func(string) string {
 	values := map[string]string{
 		"DATABASE_URL":   "postgres://localhost/test",
 		"OWNER_PASSWORD": "a-long-password",
-		"AUDIO_DIR":      "/audio",
 	}
 	maps.Copy(values, overrides)
 	return func(key string) string { return values[key] }
@@ -31,7 +30,6 @@ func TestLoadRejectsInvalidValues(t *testing.T) {
 		"PORT":           "70000",
 		"DATABASE_URL":   "",
 		"OWNER_PASSWORD": "short",
-		"AUDIO_DIR":      "",
 		"COOKIE_SECURE":  "maybe",
 		"TIME_ZONE":      "Nowhere/City",
 	} {

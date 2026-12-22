@@ -4,13 +4,14 @@ import (
 	"net/http"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/auth"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
 
 type Options struct {
 	Auth         *auth.Service
 	Study        *study.Service
-	AudioDir     string
+	Book         *book.Store
 	StaticDir    string
 	CookieSecure bool
 }
@@ -18,6 +19,7 @@ type Options struct {
 func NewRouter(options Options) http.Handler {
 	sessions := sessionHandler{auth: options.Auth, cookieSecure: options.CookieSecure}
 	studies := studyHandler{study: options.Study}
+	contents := contentHandler{book: options.Book}
 
 	private := http.NewServeMux()
 	private.HandleFunc("GET /api/session", sessions.show)
@@ -28,7 +30,10 @@ func NewRouter(options Options) http.Handler {
 	private.HandleFunc("GET /api/sections", studies.sections)
 	private.HandleFunc("GET /api/sections/{id}", studies.section)
 	private.HandleFunc("PUT /api/settings", studies.updateSettings)
-	private.HandleFunc("GET /api/audio/{track}", audioHandler(options.AudioDir))
+	private.HandleFunc("GET /api/audio", contents.tracks)
+	private.HandleFunc("GET /api/audio/{track}", contents.audio)
+	private.HandleFunc("PUT /api/audio/{track}", contents.saveAudio)
+	private.HandleFunc("POST /api/imports", contents.importWords)
 	private.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeProblem(w, http.StatusNotFound, "找不到這個功能。")
 	})
