@@ -180,6 +180,9 @@ func TestSettingsAreValidated(t *testing.T) {
 	if summary.NewPerDay != 1 || summary.NewInRound != 1 {
 		t.Fatalf("got %+v", summary)
 	}
+	c.expect(http.StatusUnprocessableEntity, "POST", "/api/extra-words", `{"count":31}`)
+	c.expect(http.StatusNoContent, "POST", "/api/extra-words", `{"count":30}`)
+	c.expect(http.StatusNoContent, "POST", "/api/reviews/tomorrow", `{"wordIds":[1]}`)
 }
 
 func TestSearch(t *testing.T) {

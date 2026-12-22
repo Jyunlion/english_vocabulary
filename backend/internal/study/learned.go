@@ -201,9 +201,10 @@ func (s *Store) oftenForgotten(ctx context.Context, times, limit int) ([]forgott
 
 func (s *Store) forgottenSince(ctx context.Context, since time.Time, limit int) ([]forgotten, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT word_id, count(DISTINCT reviewed_on)
-		FROM reviews WHERE rating = 'forgot' AND reviewed_on >= $1 AND prior_last_reviewed_on < reviewed_on
-		GROUP BY word_id ORDER BY count(DISTINCT reviewed_on) DESC, max(reviewed_at) DESC, word_id
+		SELECT min(word_id), count(DISTINCT reviewed_on)
+		FROM reviews JOIN words ON words.id = word_id
+		WHERE rating = 'forgot' AND reviewed_on >= $1 AND prior_last_reviewed_on < reviewed_on
+		GROUP BY lower(headword) ORDER BY count(DISTINCT reviewed_on) DESC, max(reviewed_at) DESC
 		LIMIT $2`, since, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list recently forgotten words: %w", err)

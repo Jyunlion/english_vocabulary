@@ -4,23 +4,33 @@ import { api } from '@/lib/api'
 import type { Summary } from '@/lib/summary'
 
 const extraWordsStep = 5
+const mostExtraWords = 30
 
 type Props = { summary: Summary; onAdded: () => void }
 
 export function ExtraWordsButton({ summary, onAdded }: Props) {
   const queryClient = useQueryClient()
   const add = useMutation({
-    mutationFn: () => api('/extra-words', 'POST'),
+    mutationFn: (count: number) => api('/extra-words', 'POST', { count }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['summary'] })
       onAdded()
     },
   })
+  const left = summary.notIntroduced
+  const look = { variant: 'outline', className: 'h-auto min-h-14 w-full px-6 py-3 text-lg whitespace-normal sm:w-auto sm:px-8', disabled: add.isPending } as const
   return (
-    <div>
-      <Button variant="outline" className="h-auto min-h-14 px-6 py-3 text-lg whitespace-normal sm:px-8" disabled={add.isPending} onClick={() => add.mutate()}>
-        再學 {Math.min(extraWordsStep, summary.notIntroduced)} 個新單字
-      </Button>
+    <div className="w-full sm:w-auto">
+      <div className="flex flex-wrap gap-3">
+        <Button {...look} onClick={() => add.mutate(Math.min(extraWordsStep, left))}>
+          再學 {Math.min(extraWordsStep, left)} 個新單字
+        </Button>
+        {left > extraWordsStep && left <= mostExtraWords && (
+          <Button {...look} onClick={() => add.mutate(left)}>
+            把剩下的 {left} 個學完
+          </Button>
+        )}
+      </div>
       {add.error && (
         <p role="alert" className="mt-3 text-destructive">
           {add.error.message}

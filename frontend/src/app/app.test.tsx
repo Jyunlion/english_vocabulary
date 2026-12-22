@@ -250,6 +250,16 @@ test('after finishing for the day, extra new words can be added', async () => {
   expect(window.location.pathname).toBe('/study')
 })
 
+test('the last words can be learned at once, even with reviews waiting', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 70, reviewsInRound: 40, reviewsPerRound: 40, roundFinished: true, newInRound: 0, toRecall: 0, reviewedToday: 40, notIntroduced: 26 } }]
+  replies['POST /api/extra-words'] = [{ status: 204 }]
+  open('/')
+  expect(await screen.findByText(/再做 2 輪就全部追上/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '把剩下的 26 個學完' }))
+  expect(await screen.findByRole('button', { name: '看答案' })).toBeInTheDocument()
+  expect(requests.find(({ key }) => key === 'POST /api/extra-words')?.body).toEqual({ count: 26 })
+})
+
 test('extra new words are not offered while there is work left', async () => {
   open('/')
   expect(await screen.findByRole('link', { name: '開始' })).toBeInTheDocument()
@@ -458,6 +468,7 @@ test('practicing forgotten words repeats the unsure ones and saves nothing', asy
   replies['GET /api/learned'] = [
     { status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [word, other].map((item) => ({ ...item, status: 'learning', times: 2 })) } },
   ]
+  replies['POST /api/reviews'] = [{ status: 204 }]
   open('/practice/forgotten')
   await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
   await screen.findByRole('heading', { name: 'refillable' })
@@ -468,6 +479,9 @@ test('practicing forgotten words repeats the unsure ones and saves nothing', asy
   await userEvent.keyboard(' 2')
   expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
   expect(requests.filter(({ key }) => !key.startsWith('GET'))).toEqual([])
+  await userEvent.click(screen.getByRole('button', { name: '明天複習這 1 個' }))
+  expect(await screen.findByText('好，這幾個最晚明天就會複習到。')).toBeInTheDocument()
+  expect(requests.at(-1)?.body).toEqual({ wordIds: [word.id] })
 })
 
 test('practicing from a sentence hides the word until the answer is shown', async () => {
@@ -720,7 +734,7 @@ test('finishing the whole book is told on the start page', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 20, notIntroduced: 0 } }]
   open('/')
   expect(await screen.findByRole('heading', { name: '整本書學完了' })).toBeInTheDocument()
-  expect(screen.getByText('從 2026 年 1 月 5 日開始，來學了 40 天，20 個單字都學過了，其中 12 個已經記牢。')).toBeInTheDocument()
+  expect(screen.getByText('從 2026 年 1 月 5 日開始，來學了 40 天，20 個單字都學過了，其中 12 個已經記牢，隔三個星期以上還想得起來。')).toBeInTheDocument()
 })
 
 test('a word can be recalled from the meanings of its parts', async () => {
