@@ -17,7 +17,10 @@ const (
 	recentDays          = 14
 	MaxNewPerDay        = 50
 	searchLimit         = 30
+<<<<<<< HEAD
 	extraWordsStep      = 5
+=======
+>>>>>>> origin/develop
 )
 
 var (
