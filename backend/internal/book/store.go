@@ -113,6 +113,9 @@ func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read words: %w", err)
 	}
+	if err := s.addStorySentences(ctx, words); err != nil {
+		return nil, err
+	}
 	slices.SortFunc(words, func(a, b Word) int {
 		return slices.Index(ids, a.ID) - slices.Index(ids, b.ID)
 	})
