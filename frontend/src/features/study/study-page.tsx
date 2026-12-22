@@ -21,6 +21,7 @@ import {
   afterRating,
   answered,
   progress,
+  isLastTry,
   returnsIn,
   stepsLeft,
   undoStep,
@@ -41,11 +42,12 @@ const ratings: Choice[] = [
   { value: 'easy', label: '很熟', shortcut: '3' },
 ]
 
-function ratingsFor({ next }: QueueItem): Choice[] {
+function ratingsFor(item: QueueItem): Choice[] {
+  const { next } = item
   const sameDay = next !== null && next.easy === next.recalled
   return ratings
     .filter(({ value }) => !(sameDay && value === 'easy'))
-    .map((rating) => ({ ...rating, hint: returnsIn(rating.value, next) }))
+    .map((rating) => ({ ...rating, hint: returnsIn(rating.value, next, isLastTry(item)) }))
 }
 
 export function StudyPage() {

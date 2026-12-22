@@ -3,7 +3,7 @@ import type { Section, Word } from '@/lib/book'
 export type Rating = 'forgot' | 'recalled' | 'easy'
 export type NextReview = { recalled: number; easy: number }
 export type Introduction = { translation: string; wordCount: number }
-export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section; next: NextReview | null; introduction?: Introduction | null; learnedOnPage?: number; awaiting?: string }
+export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section; next: NextReview | null; introduction?: Introduction | null; learnedOnPage?: number; missedToday?: number; awaiting?: string }
 
 export type Queue = { date: string; items: QueueItem[]; learnedToday: number; recalledToday: number }
 export type Session = { pending: QueueItem[]; learned: number; recalled: number }
@@ -23,8 +23,15 @@ export function afterLearning(session: Session): Session {
 
 export function afterRating(session: Session, rating: Rating, reviewPath: string): Session {
   const [current, ...rest] = session.pending
-  if (rating === 'forgot') return { ...session, pending: [...rest, { ...current, next: null, introduction: null, learnedOnPage: 0, awaiting: reviewPath }] }
+  if (rating === 'forgot' && isLastTry(current)) return { ...session, pending: rest }
+  if (rating === 'forgot') return { ...session, pending: [...rest, { ...current, next: null, introduction: null, learnedOnPage: 0, missedToday: (current.missedToday ?? 0) + 1, awaiting: reviewPath }] }
   return { ...session, pending: rest, recalled: session.recalled + 1 }
+}
+
+const missesPerDay = 3
+
+export function isLastTry({ missedToday = 0 }: QueueItem) {
+  return missedToday + 1 >= missesPerDay
 }
 
 const mostSteps = 10
@@ -52,8 +59,8 @@ export function answered(item: QueueItem, reviewPath: string, next: NextReview):
   return item.awaiting === reviewPath ? { ...item, next, awaiting: undefined } : item
 }
 
-export function returnsIn(rating: Rating, next: NextReview | null) {
-  if (rating === 'forgot') return '今天再來'
+export function returnsIn(rating: Rating, next: NextReview | null, lastTry = false) {
+  if (rating === 'forgot') return lastTry ? '明天再來' : '今天再來'
   if (!next) return null
   const days = next[rating]
   if (days < 60) return `${days} 天後`

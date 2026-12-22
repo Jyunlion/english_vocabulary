@@ -554,3 +554,32 @@ func TestNewWordsShrinkWithTheBacklogTheDayStartedWith(t *testing.T) {
 		}
 	}
 }
+
+func TestAWordForgottenThreeTimesInADayWaitsUntilTomorrow(t *testing.T) {
+	f := newFixture(t, 1)
+	id := f.queue()[0].Word.ID
+	f.introduce(id)
+	f.review(id, study.Forgot)
+	if again := f.review(id, study.Forgot); again.DueOn != "2026-03-10" {
+		t.Fatalf("second miss is due on %s", again.DueOn)
+	}
+	if items := f.queue(); len(items) != 1 || items[0].MissedToday != 2 {
+		t.Fatalf("got %+v", items)
+	}
+	reviewID := uuid.New()
+	third, err := f.service.Review(context.Background(), id, reviewID, study.Forgot)
+	if err != nil || third.DueOn != "2026-03-11" || len(f.queue()) != 0 {
+		t.Fatalf("third miss: %+v, %v", third, err)
+	}
+	if err := f.service.UndoReview(context.Background(), id, reviewID); err != nil {
+		t.Fatal(err)
+	}
+	if items := f.queue(); len(items) != 1 {
+		t.Fatalf("got %d items after undo", len(items))
+	}
+	f.review(id, study.Forgot)
+	f.now = f.now.AddDate(0, 0, 1)
+	if items := f.queue(); len(items) != 1 || items[0].MissedToday != 0 {
+		t.Fatalf("next day: %+v", items)
+	}
+}

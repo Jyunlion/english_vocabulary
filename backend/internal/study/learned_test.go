@@ -40,7 +40,7 @@ func TestLearnedWordsAreListedByDayStartingFromTheLatest(t *testing.T) {
 func TestOnlyWordsForgottenMoreThanOnceAndNotYetFirmAreOftenForgotten(t *testing.T) {
 	f := newFixture(t, 4)
 	items := f.queue()
-	for i, times := range []int{1, 2, 3, 4} {
+	for i, times := range []int{1, 2, 3, 3} {
 		f.introduce(items[i].Word.ID)
 		for range times {
 			f.review(items[i].Word.ID, study.Forgot)
