@@ -65,7 +65,7 @@
 | 41 | 維運與品質 | 功能 | 太久沒下載備份時，在「今天」提醒 | 中 | 低 | 完成 | [PR 34](https://github.com/Jyunlion/english_vocabulary/pull/34) |
 | 42 | 學習體驗 | 功能 | 用學過的單字寫成的延伸短文，學到了就在「今天」推薦 | 高 | 高 | 完成 | [PR 33](https://github.com/Jyunlion/english_vocabulary/pull/33) |
 | 43 | 書的內容 | 內容 | 延伸短文第 1 批：22 篇，用到第 1 到 480 個單字 | 高 | 高 | 完成 | 不開 PR |
-| 44 | 書的內容 | 內容 | 延伸短文第 2 批起：第 669 個單字之後（已完成 29 篇，每天 10 個約 9 週後才用到後面的） | 中 | 高 | 進行中 | |
+| 44 | 書的內容 | 內容 | 延伸短文第 2 批起：第 1,010 個單字之後（已完成 42 篇，用到第 1,009 個；每天 10 個約 14 週後才用到後面的） | 低 | 高 | 待辦 | |
 | 45 | 學習體驗 | 功能 | 短文可以整段念出來 | 中 | 低 | 完成 | [PR 37](https://github.com/Jyunlion/english_vocabulary/pull/37) |
 | 46 | 維運與品質 | 測試 | 第四輪模擬使用者測試與修正 | 高 | 中 | 完成 | [回饋](user-feedback.md)、[PR 36](https://github.com/Jyunlion/english_vocabulary/pull/36) |
 | 47 | 學習體驗 | 功能 | 讀完短文後練習那篇的單字 | 中 | 低 | 完成 | [PR 38](https://github.com/Jyunlion/english_vocabulary/pull/38) |
