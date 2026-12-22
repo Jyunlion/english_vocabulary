@@ -108,6 +108,11 @@ function Uploader({ tracks }: { tracks: AudioTrack[] }) {
           <p role="status" className="mt-3">
             {uploading ? `已處理 ${run.finished} 個，共 ${run.total} 個。請先不要離開這個畫面。` : describe(run)}
           </p>
+          {!uploading && run.words > 0 && (
+            <Button asChild className="mt-5 h-14 w-full text-lg sm:w-56">
+              <Link to="/">看今天要學什麼</Link>
+            </Button>
+          )}
           {run.failures.length > 0 && !uploading && (
             <div role="alert" className="mt-6">
               <h2 className="text-xl font-bold">{run.failures.length} 個檔案沒有傳成功</h2>

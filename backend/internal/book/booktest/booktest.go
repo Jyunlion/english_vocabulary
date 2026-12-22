@@ -41,6 +41,6 @@ func JSON(headword, kind string) string {
 	return fmt.Sprintf(`{"sections":[{"part":1,"group":"測試字首","affix":"un-","variants":[],"meaning":"not","words":[{
 		"headword":%q,"page":1,"track":1,"pronunciations":["test"],"audio":null,
 		"parts":[{"form":"lock","meaning":"lock","kind":%q}],
-		"senses":[{"partOfSpeech":"形","meaning":"可解鎖的"}],"related":[],
+		"senses":[{"partOfSpeech":"形","meaning":"可解鎖的"}],"related":[{"relation":"derivative","term":"locksmith","partOfSpeech":"名","meaning":"鎖匠"}],
 		"examples":[{"text":"An unlockable door.","translation":"可解鎖的門。","focus":["unlockable"],"audio":null}]}]}]}`, headword, kind)
 }

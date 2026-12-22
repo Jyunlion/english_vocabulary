@@ -12,12 +12,14 @@ type WordItemProps = { word: StudiedWord; affix?: string; player: ReturnType<typ
 export function WordItem({ word, affix, player }: WordItemProps) {
   return (
     <details className="group">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <span lang="en" className="text-xl font-bold">
-          {word.headword}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-muted-foreground group-open:invisible">
-          {word.senses.map((sense) => sense.meaning).join('；')}
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <span className="min-w-0 flex-1">
+          <span lang="en" className="block text-xl font-bold break-words">
+            {word.headword}
+          </span>
+          <span className="mt-1 line-clamp-2 text-muted-foreground group-open:hidden">
+            {word.senses.map((sense) => sense.meaning).join('；')}
+          </span>
         </span>
         {affix && (
           <span lang="en" className="shrink-0 text-muted-foreground">
