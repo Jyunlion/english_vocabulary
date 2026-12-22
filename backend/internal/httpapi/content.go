@@ -100,11 +100,6 @@ func (h contentHandler) importWords(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (h contentHandler) affixes(w http.ResponseWriter, r *http.Request) {
-	affixes, err := h.book.Affixes(r.Context())
-	respond(w, r, map[string]any{"affixes": affixes}, err)
-}
-
 func (h contentHandler) guides(w http.ResponseWriter, r *http.Request) {
 	guides, err := h.book.Guides(r.Context())
 	respond(w, r, map[string]any{"guides": guides}, err)

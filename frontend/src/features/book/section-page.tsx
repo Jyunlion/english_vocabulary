@@ -19,7 +19,7 @@ export function SectionPage() {
     queryFn: () => api<SectionDetail>(`/sections/${sectionId}`),
   })
   const { data: affixes } = useAffixes()
-  const sample = affixes?.find(({ affix }) => affix === section.data?.affix)?.sample
+  const listed = affixes?.find(({ affix }) => affix === section.data?.affix)
   return (
     <>
       <Link to={section.data ? groupLink(section.data) : '/book'} className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
@@ -36,7 +36,8 @@ export function SectionPage() {
               {data.meaning}
               {data.variants.length > 0 && <span className="ml-3 text-muted-foreground">{data.variants.join(', ')}</span>}
             </p>
-            {sample && <AffixSample sample={sample} />}
+            {listed?.translation && <p className="mt-1 text-lg">{listed.translation}</p>}
+            {listed && <AffixSample sample={listed.sample} />}
             <ul className="mt-6 border-t">
               {data.words.map((word) => (
                 <li key={word.id} className="border-b">

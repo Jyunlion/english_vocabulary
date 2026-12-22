@@ -143,6 +143,11 @@ func (h studyHandler) readingWords(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, map[string]any{"words": words}, err)
 }
 
+func (h studyHandler) affixes(w http.ResponseWriter, r *http.Request) {
+	affixes, err := h.study.Affixes(r.Context())
+	respond(w, r, map[string]any{"affixes": affixes}, err)
+}
+
 func (h studyHandler) families(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {

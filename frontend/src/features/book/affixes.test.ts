@@ -2,14 +2,14 @@ import { expect, test } from 'vitest'
 import { byFirstLetter, matchingAffixes } from './affixes'
 import type { ListedAffix } from './api'
 
-function affix(spelling: string, variants: string[], meaning: string, headword: string, translation: string): ListedAffix {
-  return { affix: spelling, variants, meaning, sectionId: null, sample: { headword, parts: [], senses: [{ partOfSpeech: '名', meaning: translation }] } }
+function affix(spelling: string, variants: string[], meaning: string, headword: string, translation: string, sampleMeaning: string): ListedAffix {
+  return { affix: spelling, variants, meaning, translation, sectionId: null, learned: false, sample: { headword, parts: [], senses: [{ partOfSpeech: '名', meaning: sampleMeaning }] } }
 }
 
 const affixes = [
-  affix('ab-', ['abs-'], 'away', 'absence', '缺席'),
-  affix('aud', [], 'hear', 'audio', '聲音'),
-  affix('bi-', [], 'two', 'bicycle', '單車'),
+  affix('ab-', ['abs-'], 'away', 'absence', '離開', '缺席'),
+  affix('aud', [], 'hear', 'audio', '聽', '聲音'),
+  affix('bi-', [], 'two', 'bicycle', '二', '單車'),
 ]
 
 function found(text: string) {
@@ -19,6 +19,7 @@ function found(text: string) {
 test('affixes are found by spelling, meaning or the sample word', () => {
   expect(found('ABS-')).toEqual(['ab-'])
   expect(found('hear')).toEqual(['aud'])
+  expect(found('聽')).toEqual(['aud'])
   expect(found('單車')).toEqual(['bi-'])
   expect(found('bicycle')).toEqual(['bi-'])
   expect(found(' ')).toHaveLength(3)

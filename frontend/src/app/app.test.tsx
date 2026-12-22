@@ -485,12 +485,12 @@ test('a round loaded before losing the network can be left and continued', async
 
 test('a word lists the others that share its root', async () => {
   replies['GET /api/words/7/families'] = [
-    { status: 200, body: { families: [{ root: 'fill', meaning: 'fill', words: [{ headword: 'refill', meaning: '補充', learned: true }] }] } },
+    { status: 200, body: { families: [{ form: 'fill', kind: 'root', meaning: 'fill', words: [{ headword: 'refill', meaning: '補充', learned: true }] }] } },
   ]
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' ')
-  await userEvent.click(screen.getByText('同字根的單字'))
+  await userEvent.click(screen.getByText('同字首、字根的單字'))
   expect((await screen.findByText('refill')).closest('li')).toHaveTextContent('refill補充學過')
 })
 

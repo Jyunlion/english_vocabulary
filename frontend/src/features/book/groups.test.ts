@@ -28,4 +28,5 @@ test('sections are found by spelling, variant or a word of the meaning', () => {
   expect(found('shift')).toEqual([1, 2])
   expect(found('to')).toEqual([])
   expect(found('-')).toEqual([])
+  expect(matchingSections(sections, '改變', { 'mut-': '改變，移動' }).map(({ id }) => id)).toEqual([2])
 })

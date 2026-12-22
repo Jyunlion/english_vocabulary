@@ -9,21 +9,17 @@ import (
 )
 
 type Affix struct {
-	Affix    string      `json:"affix"`
-	Variants []string    `json:"variants"`
-	Meaning  string      `json:"meaning"`
-	Sample   AffixSample `json:"sample"`
+	Affix       string      `json:"affix"`
+	Variants    []string    `json:"variants"`
+	Meaning     string      `json:"meaning"`
+	Translation string      `json:"translation"`
+	Sample      AffixSample `json:"sample"`
 }
 
 type AffixSample struct {
 	Headword string  `json:"headword"`
 	Parts    []Part  `json:"parts"`
 	Senses   []Sense `json:"senses"`
-}
-
-type ListedAffix struct {
-	Affix
-	SectionID *int64 `json:"sectionId"`
 }
 
 func (a Affix) validate() error {
@@ -47,15 +43,10 @@ func importAffixes(ctx context.Context, tx pgx.Tx, affixes []Affix) error {
 	return err
 }
 
-func (s *Store) Affixes(ctx context.Context) ([]ListedAffix, error) {
-	rows, err := s.pool.Query(ctx, `
-		SELECT detail, (SELECT id FROM sections WHERE sections.affix = affixes.affix ORDER BY part, id LIMIT 1)
-		FROM affixes ORDER BY ordinal`)
+func (s *Store) Affixes(ctx context.Context) ([]Affix, error) {
+	rows, err := s.pool.Query(ctx, `SELECT detail FROM affixes ORDER BY ordinal`)
 	if err != nil {
 		return nil, fmt.Errorf("list affixes: %w", err)
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (listed ListedAffix, err error) {
-		err = row.Scan(&listed.Affix, &listed.SectionID)
-		return listed, err
-	})
+	return pgx.CollectRows(rows, pgx.RowTo[Affix])
 }

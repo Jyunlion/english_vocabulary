@@ -32,13 +32,17 @@ export function groupLink({ part, group }: { part: number; group: string }) {
 const shortestMeaning = 3
 const mostMatches = 6
 
-export function matchingSections(sections: SectionProgress[], text: string) {
+export function matchingSections(sections: SectionProgress[], text: string, translations: Record<string, string> = {}) {
   const typed = text.toLowerCase().replaceAll('-', '')
   if (typed === '') return []
   return sections
     .filter(({ affix, variants, meaning }) => {
       const spellings = [affix, ...variants].map((form) => form.toLowerCase().replaceAll('-', ''))
-      return spellings.includes(typed) || (typed.length >= shortestMeaning && meaning.toLowerCase().split(/[^a-z]+/).includes(typed))
+      return (
+        spellings.includes(typed) ||
+        translations[affix]?.split('，').includes(typed) ||
+        (typed.length >= shortestMeaning && meaning.toLowerCase().split(/[^a-z]+/).includes(typed))
+      )
     })
     .slice(0, mostMatches)
 }

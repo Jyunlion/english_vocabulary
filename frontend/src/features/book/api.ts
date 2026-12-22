@@ -18,7 +18,9 @@ export type ListedAffix = {
   affix: string
   variants: string[]
   meaning: string
+  translation: string
   sectionId: number | null
+  learned: boolean
   sample: { headword: string; parts: WordPart[]; senses: Sense[] }
 }
 
@@ -65,7 +67,6 @@ export function useAffixes() {
   return useQuery({
     queryKey: ['affixes'],
     queryFn: async () => (await api<{ affixes: ListedAffix[] }>('/affixes')).affixes,
-    staleTime: Infinity,
   })
 }
 
