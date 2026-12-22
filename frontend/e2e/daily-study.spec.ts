@@ -63,7 +63,6 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await page.getByRole('link', { name: '回今天' }).click()
   await expect(page.getByRole('heading', { name: '今天的份做完了' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Five Samples/ })).toBeHidden()
-<<<<<<< HEAD
 })
 
 test('the next morning starts without a connection', async ({ page, context }) => {
@@ -76,8 +75,6 @@ test('the next morning starts without a connection', async ({ page, context }) =
   await expect(page.getByRole('heading', { name: '現在連不上，還是可以學' })).toBeVisible({ timeout: 20_000 })
   await page.getByRole('link', { name: '接著學' }).click()
   await expect(page.getByRole('button', { name: '下一個' })).toBeVisible()
-=======
->>>>>>> origin/develop
 })
 
 test('a round goes on without a connection and is saved afterwards', async ({ page, context }) => {

@@ -141,11 +141,8 @@ function Finished({ learned, recalled, onNextRound }: FinishedProps) {
     void queryClient.invalidateQueries({ queryKey: ['sections'] })
   }, [queryClient, waiting])
 
-<<<<<<< HEAD
   useKeptTomorrow(summary)
 
-=======
->>>>>>> origin/develop
   const upToDate = waiting === 0 && summary.isSuccess && summary.fetchStatus === 'idle' ? summary.data : null
   const isOffline = stuck || summary.isError || summary.fetchStatus === 'paused'
   const remaining = upToDate ? inRound(upToDate) : 0
