@@ -334,3 +334,21 @@ test('ratings that lead to the same day are not both offered', async () => {
   expect(screen.getByRole('button', { name: /想起來了/ })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /很熟/ })).not.toBeInTheDocument()
 })
+
+test('learned words are listed by day, with the often forgotten ones', async () => {
+  replies['GET /api/learned'] = [
+    {
+      status: 200,
+      body: {
+        today: '2026-03-10',
+        days: [{ date: '2026-03-09', words: [{ ...word, status: 'learning' }] }],
+        oftenForgotten: [{ ...word, status: 'learning', times: 3 }],
+      },
+    },
+  ]
+  open('/')
+  await userEvent.click(await screen.findByRole('link', { name: '看學過的單字' }))
+  expect(await screen.findByRole('heading', { name: '昨天' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '常忘記的' })).toBeInTheDocument()
+  expect(screen.getByText('忘過 3 次')).toBeInTheDocument()
+})

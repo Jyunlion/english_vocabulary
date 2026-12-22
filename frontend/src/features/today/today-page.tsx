@@ -130,6 +130,11 @@ function BookProgress({ summary }: { summary: Summary }) {
           每天學 {summary.newPerDay} 個，大約 {finish}學完已匯入的新單字。
         </p>
       )}
+      {summary.notIntroduced < summary.wordCount && (
+        <Button asChild variant="outline" className="mt-4 h-12 text-base">
+          <Link to="/learned">看學過的單字</Link>
+        </Button>
+      )}
     </section>
   )
 }

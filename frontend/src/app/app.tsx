@@ -6,6 +6,7 @@ import { LoginPage } from '@/features/auth/login-page'
 import { BookPage } from '@/features/book/book-page'
 import { SectionPage } from '@/features/book/section-page'
 import { ImportPage } from '@/features/import/import-page'
+import { LearnedPage } from '@/features/learned/learned-page'
 import { StudyPage } from '@/features/study/study-page'
 import { TodayPage } from '@/features/today/today-page'
 import { api, ApiError, signedOutEvent } from '@/lib/api'
@@ -60,6 +61,7 @@ function Gate() {
         <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />
         <Route path="/book" element={<BookPage />} />
         <Route path="/book/:sectionId" element={<SectionPage />} />
+        <Route path="/learned" element={<LearnedPage />} />
         <Route path="/import" element={<ImportPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
