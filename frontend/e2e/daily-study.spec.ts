@@ -65,11 +65,10 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expect(page.getByRole('link', { name: /Five Samples/ })).toBeHidden()
 })
 
-test('the next morning starts without a connection', async ({ page, context }) => {
+test('the next morning starts without a connection', async ({ page }) => {
   await page.getByLabel('每天新單字').selectOption('5')
-  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
   await expect.poll(() => page.evaluate(() => localStorage.getItem('tomorrow-round'))).toContain('samplef')
-  await context.setOffline(true)
+  await page.route('**/api/**', (route) => route.abort())
   await page.clock.setSystemTime(Date.now() + oneDayMs)
   await page.reload()
   await expect(page.getByRole('heading', { name: '現在連不上，還是可以學' })).toBeVisible({ timeout: 20_000 })
