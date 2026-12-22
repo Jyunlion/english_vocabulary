@@ -11,7 +11,7 @@ import { recordStep } from '@/lib/pace'
 import { canLearnMore, inRound, useSummary } from '@/lib/summary'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
-import { keepSession, loadSession } from './kept-session'
+import { keepSession, keepUndo, keptUndo, loadSession, type UndoStep } from './kept-session'
 import { LeaveLink } from './leave-link'
 import { RoundHeader } from './round-header'
 import { afterLearning, afterRating, progress, returnsIn, stepsLeft, withNextReview, type NextReview, type QueueItem, type Rating, type Session } from './session'
@@ -54,18 +54,17 @@ export function StudyPage() {
   return <Round key={round} opening={queue.data} onNextRound={() => setRound(round + 1)} />
 }
 
-type SavedRating = { before: Session; reviewPath: string }
-
 function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => void }) {
   const [session, setSession] = useState(opening)
   const [turn, setTurn] = useState(0)
-  const [lastRating, setLastRating] = useState<SavedRating | null>(null)
+  const [lastStep, setLastStep] = useState(keptUndo)
   const [restored, setRestored] = useState(false)
   const outbox = useOutbox()
   const shownAt = useRef(0)
   const current = session.pending[0]
 
   useEffect(() => keepSession(session), [session])
+  useEffect(() => keepUndo(lastStep), [lastStep])
 
   useEffect(() => {
     shownAt.current = performance.now()
@@ -79,9 +78,9 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
     )
   }, [session.pending])
 
-  function advance(next: Session, saved: SavedRating | null, isRestored = false) {
+  function advance(next: Session, undoable: UndoStep | null, isRestored = false) {
     setSession(next)
-    setLastRating(saved)
+    setLastStep(undoable)
     setRestored(isRestored)
     setTurn((previous) => previous + 1)
   }
@@ -89,7 +88,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
   function learned(item: QueueItem) {
     recordStep((performance.now() - shownAt.current) / 1000)
     saveLater(`/words/${item.word.id}/card`, 'PUT')
-    advance(afterLearning(session), null)
+    advance(afterLearning(session), { before: session, reviewPath: null })
   }
 
   function rated(item: QueueItem, rating: Rating) {
@@ -97,13 +96,13 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
     const reviewPath = `/words/${item.word.id}/reviews/${createUUID()}`
     saveLater<{ next: NextReview }>(reviewPath, 'PUT', { rating }, ({ next }) => {
       setSession((latest) => withNextReview(latest, reviewPath, next))
-      setLastRating((latest) => latest && { ...latest, before: withNextReview(latest.before, reviewPath, next) })
+      setLastStep((latest) => latest && { ...latest, before: withNextReview(latest.before, reviewPath, next) })
     })
     advance(afterRating(session, rating, reviewPath), { before: session, reviewPath })
   }
 
-  function undo({ before, reviewPath }: SavedRating) {
-    saveLater(reviewPath, 'DELETE')
+  function undo({ before, reviewPath }: UndoStep) {
+    if (reviewPath) saveLater(reviewPath, 'DELETE')
     advance(before, null, true)
   }
 
@@ -114,7 +113,8 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
         done={progress(session)}
         total={1}
         remaining={current ? `還剩 ${stepsLeft(session)} 步` : null}
-        onUndo={lastRating && (() => undo(lastRating))}
+        undoLabel={lastStep?.reviewPath === null ? '上一個' : '復原'}
+        onUndo={lastStep && (() => undo(lastStep))}
       />
       {outbox.stuck && (
         <p role="status" className="px-5 pb-3 sm:px-8">

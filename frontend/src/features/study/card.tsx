@@ -11,6 +11,8 @@ import { useClipPlayer } from '@/lib/use-clip-player'
 import type { QueueItem, Rating } from './session'
 
 const doubleTapMs = 400
+const spaceAboveFooter = 40
+const partsSpreadMs = 300
 
 export type Choice = { value: Rating; label: string; shortcut: string; hint?: string | null }
 
@@ -29,6 +31,8 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
   const { word, section, mode } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const heading = useRef<HTMLHeadingElement>(null)
+  const meaning = useRef<HTMLUListElement>(null)
+  const footer = useRef<HTMLElement>(null)
   const player = useClipPlayer()
   const sentence = clue === 'sentence' && !revealed ? word.examples.find(({ focus }) => focus && focus.length > 0) : undefined
   const sound = clue === 'sound' && !revealed ? word.audio : null
@@ -55,6 +59,16 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
     heading.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
   }, [])
+
+  useEffect(() => {
+    if (!revealed) return
+    const timer = window.setTimeout(() => {
+      if (!meaning.current || !footer.current) return
+      const hidden = meaning.current.getBoundingClientRect().bottom - footer.current.getBoundingClientRect().top
+      if (hidden > 0) window.scrollBy(0, hidden + spaceAboveFooter)
+    }, partsSpreadMs)
+    return () => window.clearTimeout(timer)
+  }, [revealed])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -88,7 +102,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
         </section>
         {revealed && (
           <div className="space-y-7 px-5 py-7 sm:px-8">
-            <WordDetail word={word} player={player} />
+            <WordDetail word={word} player={player} meaningRef={meaning} />
             <p className="text-muted-foreground">
               {section && (
                 <>
@@ -100,7 +114,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
           </div>
         )}
       </div>
-      <footer className="sticky bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-10 before:bg-linear-to-t before:from-background before:to-transparent px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
+      <footer ref={footer} className="sticky bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-10 before:bg-linear-to-t before:from-background before:to-transparent px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
         {player.failed && (
           <p role="alert" className="mb-3 text-destructive">
             這段發音播不出來，請再按一次。

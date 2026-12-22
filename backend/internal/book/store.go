@@ -128,8 +128,9 @@ func (s *Store) Search(ctx context.Context, text string, limit int) ([]int64, er
 		WITH candidates AS (
 			SELECT id, lower(headword) AS headword,
 			       ARRAY(SELECT lower(term #>> '{}') FROM jsonb_path_query(detail, '$.related[*].term') term) AS related,
-			       ARRAY(SELECT meaning #>> '{}' FROM jsonb_path_query((detail->'senses') || (detail->'related'), '$[*].meaning') meaning) AS meanings
-			FROM words
+			       ARRAY(SELECT meaning #>> '{}' FROM jsonb_path_query((detail->'senses') || (detail->'related'), '$[*].meaning') meaning) AS meanings,
+			       lower(note.text) AS note
+			FROM words LEFT JOIN word_notes note ON note.word_id = id
 		)
 		SELECT id FROM (
 			SELECT id, headword, CASE
@@ -140,6 +141,7 @@ func (s *Store) Search(ctx context.Context, text string, limit int) ([]int64, er
 				WHEN strpos(headword, $1) > 0 THEN 5
 				WHEN EXISTS (SELECT 1 FROM unnest(related) term WHERE starts_with(term, $1)) THEN 6
 				WHEN EXISTS (SELECT 1 FROM unnest(meanings) meaning WHERE strpos(meaning, $3) > 0) THEN 7
+				WHEN strpos(note, $1) > 0 THEN 8
 			END AS rank
 			FROM candidates
 		) matches

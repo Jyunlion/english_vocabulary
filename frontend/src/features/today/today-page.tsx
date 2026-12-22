@@ -121,7 +121,7 @@ function Assignment({ summary }: { summary: Summary }) {
   return (
     <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
       <h1 className="text-3xl leading-snug font-bold sm:text-4xl">{parts.filter(Boolean).join('，')}</h1>
-      <p className="mt-3 text-lg">大約 {minutesFor(stepsInRound(summary))} 分鐘，隨時可以離開，下次接著學。</p>
+      <p className="mt-3 text-lg">共 {stepsInRound(summary)} 步，大約 {minutesFor(stepsInRound(summary))} 分鐘，隨時可以離開，下次接著學。</p>
       {summary.reviewsDue > summary.reviewsInRound && (
         <p className="mt-3">
           總共累積了 {summary.reviewsDue} 個，一輪先做 {summary.reviewsInRound} 個。
@@ -234,7 +234,8 @@ function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: 
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['summary'] }),
   })
   const signOut = useMutation({ mutationFn: () => api('/session', 'DELETE'), onSuccess: onSignedOut })
-  const signOutOthers = useMutation({ mutationFn: () => api('/sessions/others', 'DELETE') })
+  const [askingOthers, setAskingOthers] = useState(false)
+  const signOutOthers = useMutation({ mutationFn: () => api('/sessions/others', 'DELETE'), onSettled: () => setAskingOthers(false) })
   const selected = save.isPending ? save.variables : summary.newPerDay
   const choices = [...new Set([...newPerDayChoices, summary.newPerDay])].sort((a, b) => a - b)
   const error = save.error ?? signOut.error ?? signOutOthers.error
@@ -278,12 +279,25 @@ function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: 
           <Button variant="ghost" className="h-11 text-base" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
             登出
           </Button>
-          <Button variant="ghost" className="h-11 text-base" disabled={signOutOthers.isPending} onClick={() => signOutOthers.mutate()}>
+          <Button variant="ghost" className="h-11 text-base" aria-expanded={askingOthers} onClick={() => setAskingOthers(true)}>
             登出其他裝置
           </Button>
         </div>
       </div>
-      {signOutOthers.isSuccess && (
+      {askingOthers && (
+        <div className="mt-3">
+          <p>其他手機和電腦要重新輸入密碼才能用。這台不受影響。</p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <Button className="h-12 text-base" disabled={signOutOthers.isPending} onClick={() => signOutOthers.mutate()}>
+              確定登出其他裝置
+            </Button>
+            <Button variant="outline" className="h-12 text-base" disabled={signOutOthers.isPending} onClick={() => setAskingOthers(false)}>
+              取消
+            </Button>
+          </div>
+        </div>
+      )}
+      {signOutOthers.isSuccess && !askingOthers && (
         <p role="status" className="mt-3">
           其他裝置都已登出。
         </p>
