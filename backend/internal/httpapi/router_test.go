@@ -281,6 +281,13 @@ func TestStaticFallsBackToApp(t *testing.T) {
 	c.expect(http.StatusNotFound, "GET", "/assets/missing.js", "")
 }
 
+func TestPagesOnlyLoadContentFromThisSite(t *testing.T) {
+	policy := newClient(t).do("GET", "/", "").Header().Get("Content-Security-Policy")
+	if !strings.HasPrefix(policy, "default-src 'self';") || !strings.Contains(policy, "frame-ancestors 'none'") {
+		t.Fatalf("got %q", policy)
+	}
+}
+
 func TestTextIsCompressedButAudioIsNot(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
