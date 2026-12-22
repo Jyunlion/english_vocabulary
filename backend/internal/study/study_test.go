@@ -101,6 +101,41 @@ func TestNewWordsFollowBookOrderAndDailyLimit(t *testing.T) {
 	}
 }
 
+func TestExtraWordsAddFiveBeyondTheDailyLimitForToday(t *testing.T) {
+	f := newFixture(t, 30)
+	addExtra := func() {
+		t.Helper()
+		if err := f.service.AddExtraWords(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	learnQueued := func(want int) {
+		t.Helper()
+		got := 0
+		for _, item := range f.queue() {
+			if item.Mode == "learn" {
+				f.introduce(item.Word.ID)
+				got++
+			}
+		}
+		if got != want {
+			t.Fatalf("got %d new words, want %d", got, want)
+		}
+	}
+	learnQueued(10)
+	learnQueued(0)
+	addExtra()
+	addExtra()
+	if got := f.summary(); got.NewInRound != 5 || got.NotIntroduced != 20 {
+		t.Fatalf("got %+v", got)
+	}
+	learnQueued(5)
+	addExtra()
+	learnQueued(5)
+	f.now = f.now.AddDate(0, 0, 1)
+	learnQueued(10)
+}
+
 func TestIntroducedWordWaitsForRecall(t *testing.T) {
 	f := newFixture(t, 1)
 	id := f.queue()[0].Word.ID

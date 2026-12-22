@@ -63,7 +63,7 @@ func TestBackupRestoresIntoAnotherDatabase(t *testing.T) {
 		t.Fatalf("got  %s\nwant %s", restored, encoded)
 	}
 	got, want := target.summary(), source.summary()
-	got.WordCount, got.NewInRound = want.WordCount, want.NewInRound
+	got.WordCount, got.NewInRound, got.NotIntroduced = want.WordCount, want.NewInRound, want.NotIntroduced
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}

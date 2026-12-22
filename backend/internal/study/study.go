@@ -17,6 +17,7 @@ const (
 	recentDays          = 14
 	MaxNewPerDay        = 50
 	searchLimit         = 30
+	extraWordsStep      = 5
 )
 
 var (
@@ -56,6 +57,7 @@ type Summary struct {
 	Days            []Day  `json:"days"`
 	WordCount       int    `json:"wordCount"`
 	LearnedCount    int    `json:"learnedCount"`
+	NotIntroduced   int    `json:"notIntroduced"`
 }
 
 type QueueItem struct {
@@ -93,6 +95,7 @@ type plan struct {
 	toRecall []int64
 	paused   bool
 	settings int
+	extra    int
 	counts   dayCounts
 	sections []book.Section
 	cards    map[int64]card
@@ -108,6 +111,9 @@ func (s *Service) plan(ctx context.Context) (plan, error) {
 		return p, err
 	}
 	if p.settings, err = s.store.newPerDay(ctx); err != nil {
+		return p, err
+	}
+	if p.extra, err = s.store.extraWords(ctx, p.today); err != nil {
 		return p, err
 	}
 	if p.counts, err = s.store.countsOn(ctx, p.today); err != nil {
@@ -128,7 +134,7 @@ func (s *Service) plan(ctx context.Context) (plan, error) {
 	if p.paused {
 		return p, nil
 	}
-	remaining := p.settings - p.counts.introduced
+	remaining := p.settings + p.extra - p.counts.introduced
 	for _, section := range p.sections {
 		for _, id := range section.WordIDs {
 			if remaining <= 0 {
@@ -184,6 +190,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	for _, section := range p.sections {
 		summary.WordCount += len(section.WordIDs)
 	}
+	summary.NotIntroduced = summary.WordCount - len(p.cards)
 	return summary, nil
 }
 
@@ -231,6 +238,10 @@ func (s *Service) UndoReview(ctx context.Context, wordID int64, reviewID uuid.UU
 
 func (s *Service) SetNewPerDay(ctx context.Context, count int) error {
 	return s.store.setNewPerDay(ctx, count)
+}
+
+func (s *Service) AddExtraWords(ctx context.Context) error {
+	return s.store.addExtraWords(ctx, s.Today(), extraWordsStep)
 }
 
 func (s *Service) Sections(ctx context.Context) ([]SectionProgress, error) {

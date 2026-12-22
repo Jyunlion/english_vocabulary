@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Undo2, X } from 'lucide-react'
 import { Link } from 'react-router'
+import { ExtraWordsButton } from '@/components/extra-words-button'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { WordDetail } from '@/components/word/word-detail'
 import { WordHeading } from '@/components/word/word-heading'
 import { WordParts } from '@/components/word/word-parts'
 import { api, ApiError } from '@/lib/api'
-import { inRound, useSummary } from '@/lib/summary'
+import { canLearnMore, inRound, useSummary } from '@/lib/summary'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { createUUID } from '@/lib/uuid'
 import { afterLearning, afterRating, progress, startSession, type QueueItem, type Rating, type Session } from './session'
@@ -234,6 +235,9 @@ function Finished({ learned, recalled, onNextRound }: FinishedProps) {
         <Button asChild variant={remaining > 0 ? 'outline' : 'default'} className="h-14 px-8 text-lg">
           <Link to="/">回到今天</Link>
         </Button>
+        {summary.data && !summary.isFetching && canLearnMore(summary.data) && (
+          <ExtraWordsButton summary={summary.data} onAdded={onNextRound} />
+        )}
       </div>
     </section>
   )
