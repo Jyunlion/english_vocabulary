@@ -20,7 +20,7 @@ type Options struct {
 
 func NewRouter(options Options) http.Handler {
 	sessions := sessionHandler{auth: options.Auth, cookieSecure: options.CookieSecure}
-	studies := studyHandler{study: options.Study}
+	studies := studyHandler{study: options.Study, secure: options.CookieSecure}
 	contents := contentHandler{book: options.Book}
 
 	private := http.NewServeMux()
@@ -37,6 +37,7 @@ func NewRouter(options Options) http.Handler {
 	private.HandleFunc("GET /api/sections/{id}", studies.section)
 	private.HandleFunc("PUT /api/settings", studies.updateSettings)
 	private.HandleFunc("POST /api/extra-words", studies.addExtraWords)
+	private.HandleFunc("GET /api/reminder.ics", studies.reminder)
 	private.HandleFunc("GET /api/backup", studies.backup)
 	private.HandleFunc("PUT /api/backup", studies.restore)
 	private.HandleFunc("GET /api/audio", contents.tracks)
