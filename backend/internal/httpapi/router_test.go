@@ -29,9 +29,10 @@ const (
 )
 
 type client struct {
-	t       *testing.T
-	handler http.Handler
-	cookie  *http.Cookie
+	t         *testing.T
+	handler   http.Handler
+	cookie    *http.Cookie
+	staticDir string
 }
 
 func newClient(t *testing.T) *client {
@@ -48,7 +49,7 @@ func newClient(t *testing.T) *client {
 	if err := os.WriteFile(filepath.Join(static, "index.html"), []byte("<title>app</title>"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	return &client{t: t, handler: httpapi.NewRouter(httpapi.Options{
+	return &client{t: t, staticDir: static, handler: httpapi.NewRouter(httpapi.Options{
 		Auth:      auth.NewService(pool, password),
 		Study:     study.NewService(study.NewStore(pool), store, time.UTC, time.Now),
 		Book:      store,
@@ -278,4 +279,24 @@ func TestStaticFallsBackToApp(t *testing.T) {
 		t.Fatalf("got %q", response.Body)
 	}
 	c.expect(http.StatusNotFound, "GET", "/assets/missing.js", "")
+}
+
+func TestTextIsCompressedButAudioIsNot(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	page := strings.Repeat("<p>page</p>", 500)
+	if err := os.WriteFile(filepath.Join(c.staticDir, "index.html"), []byte(page), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	compressed := c.do("GET", "/", "", "Accept-Encoding", "gzip")
+	if compressed.Header().Get("Content-Encoding") != "gzip" || compressed.Body.Len() >= len(page)/2 {
+		t.Fatalf("got %v, %d bytes", compressed.Header(), compressed.Body.Len())
+	}
+	if plain := c.do("GET", "/", ""); plain.Header().Get("Content-Encoding") != "" || plain.Body.String() != page {
+		t.Fatalf("got %v", plain.Header())
+	}
+	audio := c.do("GET", "/api/audio/1", "", "Accept-Encoding", "gzip", "Range", "bytes=2-4")
+	if audio.Code != http.StatusPartialContent || audio.Header().Get("Content-Encoding") != "" || audio.Body.String() != "345" {
+		t.Fatalf("got %d %v", audio.Code, audio.Header())
+	}
 }

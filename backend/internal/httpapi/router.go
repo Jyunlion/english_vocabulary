@@ -3,6 +3,8 @@ package httpapi
 import (
 	"net/http"
 
+	"github.com/klauspost/compress/gzhttp"
+
 	"github.com/Jyunlion/english_vocabulary/backend/internal/auth"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
@@ -53,7 +55,7 @@ func NewRouter(options Options) http.Handler {
 	if options.StaticDir != "" {
 		mux.Handle("/", staticHandler(options.StaticDir))
 	}
-	return secureHeaders(mux)
+	return secureHeaders(gzhttp.GzipHandler(mux))
 }
 
 func secureHeaders(next http.Handler) http.Handler {
