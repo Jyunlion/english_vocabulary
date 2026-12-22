@@ -1,4 +1,5 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import type { Related, Section, Word } from '@/lib/book'
 
@@ -12,11 +13,35 @@ export type ReadingTitle = { id: number; title: string; translation: string; pag
 export type Paragraph = { text: string; translation: string; focus: string[] | null }
 export type Reading = ReadingTitle & { paragraphs: Paragraph[] }
 
+const lookupsKeptMs = 60 * 60 * 1000
+
 export function searchQuery(text: string) {
   return queryOptions({
     queryKey: ['sections', 'search', text],
     queryFn: () => api<SearchResults>(`/words?q=${encodeURIComponent(text)}`),
   })
+}
+
+export function lookupText(focus: string) {
+  return focus.toLowerCase()
+}
+
+export function useKeptLookups(paragraphs: Paragraph[]) {
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    let left = false
+    async function keepLookups() {
+      const texts = new Set(paragraphs.flatMap(({ focus }) => focus ?? []).map(lookupText))
+      for (const text of texts) {
+        if (left) return
+        await queryClient.prefetchQuery({ ...searchQuery(text), staleTime: lookupsKeptMs, gcTime: lookupsKeptMs })
+      }
+    }
+    void keepLookups()
+    return () => {
+      left = true
+    }
+  }, [paragraphs, queryClient])
 }
 
 export const fromToday = { from: 'today' }

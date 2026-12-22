@@ -1,4 +1,4 @@
-import { api, ApiError } from '@/lib/api'
+import { api, isUnreachable } from '@/lib/api'
 import { savedFirst } from '@/lib/outbox'
 import { keep, kept } from '@/lib/kept-today'
 import { startSession, type Queue, type Session } from './session'
@@ -27,8 +27,4 @@ export async function loadSession() {
     if (session && isUnreachable(error)) return session
     throw error
   }
-}
-
-export function isUnreachable(error: unknown) {
-  return error instanceof ApiError && error.status === 0
 }

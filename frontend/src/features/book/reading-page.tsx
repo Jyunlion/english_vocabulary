@@ -1,14 +1,15 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, Square, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { splitByFocus } from '@/lib/book'
+import { saveLater, useOutbox } from '@/lib/outbox'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 import { cn } from '@/lib/utils'
-import { fromToday, type Paragraph, type Reading } from './api'
+import { fromToday, lookupText, useKeptLookups, type Paragraph, type Reading, type ReadingTitle } from './api'
 import { savedPlace, savePlace } from './reading-place'
 import { WordLookup } from './word-lookup'
 
@@ -40,6 +41,7 @@ function Article({ reading }: { reading: Reading }) {
   const [place] = useState(() => savedPlace(id))
   const body = useRef<HTMLDivElement>(null)
   const { read, stop, reading: readingAloud, failed } = useReadAloud()
+  useKeptLookups(paragraphs)
   const texts = paragraphs.map(({ text }) => text)
 
   useEffect(() => {
@@ -112,16 +114,23 @@ function Article({ reading }: { reading: Reading }) {
 
 function FinishReading({ reading }: { reading: Reading }) {
   const queryClient = useQueryClient()
-  const finish = useMutation({
-    mutationFn: () => api(`/readings/${reading.id}/finished`, 'PUT'),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['readings'] }),
-  })
-  if (reading.finished || finish.isSuccess) {
+  const { stuck } = useOutbox()
+
+  function finish() {
+    queryClient.setQueryData<Reading>(['readings', String(reading.id)], (current) => current && { ...current, finished: true })
+    queryClient.setQueryData<ReadingTitle[]>(['readings'], (titles) =>
+      titles?.map((title) => (title.id === reading.id ? { ...title, finished: true } : title)),
+    )
+    saveLater(`/readings/${reading.id}/finished`, 'PUT', undefined, () => queryClient.invalidateQueries({ queryKey: ['readings'] }))
+  }
+
+  if (reading.finished) {
     return (
       <div className="mt-10 border-t pt-6">
         <p role="status" className="text-xl font-bold">
           讀過了
         </p>
+        {stuck && <p className="mt-2">現在連不上，紀錄先存在這台裝置，連上後會自動儲存。</p>}
         <div className="mt-4 flex flex-wrap gap-3">
           <Button asChild className="h-12 text-base">
             <Link to={`/readings/${reading.id}/practice`}>練習這篇的單字</Link>
@@ -135,14 +144,9 @@ function FinishReading({ reading }: { reading: Reading }) {
   }
   return (
     <div className="mt-10 border-t pt-6">
-      <Button className="h-14 w-full text-lg sm:w-56" disabled={finish.isPending} onClick={() => finish.mutate()}>
+      <Button className="h-14 w-full text-lg sm:w-56" onClick={finish}>
         讀完了
       </Button>
-      {finish.error && (
-        <p role="alert" className="mt-3 text-destructive">
-          {finish.error.message}
-        </p>
-      )}
     </div>
   )
 }
@@ -165,7 +169,7 @@ function ReadingParagraph({ paragraph, isReadAloud, onReadAloud, onLookup }: Rea
               key={index}
               type="button"
               className="cursor-pointer rounded-sm font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              onClick={() => onLookup(text.toLowerCase())}
+              onClick={() => onLookup(lookupText(text))}
             >
               {text}
             </button>

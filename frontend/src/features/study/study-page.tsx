@@ -133,21 +133,23 @@ type FinishedProps = { learned: number; recalled: number; onNextRound: () => voi
 function Finished({ learned, recalled, onNextRound }: FinishedProps) {
   const queryClient = useQueryClient()
   const summary = useSummary()
-  const { waiting } = useOutbox()
+  const { waiting, stuck } = useOutbox()
   useEffect(() => {
     if (waiting > 0) return
     void queryClient.invalidateQueries({ queryKey: ['summary'] })
     void queryClient.invalidateQueries({ queryKey: ['sections'] })
   }, [queryClient, waiting])
 
-  const remaining = summary.data && !summary.isFetching ? inRound(summary.data) : 0
+  const upToDate = waiting === 0 && summary.isSuccess && summary.fetchStatus === 'idle' ? summary.data : null
+  const isOffline = stuck || summary.isError || summary.fetchStatus === 'paused'
+  const remaining = upToDate ? inRound(upToDate) : 0
   const results = [learned > 0 && `學了 ${learned} 個新單字`, recalled > 0 && `想起 ${recalled} 個單字`].filter(Boolean)
   return (
     <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
-      <h1 className="text-3xl font-bold">{remaining > 0 ? '這一輪做完了' : '今天的份做完了'}</h1>
+      <h1 className="text-3xl font-bold">{isOffline || remaining > 0 ? '這一輪做完了' : '今天的份做完了'}</h1>
       {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
-      {remaining > 0 && summary.data && summary.data.reviewsDue > 0 && (
-        <p className="mt-3">還累積 {summary.data.reviewsDue} 個要複習。今天先休息也可以，明天再做。</p>
+      {remaining > 0 && upToDate && upToDate.reviewsDue > 0 && (
+        <p className="mt-3">還累積 {upToDate.reviewsDue} 個要複習。今天先休息也可以，明天再做。</p>
       )}
       <div className="mt-7 flex flex-wrap gap-3">
         {remaining > 0 && (
@@ -158,8 +160,8 @@ function Finished({ learned, recalled, onNextRound }: FinishedProps) {
         <Button asChild variant={remaining > 0 ? 'outline' : 'default'} className="h-14 px-8 text-lg">
           <Link to="/">回到今天</Link>
         </Button>
-        {summary.data && !summary.isFetching && canLearnMore(summary.data) && (
-          <ExtraWordsButton summary={summary.data} onAdded={onNextRound} />
+        {upToDate && canLearnMore(upToDate) && (
+          <ExtraWordsButton summary={upToDate} onAdded={onNextRound} />
         )}
       </div>
     </section>
