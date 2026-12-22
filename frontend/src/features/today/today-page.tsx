@@ -161,9 +161,10 @@ function NextReading({ summary }: { summary: Summary }) {
       <Link to="/articles/new">貼上自己找的英文文章</Link>
     </Button>
   )
-  const unfinished = unfinishedPractices().flatMap(({ chosen, left }) => {
+  const unfinished = unfinishedPractices().flatMap(({ chosen, left, title }) => {
     const reading = readings?.find(({ id }) => readingPath(id) === chosen)
     if (reading) return { path: `${chosen}/practice`, title: reading.title, lang: 'en', left }
+    if (title) return { path: `${chosen}/practice`, title, lang: 'en', left }
     if (chosen.startsWith(readingPath(''))) return []
     return { path: `/practice/${chosen}`, title: listNames[chosen] ?? `${dayLabel(chosen, summary.date)}學的`, lang: undefined, left }
   })

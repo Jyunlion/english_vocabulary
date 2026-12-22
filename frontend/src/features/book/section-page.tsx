@@ -1,23 +1,21 @@
-import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { canListen } from '@/features/learned/clips'
+import { practiceLeft, sectionPath } from '@/features/learned/kept-practice'
 import { QueryState } from '@/components/query-state'
-import { api } from '@/lib/api'
 import { affixColor } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { cn } from '@/lib/utils'
 import { AffixSample } from './affix-sample'
-import { useAffixes, type SectionDetail } from './api'
+import { learnedWords, useAffixes, useSection, type SectionDetail } from './api'
 import { groupLink } from './groups'
 import { WordItem } from './word-item'
 
 export function SectionPage() {
   const { sectionId } = useParams()
   const player = useClipPlayer()
-  const section = useQuery({
-    queryKey: ['sections', sectionId],
-    queryFn: () => api<SectionDetail>(`/sections/${sectionId}`),
-  })
+  const section = useSection(sectionId ?? '')
   const { data: affixes } = useAffixes()
   const listed = affixes?.find(({ affix }) => affix === section.data?.affix)
   return (
@@ -38,6 +36,7 @@ export function SectionPage() {
             </p>
             {listed?.translation && <p className="mt-1 text-lg">{listed.translation}</p>}
             {listed && <AffixSample sample={listed.sample} />}
+            <SectionPractice section={data} />
             <ul className="mt-6 border-t">
               {data.words.map((word) => (
                 <li key={word.id} className="border-b">
@@ -54,5 +53,24 @@ export function SectionPage() {
         )}
       </QueryState>
     </>
+  )
+}
+
+function SectionPractice({ section }: { section: SectionDetail }) {
+  const words = learnedWords(section)
+  const path = sectionPath(section.id)
+  const left = practiceLeft(path)
+  if (words.length === 0) return null
+  return (
+    <div className="mt-6 flex flex-wrap gap-3">
+      <Button asChild variant="outline" className="h-12 text-base">
+        <Link to={`${path}/practice`}>{left > 0 ? `接著練，還剩 ${left} 個` : `練習學過的 ${words.length} 個`}</Link>
+      </Button>
+      {canListen(words) && (
+        <Button asChild variant="outline" className="h-12 text-base">
+          <Link to={`${path}/listen`}>連續播放</Link>
+        </Button>
+      )}
+    </div>
   )
 }

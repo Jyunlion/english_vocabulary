@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Card, type Choice } from '@/features/study/card'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
-import type { StudiedWord } from '@/features/book/api'
-import { answer, keepPractice, readingPath, resumePractice, startPractice, undoAnswer, type Practice } from './kept-practice'
+import { learnedWords, useSection, type StudiedWord } from '@/features/book/api'
+import { answer, keepPractice, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { api } from '@/lib/api'
@@ -63,11 +63,31 @@ export function ReadingPracticePage() {
   )
 }
 
-type RoundProps = { chosen: string; words: StudiedWord[]; leaveTo?: string }
+export function SectionPracticePage() {
+  const { sectionId = '' } = useParams()
+  const path = sectionPath(sectionId)
+  const section = useSection(sectionId)
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      {section.isSuccess ? (
+        <Round chosen={path} title={section.data.affix} words={learnedWords(section.data)} leaveTo={path} />
+      ) : (
+        <div className="px-5 py-6">
+          <LeaveLink to={path} />
+          <div className="mt-6">
+            <QueryState query={section}>{() => null}</QueryState>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
 
-function Round({ chosen, words, leaveTo = '/learned' }: RoundProps) {
+type RoundProps = { chosen: string; title?: string; words: StudiedWord[]; leaveTo?: string }
+
+function Round({ chosen, title, words, leaveTo = '/learned' }: RoundProps) {
   const queryClient = useQueryClient()
-  const [practice, setPractice] = useState(() => resumePractice(chosen, words))
+  const [practice, setPractice] = useState<Practice>(() => ({ ...resumePractice(chosen, words), title }))
   const [turn, setTurn] = useState(0)
   const [restored, setRestored] = useState(false)
   const { clue, total, pending, steps } = practice
@@ -145,7 +165,7 @@ function Round({ chosen, words, leaveTo = '/learned' }: RoundProps) {
           total={total}
           missed={words.filter(({ id }) => practice.missed.includes(id))}
           leaveTo={leaveTo}
-          onRepeat={(missed) => show(startPractice(missed, clue))}
+          onRepeat={(missed) => show({ ...startPractice(missed, clue), title })}
         />
       )}
     </>
@@ -186,7 +206,7 @@ function Finished({ total, missed, leaveTo, onRepeat }: FinishedProps) {
           <Link to="/">回到今天</Link>
         </Button>
         <Button asChild variant="outline" className="h-14 px-8 text-lg">
-          <Link to={leaveTo}>{leaveTo === '/learned' ? '練別組' : '回到短文'}</Link>
+          <Link to={leaveTo}>{leaveTo === '/learned' ? '練別組' : leaveTo.startsWith(readingPath('')) ? '回到短文' : '回到這一組'}</Link>
         </Button>
       </div>
     </section>

@@ -551,6 +551,23 @@ test('a word can be put together with another one that gets mixed up', async () 
   await vi.waitFor(() => expect(screen.queryByRole('heading', { name: '我會搞混的' })).not.toBeInTheDocument())
 })
 
+test('the learned words of one prefix can be practised together', async () => {
+  const words = [
+    { ...word, status: 'learning' },
+    { ...word, id: 8, headword: 'refit', status: 'learning' },
+    { ...word, id: 9, headword: 'remake', status: 'new' },
+  ]
+  replies['GET /api/sections/1'] = [{ status: 200, body: { id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', words } }]
+  open('/book/1')
+  await userEvent.click(await screen.findByRole('link', { name: '練習學過的 2 個' }))
+  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
+  expect(screen.getByText('還剩 2 個')).toBeInTheDocument()
+  await userEvent.keyboard(' 2')
+  cleanup()
+  open('/')
+  expect(await screen.findByRole('link', { name: /re-.*還剩 1 個/ })).toHaveAttribute('href', '/book/1/practice')
+})
+
 test('practice continues where it stopped', async () => {
   const other = { ...word, id: 8, headword: 'reusable' }
   replies['GET /api/learned'] = [
