@@ -16,7 +16,7 @@ import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { api, isUnreachable } from '@/lib/api'
 import { useOutbox } from '@/lib/outbox'
 import { minutesFor } from '@/lib/pace'
-import { canLearnMore, describeJourney, finishAtRecentPace, finishEstimate, hasFinishedBook, inRound, isExtra, stepsInRound, useSummary, type Summary } from '@/lib/summary'
+import { cameBackAfterBreak, canLearnMore, describeJourney, finishAtRecentPace, finishEstimate, hasFinishedBook, inRound, isExtra, isSlowedByReviews, stepsInRound, useSummary, type Summary } from '@/lib/summary'
 import { useReconnect } from '@/lib/use-reconnect'
 import { cn } from '@/lib/utils'
 import { DailyReminder } from './daily-reminder'
@@ -148,6 +148,7 @@ function Assignment({ summary }: { summary: Summary }) {
           {summary.newWordsPaused && '今天先不學新單字。'}
         </p>
       )}
+      {cameBackAfterBreak(summary) && <p className="mt-3">沒來那幾天的複習排在一起，所以比較多；做完就會慢慢回到平常的量。</p>}
       {summary.newInRound > 0 && summary.newGoal < summary.newPerDay && (
         <p className="mt-3">累積的複習比較多，今天的新單字從 {summary.newPerDay} 個減為 {summary.newGoal} 個。</p>
       )}
@@ -294,6 +295,7 @@ function BookProgress({ summary }: { summary: Summary }) {
         <p className="mt-3">
           {recent && `最近平均一天學 ${recent.perDay} 個，照這樣大約 ${recent.finish}學完。`}
           {recent ? `每天都做完的話，是 ${finish}。` : `每天都做完的話，大約 ${finish}學完已匯入的新單字。`}
+          {isSlowedByReviews(summary) && '學過的單字越多，複習越多，新單字有時會比較少，所以比直接用個數算的晚；把個數設得更多，不一定更快。'}
         </p>
       )}
       {summary.notIntroduced < summary.wordCount && (

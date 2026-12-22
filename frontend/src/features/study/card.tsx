@@ -111,7 +111,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
           {!hidesHeading && (
             <>
               <WordHeading ref={heading} word={word} player={player} />
-              {revealed ? <WordParts parts={word.parts} /> : <div className="h-15 sm:h-16" />}
+              {revealed ? <WordParts parts={word.parts} headword={word.headword} /> : <div className="h-15 sm:h-16" />}
             </>
           )}
         </section>

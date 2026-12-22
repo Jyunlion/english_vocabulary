@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { finishAtRecentPace, finishEstimate, type Summary } from './summary'
+import { cameBackAfterBreak, finishAtRecentPace, finishEstimate, isSlowedByReviews, type Summary } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -21,4 +21,18 @@ test('the finish at the recent pace is told when it is slower than planned', () 
   expect(finishAtRecentPace({ ...slower, introducedLately: 0 })).toBeNull()
   expect(finishAtRecentPace({ ...slower, startedOn: '2026-12-12' })).toBeNull()
   expect(finishAtRecentPace({ ...slower, startedOn: '' })).toBeNull()
+})
+
+test('a finish well after the plain count is explained', () => {
+  expect(isSlowedByReviews({ ...base, daysToFinish: 11 })).toBe(false)
+  expect(isSlowedByReviews({ ...base, daysToFinish: 12 })).toBe(true)
+  expect(isSlowedByReviews({ ...base, newPerDay: 0, daysToFinish: 0 })).toBe(false)
+})
+
+test('the first round after a missed day explains why it is longer', () => {
+  const missed = { ...base, reviewsDue: 25, reviewsInRound: 25, reviewedToday: 0, introducedToday: 0, days: [{ date: '2026-12-21', active: false }, { date: '2026-12-22', active: false }] }
+  expect(cameBackAfterBreak(missed)).toBe(true)
+  expect(cameBackAfterBreak({ ...missed, reviewedToday: 1 })).toBe(false)
+  expect(cameBackAfterBreak({ ...missed, days: [{ date: '2026-12-21', active: true }, missed.days[1]] })).toBe(false)
+  expect(cameBackAfterBreak({ ...missed, reviewsDue: 40 })).toBe(false)
 })

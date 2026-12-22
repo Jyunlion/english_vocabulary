@@ -48,7 +48,7 @@ export function WordItem({ word, affix, note, showsPage, via, player }: WordItem
         </div>
         {word.parts && word.parts.length > 0 && (
           <div className="bg-field px-5 py-5">
-            <WordParts parts={word.parts} />
+            <WordParts parts={word.parts} headword={word.headword} />
           </div>
         )}
         <WordDetail word={word} player={player} />

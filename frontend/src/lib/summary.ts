@@ -57,6 +57,7 @@ export function canLearnMore(summary: Summary) {
 const paceDays = 28
 const enoughPaceDays = 14
 const nearlyAsPlanned = 0.8
+const noticeablyLater = 1.15
 const dayMs = 86_400_000
 
 export function finishEstimate({ date, newPerDay, daysToFinish, notIntroduced }: Summary) {
@@ -70,6 +71,15 @@ export function finishAtRecentPace({ date, startedOn, daysToFinish, notIntroduce
   const daysLeft = Math.ceil(notIntroduced / perDay)
   if (!(daysStudied >= enoughPaceDays) || perDay === 0 || daysToFinish >= daysLeft * nearlyAsPlanned || notIntroduced === 0) return null
   return { perDay: perDay.toFixed(1), finish: partOfMonth(date, daysLeft) }
+}
+
+export function isSlowedByReviews({ newPerDay, daysToFinish, notIntroduced }: Summary) {
+  return newPerDay > 0 && daysToFinish > (notIntroduced / newPerDay) * noticeablyLater
+}
+
+export function cameBackAfterBreak({ days, reviewsDue, reviewsInRound, reviewedToday, introducedToday }: Summary) {
+  const yesterday = days.at(-2)
+  return reviewsInRound > 0 && reviewsDue === reviewsInRound && reviewedToday + introducedToday === 0 && yesterday?.active === false
 }
 
 function partOfMonth(date: string, daysLater: number) {
