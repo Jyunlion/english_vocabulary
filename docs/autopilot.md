@@ -25,11 +25,14 @@
 | 2 | 手機與上線 | 功能 | 加到手機主畫面 | 高 | 低 | 完成 | [PR 3](https://github.com/Jyunlion/english_vocabulary/pull/3) |
 | 3 | 手機與上線 | 功能 | Google Cloud Run 與 Neon 的部署流程和操作步驟 | 高 | 中 | 完成，尚未實際部署 | [PR 4](https://github.com/Jyunlion/english_vocabulary/pull/4) |
 | 4 | 書的內容 | 功能 | 整理 Part 1 其餘章節（共 326 個單字） | 高 | 高 | 完成 | 不開 PR |
-| 5 | 書的內容 | 功能 | 整理 Part 2 到 Part 5（Part 2 已到第 253 頁，共 897 個單字，下一頁是 MP3 242） | 高 | 高 | 進行中 | 不開 PR |
+| 5 | 書的內容 | 功能 | 整理 Part 2 到 Part 5（Part 2 已完成，全書共 1,386 個單字，下一頁是 Part 3 的 MP3 383） | 高 | 高 | 進行中 | 不開 PR |
 | 6 | 學習體驗 | 功能 | 復原上一次評分 | 中 | 中 | 完成 | [PR 5](https://github.com/Jyunlion/english_vocabulary/pull/5) |
-| 7 | 學習體驗 | 功能 | 搜尋單字 | 中 | 低 | 進行中 | `feat/word-search` |
-| 8 | 學習體驗 | 功能 | 當天學完後再加學幾個新字 | 中 | 低 | 進行中 | `feat/extra-new-words` |
-| 9 | 維運與品質 | 功能 | 下載學習進度備份並還原 | 高 | 中 | 進行中 | [PR 6](https://github.com/Jyunlion/english_vocabulary/pull/6) |
+| 7 | 學習體驗 | 功能 | 搜尋單字 | 中 | 低 | 完成 | [PR 7](https://github.com/Jyunlion/english_vocabulary/pull/7) |
+| 8 | 學習體驗 | 功能 | 當天學完後再加學幾個新字 | 中 | 低 | 完成 | [PR 8](https://github.com/Jyunlion/english_vocabulary/pull/8) |
+| 9 | 維運與品質 | 功能 | 下載學習進度備份並還原 | 高 | 中 | 完成 | [PR 6](https://github.com/Jyunlion/english_vocabulary/pull/6) |
+| 10 | 書的內容 | 功能 | 單字顯示同義字（Part 3 起書上每個單字都有） | 高 | 低 | 進行中 | `feat/word-synonyms` |
+| 11 | 維運與品質 | 測試 | 第一輪模擬使用者測試（手機尺寸） | 高 | 中 | 待辦 | |
+| 12 | 手機與上線 | 功能 | 直接上傳整包單字檔 zip，不必先解壓縮 | 中 | 低 | 待辦 | |
 
 ### #1 登入後從網站上傳單字檔與音檔
 - 使用者故事：身為擁有者，我想要直接在瀏覽器選檔案上傳，以便不用操作資料庫或指令。
@@ -65,10 +68,14 @@
 |------|------|----|------|
 | 2026-12-22 | #1、#2 上傳內容、加到主畫面 | [PR 3](https://github.com/Jyunlion/english_vocabulary/pull/3) | 已合併 |
 | 2026-12-22 | #3 部署流程 | [PR 4](https://github.com/Jyunlion/english_vocabulary/pull/4) | 已合併，等帳號建立後才能實際驗證 |
+| 2026-12-22 | #6 復原上一次評分 | [PR 5](https://github.com/Jyunlion/english_vocabulary/pull/5) | 已合併 |
+| 2026-12-22 | #9 進度備份與還原 | [PR 6](https://github.com/Jyunlion/english_vocabulary/pull/6) | 已合併 |
+| 2026-12-22 | #7 搜尋單字 | [PR 7](https://github.com/Jyunlion/english_vocabulary/pull/7) | 已合併 |
+| 2026-12-22 | #8 加學新單字 | [PR 8](https://github.com/Jyunlion/english_vocabulary/pull/8) | 已合併 |
 
 ## 需要你處理
 - 照[部署文件](deploy.md)步驟 1 到 6 建立 Neon、Google Cloud 與 GitHub 變數，完成後說「上線」
-- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload` 與 `feat/cloud-run-deploy`（這個環境無法刪除遠端分支）
+- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search` 與 `feat/extra-new-words`（這個環境無法刪除遠端分支）
 
 ## 提案（未實作）
 - 無
