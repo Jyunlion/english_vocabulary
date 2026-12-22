@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
@@ -181,6 +181,13 @@ function Round({ chosen, title, words, leaveTo = '/learned' }: RoundProps) {
 type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; onRepeat: (missed: StudiedWord[]) => void }
 
 function Finished({ total, missed, leaveTo, onRepeat }: FinishedProps) {
+  const queryClient = useQueryClient()
+  const review = useMutation({
+    mutationFn: () => api('/reviews/tomorrow', 'POST', { wordIds: missed.map(({ id }) => id) }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['summary'] })
+    },
+  })
   return (
     <section className="mx-5 mt-6 mb-10 bg-field px-5 py-10 sm:mx-8 sm:px-8">
       <h1 className="text-3xl font-bold">{total > 0 ? '練習完了' : '沒有可以練習的單字'}</h1>
@@ -201,11 +208,23 @@ function Finished({ total, missed, leaveTo, onRepeat }: FinishedProps) {
           ))}
         </ul>
       )}
-      <p className="mt-3">練習不影響原本的複習安排，該複習時還是會出現。</p>
+      <p role="status" className="mt-3">
+        {review.isSuccess ? '好，這幾個最晚明天就會複習到。' : '練習不影響原本的複習安排，該複習時還是會出現。'}
+      </p>
+      {review.error && (
+        <p role="alert" className="mt-3 text-destructive">
+          {review.error.message}
+        </p>
+      )}
       <div className="mt-7 flex flex-wrap gap-3">
         {missed.length > 0 && (
           <Button className="h-14 px-8 text-lg" onClick={() => onRepeat(missed)}>
             再練這 {missed.length} 個
+          </Button>
+        )}
+        {missed.length > 0 && !review.isSuccess && (
+          <Button variant="outline" className="h-14 px-8 text-lg" disabled={review.isPending} onClick={() => review.mutate()}>
+            明天複習這 {missed.length} 個
           </Button>
         )}
         <Button asChild variant={missed.length > 0 ? 'outline' : 'default'} className="h-14 px-8 text-lg">

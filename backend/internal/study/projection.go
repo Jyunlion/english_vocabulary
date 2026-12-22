@@ -93,7 +93,7 @@ func (p projection) daysToFinish() int {
 		attended--
 		today := p.today.AddDate(0, 0, day)
 		due := mostForgotten(cards, today)
-		reviews, introduced := min(len(due), p.settings.reviewsPerRound), newWordGoal(p.settings, len(due))
+		reviews, introduced := min(len(due), p.settings.reviewsPerRound), newWordGoal(p.settings, len(due), p.unseen)
 		if day == 0 {
 			reviews, introduced = min(len(due), p.reviewsNow), p.newNow
 		}

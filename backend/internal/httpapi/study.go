@@ -72,7 +72,31 @@ func (h studyHandler) learned(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h studyHandler) addExtraWords(w http.ResponseWriter, r *http.Request) {
-	if err := h.study.AddExtraWords(r.Context()); err != nil {
+	var body struct {
+		Count int `json:"count"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if body.Count < 1 || body.Count > study.MaxExtraWords {
+		writeProblem(w, http.StatusUnprocessableEntity, fmt.Sprintf("一次可以多學 1 到 %d 個新單字。", study.MaxExtraWords))
+		return
+	}
+	if err := h.study.AddExtraWords(r.Context(), body.Count); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h studyHandler) reviewByTomorrow(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		WordIDs []int64 `json:"wordIds"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if err := h.study.ReviewByTomorrow(r.Context(), body.WordIDs); err != nil {
 		writeStudyError(w, r, err)
 		return
 	}

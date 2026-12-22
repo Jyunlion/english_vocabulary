@@ -264,3 +264,14 @@ func (s *Store) undoReview(ctx context.Context, wordID int64, reviewID uuid.UUID
 	}
 	return nil
 }
+
+func (s *Store) bringForward(ctx context.Context, wordIDs []int64, day time.Time) error {
+	_, err := s.pool.Exec(ctx, `
+		UPDATE cards SET due_on = $2 FROM words
+		WHERE words.id = word_id AND due_on > $2
+			AND lower(headword) IN (SELECT lower(headword) FROM words WHERE id = ANY($1))`, wordIDs, day)
+	if err != nil {
+		return fmt.Errorf("bring reviews forward: %w", err)
+	}
+	return nil
+}

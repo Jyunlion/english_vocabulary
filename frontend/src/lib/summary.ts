@@ -62,12 +62,16 @@ export function hasFinishedBook({ wordCount, learnedCount }: Summary) {
 
 export function describeJourney({ startedOn, activeDayCount, wordCount, firmCount }: Summary) {
   const [year, month, day] = startedOn.split('-').map(Number)
-  const firm = firmCount > 0 ? `，其中 ${firmCount} 個已經記牢` : ''
+  const firm = firmCount > 0 ? `，其中 ${firmCount} 個已經記牢，隔三個星期以上還想得起來` : ''
   return `從 ${year} 年 ${month} 月 ${day} 日開始，來學了 ${activeDayCount} 天，${wordCount} 個單字都學過了${firm}。`
 }
 
+export function describeBacklog({ reviewsDue, reviewsPerRound }: Summary) {
+  return `還累積 ${reviewsDue} 個要複習，再做 ${Math.ceil(reviewsDue / reviewsPerRound)} 輪就全部追上。今天先休息也可以，明天再做。`
+}
+
 export function canLearnMore(summary: Summary) {
-  return inRound(summary) === 0 && !summary.newWordsPaused && summary.notIntroduced > 0
+  return (inRound(summary) === 0 || summary.roundFinished) && !summary.newWordsPaused && summary.notIntroduced > 0
 }
 
 const farthestProjectedDay = 1095

@@ -11,6 +11,7 @@ const (
 	dayStartHour     = 4
 	desiredRetention = 0.85
 	maxIntervalDays  = 365
+	lastWords        = 100
 	firmStability    = 21
 	noNewWordsRounds = 5
 	missesPerDay     = 3
@@ -85,8 +86,11 @@ type settings struct {
 	reviewsPerRound int
 }
 
-func newWordGoal(s settings, backlog int) int {
+func newWordGoal(s settings, backlog, unseen int) int {
 	tooMany := noNewWordsRounds * s.reviewsPerRound
+	if unseen <= lastWords && backlog < tooMany {
+		return s.newPerDay
+	}
 	most := tooMany - s.reviewsPerRound
 	room := min(max(tooMany-backlog, 0), most)
 	return int(math.Ceil(float64(s.newPerDay*room) / float64(most)))

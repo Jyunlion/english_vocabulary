@@ -16,7 +16,7 @@ import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { api, isUnreachable } from '@/lib/api'
 import { useOutbox } from '@/lib/outbox'
 import { minutesFor } from '@/lib/pace'
-import { cameBackAfterBreak, canLearnMore, describeJourney, finishAtRecentPace, finishEstimate, hasFinishedBook, inRound, isExtra, isSlowedByReviews, keptSummary, stepsInRound, useSummary, type Summary } from '@/lib/summary'
+import { cameBackAfterBreak, canLearnMore, describeBacklog, describeJourney, finishAtRecentPace, finishEstimate, hasFinishedBook, inRound, isExtra, isSlowedByReviews, keptSummary, stepsInRound, useSummary, type Summary } from '@/lib/summary'
 import { useReconnect } from '@/lib/use-reconnect'
 import { cn } from '@/lib/utils'
 import { DailyReminder } from './daily-reminder'
@@ -150,10 +150,15 @@ function Assignment({ summary }: { summary: Summary }) {
     return (
       <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
         <h1 className="text-3xl leading-snug font-bold sm:text-4xl">今天的一輪做完了</h1>
-        <p className="mt-3 text-lg">還累積 {summary.reviewsDue} 個要複習。今天先休息也可以，明天再做。</p>
+        <p className="mt-3 text-lg">{describeBacklog(summary)}</p>
         <Button asChild variant="outline" className="mt-7 h-14 w-full text-lg sm:w-56">
           <Link to="/study">再複習 {summary.reviewsInRound} 個</Link>
         </Button>
+        {canLearnMore(summary) && (
+          <div className="mt-3">
+            <ExtraWordsButton summary={summary} onAdded={() => void navigate('/study')} />
+          </div>
+        )}
         <ForgottenPractice summary={summary} />
       </section>
     )
@@ -317,7 +322,7 @@ function BookProgress({ summary }: { summary: Summary }) {
         <p className="mt-3 text-lg">{describeJourney(summary)}</p>
         <p className="mt-3">接下來照每天的複習做，就能一直記得。</p>
         <Button asChild variant="outline" className="mt-7 h-12 text-base">
-          <Link to="/learned">看學過的單字</Link>
+          <Link to="/learned">看記得多少</Link>
         </Button>
         <RoundSize summary={summary} />
       </section>

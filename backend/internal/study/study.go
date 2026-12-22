@@ -22,7 +22,7 @@ const (
 	MaxReviewsPerRound     = 100
 	defaultReviewsPerRound = 40
 	searchLimit            = 30
-	extraWordsStep         = 5
+	MaxExtraWords          = 30
 )
 
 var (
@@ -178,8 +178,12 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 			p.reviews = append(p.reviews, id)
 		}
 	}
-	p.newGoal = newWordGoal(p.settings, len(p.reviews)+p.counts.reviewsDone)
-	p.paused = p.settings.newPerDay > 0 && p.newGoal == 0 && len(p.reviews) > pauseExtraWordsBeyond
+	unseen := p.counts.introduced - len(p.cards)
+	for _, section := range p.sections {
+		unseen += len(section.WordIDs)
+	}
+	p.newGoal = newWordGoal(p.settings, len(p.reviews)+p.counts.reviewsDone, unseen)
+	p.paused = p.settings.newPerDay > 0 && p.newGoal == 0 && len(p.reviews) > pauseExtraWordsBeyond && unseen > lastWords
 	if p.paused {
 		return p, nil
 	}
@@ -270,11 +274,12 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		day := p.today.AddDate(0, 0, -offset)
 		summary.Days = append(summary.Days, Day{Date: day.Format(time.DateOnly), Active: active[day]})
 	}
-	tomorrow := p.today.AddDate(0, 0, 1)
+	tomorrow, err := s.store.upcoming(ctx, p.today, 1)
+	if err != nil {
+		return Summary{}, err
+	}
+	summary.DueTomorrow = tomorrow[0].Count
 	for _, c := range p.cards {
-		if !c.DueOn.After(tomorrow) {
-			summary.DueTomorrow++
-		}
 		if c.LastReviewedOn != nil {
 			summary.LearnedCount++
 		}
@@ -416,12 +421,12 @@ func (s *Service) SetNewPerDay(ctx context.Context, count int) error {
 	return s.store.setNewPerDay(ctx, count)
 }
 
-func (s *Service) AddExtraWords(ctx context.Context) error {
+func (s *Service) AddExtraWords(ctx context.Context, count int) error {
 	p, err := s.plan(ctx, s.Today())
 	if err != nil {
 		return err
 	}
-	return s.store.addExtraWords(ctx, p.today, extraWordsStep, p.newGoal)
+	return s.store.addExtraWords(ctx, p.today, count, p.newGoal)
 }
 
 func (s *Service) Sections(ctx context.Context) ([]SectionProgress, error) {
@@ -550,4 +555,8 @@ func status(cards map[int64]card, wordID int64) string {
 	default:
 		return "learning"
 	}
+}
+
+func (s *Service) ReviewByTomorrow(ctx context.Context, wordIDs []int64) error {
+	return s.store.bringForward(ctx, wordIDs, s.Today().AddDate(0, 0, 1))
 }
