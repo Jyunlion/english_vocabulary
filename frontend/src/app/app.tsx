@@ -9,6 +9,7 @@ import { SectionPage } from '@/features/book/section-page'
 import { ImportPage } from '@/features/import/import-page'
 import { LearnedPage } from '@/features/learned/learned-page'
 import { PracticePage } from '@/features/learned/practice-page'
+import { isUnreachable, keptSession } from '@/features/study/kept-session'
 import { StudyPage } from '@/features/study/study-page'
 import { TodayPage } from '@/features/today/today-page'
 import { api, ApiError, signedOutEvent } from '@/lib/api'
@@ -34,7 +35,7 @@ export function App() {
 
 function Gate() {
   const queryClient = useQueryClient()
-  const session = useQuery({ queryKey: ['session'], queryFn: loadSession, staleTime: Infinity })
+  const session = useQuery({ queryKey: ['session'], queryFn: isSignedIn, staleTime: Infinity, networkMode: 'always' })
 
   useEffect(() => {
     function signedOut() {
@@ -111,12 +112,13 @@ function Shell() {
   )
 }
 
-async function loadSession() {
+async function isSignedIn() {
   try {
     await api('/session')
     return true
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return false
+    if (isUnreachable(error) && keptSession()) return true
     throw error
   }
 }
