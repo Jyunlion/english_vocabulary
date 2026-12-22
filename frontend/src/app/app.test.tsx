@@ -55,7 +55,7 @@ beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn())
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const key = `${init.method} ${url.replace(/reviews\/.+/, 'reviews')}`
-    requests.push({ key: `${init.method} ${url}`, body: init.body ? JSON.parse(init.body as string) : undefined })
+    requests.push({ key: `${init.method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
     const queue = replies[key]
     if (!queue) throw new Error(`unexpected request ${key}`)
     const reply = queue.length > 1 ? queue.shift()! : queue[0]
@@ -147,6 +147,23 @@ test('undoing a rating brings the word back with its answer and saves a new rati
   const undone = requests.filter(({ key }) => key.startsWith('DELETE'))
   expect(undone[1].key.replace('DELETE', 'PUT')).toBe(first.key)
   expect(second.key).not.toBe(first.key)
+})
+
+test('restoring a backup asks first, then replaces the progress', async () => {
+  replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
+  replies['PUT /api/backup'] = [{ status: 409, body: { detail: '備份裡有 1 個單字還沒匯入。' } }, { status: 204 }]
+  open('/import')
+  const picker = await screen.findByLabelText('備份檔')
+  await userEvent.upload(picker, new File(['{"sections":[]}'], 'words.json', { type: 'application/json' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('不是學習進度的備份檔')
+  const backup = { version: 1, createdAt: '2026-03-09T04:00:00Z', newPerDay: 10, cards: [{ lastReviewedOn: '2026-03-08T00:00:00Z' }, { lastReviewedOn: null }] }
+  await userEvent.upload(picker, new File([JSON.stringify(backup)], 'progress.json', { type: 'application/json' }))
+  expect(await screen.findByText(/學過 1 個單字/)).toHaveTextContent('現在學過的 5 個單字會被取代')
+  expect(requests.filter(({ key }) => key.startsWith('PUT'))).toEqual([])
+  await userEvent.click(screen.getByRole('button', { name: '還原' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('還沒匯入')
+  await userEvent.click(screen.getByRole('button', { name: '還原' }))
+  expect(await screen.findByText('已還原學習進度。')).toBeInTheDocument()
 })
 
 test('an expired session returns to sign in', async () => {

@@ -31,6 +31,8 @@ func NewRouter(options Options) http.Handler {
 	private.HandleFunc("GET /api/sections", studies.sections)
 	private.HandleFunc("GET /api/sections/{id}", studies.section)
 	private.HandleFunc("PUT /api/settings", studies.updateSettings)
+	private.HandleFunc("GET /api/backup", studies.backup)
+	private.HandleFunc("PUT /api/backup", studies.restore)
 	private.HandleFunc("GET /api/audio", contents.tracks)
 	private.HandleFunc("GET /api/audio/{track}", contents.audio)
 	private.HandleFunc("PUT /api/audio/{track}", contents.saveAudio)
