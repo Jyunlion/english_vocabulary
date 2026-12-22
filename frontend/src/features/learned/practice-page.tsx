@@ -218,19 +218,19 @@ function Finished({ total, missed, leaveTo, onRepeat }: FinishedProps) {
       )}
       <div className="mt-7 flex flex-wrap gap-3">
         {missed.length > 0 && (
-          <Button className="h-14 px-8 text-lg" onClick={() => onRepeat(missed)}>
+          <Button className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" onClick={() => onRepeat(missed)}>
             再練這 {missed.length} 個
           </Button>
         )}
         {missed.length > 0 && !review.isSuccess && (
-          <Button variant="outline" className="h-14 px-8 text-lg" disabled={review.isPending} onClick={() => review.mutate()}>
+          <Button variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" disabled={review.isPending} onClick={() => review.mutate()}>
             明天複習這 {missed.length} 個
           </Button>
         )}
-        <Button asChild variant={missed.length > 0 ? 'outline' : 'default'} className="h-14 px-8 text-lg">
+        <Button asChild variant={missed.length > 0 ? 'outline' : 'default'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
           <Link to="/">回到今天</Link>
         </Button>
-        <Button asChild variant="outline" className="h-14 px-8 text-lg">
+        <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
           <Link to={leaveTo}>{leaveTo === '/learned' ? '練別組' : leaveTo === '/calendar' ? '回到學習紀錄' : leaveTo.startsWith(readingPath('')) ? '回到短文' : '回到這一組'}</Link>
         </Button>
       </div>

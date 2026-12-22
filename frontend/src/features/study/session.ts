@@ -21,6 +21,10 @@ export function afterLearning(session: Session): Session {
   }
 }
 
+export function afterKnown(session: Session): Session {
+  return { pending: session.pending.slice(1), learned: session.learned + 1, recalled: session.recalled + 1 }
+}
+
 export function afterRating(session: Session, rating: Rating, reviewPath: string): Session {
   const [current, ...rest] = session.pending
   if (rating === 'forgot' && isLastTry(current)) return { ...session, pending: rest }
@@ -46,7 +50,7 @@ export function undoStep(session: Session, { item, rating }: Step): Session {
   const isRecalled = rating === 'recalled' || rating === 'easy'
   return {
     pending: [item, ...session.pending.filter(({ word }) => word.id !== item.word.id)],
-    learned: session.learned - (rating === null ? 1 : 0),
+    learned: session.learned - (item.mode === 'learn' ? 1 : 0),
     recalled: session.recalled - (isRecalled ? 1 : 0),
   }
 }

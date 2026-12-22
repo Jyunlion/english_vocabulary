@@ -17,6 +17,7 @@ import { LeaveLink } from './leave-link'
 import { RoundHeader } from './round-header'
 import {
   addStep,
+  afterKnown,
   afterLearning,
   afterRating,
   answered,
@@ -72,6 +73,10 @@ export function StudyPage() {
   return <Round key={round} opening={queue.data} onNextRound={() => setRound(round + 1)} />
 }
 
+function reviewPathOf({ word }: QueueItem) {
+  return `/words/${word.id}/reviews/${createUUID()}`
+}
+
 function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => void }) {
   const [session, setSession] = useState(opening)
   const [turn, setTurn] = useState(0)
@@ -110,9 +115,17 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
     advance(afterLearning(session), addStep(steps, { item, rating: null, reviewPath: null }))
   }
 
+  function known(item: QueueItem) {
+    recordStep((performance.now() - shownAt.current) / 1000)
+    const reviewPath = reviewPathOf(item)
+    saveLater(`/words/${item.word.id}/card`, 'PUT')
+    saveLater(reviewPath, 'PUT', { rating: 'easy' })
+    advance(afterKnown(session), addStep(steps, { item, rating: 'easy', reviewPath }))
+  }
+
   function rated(item: QueueItem, rating: Rating) {
     recordStep((performance.now() - shownAt.current) / 1000)
-    const reviewPath = `/words/${item.word.id}/reviews/${createUUID()}`
+    const reviewPath = reviewPathOf(item)
     saveLater<{ next: NextReview }>(reviewPath, 'PUT', { rating }, ({ next }) => {
       setSession((latest) => withNextReview(latest, reviewPath, next))
       setSteps((latest) => latest.map((step) => ({ ...step, item: answered(step.item, reviewPath, next) })))
@@ -147,6 +160,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           choices={ratingsFor(current)}
           startRevealed={restored}
           onLearned={() => learned(current)}
+          onKnown={() => known(current)}
           onRated={(rating) => rated(current, rating)}
         />
       ) : (
@@ -197,15 +211,15 @@ function Finished({ hasSound, learned, recalled, onNextRound }: FinishedProps) {
       )}
       <div className="mt-7 flex flex-wrap gap-3">
         {remaining > 0 && (
-          <Button className="h-14 px-8 text-lg" onClick={onNextRound}>
+          <Button className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" onClick={onNextRound}>
             再做一輪
           </Button>
         )}
-        <Button asChild variant={remaining > 0 ? 'outline' : 'default'} className="h-14 px-8 text-lg">
+        <Button asChild variant={remaining > 0 ? 'outline' : 'default'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
           <Link to="/">回到今天</Link>
         </Button>
         {finishedBook && (
-          <Button asChild variant="outline" className="h-14 px-8 text-lg">
+          <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
             <Link to="/learned">看記得多少</Link>
           </Button>
         )}
