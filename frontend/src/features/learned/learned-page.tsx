@@ -7,6 +7,7 @@ import { WordItem } from '@/features/book/word-item'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { useLearned } from './api'
 import { dayLabel } from './day-label'
+import { practiceLeft } from './kept-practice'
 import { canListen } from './clips'
 import { RecallShare, UpcomingReviews } from './recall-summary'
 
@@ -78,6 +79,7 @@ export function LearnedPage() {
 type FoldProps = { title: string; count: number; startsOpen?: boolean; practice: string; hasSound: boolean; children: ReactNode[] }
 
 function Fold({ title, count, startsOpen = false, practice, hasSound, children }: FoldProps) {
+  const left = practiceLeft(practice)
   return (
     <details open={startsOpen} className="group/fold border-b">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
@@ -87,7 +89,7 @@ function Fold({ title, count, startsOpen = false, practice, hasSound, children }
       </summary>
       <div className="mb-4 ml-4 flex flex-wrap gap-3">
         <Button asChild variant="outline" className="h-12 text-base">
-          <Link to={`/practice/${practice}`}>練習這 {count} 個</Link>
+          <Link to={`/practice/${practice}`}>{left > 0 ? `接著練，還剩 ${left} 個` : `練習這 ${count} 個`}</Link>
         </Button>
         {hasSound && (
           <Button asChild variant="outline" className="h-12 text-base">

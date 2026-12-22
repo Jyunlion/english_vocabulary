@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitForElementToBeRemoved } from '@testing-lib
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
-import { keepPractice, readingPath } from '@/features/learned/kept-practice'
+import { keepPractice, readingPath, startPractice } from '@/features/learned/kept-practice'
 import type { Section, Word } from '@/lib/book'
 import type { Summary } from '@/lib/summary'
 import { App } from './app'
@@ -138,10 +138,12 @@ test('reviews beyond the finished round wait until the new words are done', asyn
 test('an unfinished practice of a text is offered on the first page', async () => {
   const reading = { id: 3, title: 'A Quiet Morning', translation: '安靜的早晨', page: 9, extra: true, own: false, finished: true }
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [reading] } }]
-  keepPractice(readingPath(3), { clue: 'word', total: 3, pending: [{ id: 1 }, { id: 2 }] as StudiedWord[] })
+  keepPractice(readingPath(3), { ...startPractice([{ id: 1 }, { id: 2 }] as StudiedWord[], 'word') })
+  keepPractice('forgotten', startPractice([{ id: 1 }] as StudiedWord[], 'word'))
   open('/')
-  expect(await screen.findByRole('heading', { name: '短文的單字還沒練完' })).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: /接著練習，還剩 2 個/ })).toHaveAttribute('href', '/readings/3/practice')
+  expect(await screen.findByRole('heading', { name: '練習還沒做完' })).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: /接著練習，還剩 2 個/ })).toHaveAttribute('href', '/readings/3/practice')
+  expect(screen.getByRole('link', { name: /常忘記的.*還剩 1 個/ })).toHaveAttribute('href', '/practice/forgotten')
 })
 
 test('the answer stays hidden until asked for', async () => {
