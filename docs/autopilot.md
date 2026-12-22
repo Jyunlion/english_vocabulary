@@ -32,11 +32,12 @@
 | 9 | 維運與品質 | 功能 | 下載學習進度備份並還原 | 高 | 中 | 完成 | [PR 6](https://github.com/Jyunlion/english_vocabulary/pull/6) |
 | 10 | 維運與品質 | 測試 | 第一輪模擬使用者測試（手機尺寸） | 高 | 中 | 完成 | [回饋](user-feedback.md) |
 | 11 | 手機與上線 | 功能 | 直接上傳整包單字檔 zip，不必先解壓縮 | 中 | 低 | 完成 | [PR 11](https://github.com/Jyunlion/english_vocabulary/pull/11) |
-| 12 | 學習體驗 | 功能 | 搜尋容許拼錯一兩個字母 | 低 | 中 | 待辦 | |
+| 12 | 學習體驗 | 功能 | 搜尋容許拼錯一兩個字母 | 低 | 中 | 完成 | [PR 12](https://github.com/Jyunlion/english_vocabulary/pull/12) |
 | 13 | 學習體驗 | 功能 | 今天頁顯示大約要幾分鐘 | 中 | 低 | 待辦，等有實際使用資料 | |
 | 14 | 書的內容 | 校對 | 核對發音切段（語音辨識比對全書 2,654 段例句，沒有發現錯位；單字本身的發音段未直接辨識） | 高 | 中 | 完成 | |
 | 15 | 學習體驗 | 修正 | 斷網、連點、中斷後的進度（使用者測試 #1 到 #5） | 高 | 中 | 完成 | [PR 9](https://github.com/Jyunlion/english_vocabulary/pull/9) |
 | 16 | 學習體驗 | 改善 | 全書目錄收合、搜尋結果、匯入後的下一步（使用者測試 #6 到 #10） | 中 | 中 | 完成 | [PR 10](https://github.com/Jyunlion/english_vocabulary/pull/10) |
+| 17 | 學習體驗 | 改善 | 評分按鈕寫出多久後再複習 | 中 | 低 | 完成 | [PR 13](https://github.com/Jyunlion/english_vocabulary/pull/13) |
 
 ### #1 登入後從網站上傳單字檔與音檔
 - 使用者故事：身為擁有者，我想要直接在瀏覽器選檔案上傳，以便不用操作資料庫或指令。
@@ -81,10 +82,12 @@
 | 2026-12-22 | #16 查閱與匯入改善 | [PR 10](https://github.com/Jyunlion/english_vocabulary/pull/10) | 已合併 |
 | 2026-12-22 | #11 上傳整包單字檔 | [PR 11](https://github.com/Jyunlion/english_vocabulary/pull/11) | 已合併 |
 | 2026-12-22 | #5 全書內容整理 | 不開 PR | 1,898 個單字，用正式的匯入流程完整匯入本機資料庫 |
+| 2026-12-22 | #12 拼錯時的搜尋建議 | [PR 12](https://github.com/Jyunlion/english_vocabulary/pull/12) | 已合併 |
+| 2026-12-22 | #17 評分按鈕寫出多久後再複習 | [PR 13](https://github.com/Jyunlion/english_vocabulary/pull/13) | 已合併 |
 
 ## 需要你處理
 - 照[部署文件](deploy.md)步驟 1 到 6 建立 Neon、Google Cloud 與 GitHub 變數，完成後說「上線」
-- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup` 與 `feat/word-zip-upload`（這個環境無法刪除遠端分支）
+- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search` 與 `feat/rating-next-review`（這個環境無法刪除遠端分支）
 
 ## 提案（未實作）
 - 無
