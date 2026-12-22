@@ -1,8 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
 import { WordPartsGuide } from './word-parts-guide'
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  cleanup()
+  localStorage.clear()
+})
 
 const isOpen = () => screen.getByRole('group').hasAttribute('open')
 
