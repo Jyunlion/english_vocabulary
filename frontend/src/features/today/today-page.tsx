@@ -293,7 +293,7 @@ function BookProgress({ summary }: { summary: Summary }) {
       {finish && (
         <p className="mt-3">
           {recent && `最近平均一天學 ${recent.perDay} 個，照這樣大約 ${recent.finish}學完。`}
-          {recent ? `每天都學 ${summary.newPerDay} 個的話，是 ${finish}。` : `每天學 ${summary.newPerDay} 個，大約 ${finish}學完已匯入的新單字。`}
+          {recent ? `每天都做完的話，是 ${finish}。` : `每天都做完的話，大約 ${finish}學完已匯入的新單字。`}
         </p>
       )}
       {summary.notIntroduced < summary.wordCount && (

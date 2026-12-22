@@ -70,6 +70,7 @@ type Summary struct {
 	ActiveDayCount     int      `json:"activeDayCount"`
 	FirmCount          int      `json:"firmCount"`
 	ForgottenCount     int      `json:"forgottenCount"`
+	DaysToFinish       int      `json:"daysToFinish"`
 	IntroducedLately   int      `json:"introducedLately"`
 }
 
@@ -277,6 +278,11 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		return Summary{}, err
 	}
 	summary.ForgottenCount = len(often)
+	projected := projection{today: p.today, perDay: p.settings, reviewsNow: p.reviewsInRound(), newNow: len(p.newWords)}
+	if projected.cards, projected.unseen, projected.fresh, err = s.store.distinctCards(ctx); err != nil {
+		return Summary{}, err
+	}
+	summary.DaysToFinish = projected.daysToFinish()
 	lastBackup, err := s.store.lastBackupOn(ctx)
 	summary.BackupOverdue = backupOverdue(lastBackup, activeDays, p.today)
 	return summary, err

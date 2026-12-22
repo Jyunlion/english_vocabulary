@@ -1,0 +1,107 @@
+package study
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"math"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/open-spaced-repetition/go-fsrs/v4"
+)
+
+const farthestProjectedDay = 3650
+
+type projection struct {
+	today      time.Time
+	cards      []card
+	perDay     int
+	reviewsNow int
+	newNow     int
+	unseen     int
+	fresh      int
+}
+
+func (s *Store) distinctCards(ctx context.Context) (cards []card, unseen, fresh int, err error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT DISTINCT ON (lower(headword)) word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on
+		FROM cards JOIN words ON words.id = word_id
+		ORDER BY lower(headword), last_reviewed_on DESC NULLS LAST, word_id`)
+	if err != nil {
+		return nil, 0, 0, fmt.Errorf("list distinct cards: %w", err)
+	}
+	if cards, err = pgx.CollectRows(rows, pgx.RowToStructByPos[card]); err != nil {
+		return nil, 0, 0, fmt.Errorf("read distinct cards: %w", err)
+	}
+	err = s.pool.QueryRow(ctx, `
+		SELECT count(*) FILTER (WHERE word_id IS NULL), count(DISTINCT lower(headword)) - $1::int
+		FROM words LEFT JOIN cards ON word_id = id`, len(cards)).Scan(&unseen, &fresh)
+	if err != nil {
+		return nil, 0, 0, fmt.Errorf("count unseen words: %w", err)
+	}
+	return cards, unseen, fresh, nil
+}
+
+func (p projection) daysToFinish() int {
+	if p.unseen == 0 || p.perDay == 0 {
+		return 0
+	}
+	cards := slices.Clone(p.cards)
+	for i := range cards {
+		if cards[i].LastReviewedOn == nil {
+			cards[i] = cards[i].after(Recalled, p.today)
+		}
+	}
+	freshShare := float64(p.fresh) / float64(p.unseen)
+	forgetting, added := 0.0, 0.0
+	for day := range farthestProjectedDay {
+		today := p.today.AddDate(0, 0, day)
+		due := mostForgotten(cards, today)
+		reviews, introduced := min(len(due), reviewsPerRound), newWordGoal(p.perDay, len(due))
+		if day == 0 {
+			reviews, introduced = min(len(due), p.reviewsNow), p.newNow
+		}
+		for _, i := range due[:reviews] {
+			forgetting += 1 - cards[i].recallChance(today)
+			if forgetting >= 1 {
+				forgetting--
+				cards[i] = cards[i].after(Forgot, today)
+			}
+			cards[i] = cards[i].after(Recalled, today)
+		}
+		introduced = min(introduced, p.unseen)
+		p.unseen -= introduced
+		if p.unseen == 0 {
+			return day
+		}
+		for added += float64(introduced) * freshShare; added >= 1; added-- {
+			cards = append(cards, card{}.after(Recalled, today))
+		}
+	}
+	return farthestProjectedDay
+}
+
+func mostForgotten(cards []card, today time.Time) []int {
+	var due []int
+	for i := range cards {
+		if !cards[i].DueOn.After(today) {
+			due = append(due, i)
+		}
+	}
+	slices.SortFunc(due, func(a, b int) int {
+		return cmp.Compare(cards[b].overdue(today), cards[a].overdue(today))
+	})
+	return due
+}
+
+func (c card) overdue(today time.Time) float64 {
+	return today.Sub(*c.LastReviewedOn).Hours() / math.Max(c.Stability, 0.1)
+}
+
+func (c card) recallChance(today time.Time) float64 {
+	elapsed := float64(max(0, daysBetween(*c.LastReviewedOn, today)))
+	params := fsrs.DefaultParam()
+	return params.ForgettingCurve(elapsed, math.Max(c.Stability, 0.1))
+}
