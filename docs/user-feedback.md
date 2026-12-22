@@ -10,6 +10,42 @@
 - 使用情境：早上站在捷運上，單手用 Android 手機 10 到 15 分鐘，常被打斷，不一定能開聲音
 - 最在意：不用自己決定學什麼、不會白做、中斷幾天後不會想放棄
 
+### 第一次使用、不熟電腦的人
+- 目標：退休前把買來的單字書學完
+- 熟悉程度：低，平常只用手機看訊息和新聞，怕按錯
+- 使用情境：每天晚上在客廳用 iPhone 學 15 分鐘，開聲音跟著念，曾連續三週沒開
+- 最在意：字夠大、看得懂下一步、按錯救得回來
+
+## 2026-12-22 第 2 輪：第一次使用、不熟電腦的人
+- 測試版本：develop 3e17e77，390×844 觸控畫面，另看過 320 寬與 125% 字級
+- 嘗試的目標：匯入並學完第一天、連續用幾天並調整份量、21 天沒開後回來、查單字與回顧、備份
+- 限制：過了幾天是用「下載備份、改日期、還原」模擬；沒有真的 iPhone，只確認發音有開始播放
+
+| # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
+|---|------|------|---------|--------|------|----------|
+| 1 | 想要 | 全書 | 「想看昨天學了哪些字，找不到地方看」 | 嚴重 | 採納 | [PR 21](https://github.com/Jyunlion/english_vocabulary/pull/21) |
+| 2 | 想要 | 全書 | 「哪些字常忘記也看不出來」 | 嚴重 | 採納 | [PR 21](https://github.com/Jyunlion/english_vocabulary/pull/21) |
+| 3 | 困惑 | 搜尋 | 「查 exit 卻給我另一個字，我會以為那就是它的意思」 | 嚴重 | 採納 | [PR 20](https://github.com/Jyunlion/english_vocabulary/pull/20) |
+| 4 | 困惑 | 學習 | 「休息一下回來，剩下的反而變多」 | 嚴重 | 採納 | [PR 19](https://github.com/Jyunlion/english_vocabulary/pull/19) |
+| 5 | 困惑 | 今天 | 「昨天沒做完的疊上今天的，太多」 | 輕微 | 採納 | [PR 19](https://github.com/Jyunlion/english_vocabulary/pull/19) |
+| 6 | 困惑 | 學習 | 「說學 10 個，進去卻是 20 步」 | 輕微 | 採納 | [PR 19](https://github.com/Jyunlion/english_vocabulary/pull/19) |
+| 7 | 困惑 | 評分 | 「兩個按鈕都寫 1 天後，不知道該按哪個」 | 輕微 | 採納 | [PR 19](https://github.com/Jyunlion/english_vocabulary/pull/19) |
+| 8 | 困惑 | 今天 | 「多加 5 個沒學，變得好像今天沒做完」 | 輕微 | 採納 | [PR 19](https://github.com/Jyunlion/english_vocabulary/pull/19) |
+| 9 | 困惑 | 備份 | 「按下載後沒有任何反應，也沒說換手機怎麼用」 | 輕微 | 採納 | [PR 20](https://github.com/Jyunlion/english_vocabulary/pull/20) |
+| 10 | 困惑 | 匯入 | 「備份檔放錯地方，只說內容不正確」 | 輕微 | 採納 | [PR 20](https://github.com/Jyunlion/english_vocabulary/pull/20) |
+| 11 | 困惑 | 搜尋 | 「沒說是我拼錯，還是書裡沒有」 | 輕微 | 部分採納 | [PR 20](https://github.com/Jyunlion/english_vocabulary/pull/20) |
+| 12 | 困惑 | 全書 | 「有的字沒有喇叭，以為壞了」 | 輕微 | 不採納 | |
+| 13 | 困惑 | 全書 | 「中文重複，像打錯」 | 輕微 | 採納 | [PR 20](https://github.com/Jyunlion/english_vocabulary/pull/20) |
+| 14 | 困惑 | 今天 | 「選 0 個後，什麼時候學完那行直接消失」 | 輕微 | 採納 | [PR 19](https://github.com/Jyunlion/english_vocabulary/pull/19) |
+| 15 | 喜歡 | 整體 | 「匯入很快、按錯能復原、三週沒開也沒有責備、字夠大」 | | 保留 | |
+
+### 討論
+- #11：產品負責人：改成說明「這本書裡找不到」並建議檢查拼法。無法判斷是不是拼錯，因為網站沒有完整的英文字典。
+- #12：產品負責人：不採納。這次只匯入 19 個音檔；正式使用時 512 個音檔會一起上傳，每個單字都會有喇叭。
+
+### 先前回饋追蹤
+- 這輪換了角色，沒有複測第 1 輪的項目，排在需求 #30。
+
 ## 2026-12-22 第 1 輪：通勤學單字的上班族
 - 測試版本：develop 2b2566d，360×740 觸控畫面
 - 嘗試的目標：匯入內容並完成第一天、第二天中斷後接續、跳過四天再回來並加學、查單字與備份

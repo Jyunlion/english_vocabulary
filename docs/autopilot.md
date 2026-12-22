@@ -34,10 +34,23 @@
 | 11 | 手機與上線 | 功能 | 直接上傳整包單字檔 zip，不必先解壓縮 | 中 | 低 | 完成 | [PR 11](https://github.com/Jyunlion/english_vocabulary/pull/11) |
 | 12 | 學習體驗 | 功能 | 搜尋容許拼錯一兩個字母 | 低 | 中 | 完成 | [PR 12](https://github.com/Jyunlion/english_vocabulary/pull/12) |
 | 13 | 學習體驗 | 功能 | 今天頁顯示大約要幾分鐘 | 中 | 低 | 待辦，等有實際使用資料 | |
-| 14 | 書的內容 | 校對 | 核對發音切段（語音辨識比對全書 2,654 段例句，沒有發現錯位；單字本身的發音段未直接辨識） | 高 | 中 | 完成 | |
+| 14 | 書的內容 | 校對 | 核對發音切段（語音辨識比對全書 2,654 段例句，沒有發現錯位；單字本身比對 1,843 個，1,835 個相符，8 個被認成同頁讀音很像的字，另 55 個不在辨識字典裡，沒有核對） | 高 | 中 | 完成 | |
 | 15 | 學習體驗 | 修正 | 斷網、連點、中斷後的進度（使用者測試 #1 到 #5） | 高 | 中 | 完成 | [PR 9](https://github.com/Jyunlion/english_vocabulary/pull/9) |
 | 16 | 學習體驗 | 改善 | 全書目錄收合、搜尋結果、匯入後的下一步（使用者測試 #6 到 #10） | 中 | 中 | 完成 | [PR 10](https://github.com/Jyunlion/english_vocabulary/pull/10) |
 | 17 | 學習體驗 | 改善 | 評分按鈕寫出多久後再複習 | 中 | 低 | 完成 | [PR 13](https://github.com/Jyunlion/english_vocabulary/pull/13) |
+| 18 | 學習體驗 | 功能 | 依每天的個數推算什麼時候學完 | 中 | 低 | 完成 | [PR 14](https://github.com/Jyunlion/english_vocabulary/pull/14) |
+| 19 | 學習體驗 | 功能 | 看到答案時自動播放發音（預設關閉） | 中 | 低 | 完成 | [PR 15](https://github.com/Jyunlion/english_vocabulary/pull/15) |
+| 20 | 手機與上線 | 功能 | 斷網時可以繼續學，連上後自動儲存 | 高 | 中 | 完成 | [PR 16](https://github.com/Jyunlion/english_vocabulary/pull/16) |
+| 21 | 手機與上線 | 效能 | 壓縮文字內容，加快手機載入 | 中 | 低 | 完成 | [PR 17](https://github.com/Jyunlion/english_vocabulary/pull/17) |
+| 22 | 維運與品質 | 安全 | 限制網頁只能載入本站內容 | 中 | 低 | 完成 | [PR 18](https://github.com/Jyunlion/english_vocabulary/pull/18) |
+| 23 | 學習體驗 | 修正 | 中途離開或前一天沒做完時，份量不再變多（使用者測試第 2 輪） | 高 | 中 | 完成 | [PR 19](https://github.com/Jyunlion/english_vocabulary/pull/19) |
+| 24 | 學習體驗 | 修正 | 搜尋結果誤導、備份說明不清楚（使用者測試第 2 輪） | 中 | 低 | 完成 | [PR 20](https://github.com/Jyunlion/english_vocabulary/pull/20) |
+| 25 | 學習體驗 | 功能 | 依日期看學過與常忘記的單字（使用者測試第 2 輪） | 高 | 中 | 完成 | [PR 21](https://github.com/Jyunlion/english_vocabulary/pull/21) |
+| 26 | 學習體驗 | 功能 | 只練習常忘記的單字，不影響原本的複習排程 | 中 | 中 | 待辦 | |
+| 27 | 手機與上線 | 效能 | 先載入下一個單字的發音，減少等待 | 中 | 低 | 待辦 | |
+| 28 | 維運與品質 | 功能 | 每天使用時自動延長登入期限，不必每 90 天重新輸入密碼 | 低 | 低 | 待辦 | |
+| 29 | 書的內容 | 功能 | 收錄書裡的閱讀短文（沒有音檔） | 中 | 高 | 待辦 | |
+| 30 | 維運與品質 | 測試 | 第三輪模擬使用者測試，並複測前兩輪的修正 | 中 | 中 | 待辦 | |
 
 ### #1 登入後從網站上傳單字檔與音檔
 - 使用者故事：身為擁有者，我想要直接在瀏覽器選檔案上傳，以便不用操作資料庫或指令。
@@ -67,6 +80,8 @@
 | 2026-12-22 | 部署平台用 Google Cloud Run，資料庫用 Neon 免費版（擁有者選定） | 幾乎免費，閒置後也能很快打開 | |
 | 2026-12-22 | 音檔存進 PostgreSQL | 全部約 262 MB，放得進免費額度，主機就不需要硬碟或另外的儲存空間 | [PR 3](https://github.com/Jyunlion/english_vocabulary/pull/3) |
 | 2026-12-22 | 不設測試環境，`develop` 不部署 | 只有一位使用者，避免多管一份資料庫與內容 | [PR 4](https://github.com/Jyunlion/english_vocabulary/pull/4) |
+| 2026-12-22 | 評分不等伺服器回應，紀錄先存在瀏覽器 | 斷網時不必停下來，重送也不會重複計算 | [PR 16](https://github.com/Jyunlion/english_vocabulary/pull/16) |
+| 2026-12-22 | 前一天看過但沒回想的單字，佔掉今天的新單字名額 | 避免昨天沒做完的疊到今天 | [PR 19](https://github.com/Jyunlion/english_vocabulary/pull/19) |
 
 ## 循環紀錄
 | 日期 | 需求 | PR | 結果 |
@@ -84,10 +99,19 @@
 | 2026-12-22 | #5 全書內容整理 | 不開 PR | 1,898 個單字，用正式的匯入流程完整匯入本機資料庫 |
 | 2026-12-22 | #12 拼錯時的搜尋建議 | [PR 12](https://github.com/Jyunlion/english_vocabulary/pull/12) | 已合併 |
 | 2026-12-22 | #17 評分按鈕寫出多久後再複習 | [PR 13](https://github.com/Jyunlion/english_vocabulary/pull/13) | 已合併 |
+| 2026-12-22 | #18 依每天的個數推算什麼時候學完 | [PR 14](https://github.com/Jyunlion/english_vocabulary/pull/14) | 已合併 |
+| 2026-12-22 | #19 看到答案時自動播放發音（預設關閉） | [PR 15](https://github.com/Jyunlion/english_vocabulary/pull/15) | 已合併 |
+| 2026-12-22 | #20 斷網時可以繼續學，連上後自動儲存 | [PR 16](https://github.com/Jyunlion/english_vocabulary/pull/16) | 已合併 |
+| 2026-12-22 | #21 壓縮文字內容，加快手機載入 | [PR 17](https://github.com/Jyunlion/english_vocabulary/pull/17) | 已合併 |
+| 2026-12-22 | #22 限制網頁只能載入本站內容 | [PR 18](https://github.com/Jyunlion/english_vocabulary/pull/18) | 已合併 |
+| 2026-12-22 | #23 中途離開或前一天沒做完時，份量不再變多（使用者測試第 2 輪） | [PR 19](https://github.com/Jyunlion/english_vocabulary/pull/19) | 已合併 |
+| 2026-12-22 | #24 搜尋結果誤導、備份說明不清楚（使用者測試第 2 輪） | [PR 20](https://github.com/Jyunlion/english_vocabulary/pull/20) | 已合併 |
+| 2026-12-22 | #25 依日期看學過與常忘記的單字（使用者測試第 2 輪） | [PR 21](https://github.com/Jyunlion/english_vocabulary/pull/21) | 已合併 |
+| 2026-12-22 | 第二輪模擬使用者測試 | [回饋](user-feedback.md) | 14 個問題，12 個採納、1 個部分採納、1 個不採納 |
 
 ## 需要你處理
 - 照[部署文件](deploy.md)步驟 1 到 6 建立 Neon、Google Cloud 與 GitHub 變數，完成後說「上線」
-- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search` 與 `feat/rating-next-review`（這個環境無法刪除遠端分支）
+- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup` 與 `feat/learned-words`（這個環境無法刪除遠端分支）
 
 ## 提案（未實作）
 - 無
