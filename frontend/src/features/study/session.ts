@@ -4,7 +4,7 @@ export type Rating = 'forgot' | 'recalled' | 'easy'
 export type NextReview = { recalled: number; easy: number }
 export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section; next: NextReview | null; awaiting?: string }
 
-export type Queue = { items: QueueItem[]; learnedToday: number; recalledToday: number }
+export type Queue = { date: string; items: QueueItem[]; learnedToday: number; recalledToday: number }
 export type Session = { pending: QueueItem[]; learned: number; recalled: number }
 
 export function startSession({ items, learnedToday, recalledToday }: Queue): Session {

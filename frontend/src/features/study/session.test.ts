@@ -9,7 +9,7 @@ function item(id: number, mode: QueueItem['mode']): QueueItem {
 }
 
 function start(...items: QueueItem[]) {
-  return startSession({ items, learnedToday: 0, recalledToday: 0 })
+  return startSession({ date: '2026-03-05', items, learnedToday: 0, recalledToday: 0 })
 }
 
 test('a learned word comes back for recall at the end of the round', () => {
@@ -35,7 +35,7 @@ test('a forgotten word is asked again until it is recalled', () => {
 })
 
 test('progress continues after an interruption', () => {
-  const resumed = startSession({ items: [item(3, 'learn'), item(1, 'review')], learnedToday: 2, recalledToday: 1 })
+  const resumed = startSession({ date: '2026-03-05', items: [item(3, 'learn'), item(1, 'review')], learnedToday: 2, recalledToday: 1 })
   expect(stepsLeft(resumed)).toBe(3)
   expect(progress(resumed)).toBe(0.5)
 })

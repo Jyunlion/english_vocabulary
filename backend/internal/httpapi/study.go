@@ -31,6 +31,11 @@ func (h studyHandler) queue(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, queue, err)
 }
 
+func (h studyHandler) tomorrowQueue(w http.ResponseWriter, r *http.Request) {
+	queue, err := h.study.TomorrowQueue(r.Context())
+	respond(w, r, queue, err)
+}
+
 func (h studyHandler) sections(w http.ResponseWriter, r *http.Request) {
 	sections, err := h.study.Sections(r.Context())
 	respond(w, r, map[string]any{"sections": sections}, err)

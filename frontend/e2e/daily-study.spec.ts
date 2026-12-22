@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { files } from './content'
 
 const doubleTapMs = 450
+const oneDayMs = 24 * 60 * 60 * 1000
 
 test.describe.configure({ mode: 'serial' })
 
@@ -62,6 +63,21 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await page.getByRole('link', { name: '回今天' }).click()
   await expect(page.getByRole('heading', { name: '今天的份做完了' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Five Samples/ })).toBeHidden()
+})
+
+test.describe('without a service worker', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test('the next morning starts without a connection', async ({ page }) => {
+    await page.getByLabel('每天新單字').selectOption('5')
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('tomorrow-round'))).toContain('samplef')
+    await page.route('**/api/**', (route) => route.abort())
+    await page.clock.setSystemTime(Date.now() + oneDayMs)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: '現在連不上，還是可以學' })).toBeVisible({ timeout: 20_000 })
+    await page.getByRole('link', { name: '接著學' }).click()
+    await expect(page.getByRole('button', { name: '下一個' })).toBeVisible()
+  })
 })
 
 test('a round goes on without a connection and is saved afterwards', async ({ page, context }) => {

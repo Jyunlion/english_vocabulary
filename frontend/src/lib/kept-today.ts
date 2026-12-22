@@ -1,8 +1,10 @@
+const dayStartHour = 4
+
 type Kept<T> = { day: string; value: T }
 
-export function keep(key: string, value: unknown) {
+export function keep(key: string, value: unknown, day = studyDay()) {
   try {
-    localStorage.setItem(key, JSON.stringify({ day: today(), value }))
+    localStorage.setItem(key, JSON.stringify({ day, value }))
   } catch {
     localStorage.removeItem(key)
   }
@@ -11,17 +13,18 @@ export function keep(key: string, value: unknown) {
 export function kept<T>(key: string): T | null {
   try {
     const stored = JSON.parse(localStorage.getItem(key) ?? 'null') as Kept<T> | null
-    return stored?.day === today() ? stored.value : null
+    return stored?.day === studyDay() ? stored.value : null
   } catch {
     return null
   }
 }
 
 export function forgetKept() {
-  for (const key of ['study-round', 'practice']) localStorage.removeItem(key)
+  for (const key of ['study-round', 'tomorrow-round', 'practice']) localStorage.removeItem(key)
 }
 
-function today() {
-  const now = new Date()
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-')
+export function studyDay(now = new Date()) {
+  const day = new Date(now)
+  day.setHours(day.getHours() - dayStartHour)
+  return [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
 }
