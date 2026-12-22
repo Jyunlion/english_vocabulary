@@ -7,12 +7,13 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { fromToday, useReadings } from '@/features/book/api'
-import { fetchSession, isUnreachable, keptSession } from '@/features/study/kept-session'
-import { stepsLeft } from '@/features/study/session'
-import { api } from '@/lib/api'
+import { fetchSession, keptSession } from '@/features/study/kept-session'
+import { stepsLeft, type Session } from '@/features/study/session'
+import { api, isUnreachable } from '@/lib/api'
 import { isAutoPlayOn, setAutoPlay } from '@/lib/auto-play'
 import { useOutbox } from '@/lib/outbox'
 import { canLearnMore, finishEstimate, inRound, isExtra, useSummary, type Summary } from '@/lib/summary'
+import { useReconnect } from '@/lib/use-reconnect'
 import { cn } from '@/lib/utils'
 import { DailyReminder } from './daily-reminder'
 
@@ -21,21 +22,33 @@ const weekdays = ['日', '一', '二', '三', '四', '五', '六']
 
 export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const summary = useSummary()
-  const { stuck } = useOutbox()
+  const { waiting, stuck } = useOutbox()
   const hasRound = summary.isSuccess && inRound(summary.data) > 0
   useQuery({ queryKey: ['next-round', summary.dataUpdatedAt], queryFn: fetchSession, enabled: hasRound, retry: false, gcTime: 0 })
 
   const isOffline = stuck || summary.fetchStatus === 'paused' || isUnreachable(summary.failureReason)
   const session = isOffline ? keptSession() : null
-  if (session && session.pending.length > 0) return <OfflineRound steps={stepsLeft(session)} />
+  useReconnect(isOffline, () => void summary.refetch())
+  if (session) return <OfflineRound session={session} waiting={waiting} />
   return <QueryState query={summary}>{(data) => <Today summary={data} onSignedOut={onSignedOut} />}</QueryState>
 }
 
-function OfflineRound({ steps }: { steps: number }) {
+function OfflineRound({ session, waiting }: { session: Session; waiting: number }) {
+  if (session.pending.length === 0) {
+    return (
+      <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
+        <h1 className="text-3xl leading-snug font-bold sm:text-4xl">這一輪做完了</h1>
+        <p className="mt-3 text-lg">
+          {waiting > 0 ? `現在連不上，${waiting} 筆紀錄先存在這台裝置，連上後會自動儲存。` : '現在連不上，紀錄都存好了。'}
+        </p>
+        <p className="mt-3">連上後這一頁會自動更新。</p>
+      </section>
+    )
+  }
   return (
     <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
       <h1 className="text-3xl leading-snug font-bold sm:text-4xl">現在連不上，還是可以學</h1>
-      <p className="mt-3 text-lg">這一輪還剩 {steps} 步。紀錄先存在這台裝置，連上後會自動儲存。</p>
+      <p className="mt-3 text-lg">這一輪還剩 {stepsLeft(session)} 步。紀錄先存在這台裝置，連上後會自動儲存。</p>
       <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
         <Link to="/study">接著學</Link>
       </Button>

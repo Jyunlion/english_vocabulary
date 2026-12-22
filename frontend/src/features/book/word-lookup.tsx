@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { useClipPlayer } from '@/lib/use-clip-player'
-import { searchQuery } from './api'
+import { searchQuery, type SearchResult } from './api'
 import { WordItem } from './word-item'
 
 const mostShown = 3
@@ -31,7 +31,7 @@ export function WordLookup({ text, onClose }: { text: string; onClose: () => voi
               <p className="pb-6">這個字在書裡沒有單獨的解釋。</p>
             ) : (
               <ul className="border-t">
-                {words.slice(0, mostShown).map((word) => (
+                {oncePerHeadword(words).slice(0, mostShown).map((word) => (
                   <li key={word.id} className="border-b last:border-b-0">
                     <WordItem word={word} affix={word.affix} via={word.via} player={player} />
                   </li>
@@ -48,4 +48,14 @@ export function WordLookup({ text, onClose }: { text: string; onClose: () => voi
       </div>
     </section>
   )
+}
+
+function oncePerHeadword(words: SearchResult[]) {
+  const studiedFirst = [...words].sort((a, b) => Number(a.status === 'new') - Number(b.status === 'new'))
+  const chosen = new Map<string, SearchResult>()
+  for (const word of studiedFirst) {
+    const headword = word.headword.toLowerCase()
+    if (!chosen.has(headword)) chosen.set(headword, word)
+  }
+  return words.filter((word) => chosen.get(word.headword.toLowerCase()) === word)
 }

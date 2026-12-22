@@ -36,7 +36,7 @@ export function sendWaiting(): Promise<void> {
 export async function savedFirst<T>(load: () => Promise<T>): Promise<T> {
   await sendWaiting()
   const { length } = read()
-  if (length > 0) throw new ApiError(0, `還有 ${length} 筆學習紀錄沒存到伺服器，請檢查網路後再試一次。`)
+  if (length > 0) throw new ApiError(0, `還有 ${length} 筆學習紀錄先存在這台裝置，連上後會自動儲存。`)
   return load()
 }
 

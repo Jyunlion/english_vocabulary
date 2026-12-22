@@ -20,7 +20,7 @@ test('records are sent one at a time in the order they were made', async () => {
   saveLater('/words/1/card', 'PUT')
   saveLater('/words/1/reviews/a', 'PUT', { rating: 'recalled' })
   saveLater('/words/1/reviews/a', 'DELETE')
-  await expect(savedFirst(async () => 'loaded')).rejects.toThrow('還有 3 筆學習紀錄沒存到伺服器')
+  await expect(savedFirst(async () => 'loaded')).rejects.toThrow('還有 3 筆學習紀錄先存在這台裝置，連上後會自動儲存。')
   await expect(savedFirst(async () => 'loaded')).resolves.toBe('loaded')
   expect(sent).toEqual(['PUT /api/words/1/card', 'PUT /api/words/1/card', 'PUT /api/words/1/reviews/a', 'DELETE /api/words/1/reviews/a'])
 })

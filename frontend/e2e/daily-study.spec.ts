@@ -34,7 +34,7 @@ async function recall(page: Page, count: number) {
   }
 }
 
-test('content is imported, learned for a day and read in a story', async ({ page }) => {
+test('content is imported, learned for a day and read in a story', async ({ page, context }) => {
   await page.getByRole('link', { name: '匯入內容' }).click()
   await page.getByLabel('單字檔和音檔').setInputFiles(files)
   await page.getByRole('link', { name: '看今天要學什麼' }).click()
@@ -50,11 +50,18 @@ test('content is imported, learned for a day and read in a story', async ({ page
 
   await page.getByRole('link', { name: '回到今天' }).click()
   await page.getByRole('link', { name: /Five Samples/ }).click()
+  await expect(page.getByRole('button', { name: 'samplea' })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await context.setOffline(true)
   await page.getByRole('button', { name: 'samplea' }).click()
   await expect(page.getByText('樣本 1', { exact: true }).first()).toBeVisible()
   await page.getByRole('button', { name: '關閉' }).click()
   await page.getByRole('button', { name: '讀完了' }).click()
   await expect(page.getByRole('link', { name: '練習這篇的單字' })).toBeVisible()
+  await context.setOffline(false)
+  await page.getByRole('link', { name: '回今天' }).click()
+  await expect(page.getByRole('heading', { name: '今天的份做完了' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Five Samples/ })).toBeHidden()
 })
 
 test('a round goes on without a connection and is saved afterwards', async ({ page, context }) => {
@@ -64,8 +71,8 @@ test('a round goes on without a connection and is saved afterwards', async ({ pa
   await learn(page, 5)
   await recall(page, 5)
   await expect(page.getByRole('status')).toContainText('現在連不上')
-  await context.setOffline(false)
-  await expect(page.getByRole('status')).toBeHidden({ timeout: 40_000 })
   await page.getByRole('link', { name: '回到今天' }).click()
-  await expect(page.getByRole('heading', { name: '學過 10 個，已匯入 10 個' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '這一輪做完了' })).toBeVisible()
+  await context.setOffline(false)
+  await expect(page.getByRole('heading', { name: '學過 10 個，已匯入 10 個' })).toBeVisible({ timeout: 40_000 })
 })

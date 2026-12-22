@@ -7,6 +7,10 @@ export class ApiError extends Error {
   }
 }
 
+export function isUnreachable(error: unknown) {
+  return error instanceof ApiError && error.status === 0
+}
+
 export const signedOutEvent = 'signed-out'
 
 export async function api<T = void>(path: string, method = 'GET', body?: unknown): Promise<T> {
