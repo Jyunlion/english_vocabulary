@@ -30,8 +30,10 @@ export type Summary = {
   activeDayCount: number
   firmCount: number
   forgottenCount: number
-  introducedLately: number
+  activeLately: number
+  latelyDays: number
   daysToFinish: number
+  daysToFinishAtPace: number
 }
 
 export function useSummary() {
@@ -68,23 +70,18 @@ export function canLearnMore(summary: Summary) {
   return inRound(summary) === 0 && !summary.newWordsPaused && summary.notIntroduced > 0
 }
 
-const paceDays = 28
-const enoughPaceDays = 14
-const nearlyAsPlanned = 0.8
+const farthestProjectedDay = 1095
+const nearlyAsPlanned = 0.9
 const noticeablyLater = 1.15
-const dayMs = 86_400_000
 
 export function finishEstimate({ date, newPerDay, daysToFinish, notIntroduced }: Summary) {
   if (newPerDay === 0 || notIntroduced === 0) return null
-  return partOfMonth(date, daysToFinish)
+  return finishText(date, daysToFinish)
 }
 
-export function finishAtRecentPace({ date, startedOn, daysToFinish, notIntroduced, introducedLately }: Summary) {
-  const daysStudied = Math.min(paceDays, (Date.parse(date) - Date.parse(startedOn)) / dayMs)
-  const perDay = introducedLately / daysStudied
-  const daysLeft = Math.ceil(notIntroduced / perDay)
-  if (!(daysStudied >= enoughPaceDays) || perDay === 0 || daysToFinish >= daysLeft * nearlyAsPlanned || notIntroduced === 0) return null
-  return { perDay: perDay.toFixed(1), finish: partOfMonth(date, daysLeft) }
+export function finishAtRecentPace({ date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace }: Summary) {
+  if (newPerDay === 0 || notIntroduced === 0 || daysToFinish >= daysToFinishAtPace * nearlyAsPlanned) return null
+  return finishText(date, daysToFinishAtPace)
 }
 
 export function isSlowedByReviews({ newPerDay, daysToFinish, notIntroduced }: Summary) {
@@ -94,6 +91,10 @@ export function isSlowedByReviews({ newPerDay, daysToFinish, notIntroduced }: Su
 export function cameBackAfterBreak({ days, reviewsDue, reviewsInRound, reviewedToday, introducedToday }: Summary) {
   const yesterday = days.at(-2)
   return reviewsInRound > 0 && reviewsDue === reviewsInRound && reviewedToday + introducedToday === 0 && yesterday?.active === false
+}
+
+function finishText(date: string, daysLater: number) {
+  return daysLater >= farthestProjectedDay ? '要三年以上才會學完' : `大約 ${partOfMonth(date, daysLater)}學完`
 }
 
 function partOfMonth(date: string, daysLater: number) {

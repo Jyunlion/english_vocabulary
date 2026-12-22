@@ -500,16 +500,16 @@ func TestSummaryTellsWhenStudyStartedAndHowMuchIsFirm(t *testing.T) {
 	id := f.queue()[0].Word.ID
 	f.introduce(id)
 	f.review(id, study.Recalled)
-	if summary := f.summary(); summary.FirmCount != 0 || summary.IntroducedLately != 0 {
+	if summary := f.summary(); summary.FirmCount != 0 || summary.ActiveLately != 0 {
 		t.Fatalf("got %+v after one review", summary)
 	}
 	f.now = f.now.AddDate(0, 0, 28)
-	if got := f.summary().IntroducedLately; got != 1 {
-		t.Fatalf("got %d words introduced in the last 28 days", got)
+	if got := f.summary(); got.ActiveLately != 1 || got.LatelyDays != 28 {
+		t.Fatalf("got %d of the last %d days", got.ActiveLately, got.LatelyDays)
 	}
 	f.now = f.now.AddDate(0, 0, 1)
-	if got := f.summary().IntroducedLately; got != 0 {
-		t.Fatalf("got %d words introduced in the last 28 days", got)
+	if got := f.summary(); got.ActiveLately != 0 || got.LatelyDays != 28 {
+		t.Fatalf("got %d of the last %d days", got.ActiveLately, got.LatelyDays)
 	}
 	f.now = f.now.AddDate(0, 0, 31)
 	f.review(id, study.Easy)

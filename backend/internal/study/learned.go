@@ -39,6 +39,8 @@ type Learned struct {
 	OftenForgotten []ForgottenWord `json:"oftenForgotten"`
 	Lookalikes     []LookalikeWord `json:"lookalikes"`
 	Recall         Recall          `json:"recall"`
+	RecallBefore   Recall          `json:"recallBefore"`
+	FirmCount      int             `json:"firmCount"`
 	Upcoming       []DueDay        `json:"upcoming"`
 }
 
@@ -116,7 +118,14 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 		learned.OftenForgotten = append(learned.OftenForgotten, ForgottenWord{WordProgress: progress[word.WordID], Times: word.Times})
 	}
 	learned.Lookalikes = lookalikeWords(pairs, progress)
-	if learned.Recall, err = s.store.recall(ctx, s.Today().AddDate(0, 0, 1-recallDays)); err != nil {
+	recallStart := s.Today().AddDate(0, 0, 1-recallDays)
+	if learned.Recall, err = s.store.recall(ctx, recallStart, s.Today()); err != nil {
+		return Learned{}, err
+	}
+	if learned.RecallBefore, err = s.store.recall(ctx, recallStart.AddDate(0, 0, -recallDays), recallStart.AddDate(0, 0, -1)); err != nil {
+		return Learned{}, err
+	}
+	if learned.FirmCount, err = s.store.firmCount(ctx); err != nil {
 		return Learned{}, err
 	}
 	learned.Upcoming, err = s.store.upcoming(ctx, s.Today(), upcomingDays)

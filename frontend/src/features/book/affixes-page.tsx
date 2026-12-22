@@ -74,6 +74,7 @@ export function AffixesPage() {
       <QueryState query={affixes}>
         {(data) => (
           <Letters
+            byLetter={filter !== 'forgotten'}
             affixes={matchingAffixes(filterAffixes(data, filter), text)}
             isCovered={({ affix }) => covered && !revealed.includes(affix)}
             onReveal={({ affix }) => change({ revealed: [...revealed, affix] })}
@@ -84,18 +85,22 @@ export function AffixesPage() {
   )
 }
 
-type LettersProps = { affixes: ListedAffix[]; isCovered: (affix: ListedAffix) => boolean; onReveal: (affix: ListedAffix) => void }
+type LettersProps = { byLetter: boolean; affixes: ListedAffix[]; isCovered: (affix: ListedAffix) => boolean; onReveal: (affix: ListedAffix) => void }
 
-function Letters({ affixes, isCovered, onReveal }: LettersProps) {
+function Letters({ byLetter, affixes, isCovered, onReveal }: LettersProps) {
   if (affixes.length === 0) return <p role="status">找不到這個字首或字根。</p>
+  const list = (group: ListedAffix[]) => (
+    <ul>
+      {group.map((affix) => (
+        <Row key={affix.affix} affix={affix} covered={isCovered(affix)} onReveal={() => onReveal(affix)} />
+      ))}
+    </ul>
+  )
+  if (!byLetter) return list(affixes)
   return byFirstLetter(affixes).map(({ letter, affixes: group }) => (
     <section key={letter} className="mb-8">
       <h2 className="border-b-2 border-foreground pb-1 text-xl font-bold">{letter}</h2>
-      <ul>
-        {group.map((affix) => (
-          <Row key={affix.affix} affix={affix} covered={isCovered(affix)} onReveal={() => onReveal(affix)} />
-        ))}
-      </ul>
+      {list(group)}
     </section>
   ))
 }

@@ -24,6 +24,7 @@ import { HomeScreenHint, HomeScreenSteps } from './home-screen-hint'
 
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
 const reviewsPerRoundChoices = [20, 30, 40, 50]
+const mostReviewsPerRound = Math.max(...reviewsPerRoundChoices)
 const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', recent: '最近學的' }
 const weekdays = ['日', '一', '二', '三', '四', '五', '六']
 
@@ -120,7 +121,7 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
       <BookProgress summary={summary} />
       {summary.learnedCount > 0 && <HomeScreenHint />}
       {summary.backupOverdue && <BackupReminder />}
-      <Preferences summary={summary} onSignedOut={onSignedOut} />
+      <Preferences onSignedOut={onSignedOut} />
     </div>
   )
 }
@@ -318,6 +319,7 @@ function BookProgress({ summary }: { summary: Summary }) {
         <Button asChild variant="outline" className="mt-7 h-12 text-base">
           <Link to="/learned">看學過的單字</Link>
         </Button>
+        <RoundSize summary={summary} />
       </section>
     )
   }
@@ -330,11 +332,11 @@ function BookProgress({ summary }: { summary: Summary }) {
       {summary.newPerDay === 0 && summary.notIntroduced > 0 && <p className="mt-3">每天新單字是 0 個，現在只複習，不學新的。</p>}
       {finish && (
         <p className="mt-3">
-          {recent && `最近平均一天學 ${recent.perDay} 個，照這樣大約 ${recent.finish}學完。`}
-          {recent ? `每天都做完的話，是 ${finish}。` : `每天都做完的話，大約 ${finish}學完已匯入的新單字。`}
-          {isSlowedByReviews(summary) && '學過的單字越多，複習越多，新單字有時會比較少，所以比直接用個數算的晚；想早點學完，可以在這頁最下面把每輪複習的個數調多。'}
+          {recent && `最近 ${summary.latelyDays} 天來了 ${summary.activeLately} 天，照這樣${recent}。`}
+          每天都做完一輪的話，{finish}。{isSlowedByReviews(summary) && `複習累積時新單字會先變少${summary.reviewsPerRound < mostReviewsPerRound ? '；想早點學完，可以把每輪複習調多' : ''}。`}
         </p>
       )}
+      <RoundSize summary={summary} />
       {summary.notIntroduced < summary.wordCount && (
         <Button asChild variant="outline" className="mt-4 h-12 text-base">
           <Link to="/learned">看學過的單字</Link>
@@ -381,17 +383,37 @@ function CountSelect({ id, label, value, choices, onChange }: CountSelectProps) 
   )
 }
 
-function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => void }) {
+function RoundSize({ summary }: { summary: Summary }) {
   const queryClient = useQueryClient()
   const save = useMutation({
     mutationFn: (setting: { newPerDay: number } | { reviewsPerRound: number }) => api('/settings', 'PUT', setting),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['summary'] }),
   })
+  const { newPerDay, reviewsPerRound } = { ...summary, ...(save.isPending ? save.variables : {}) }
+  const newWords = Math.min(newPerDay, summary.notIntroduced)
+  return (
+    <div className="mt-5">
+      <div className="flex flex-wrap gap-x-8 gap-y-3">
+        {summary.notIntroduced > 0 && (
+          <CountSelect id="new-per-day" label="每天新單字" value={newPerDay} choices={newPerDayChoices} onChange={(count) => save.mutate({ newPerDay: count })} />
+        )}
+        <CountSelect id="reviews-per-round" label="每輪複習" value={reviewsPerRound} choices={reviewsPerRoundChoices} onChange={(count) => save.mutate({ reviewsPerRound: count })} />
+      </div>
+      <p className="mt-3 text-muted-foreground">做滿一輪大約 {minutesFor(reviewsPerRound + newWords * 2)} 分鐘。</p>
+      {save.error && (
+        <p role="alert" className="mt-3 text-destructive">
+          {save.error.message}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function Preferences({ onSignedOut }: { onSignedOut: () => void }) {
   const signOut = useMutation({ mutationFn: () => api('/session', 'DELETE'), onSuccess: onSignedOut })
   const [askingOthers, setAskingOthers] = useState(false)
   const signOutOthers = useMutation({ mutationFn: () => api('/sessions/others', 'DELETE'), onSettled: () => setAskingOthers(false) })
-  const { newPerDay, reviewsPerRound } = { ...summary, ...(save.isPending ? save.variables : {}) }
-  const error = save.error ?? signOut.error ?? signOutOthers.error
+  const error = signOut.error ?? signOutOthers.error
   return (
     <section className="border-t pt-6">
       <div className="mb-4">
@@ -400,10 +422,6 @@ function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: 
       <DailyReminder />
       <HomeScreenSteps />
       <div className="flex flex-wrap items-center justify-between gap-4">
-        {summary.notIntroduced > 0 && (
-          <CountSelect id="new-per-day" label="每天新單字" value={newPerDay} choices={newPerDayChoices} onChange={(count) => save.mutate({ newPerDay: count })} />
-        )}
-        <CountSelect id="reviews-per-round" label="每輪複習" value={reviewsPerRound} choices={reviewsPerRoundChoices} onChange={(count) => save.mutate({ reviewsPerRound: count })} />
         <div className="-ml-4 flex flex-wrap sm:ml-0">
           <Button asChild variant="ghost" className="h-11 text-base">
             <Link to="/import">匯入與備份</Link>

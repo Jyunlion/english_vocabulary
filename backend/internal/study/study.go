@@ -16,6 +16,7 @@ const (
 	pauseExtraWordsBeyond  = 100
 	recentDays             = 14
 	paceDays               = 28
+	enoughPaceDays         = 14
 	MaxNewPerDay           = 50
 	MinReviewsPerRound     = 10
 	MaxReviewsPerRound     = 100
@@ -74,7 +75,9 @@ type Summary struct {
 	FirmCount          int      `json:"firmCount"`
 	ForgottenCount     int      `json:"forgottenCount"`
 	DaysToFinish       int      `json:"daysToFinish"`
-	IntroducedLately   int      `json:"introducedLately"`
+	ActiveLately       int      `json:"activeLately"`
+	LatelyDays         int      `json:"latelyDays"`
+	DaysToFinishAtPace int      `json:"daysToFinishAtPace"`
 }
 
 type QueueItem struct {
@@ -268,11 +271,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		summary.Days = append(summary.Days, Day{Date: day.Format(time.DateOnly), Active: active[day]})
 	}
 	tomorrow := p.today.AddDate(0, 0, 1)
-	paceStart := p.today.AddDate(0, 0, -paceDays)
 	for _, c := range p.cards {
-		if !c.IntroducedOn.Before(paceStart) && c.IntroducedOn.Before(p.today) {
-			summary.IntroducedLately++
-		}
 		if !c.DueOn.After(tomorrow) {
 			summary.DueTomorrow++
 		}
@@ -297,7 +296,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		return Summary{}, err
 	}
 	summary.ForgottenCount = len(often)
-	projected := projection{today: p.today, settings: p.settings, reviewsNow: p.reviewsInRound(), newNow: len(p.newWords)}
+	projected := projection{today: p.today, settings: p.settings, reviewsNow: p.reviewsInRound(), newNow: len(p.newWords), attendance: 1}
 	if projected.cards, projected.unseen, projected.fresh, err = s.store.distinctCards(ctx); err != nil {
 		return Summary{}, err
 	}
@@ -305,6 +304,12 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		return Summary{}, err
 	}
 	summary.DaysToFinish = projected.daysToFinish()
+	summary.DaysToFinishAtPace = summary.DaysToFinish
+	summary.ActiveLately, summary.LatelyDays = recentAttendance(activeDays, p.today)
+	if summary.LatelyDays >= enoughPaceDays && summary.ActiveLately > 0 && summary.ActiveLately < summary.LatelyDays {
+		projected.attendance = float64(summary.ActiveLately) / float64(summary.LatelyDays)
+		summary.DaysToFinishAtPace = projected.daysToFinish()
+	}
 	lastBackup, err := s.store.lastBackupOn(ctx)
 	summary.BackupOverdue = backupOverdue(lastBackup, activeDays, p.today)
 	return summary, err
