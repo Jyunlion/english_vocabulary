@@ -6,8 +6,7 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
-import { isAutoPlayOn, setAutoPlay } from '@/lib/auto-play'
-import { canLearnMore, inRound, useSummary, type Summary } from '@/lib/summary'
+import { canLearnMore, finishEstimate, inRound, useSummary, type Summary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
@@ -105,12 +104,18 @@ function Attendance({ summary }: { summary: Summary }) {
 }
 
 function BookProgress({ summary }: { summary: Summary }) {
+  const finish = finishEstimate(summary)
   return (
     <section>
       <h2 className="text-xl font-bold">
         學過 {summary.learnedCount} 個，已匯入 {summary.wordCount} 個
       </h2>
       <progress className="book-progress mt-3" aria-label="全書進度" max={summary.wordCount} value={summary.learnedCount} />
+      {finish && (
+        <p className="mt-3">
+          每天學 {summary.newPerDay} 個，大約 {finish}學完已匯入的新單字。
+        </p>
+      )}
     </section>
   )
 }
@@ -128,6 +133,18 @@ function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: 
   const error = save.error ?? signOut.error
   return (
     <section className="border-t pt-6">
+      <Label className="mb-4 flex min-h-11 w-fit items-center gap-3 text-base font-normal">
+        <input
+          type="checkbox"
+          className="size-5 accent-foreground"
+          checked={autoPlay}
+          onChange={(event) => {
+            setAutoPlay(event.target.checked)
+            setAutoPlayState(event.target.checked)
+          }}
+        />
+        看到答案時自動播放發音
+      </Label>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Label htmlFor="new-per-day" className="text-base font-normal">
@@ -155,18 +172,6 @@ function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: 
           </Button>
         </div>
       </div>
-      <Label className="mt-2 flex min-h-11 w-fit items-center gap-3 text-base font-normal">
-        <input
-          type="checkbox"
-          className="size-5 accent-foreground"
-          checked={autoPlay}
-          onChange={(event) => {
-            setAutoPlay(event.target.checked)
-            setAutoPlayState(event.target.checked)
-          }}
-        />
-        看到答案時自動播放發音
-      </Label>
       {error && (
         <p role="alert" className="mt-3 text-destructive">
           {error.message}

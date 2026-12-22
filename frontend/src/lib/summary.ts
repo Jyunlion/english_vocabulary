@@ -27,6 +27,16 @@ export function canLearnMore(summary: Summary) {
   return inRound(summary) === 0 && !summary.newWordsPaused && summary.notIntroduced > 0
 }
 
+export function finishEstimate({ date, newPerDay, newInRound, notIntroduced }: Summary) {
+  if (newPerDay === 0 || notIntroduced === 0) return null
+  const daysAfterToday = Math.ceil((notIntroduced - newInRound) / newPerDay)
+  const finish = new Date(`${date}T00:00:00Z`)
+  finish.setUTCDate(finish.getUTCDate() + daysAfterToday)
+  const day = finish.getUTCDate()
+  const third = day <= 10 ? '上旬' : day <= 20 ? '中旬' : '下旬'
+  return `${finish.getUTCFullYear()} 年 ${finish.getUTCMonth() + 1} 月${third}`
+}
+
 export function inRound(summary: Summary) {
   return summary.reviewsInRound + summary.newInRound + summary.toRecall
 }
