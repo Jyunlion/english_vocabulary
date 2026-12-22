@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
 import { describeJourney, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, type Summary } from '@/lib/summary'
+import { FinishComparison } from './finish-comparison'
 
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
 const reviewsPerRoundChoices = [20, 30, 40, 50]
@@ -91,6 +92,7 @@ function RoundSize({ summary }: { summary: Summary }) {
         <CountSelect id="reviews-per-round" label="每輪複習" value={reviewsPerRound} choices={reviewsPerRoundChoices} onChange={(count) => save.mutate({ reviewsPerRound: count })} />
       </div>
       <p className="mt-3 text-muted-foreground">做滿一輪大約 {minutesFor(reviewsPerRound + newWords * 2)} 分鐘。</p>
+      {summary.notIntroduced > 0 && <FinishComparison summary={summary} />}
       {save.error && (
         <p role="alert" className="mt-3 text-destructive">
           {save.error.message}

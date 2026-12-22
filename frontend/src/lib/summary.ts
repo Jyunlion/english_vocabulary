@@ -101,6 +101,10 @@ function finishText(date: string, daysLater: number) {
   return daysLater >= farthestProjectedDay ? '要三年以上才會學完' : `大約 ${partOfMonth(date, daysLater)}學完`
 }
 
+export function finishDate(date: string, daysLater: number) {
+  return daysLater >= farthestProjectedDay ? '三年以上' : partOfMonth(date, daysLater)
+}
+
 function partOfMonth(date: string, daysLater: number) {
   const finish = new Date(`${date}T00:00:00Z`)
   finish.setUTCDate(finish.getUTCDate() + daysLater)
