@@ -58,7 +58,7 @@ function Gate() {
   return (
     <Routes>
       <Route path="/study" element={<StudyPage />} />
-      <Route path="/practice" element={<PracticePage />} />
+      <Route path="/practice/:words" element={<PracticePage />} />
       <Route element={<Shell />}>
         <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />
         <Route path="/book" element={<BookPage />} />

@@ -1,23 +1,30 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Card, type Choice } from '@/features/study/card'
 import { LeaveLink } from '@/features/study/leave-link'
-import { useLearned, type ForgottenWord } from './api'
+import type { StudiedWord } from '@/features/book/api'
+import { useLearned, type Learned } from './api'
 
 const choices: Choice[] = [
   { value: 'forgot', label: '還不熟', shortcut: '1', hint: '等一下再來' },
   { value: 'recalled', label: '記得', shortcut: '2', hint: '這次不再出現' },
 ]
 
+function chosenWords({ days, oftenForgotten }: Learned, chosen: string | undefined): StudiedWord[] {
+  if (chosen === 'forgotten') return oftenForgotten
+  return days.find(({ date }) => date === chosen)?.words ?? []
+}
+
 export function PracticePage() {
+  const { words } = useParams()
   const learned = useLearned()
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       {learned.isSuccess ? (
-        <Practice words={learned.data.oftenForgotten} />
+        <Practice words={chosenWords(learned.data, words)} />
       ) : (
         <div className="px-5 py-6">
           <LeaveLink to="/learned" />
@@ -30,14 +37,15 @@ export function PracticePage() {
   )
 }
 
-function Practice({ words }: { words: ForgottenWord[] }) {
+function Practice({ words }: { words: StudiedWord[] }) {
   const queryClient = useQueryClient()
   const [practiced] = useState(words)
   const [pending, setPending] = useState(words)
   const [turn, setTurn] = useState(0)
+  const [clue, setClue] = useState<'word' | 'sentence' | null>(null)
   const [current, ...rest] = pending
 
-  function show(next: ForgottenWord[]) {
+  function show(next: StudiedWord[]) {
     setPending(next)
     setTurn((previous) => previous + 1)
     if (next.length === 0) void queryClient.invalidateQueries({ queryKey: ['learned'] })
@@ -55,18 +63,33 @@ function Practice({ words }: { words: ForgottenWord[] }) {
         />
         {current && <p className="shrink-0 pr-2 tabular-nums">還剩 {pending.length} 個</p>}
       </header>
-      {current ? (
+      {current && !clue && (
+        <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
+          <h1 className="text-3xl font-bold">要怎麼練習？</h1>
+          <div className="mt-7 grid gap-3">
+            <Button className="h-14 text-lg" onClick={() => setClue('word')}>
+              看英文，想意思
+            </Button>
+            <Button variant="outline" className="h-14 text-lg" onClick={() => setClue('sentence')}>
+              看例句，想單字
+            </Button>
+          </div>
+        </section>
+      )}
+      {current && clue && (
         <Card
           key={turn}
           item={{ mode: 'review', word: current }}
           choices={choices}
           startRevealed={false}
+          sentenceFirst={clue === 'sentence'}
           onLearned={() => show(rest)}
           onRated={(rating) => show(rating === 'forgot' ? [...rest, current] : rest)}
         />
-      ) : (
+      )}
+      {!current && (
         <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
-          <h1 className="text-3xl font-bold">{practiced.length > 0 ? '練習完了' : '沒有常忘記的單字'}</h1>
+          <h1 className="text-3xl font-bold">{practiced.length > 0 ? '練習完了' : '沒有可以練習的單字'}</h1>
           <p className="mt-3 text-lg">練習不影響原本的複習安排，該複習時還是會出現。</p>
           <Button asChild className="mt-7 h-14 px-8 text-lg">
             <Link to="/">回到今天</Link>

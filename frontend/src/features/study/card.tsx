@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { SentencePrompt } from '@/components/word/sentence-prompt'
 import { WordDetail } from '@/components/word/word-detail'
 import { WordHeading } from '@/components/word/word-heading'
 import { WordParts } from '@/components/word/word-parts'
@@ -16,15 +17,17 @@ type CardProps = {
   item: Pick<QueueItem, 'mode' | 'word'> & { section?: Section }
   choices: Choice[]
   startRevealed: boolean
+  sentenceFirst?: boolean
   onLearned: () => void
   onRated: (rating: Rating) => void
 }
 
-export function Card({ item, choices, startRevealed, onLearned, onRated }: CardProps) {
+export function Card({ item, choices, startRevealed, sentenceFirst = false, onLearned, onRated }: CardProps) {
   const { word, section, mode } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const heading = useRef<HTMLHeadingElement>(null)
   const player = useClipPlayer()
+  const clue = sentenceFirst && !revealed ? word.examples.find(({ focus }) => focus && focus.length > 0) : undefined
 
   const shownAt = useRef(0)
   useEffect(() => {
@@ -57,7 +60,7 @@ export function Card({ item, choices, startRevealed, onLearned, onRated }: CardP
         if (!revealed) setRevealed(true)
         else if (mode === 'learn') onLearned()
       }
-      if (event.key.toLowerCase() === 'p' && word.audio) void player.play(word.track, word.audio)
+      if (event.key.toLowerCase() === 'p' && word.audio && !clue) void player.play(word.track, word.audio)
       const rating = choices.find(({ shortcut }) => shortcut === event.key)
       if (rating && revealed && mode === 'review') onRated(rating.value)
     }
@@ -69,8 +72,14 @@ export function Card({ item, choices, startRevealed, onLearned, onRated }: CardP
     <>
       <div className="flex-1">
         <section className="space-y-7 bg-field px-5 py-8 sm:px-8">
-          <WordHeading ref={heading} word={word} player={player} />
-          {revealed ? <WordParts parts={word.parts} /> : <div className="h-15 sm:h-16" />}
+          {clue ? (
+            <SentencePrompt example={clue} />
+          ) : (
+            <>
+              <WordHeading ref={heading} word={word} player={player} />
+              {revealed ? <WordParts parts={word.parts} /> : <div className="h-15 sm:h-16" />}
+            </>
+          )}
         </section>
         {revealed && (
           <div className="space-y-7 px-5 py-7 sm:px-8">
