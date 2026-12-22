@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/auth"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
@@ -33,6 +34,7 @@ type client struct {
 	handler   http.Handler
 	cookie    *http.Cookie
 	staticDir string
+	pool      *pgxpool.Pool
 }
 
 func newClient(t *testing.T) *client {
@@ -49,7 +51,7 @@ func newClient(t *testing.T) *client {
 	if err := os.WriteFile(filepath.Join(static, "index.html"), []byte("<title>app</title>"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	return &client{t: t, staticDir: static, handler: httpapi.NewRouter(httpapi.Options{
+	return &client{t: t, staticDir: static, pool: pool, handler: httpapi.NewRouter(httpapi.Options{
 		Auth:      auth.NewService(pool, password),
 		Study:     study.NewService(study.NewStore(pool), store, time.UTC, time.Now),
 		Book:      store,
@@ -307,5 +309,31 @@ func TestTextIsCompressedButAudioIsNot(t *testing.T) {
 	audio := c.do("GET", "/api/audio/1", "", "Accept-Encoding", "gzip", "Range", "bytes=2-4")
 	if audio.Code != http.StatusPartialContent || audio.Header().Get("Content-Encoding") != "" || audio.Body.String() != "345" {
 		t.Fatalf("got %d %v", audio.Code, audio.Header())
+	}
+}
+
+func TestOpeningTheAppExtendsAnAgingLogin(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	open := func(remaining string) (*httptest.ResponseRecorder, bool) {
+		t.Helper()
+		if _, err := c.pool.Exec(context.Background(), `UPDATE sessions SET expires_at = now() + $1::interval`, remaining); err != nil {
+			t.Fatal(err)
+		}
+		response := c.do("GET", "/api/session", "")
+		var extended bool
+		if err := c.pool.QueryRow(context.Background(), `SELECT expires_at > now() + interval '89 days' FROM sessions`).Scan(&extended); err != nil {
+			t.Fatal(err)
+		}
+		return response, extended
+	}
+	if response, extended := open("80 days"); response.Code != http.StatusNoContent || extended || len(response.Result().Cookies()) != 0 {
+		t.Fatalf("a recent login was renewed: %v", response.Header())
+	}
+	if response, extended := open("59 days"); response.Code != http.StatusNoContent || !extended || len(response.Result().Cookies()) != 1 {
+		t.Fatalf("an aging login was not renewed: %v", response.Header())
+	}
+	if response, extended := open("-1 minute"); response.Code != http.StatusUnauthorized || extended {
+		t.Fatalf("an expired login was accepted: %d", response.Code)
 	}
 }
