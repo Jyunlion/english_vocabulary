@@ -16,7 +16,7 @@ import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { api, isUnreachable } from '@/lib/api'
 import { useOutbox } from '@/lib/outbox'
 import { minutesFor } from '@/lib/pace'
-import { cameBackAfterBreak, canLearnMore, describeJourney, finishAtRecentPace, finishEstimate, hasFinishedBook, inRound, isExtra, isSlowedByReviews, stepsInRound, useSummary, type Summary } from '@/lib/summary'
+import { cameBackAfterBreak, canLearnMore, describeJourney, finishAtRecentPace, finishEstimate, hasFinishedBook, inRound, isExtra, isSlowedByReviews, keptSummary, stepsInRound, useSummary, type Summary } from '@/lib/summary'
 import { useReconnect } from '@/lib/use-reconnect'
 import { cn } from '@/lib/utils'
 import { DailyReminder } from './daily-reminder'
@@ -38,7 +38,43 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const session = isOffline ? keptSession() : null
   useReconnect(isOffline, () => void summary.refetch())
   if (session) return <OfflineRound session={session} waiting={waiting} />
+  if (summary.isPending || (summary.isError && isUnreachable(summary.error))) {
+    const last = lastKnown()
+    if (last.round) return <WaitingRound session={last.round} />
+    if (last.summary) {
+      return (
+        <>
+          {isOffline && <p role="status" className="mb-5">現在連不上，先顯示上次連線時的內容。</p>}
+          <Today summary={last.summary} onSignedOut={onSignedOut} />
+        </>
+      )
+    }
+  }
   return <QueryState query={summary}>{(data) => <Today summary={data} onSignedOut={onSignedOut} />}</QueryState>
+}
+
+function lastKnown() {
+  const session = keptSession()
+  const summary = keptSummary()
+  if (session && session.pending.length > 0) return { round: session }
+  return { summary: summary && (!session || inRound(summary) === 0) ? summary : null }
+}
+
+function WaitingRound({ session }: { session: Session }) {
+  const isNew = ({ mode }: Session['pending'][number]) => mode === 'learn'
+  const newWords = session.pending.filter(isNew).length
+  const reviews = session.pending.length - newWords
+  const parts = [reviews > 0 && `複習 ${reviews} 個`, newWords > 0 && `學 ${newWords} 個新單字`]
+  const steps = stepsLeft(session)
+  return (
+    <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
+      <h1 className="text-3xl leading-snug font-bold sm:text-4xl">{parts.filter(Boolean).join('，')}</h1>
+      <p className="mt-3 text-lg">共 {steps} 步，大約 {minutesFor(steps)} 分鐘，隨時可以離開，下次接著學。</p>
+      <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
+        <Link to="/study">{session.learned + session.recalled > 0 ? '繼續' : '開始'}</Link>
+      </Button>
+    </section>
+  )
 }
 
 function OfflineRound({ session, waiting }: { session: Session; waiting: number }) {
