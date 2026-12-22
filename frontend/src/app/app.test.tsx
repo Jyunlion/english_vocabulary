@@ -36,6 +36,7 @@ const summary: Summary = {
   reviewsInRound: 1,
   roundFinished: false,
   newInRound: 0,
+  daysToFinish: 0,
   repeatsInRound: 0,
   toRecall: 0,
   newWordsPaused: false,

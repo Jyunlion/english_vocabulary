@@ -29,6 +29,7 @@ export type Summary = {
   firmCount: number
   forgottenCount: number
   introducedLately: number
+  daysToFinish: number
 }
 
 export function useSummary() {
@@ -58,16 +59,17 @@ const enoughPaceDays = 14
 const nearlyAsPlanned = 0.8
 const dayMs = 86_400_000
 
-export function finishEstimate({ date, newPerDay, newInRound, notIntroduced }: Summary) {
+export function finishEstimate({ date, newPerDay, daysToFinish, notIntroduced }: Summary) {
   if (newPerDay === 0 || notIntroduced === 0) return null
-  return partOfMonth(date, Math.ceil((notIntroduced - newInRound) / newPerDay))
+  return partOfMonth(date, daysToFinish)
 }
 
-export function finishAtRecentPace({ date, startedOn, newPerDay, notIntroduced, introducedLately }: Summary) {
+export function finishAtRecentPace({ date, startedOn, daysToFinish, notIntroduced, introducedLately }: Summary) {
   const daysStudied = Math.min(paceDays, (Date.parse(date) - Date.parse(startedOn)) / dayMs)
   const perDay = introducedLately / daysStudied
-  if (!(daysStudied >= enoughPaceDays) || perDay === 0 || perDay >= newPerDay * nearlyAsPlanned || notIntroduced === 0) return null
-  return { perDay: perDay.toFixed(1), finish: partOfMonth(date, Math.ceil(notIntroduced / perDay)) }
+  const daysLeft = Math.ceil(notIntroduced / perDay)
+  if (!(daysStudied >= enoughPaceDays) || perDay === 0 || daysToFinish >= daysLeft * nearlyAsPlanned || notIntroduced === 0) return null
+  return { perDay: perDay.toFixed(1), finish: partOfMonth(date, daysLeft) }
 }
 
 function partOfMonth(date: string, daysLater: number) {

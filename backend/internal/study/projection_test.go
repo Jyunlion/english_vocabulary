@@ -1,0 +1,47 @@
+package study
+
+import (
+	"testing"
+	"time"
+)
+
+func TestProjectionCountsTheReviewsThatSlowNewWordsDown(t *testing.T) {
+	today := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	start := func(perDay, unseen int) projection {
+		return projection{today: today, perDay: perDay, newNow: min(perDay, unseen), unseen: unseen, fresh: unseen}
+	}
+	for _, tc := range []struct {
+		name     string
+		plan     projection
+		from, to int
+	}{
+		{"nothing left", start(10, 0), 0, 0},
+		{"no new words", start(0, 50), 0, 0},
+		{"finished today", start(10, 10), 0, 0},
+		{"a short list has no backlog", start(10, 50), 4, 4},
+		{"the whole book", start(10, 1898), 300, 370},
+		{"the whole book slowly", start(5, 1898), 390, 450},
+	} {
+		if got := tc.plan.daysToFinish(); got < tc.from || got > tc.to {
+			t.Errorf("%s: got %d days, want %d to %d", tc.name, got, tc.from, tc.to)
+		}
+	}
+}
+
+func TestProjectionStartsAfterTheWordsLearnedToday(t *testing.T) {
+	today := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	done := projection{today: today, perDay: 10, unseen: 20, fresh: 20}
+	if got := done.daysToFinish(); got != 2 {
+		t.Fatalf("got %d days", got)
+	}
+}
+
+func TestRepeatedWordsAddNoReviewsToTheProjection(t *testing.T) {
+	today := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	all := projection{today: today, perDay: 20, newNow: 20, unseen: 1800, fresh: 1800}
+	repeated := all
+	repeated.fresh = 900
+	if slow, fast := all.daysToFinish(), repeated.daysToFinish(); fast >= slow {
+		t.Fatalf("got %d days with repeats and %d without", fast, slow)
+	}
+}
