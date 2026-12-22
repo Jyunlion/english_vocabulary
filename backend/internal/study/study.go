@@ -59,6 +59,7 @@ type Summary struct {
 	LearnedCount       int    `json:"learnedCount"`
 	NotIntroduced      int    `json:"notIntroduced"`
 	LearnedThroughPage int    `json:"learnedThroughPage"`
+	BackupOverdue      bool   `json:"backupOverdue"`
 }
 
 type QueueItem struct {
@@ -215,6 +216,11 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	}
 	summary.NotIntroduced = summary.WordCount - len(p.cards)
 	summary.LearnedThroughPage, err = s.store.learnedThroughPage(ctx)
+	if err != nil {
+		return Summary{}, err
+	}
+	lastBackup, err := s.store.lastBackupOn(ctx)
+	summary.BackupOverdue = backupOverdue(lastBackup, activeDays, p.today)
 	return summary, err
 }
 

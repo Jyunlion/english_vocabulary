@@ -19,6 +19,7 @@ export type Summary = {
   learnedCount: number
   notIntroduced: number
   learnedThroughPage: number
+  backupOverdue: boolean
 }
 
 export function useSummary() {

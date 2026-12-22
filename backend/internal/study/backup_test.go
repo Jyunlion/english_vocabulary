@@ -152,3 +152,23 @@ func TestRestoredReviewCanStillBeUndone(t *testing.T) {
 		t.Fatalf("got %+v", s)
 	}
 }
+
+func TestBackupIsOverdueThirtyDaysAfterTheLastOne(t *testing.T) {
+	f := newFixture(t, 1)
+	expect := func(want bool) {
+		t.Helper()
+		if got := f.summary().BackupOverdue; got != want {
+			t.Fatalf("%s: got %v", f.now.Format("2006-01-02"), got)
+		}
+	}
+	expect(false)
+	f.introduce(f.queue()[0].Word.ID)
+	f.now = f.now.AddDate(0, 0, 29)
+	expect(false)
+	f.now = f.now.AddDate(0, 0, 1)
+	expect(true)
+	f.backup()
+	expect(false)
+	f.now = f.now.AddDate(0, 0, 30)
+	expect(true)
+}

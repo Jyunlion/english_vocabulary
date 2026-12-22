@@ -42,6 +42,7 @@ const summary: Summary = {
   learnedCount: 5,
   notIntroduced: 15,
   learnedThroughPage: 0,
+  backupOverdue: false,
 }
 
 const reviewed = { status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }

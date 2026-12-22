@@ -11,6 +11,7 @@ import (
 )
 
 const backupVersion = 1
+const backupReminderDays = 30
 
 var ErrInvalidBackup = errors.New("backup is not valid")
 
@@ -91,15 +92,21 @@ func (b Backup) validate() error {
 
 func (s *Service) Backup(ctx context.Context) (Backup, error) {
 	backup, err := s.store.backup(ctx)
+	if err != nil {
+		return Backup{}, err
+	}
 	backup.Version, backup.CreatedAt = backupVersion, s.now().UTC()
-	return backup, err
+	return backup, s.store.setLastBackupOn(ctx, s.Today())
 }
 
 func (s *Service) Restore(ctx context.Context, backup Backup) error {
 	if err := backup.validate(); err != nil {
 		return err
 	}
-	return s.store.restore(ctx, backup)
+	if err := s.store.restore(ctx, backup); err != nil {
+		return err
+	}
+	return s.store.setLastBackupOn(ctx, s.Today())
 }
 
 func (s *Store) backup(ctx context.Context) (Backup, error) {
@@ -158,6 +165,21 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		return Backup{}, fmt.Errorf("create backup: %w", err)
 	}
 	return backup, nil
+}
+
+func (s *Store) lastBackupOn(ctx context.Context) (*time.Time, error) {
+	var day *time.Time
+	if err := s.pool.QueryRow(ctx, `SELECT last_backup_on FROM study_settings`).Scan(&day); err != nil {
+		return nil, fmt.Errorf("read last backup day: %w", err)
+	}
+	return day, nil
+}
+
+func (s *Store) setLastBackupOn(ctx context.Context, day time.Time) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET last_backup_on = $1`, day); err != nil {
+		return fmt.Errorf("save last backup day: %w", err)
+	}
+	return nil
 }
 
 func (s *Store) restore(ctx context.Context, backup Backup) error {
