@@ -1,8 +1,9 @@
 import { Fragment } from 'react'
+import { Link } from 'react-router'
 import { PlayButton } from '@/components/word/play-button'
 import { WordFamilies } from '@/components/word/word-families'
 import { WordNote } from '@/components/word/word-note'
-import { groupRelated, relationLabel, splitByFocus, type Example, type Word } from '@/lib/book'
+import { groupRelated, relationLabel, splitByFocus, type Marked, type Word } from '@/lib/book'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { useWordNote } from '@/lib/use-word-note'
 
@@ -32,6 +33,20 @@ export function WordDetail({ word, player }: { word: Word; player: ClipPlayer })
             <PlayButton player={player} track={word.track} clip={example.audio} label={`播放例句 ${index + 1}`} className="-mt-1.5" />
           </li>
         ))}
+        {word.story && (
+          <li>
+            <p lang="en" className="text-lg leading-relaxed">
+              <Highlighted example={word.story} />
+            </p>
+            <Link
+              to={`/readings/${word.story.readingId}`}
+              className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              延伸短文：
+              <span lang="en">{word.story.title}</span>
+            </Link>
+          </li>
+        )}
       </ul>
       {related.length > 0 && (
         <ul className="space-y-1">
@@ -62,7 +77,7 @@ function PartOfSpeech({ value }: { value: string }) {
   return <span className="mr-2 text-base font-normal text-muted-foreground">{value}</span>
 }
 
-function Highlighted({ example }: { example: Example }) {
+function Highlighted({ example }: { example: Marked }) {
   return splitByFocus(example).map(({ text, isFocus }, index) =>
     isFocus ? (
       <strong key={index} className="underline decoration-2 underline-offset-4">

@@ -15,6 +15,7 @@ const word: Word = {
   page: 1,
   track: 1,
   note: '',
+  story: null,
   pronunciations: ['riˈfɪləbl̩'],
   audio: null,
   parts: [

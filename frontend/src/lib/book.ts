@@ -5,6 +5,8 @@ export type Sense = { partOfSpeech: string; meaning: string }
 export type Related = Sense & { relation: 'derivative' | 'synonym' | 'antonym'; term: string }
 export type Example = { text: string; translation: string; focus: string[] | null; audio: Clip | null }
 
+export type Marked = Pick<Example, 'text' | 'focus'>
+
 export type Word = {
   id: number
   sectionId: number
@@ -12,6 +14,7 @@ export type Word = {
   page: number
   track: number
   note: string
+  story: { readingId: number; title: string; text: string; focus: string[] } | null
   pronunciations: string[]
   audio: Clip | null
   parts: WordPart[] | null
@@ -51,7 +54,7 @@ export function groupRelated(related: Related[] | null) {
   return groups
 }
 
-export function splitByFocus({ text, focus }: Pick<Example, 'text' | 'focus'>) {
+export function splitByFocus({ text, focus }: Marked) {
   if (!focus || focus.length === 0) return [{ text, isFocus: false }]
   const pattern = new RegExp(`(?<![A-Za-z])(${focus.map(escapePattern).join('|')})(?![A-Za-z])`)
   return text
