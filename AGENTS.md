@@ -19,7 +19,7 @@ Run Go commands in `backend/`, npm commands in `frontend/`. `docker compose up -
 |-----------|----------------|
 | Install   | `go mod download`; `npm ci` |
 | Dev/run   | `go run ./cmd/migrate`; `go run ./cmd/import <file.json>`; `go run ./cmd/server` (env vars in README); `npm run dev` |
-| Test      | `go test ./...`; `npm test -- --run` |
+| Test      | `go test ./...`; `npm test -- --run`; `npm run e2e -- --project chromium` (needs a server with an empty database at `E2E_BASE_URL` and the same `OWNER_PASSWORD`) |
 | Lint      | `golangci-lint run`; `npm run lint` |
 | Typecheck | `go vet ./...`; `npm run typecheck` |
 | Build     | `go build ./...`; `npm run build` |

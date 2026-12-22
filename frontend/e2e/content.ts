@@ -1,0 +1,43 @@
+const wordCount = 10
+const silentFrameCount = 80
+const silentFrameBytes = 417
+const silentFrameHeader = [0xff, 0xfb, 0x90, 0xc0]
+
+const words = Array.from({ length: wordCount }, (_, index) => {
+  const headword = `sample${String.fromCharCode(97 + index)}`
+  return {
+    headword,
+    page: index + 1,
+    track: 1,
+    pronunciations: ['sæmpl̩'],
+    audio: { start: 0.2, end: 0.7 },
+    parts: [{ form: headword, meaning: 'sample', kind: 'root' }],
+    senses: [{ partOfSpeech: '名', meaning: `樣本 ${index + 1}` }],
+    related: [],
+    examples: [{ text: `This is ${headword}.`, translation: `這是樣本 ${index + 1}。`, focus: [headword], audio: { start: 1, end: 1.5 } }],
+  }
+})
+
+const content = {
+  sections: [{ part: 1, group: '測試字首', affix: 'sample-', variants: [], meaning: 'for tests', words }],
+  readings: [
+    {
+      title: 'Five Samples',
+      translation: '五個樣本',
+      page: 5,
+      extra: true,
+      paragraphs: [{ text: 'I found samplea on the table.', translation: '我在桌上找到樣本。', focus: ['samplea'] }],
+    },
+  ],
+}
+
+function silentRecording() {
+  const frame = Buffer.alloc(silentFrameBytes)
+  frame.set(silentFrameHeader)
+  return Buffer.concat(Array.from({ length: silentFrameCount }, () => frame))
+}
+
+export const files = [
+  { name: 'words.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(content)) },
+  { name: '001.mp3', mimeType: 'audio/mpeg', buffer: silentRecording() },
+]

@@ -95,7 +95,7 @@ erDiagram
 
 ## 測試
 
-單元測試放在程式碼旁。需要資料庫的測試連線到 `TEST_DATABASE_URL` 指定的真實 PostgreSQL；CI 沒有設定時必須失敗，不可默默略過。
+單元測試放在程式碼旁。需要資料庫的測試連線到 `TEST_DATABASE_URL` 指定的真實 PostgreSQL；CI 沒有設定時必須失敗，不可默默略過。`frontend/e2e/` 用真的瀏覽器走一遍匯入、學習、播放、短文與斷網，CI 在 Chromium（Android 尺寸）與 WebKit（iPhone 尺寸）各跑一次；測試會改資料，只能對空的資料庫執行。
 
 ## 本專案的架構規則
 

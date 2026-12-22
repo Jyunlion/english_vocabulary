@@ -1,0 +1,71 @@
+import { expect, test, type Page } from '@playwright/test'
+import { files } from './content'
+
+const doubleTapMs = 450
+
+test.describe.configure({ mode: 'serial' })
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      this.addEventListener('ended', () => document.documentElement.setAttribute('data-heard', String(this.duration)), { once: true })
+      return play.call(this)
+    }
+  })
+  await page.goto('/')
+  await page.getByLabel('密碼').fill(process.env.OWNER_PASSWORD ?? '')
+  await page.getByRole('button', { name: '登入' }).click()
+})
+
+async function press(page: Page, name: string | RegExp) {
+  await page.waitForTimeout(doubleTapMs)
+  await page.getByRole('button', { name }).click()
+}
+
+async function learn(page: Page, count: number) {
+  for (let i = 0; i < count; i++) await press(page, '下一個')
+}
+
+async function recall(page: Page, count: number) {
+  for (let i = 0; i < count; i++) {
+    await press(page, '看答案')
+    await press(page, /想起來了/)
+  }
+}
+
+test('content is imported, learned for a day and read in a story', async ({ page }) => {
+  await page.getByRole('link', { name: '匯入內容' }).click()
+  await page.getByLabel('單字檔和音檔').setInputFiles(files)
+  await page.getByRole('link', { name: '看今天要學什麼' }).click()
+  await page.getByLabel('每天新單字').selectOption('5')
+  await expect(page.getByRole('heading', { name: '學 5 個新單字' })).toBeVisible()
+
+  await page.getByRole('link', { name: '開始' }).click()
+  await page.getByRole('button', { name: '播放發音' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-heard', /^0\.5/)
+  await learn(page, 5)
+  await recall(page, 5)
+  await expect(page.getByRole('heading', { name: '今天的份做完了' })).toBeVisible()
+
+  await page.getByRole('link', { name: '回到今天' }).click()
+  await page.getByRole('link', { name: /Five Samples/ }).click()
+  await page.getByRole('button', { name: 'samplea' }).click()
+  await expect(page.getByText('樣本 1', { exact: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: '關閉' }).click()
+  await page.getByRole('button', { name: '讀完了' }).click()
+  await expect(page.getByRole('link', { name: '練習這篇的單字' })).toBeVisible()
+})
+
+test('a round goes on without a connection and is saved afterwards', async ({ page, context }) => {
+  await page.getByRole('button', { name: '再學 5 個新單字' }).click()
+  await expect(page.getByRole('button', { name: '下一個' })).toBeVisible()
+  await context.setOffline(true)
+  await learn(page, 5)
+  await recall(page, 5)
+  await expect(page.getByRole('status')).toContainText('現在連不上')
+  await context.setOffline(false)
+  await expect(page.getByRole('status')).toBeHidden({ timeout: 40_000 })
+  await page.getByRole('link', { name: '回到今天' }).click()
+  await expect(page.getByRole('heading', { name: '學過 10 個，已匯入 10 個' })).toBeVisible()
+})
