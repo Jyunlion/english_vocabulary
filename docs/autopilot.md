@@ -85,7 +85,7 @@
 | 61 | 書的內容 | 內容 | 延伸短文寫到書的最後一個單字（第 1,233 到 1,898 個） | 中 | 高 | 完成，共 80 篇 | 不開 PR |
 | 62 | 維運與品質 | 測試 | 瀏覽器測試改用 Playwright 映像檔，不再卡在下載套件 | 中 | 低 | 完成 | [PR 50](https://github.com/Jyunlion/english_vocabulary/pull/50) |
 | 63 | 學習體驗 | 修正 | 保留寫到一半的記法與文章，貼文章更順手（使用者測試第 6 輪） | 高 | 中 | 完成 | [PR 51](https://github.com/Jyunlion/english_vocabulary/pull/51) |
-| 64 | 學習體驗 | 改善 | 離開後仍能復原、新單字回上一個、搜尋記法、登出其他裝置先確認（使用者測試第 6 輪） | 中 | 中 | 進行中 | [PR 52](https://github.com/Jyunlion/english_vocabulary/pull/52) |
+| 64 | 學習體驗 | 改善 | 離開後仍能復原、新單字回上一個、搜尋記法、登出其他裝置先確認（使用者測試第 6 輪） | 中 | 中 | 完成 | [PR 52](https://github.com/Jyunlion/english_vocabulary/pull/52) |
 
 ### #1 登入後從網站上傳單字檔與音檔
 - 使用者故事：身為擁有者，我想要直接在瀏覽器選檔案上傳，以便不用操作資料庫或指令。
