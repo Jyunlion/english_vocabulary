@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { useSummary } from '@/lib/summary'
 import { useReadings, type ReadingTitle } from './api'
@@ -7,12 +7,21 @@ export function ReadingLists() {
   const { data: readings = [] } = useReadings()
   const { data: summary } = useSummary()
   const extra = readings.filter((reading) => reading.extra)
-  const book = readings.filter((reading) => !reading.extra)
-  if (readings.length === 0) return null
+  const own = readings.filter((reading) => reading.own)
+  const book = readings.filter((reading) => !reading.extra && !reading.own)
+  if (!summary || summary.wordCount === 0) return null
   return (
     <div className="mb-8 border-t">
       <ReadingList title="書裡的短文" readings={book} />
-      <ReadingList title="延伸短文" readings={extra} learnedThroughPage={summary?.learnedThroughPage} />
+      <ReadingList title="延伸短文" readings={extra} learnedThroughPage={summary.learnedThroughPage} />
+      <ReadingList title="我的文章" readings={own} />
+      <Link
+        to="/articles/new"
+        className="flex min-h-14 items-center gap-3 border-b outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      >
+        <span className="flex-1">貼上自己找的英文文章</span>
+        <Plus aria-hidden className="size-5 shrink-0" />
+      </Link>
     </div>
   )
 }

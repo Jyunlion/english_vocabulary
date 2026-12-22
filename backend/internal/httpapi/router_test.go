@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -364,10 +365,26 @@ func TestFinishedReadingSurvivesReimport(t *testing.T) {
 	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
 	c.expect(http.StatusOK, "POST", "/api/imports", file)
 	got := strings.TrimSpace(c.expect(http.StatusOK, "GET", "/api/readings", "").Body.String())
-	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"finished":true}]}`
+	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"finished":true}]}`
 	if got != want {
 		t.Fatalf("got %s", got)
 	}
+}
+
+func TestArticlesAreAddedAndDeleted(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	created := c.expect(http.StatusCreated, "POST", "/api/readings", `{"title":"Mine","text":"Hello there."}`)
+	var article struct{ ID int64 }
+	if err := json.Unmarshal(created.Body.Bytes(), &article); err != nil {
+		t.Fatal(err)
+	}
+	c.expect(http.StatusConflict, "POST", "/api/readings", `{"title":"Mine","text":"Hello again."}`)
+	c.expect(http.StatusUnprocessableEntity, "POST", "/api/readings", `{"title":"Empty","text":""}`)
+	path := fmt.Sprintf("/api/readings/%d", article.ID)
+	c.expect(http.StatusOK, "GET", path, "")
+	c.expect(http.StatusNoContent, "DELETE", path, "")
+	c.expect(http.StatusNotFound, "DELETE", path, "")
 }
 
 func TestReminderIsADailyCalendarEvent(t *testing.T) {

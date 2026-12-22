@@ -42,7 +42,7 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
   return (
     <section>
       <h2 className="text-xl font-bold">備份學習進度</h2>
-      <p className="mt-3">進度平常就存在網站上，換手機時登入同一個網址就看得到。備份檔是多留一份，有每個單字的複習紀錄，不含音檔。</p>
+      <p className="mt-3">進度平常就存在網站上，換手機時登入同一個網址就看得到。備份檔是多留一份，有每個單字的複習紀錄和你貼上的文章，不含音檔。</p>
       <input
         ref={picker}
         type="file"
@@ -72,7 +72,7 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
           <p>
             {backup.createdAt.toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })} 的備份，學過 {backup.learnedCount}{' '}
             個單字。
-            {learnedCount > 0 && `還原後，現在學過的 ${learnedCount} 個單字會被取代。`}
+            {learnedCount > 0 && `還原後，現在學過的 ${learnedCount} 個單字會被取代，貼上的文章也會換成備份裡的。`}
           </p>
           {backup.learnedCount < learnedCount && (
             <p className="mt-3 font-bold">

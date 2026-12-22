@@ -106,6 +106,40 @@ func TestBackupKeepsFinishedReadings(t *testing.T) {
 	}
 }
 
+func TestBackupKeepsArticles(t *testing.T) {
+	ctx := context.Background()
+	f := studied(t)
+	store := book.NewStore(f.pool)
+	first, err := store.AddArticle(ctx, book.Article{Title: "Mine", Text: "One.\nTwo."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.FinishReading(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	backup := f.backup()
+	if err := store.DeleteArticle(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.AddArticle(ctx, book.Article{Title: "Later", Text: "Three."}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.Restore(ctx, backup); err != nil {
+		t.Fatal(err)
+	}
+	titles, err := store.Readings(ctx)
+	if err != nil || len(titles) != 1 || titles[0].Title != "Mine" || !titles[0].Finished || !titles[0].Own {
+		t.Fatalf("got %+v, %v", titles, err)
+	}
+	backup.Articles = nil
+	if err := f.service.Restore(ctx, backup); err != nil {
+		t.Fatal(err)
+	}
+	if titles, err := store.Readings(ctx); err != nil || len(titles) != 1 {
+		t.Fatalf("got %+v, %v", titles, err)
+	}
+}
+
 func TestRejectedRestoreKeepsProgress(t *testing.T) {
 	f := studied(t)
 	before := f.backup()

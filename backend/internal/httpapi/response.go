@@ -35,7 +35,11 @@ func write(w http.ResponseWriter, status int, body any) {
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, target any) bool {
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	return readJSONUpTo(w, r, maxBodyBytes, target)
+}
+
+func readJSONUpTo(w http.ResponseWriter, r *http.Request, limit int64, target any) bool {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(target); err != nil {
 		var tooLarge *http.MaxBytesError
