@@ -8,6 +8,7 @@ import { WordParts } from '@/components/word/word-parts'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import type { Section } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
+import { AffixIntroduction } from './affix-introduction'
 import type { QueueItem, Rating } from './session'
 
 const doubleTapMs = 400
@@ -19,7 +20,7 @@ export type Choice = { value: Rating; label: string; shortcut: string; hint?: st
 export type Clue = 'word' | 'sentence' | 'sound'
 
 type CardProps = {
-  item: Pick<QueueItem, 'mode' | 'word'> & { section?: Section }
+  item: Pick<QueueItem, 'mode' | 'word' | 'introduction'> & { section?: Section }
   choices: Choice[]
   startRevealed: boolean
   clue?: Clue
@@ -28,7 +29,7 @@ type CardProps = {
 }
 
 export function Card({ item, choices, startRevealed, clue = 'word', onLearned, onRated }: CardProps) {
-  const { word, section, mode } = item
+  const { word, section, mode, introduction } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const heading = useRef<HTMLHeadingElement>(null)
   const meaning = useRef<HTMLUListElement>(null)
@@ -90,6 +91,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
   return (
     <>
       <div className="flex-1">
+        {mode === 'learn' && section && introduction && <AffixIntroduction section={section} introduction={introduction} />}
         <section className="space-y-7 bg-field px-5 py-8 sm:px-8">
           {sentence && <SentencePrompt example={sentence} />}
           {sound && <SoundPrompt player={player} track={word.track} clip={sound} />}

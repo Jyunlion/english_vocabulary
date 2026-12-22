@@ -108,6 +108,22 @@ test('a large backlog explains the round size and the paused new words', async (
   expect(await screen.findByText(/總共累積了 180 個，一輪先做 30 個。降到 100 個以下再學新單字。/)).toBeInTheDocument()
 })
 
+test('the first new word of a prefix introduces the prefix', async () => {
+  const introduction = { translation: '再，重新', wordCount: 4 }
+  const items = [
+    { mode: 'learn', word, section, next: null, introduction },
+    { mode: 'learn', word: { ...word, id: 8, headword: 'refit' }, section, next: null, introduction: null },
+  ]
+  replies['GET /api/queue'] = [{ status: 200, body: { items, learnedToday: 0, recalledToday: 0 } }]
+  replies['PUT /api/words/7/card'] = [{ status: 204 }]
+  open('/study')
+  expect(await screen.findByText('從這裡開始學新的字首，共 4 個單字')).toBeInTheDocument()
+  expect(screen.getByText('再，重新')).toBeInTheDocument()
+  await userEvent.keyboard(' ')
+  expect(await screen.findByRole('heading', { name: 'refit' })).toBeInTheDocument()
+  expect(screen.queryByText(/開始學新的字首/)).not.toBeInTheDocument()
+})
+
 test('reviews beyond the finished round wait until the new words are done', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 7, reviewsInRound: 0, newInRound: 8, reviewedToday: 30 } }]
   open('/')

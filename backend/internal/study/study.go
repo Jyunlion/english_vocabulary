@@ -63,10 +63,16 @@ type Summary struct {
 }
 
 type QueueItem struct {
-	Mode    string       `json:"mode"`
-	Word    book.Word    `json:"word"`
-	Section book.Section `json:"section"`
-	Next    NextReview   `json:"next"`
+	Mode         string        `json:"mode"`
+	Word         book.Word     `json:"word"`
+	Section      book.Section  `json:"section"`
+	Next         NextReview    `json:"next"`
+	Introduction *Introduction `json:"introduction"`
+}
+
+type Introduction struct {
+	Translation string `json:"translation"`
+	WordCount   int    `json:"wordCount"`
 }
 
 type Reviewed struct {
@@ -252,13 +258,25 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 	for _, section := range p.sections {
 		sections[section.ID] = section
 	}
+	affixes, err := s.book.Affixes(ctx)
+	if err != nil {
+		return Queue{}, err
+	}
+	translations := make(map[string]string, len(affixes))
+	for _, affix := range affixes {
+		translations[affix.Affix] = affix.Translation
+	}
 	items := make([]QueueItem, 0, len(words))
 	for _, word := range words {
-		mode := "review"
+		section := sections[word.SectionID]
+		item := QueueItem{Mode: "review", Word: word, Section: section, Next: p.cards[word.ID].nextReview(p.today)}
 		if _, known := p.cards[word.ID]; !known {
-			mode = "learn"
+			item.Mode = "learn"
+			if section.Part != book.AlphabeticalPart && word.ID == section.WordIDs[0] {
+				item.Introduction = &Introduction{Translation: translations[section.Affix], WordCount: len(section.WordIDs)}
+			}
 		}
-		items = append(items, QueueItem{Mode: mode, Word: word, Section: sections[word.SectionID], Next: p.cards[word.ID].nextReview(p.today)})
+		items = append(items, item)
 	}
 	return Queue{Date: p.today.Format(time.DateOnly), Items: items, LearnedToday: p.counts.introduced, RecalledToday: p.counts.recalled}, nil
 }

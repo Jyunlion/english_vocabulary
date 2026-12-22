@@ -57,6 +57,8 @@ type Word struct {
 	Detail
 }
 
+const AlphabeticalPart = 5
+
 type Section struct {
 	ID       int64    `json:"id"`
 	Part     int      `json:"part"`
