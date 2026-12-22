@@ -21,7 +21,7 @@ export function SearchResults({ text }: { text: string }) {
       {({ words, similar }) => (
         <>
           <p role="status">
-            {words.length === 0 && `找不到「${settled}」。`}
+            {words.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或改用中文意思找。`}
             {similar && `找不到「${settled}」，拼法接近的有：`}
             {!similar && words.length > 0 && words.length < maxResults && `找到 ${words.length} 個單字。`}
             {words.length >= maxResults && `先列出 ${maxResults} 個，多打幾個字可以縮小範圍。`}

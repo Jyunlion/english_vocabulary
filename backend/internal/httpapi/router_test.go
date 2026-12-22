@@ -169,6 +169,8 @@ func TestSearch(t *testing.T) {
 		"a":         {"alpha", "beta", "unlockable"},
 		"解鎖":        {"unlockable"},
 		"鎖匠":        {"unlockable"},
+		"locks":     {"unlockable"},
+		"smith":     {},
 		"%":         {},
 		"zzz":       {},
 		"alhpa":     {"alpha"},

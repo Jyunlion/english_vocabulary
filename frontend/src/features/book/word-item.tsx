@@ -18,7 +18,7 @@ export function WordItem({ word, affix, player }: WordItemProps) {
             {word.headword}
           </span>
           <span className="mt-1 line-clamp-2 text-muted-foreground group-open:hidden">
-            {word.senses.map((sense) => sense.meaning).join('；')}
+            {[...new Set(word.senses.map((sense) => sense.meaning))].join('；')}
           </span>
         </span>
         {affix && (
