@@ -38,6 +38,13 @@ func TestClosestPutsTheFewestTyposFirst(t *testing.T) {
 	}
 }
 
+func TestClosestIgnoresRelatedWordsThatLookDifferentFromTheHeadword(t *testing.T) {
+	spellings := []spelling{{ID: 1, Headword: "unwinding", Related: []string{"winder"}}}
+	if got := closest(spellings, "winter", 1); len(got) != 0 {
+		t.Errorf("got %v", got)
+	}
+}
+
 func TestAllowedTyposGrowWithLength(t *testing.T) {
 	for typed, want := range map[string]int{"cat": 0, "refil": 1, "unlokable": 2, "鎖匠鎖匠": 0, "100%": 0} {
 		if got := allowedTypos(typed); got != want {
