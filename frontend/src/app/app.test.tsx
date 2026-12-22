@@ -48,6 +48,9 @@ const summary: Summary = {
   notIntroduced: 15,
   learnedThroughPage: 0,
   backupOverdue: false,
+  startedOn: '2026-01-05',
+  activeDayCount: 40,
+  firmCount: 12,
 }
 
 const reviewed = { status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }
@@ -554,6 +557,26 @@ test('listening practice hides the word until the answer is shown', async () => 
   open('/practice/2026-03-09')
   await userEvent.click(await screen.findByRole('button', { name: '聽發音，想單字' }))
   expect(screen.getByRole('button', { name: '再聽一次' })).toBeInTheDocument()
+  expect(document.body).not.toHaveTextContent('refillable')
+  await userEvent.keyboard(' ')
+  expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+})
+
+test('finishing the whole book is told on the start page', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 20, notIntroduced: 0 } }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '整本書學完了' })).toBeInTheDocument()
+  expect(screen.getByText('從 2026 年 1 月 5 日開始，來學了 40 天，20 個單字都學過了，其中 12 個已經記牢。')).toBeInTheDocument()
+})
+
+test('a word can be recalled from the meanings of its parts', async () => {
+  const learned = { ...word, status: 'learning', parts: [{ form: 're', meaning: 'again', translation: '再', kind: 'prefix' }] }
+  replies['GET /api/learned'] = [
+    { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], oftenForgotten: [] } },
+  ]
+  open('/practice/2026-03-09')
+  await userEvent.click(await screen.findByRole('button', { name: '看中文和構詞，想單字' }))
+  expect(screen.getByRole('list', { name: '構詞的意思' })).toHaveTextContent('again再')
   expect(document.body).not.toHaveTextContent('refillable')
   await userEvent.keyboard(' ')
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()

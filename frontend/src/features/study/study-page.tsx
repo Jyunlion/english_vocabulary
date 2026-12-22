@@ -9,7 +9,7 @@ import { preloadAudio } from '@/lib/audio-cache'
 import { hasChosenAutoPlay, isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater, useOutbox } from '@/lib/outbox'
 import { recordStep } from '@/lib/pace'
-import { canLearnMore, inRound, useSummary } from '@/lib/summary'
+import { canLearnMore, describeJourney, hasFinishedBook, inRound, useSummary } from '@/lib/summary'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
 import { keepSession, keepSteps, keptSteps, loadSession } from './kept-session'
@@ -172,10 +172,12 @@ function Finished({ hasSound, learned, recalled, onNextRound }: FinishedProps) {
   const isOffline = stuck || summary.isError || summary.fetchStatus === 'paused'
   const remaining = upToDate ? inRound(upToDate) : 0
   const [offersAutoPlay] = useState(() => hasSound && !hasChosenAutoPlay())
+  const finishedBook = learned > 0 && upToDate && hasFinishedBook(upToDate) ? upToDate : null
   const results = [learned > 0 && `學了 ${learned} 個新單字`, recalled > 0 && `想起 ${recalled} 個單字`].filter(Boolean)
   return (
     <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
-      <h1 className="text-3xl font-bold">{isOffline || remaining > 0 ? '這一輪做完了' : '今天的份做完了'}</h1>
+      <h1 className="text-3xl font-bold">{finishedBook ? '整本書學完了' : isOffline || remaining > 0 ? '這一輪做完了' : '今天的份做完了'}</h1>
+      {finishedBook && <p className="mt-3 text-lg">{describeJourney(finishedBook)}</p>}
       {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
       {remaining > 0 && upToDate && upToDate.reviewsDue > 0 && (
         <p className="mt-3">還累積 {upToDate.reviewsDue} 個要複習。今天先休息也可以，明天再做。</p>

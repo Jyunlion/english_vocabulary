@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { PartsPrompt } from '@/components/word/parts-prompt'
 import { SoundPrompt } from '@/components/word/sound-prompt'
 import { SentencePrompt } from '@/components/word/sentence-prompt'
 import { WordDetail } from '@/components/word/word-detail'
@@ -17,7 +18,7 @@ const partsSpreadMs = 300
 
 export type Choice = { value: Rating; label: string; shortcut: string; hint?: string | null }
 
-export type Clue = 'word' | 'sentence' | 'sound'
+export type Clue = 'word' | 'parts' | 'sentence' | 'sound'
 
 type CardProps = {
   item: Pick<QueueItem, 'mode' | 'word' | 'introduction'> & { section?: Section }
@@ -37,6 +38,9 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
   const player = useClipPlayer()
   const sentence = clue === 'sentence' && !revealed ? word.examples.find(({ focus }) => focus && focus.length > 0) : undefined
   const sound = clue === 'sound' && !revealed ? word.audio : null
+
+  const asksParts = clue === 'parts' && !revealed
+  const hidesHeading = Boolean(asksParts || sentence || sound)
 
   const shownAt = useRef(0)
   useEffect(() => {
@@ -80,7 +84,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
         if (!revealed) setRevealed(true)
         else if (mode === 'learn') onLearned()
       }
-      if (event.key.toLowerCase() === 'p' && word.audio && !sentence) void player.play(word.track, word.audio)
+      if (event.key.toLowerCase() === 'p' && word.audio && !sentence && !asksParts) void player.play(word.track, word.audio)
       const rating = choices.find(({ shortcut }) => shortcut === event.key)
       if (rating && revealed && mode === 'review') onRated(rating.value)
     }
@@ -95,7 +99,8 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
         <section className="space-y-7 bg-field px-5 py-8 sm:px-8">
           {sentence && <SentencePrompt example={sentence} />}
           {sound && <SoundPrompt player={player} track={word.track} clip={sound} />}
-          {!sentence && !sound && (
+          {asksParts && <PartsPrompt word={word} />}
+          {!hidesHeading && (
             <>
               <WordHeading ref={heading} word={word} player={player} />
               {revealed ? <WordParts parts={word.parts} /> : <div className="h-15 sm:h-16" />}

@@ -20,6 +20,9 @@ export type Summary = {
   notIntroduced: number
   learnedThroughPage: number
   backupOverdue: boolean
+  startedOn: string
+  activeDayCount: number
+  firmCount: number
 }
 
 export function useSummary() {
@@ -28,6 +31,16 @@ export function useSummary() {
     queryFn: () => savedFirst(() => api<Summary>('/summary')),
     networkMode: 'offlineFirst',
   })
+}
+
+export function hasFinishedBook({ wordCount, learnedCount }: Summary) {
+  return wordCount > 0 && learnedCount === wordCount
+}
+
+export function describeJourney({ startedOn, activeDayCount, wordCount, firmCount }: Summary) {
+  const [year, month, day] = startedOn.split('-').map(Number)
+  const firm = firmCount > 0 ? `，其中 ${firmCount} 個已經記牢` : ''
+  return `從 ${year} 年 ${month} 月 ${day} 日開始，來學了 ${activeDayCount} 天，${wordCount} 個單字都學過了${firm}。`
 }
 
 export function canLearnMore(summary: Summary) {
