@@ -17,7 +17,7 @@ func TestFamiliesShareARootInAnySpellingAndShowLearnedWordsFirst(t *testing.T) {
 	section := &file.Sections[0]
 	section.Part, section.Affix, section.Variants, section.Meaning = 2, "lamp", []string{"lump"}, "light"
 	for i, parts := range [][]book.Part{
-		{{Form: "lamp", Meaning: "light", Kind: "root"}, {Form: "ful", Meaning: "full", Kind: "suffix"}},
+		{{Form: "lamp", Meaning: "light", Translation: "光", Kind: "root"}, {Form: "ful", Meaning: "full", Kind: "suffix"}},
 		{{Form: "lamp", Meaning: "light", Kind: "root"}, {Form: "less", Meaning: "without", Kind: "suffix"}},
 		{{Form: "lump", Meaning: "light", Kind: "root"}},
 		{{Form: "spoon", Meaning: "spoon", Kind: "root"}, {Form: "ful", Meaning: "full", Kind: "suffix"}},
@@ -34,7 +34,7 @@ func TestFamiliesShareARootInAnySpellingAndShowLearnedWordsFirst(t *testing.T) {
 	f.introduce(ids["lumpish"])
 	f.review(ids["lumpish"], study.Recalled)
 	related, err := f.service.RelatedWords(context.Background(), ids["lampful"])
-	want := []study.Family{{Form: "lamp", Kind: "root", Meaning: "light", Words: []study.FamilyMember{
+	want := []study.Family{{Form: "lamp", Kind: "root", Meaning: "light", Translation: "光", Words: []study.FamilyMember{
 		{Headword: "lumpish", Meaning: "測試", Learned: true},
 		{Headword: "lampless", Meaning: "測試"},
 	}}}

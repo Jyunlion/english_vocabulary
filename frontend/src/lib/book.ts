@@ -1,6 +1,6 @@
 export type Clip = { start: number; end: number }
 export type PartKind = 'prefix' | 'root' | 'suffix'
-export type WordPart = { form: string; meaning: string; kind: PartKind }
+export type WordPart = { form: string; meaning: string; translation?: string; kind: PartKind }
 export type Sense = { partOfSpeech: string; meaning: string }
 export type Related = Sense & { relation: 'derivative' | 'synonym' | 'antonym'; term: string }
 export type Example = { text: string; translation: string; focus: string[] | null; audio: Clip | null }
@@ -14,7 +14,7 @@ export type Word = {
   page: number
   track: number
   note: string
-  story: { readingId: number; title: string; text: string; focus: string[] } | null
+  story: { readingId: number; title: string; text: string; focus: string[]; paragraphTranslation: string } | null
   pronunciations: string[]
   audio: Clip | null
   parts: WordPart[] | null

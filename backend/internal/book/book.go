@@ -13,9 +13,10 @@ type Clip struct {
 }
 
 type Part struct {
-	Form    string `json:"form"`
-	Meaning string `json:"meaning"`
-	Kind    string `json:"kind"`
+	Form        string `json:"form"`
+	Meaning     string `json:"meaning"`
+	Translation string `json:"translation,omitempty"`
+	Kind        string `json:"kind"`
 }
 
 type Sense struct {

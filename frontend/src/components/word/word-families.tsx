@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 const firstShown = 10
 
 type Member = { headword: string; meaning: string; learned: boolean }
-type Family = { form: string; kind: 'prefix' | 'root'; meaning: string; words: Member[] }
+type Family = { form: string; kind: 'prefix' | 'root'; meaning: string; translation: string; words: Member[] }
 type RelatedWords = { families: Family[]; lookalikes: Member[] }
 
 export function WordFamilies({ word }: { word: Word }) {
@@ -38,17 +38,19 @@ function Families({ wordId }: { wordId: number }) {
         {({ families, lookalikes }) => (
           <>
             {families.length + lookalikes.length === 0 && <p>書裡沒有同字根或容易搞混的單字。</p>}
-            {families.map(({ form, kind, meaning, words }) => (
+            {families.map(({ form, kind, meaning, translation, words }) => (
               <section key={`${kind}-${form}`}>
-                <h3 lang="en">
-                  <span className={cn('mr-2 text-xl font-bold', kind === 'prefix' ? 'text-prefix' : 'text-root-part')}>
+                <h3>
+                  <span lang="en" className={cn('mr-2 text-xl font-bold', kind === 'prefix' ? 'text-prefix' : 'text-root-part')}>
                     {kind === 'prefix' ? `${form}-` : form}
                   </span>
-                  {meaning}
+                  <span lang="en">{meaning}</span>
+                  {translation && <span className="ml-2">{translation}</span>}
                 </h3>
                 <Members words={words} />
               </section>
             ))}
+            {families.length > 0 && lookalikes.length === 0 && <p>書裡沒有拼法很像的單字。</p>}
             {lookalikes.length > 0 && (
               <section>
                 <h3 className="text-lg font-bold">拼法很像，別搞混</h3>
