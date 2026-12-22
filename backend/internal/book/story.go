@@ -9,7 +9,10 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-const fewestWords = 5
+const (
+	fewestWords = 10
+	mostWords   = 30
+)
 
 type StorySentence struct {
 	ReadingID            int64    `json:"readingId"`
@@ -77,12 +80,15 @@ func markedSentences(stories []Reading) map[string][]StorySentence {
 
 func readableSentence(sentences []string, at int) string {
 	first, last := at, at
+	fits := func(from, to int) bool {
+		return from >= 0 && to < len(sentences) && wordCount(sentences[from:to+1]) <= mostWords
+	}
 	for wordCount(sentences[first:last+1]) < fewestWords {
 		switch {
-		case last+1 < len(sentences):
-			last++
-		case first > 0:
+		case fits(first-1, last):
 			first--
+		case fits(first, last+1):
+			last++
 		default:
 			return closeQuotes(strings.Join(sentences[first:last+1], " "))
 		}
