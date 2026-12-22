@@ -106,15 +106,18 @@ function Round({ chosen, words, leaveTo = '/learned' }: { chosen: string; words:
       {current && !clue && (
         <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
           <h1 className="text-3xl font-bold">要怎麼練習？</h1>
-          <div className="mt-7 grid gap-3">
-            <Button className="h-14 text-lg" onClick={() => update({ ...practice, clue: 'word' })}>
+          <div className="mt-7 grid grid-cols-[minmax(0,1fr)] gap-3">
+            <Button className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'word' })}>
               看英文，想意思
             </Button>
-            <Button variant="outline" className="h-14 text-lg" onClick={() => update({ ...practice, clue: 'sentence' })}>
+            <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'parts' })}>
+              看中文和構詞，想單字
+            </Button>
+            <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'sentence' })}>
               看例句，想單字
             </Button>
             {pending.some(({ audio }) => audio) && (
-              <Button variant="outline" className="h-14 text-lg" onClick={() => update({ ...practice, clue: 'sound' })}>
+              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'sound' })}>
                 聽發音，想單字
               </Button>
             )}

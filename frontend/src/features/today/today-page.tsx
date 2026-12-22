@@ -15,7 +15,7 @@ import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { api, isUnreachable } from '@/lib/api'
 import { useOutbox } from '@/lib/outbox'
 import { minutesFor } from '@/lib/pace'
-import { canLearnMore, finishEstimate, inRound, isExtra, stepsInRound, useSummary, type Summary } from '@/lib/summary'
+import { canLearnMore, describeJourney, finishEstimate, hasFinishedBook, inRound, isExtra, stepsInRound, useSummary, type Summary } from '@/lib/summary'
 import { useReconnect } from '@/lib/use-reconnect'
 import { cn } from '@/lib/utils'
 import { DailyReminder } from './daily-reminder'
@@ -217,6 +217,18 @@ function Attendance({ summary }: { summary: Summary }) {
 
 function BookProgress({ summary }: { summary: Summary }) {
   const finish = finishEstimate(summary)
+  if (hasFinishedBook(summary)) {
+    return (
+      <section className="bg-field px-5 py-8 sm:px-8">
+        <h2 className="text-3xl font-bold">整本書學完了</h2>
+        <p className="mt-3 text-lg">{describeJourney(summary)}</p>
+        <p className="mt-3">接下來照每天的複習做，就能一直記得。</p>
+        <Button asChild variant="outline" className="mt-7 h-12 text-base">
+          <Link to="/learned">看學過的單字</Link>
+        </Button>
+      </section>
+    )
+  }
   return (
     <section>
       <h2 className="text-xl font-bold">
@@ -269,7 +281,7 @@ function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: 
       </div>
       <DailyReminder />
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+        <div className={cn('flex items-center gap-3', summary.notIntroduced === 0 && 'hidden')}>
           <Label htmlFor="new-per-day" className="text-base font-normal">
             每天新單字
           </Label>

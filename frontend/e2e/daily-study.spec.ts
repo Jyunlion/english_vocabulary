@@ -105,5 +105,5 @@ test('a round goes on without a connection and is saved afterwards', async ({ pa
   await page.getByRole('link', { name: '回到今天' }).click()
   await expect(page.getByRole('heading', { name: '這一輪做完了' })).toBeVisible()
   await context.setOffline(false)
-  await expect(page.getByRole('heading', { name: '學過 10 個，已匯入 10 個' })).toBeVisible({ timeout: 40_000 })
+  await expect(page.getByRole('heading', { name: '整本書學完了' })).toBeVisible({ timeout: 40_000 })
 })

@@ -467,3 +467,22 @@ func TestLearnedThroughPageStopsBeforeTheFirstUnlearnedWord(t *testing.T) {
 		t.Fatalf("got %d", got)
 	}
 }
+
+func TestSummaryTellsWhenStudyStartedAndHowMuchIsFirm(t *testing.T) {
+	f := newFixture(t, 1)
+	if summary := f.summary(); summary.StartedOn != "" || summary.ActiveDayCount != 0 {
+		t.Fatalf("got %+v before the first word", summary)
+	}
+	id := f.queue()[0].Word.ID
+	f.introduce(id)
+	f.review(id, study.Recalled)
+	if summary := f.summary(); summary.FirmCount != 0 {
+		t.Fatalf("got %d firm words after one review", summary.FirmCount)
+	}
+	f.now = f.now.AddDate(0, 0, 60)
+	f.review(id, study.Easy)
+	summary := f.summary()
+	if summary.StartedOn != "2026-03-10" || summary.ActiveDayCount != 2 || summary.FirmCount != 1 || summary.LearnedCount != summary.WordCount {
+		t.Fatalf("got %+v", summary)
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -60,6 +61,9 @@ type Summary struct {
 	NotIntroduced      int    `json:"notIntroduced"`
 	LearnedThroughPage int    `json:"learnedThroughPage"`
 	BackupOverdue      bool   `json:"backupOverdue"`
+	StartedOn          string `json:"startedOn"`
+	ActiveDayCount     int    `json:"activeDayCount"`
+	FirmCount          int    `json:"firmCount"`
 }
 
 type QueueItem struct {
@@ -204,6 +208,10 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		ReviewedToday:   p.counts.reviewed,
 		NewPerDay:       p.settings,
 		Streak:          streak(activeDays, p.today),
+		ActiveDayCount:  len(activeDays),
+	}
+	if len(activeDays) > 0 {
+		summary.StartedOn = slices.MinFunc(activeDays, time.Time.Compare).Format(time.DateOnly)
 	}
 	active := make(map[time.Time]bool, len(activeDays))
 	for _, day := range activeDays {
@@ -220,6 +228,9 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		}
 		if c.LastReviewedOn != nil {
 			summary.LearnedCount++
+		}
+		if c.Stability >= firmStability {
+			summary.FirmCount++
 		}
 	}
 	for _, section := range p.sections {
