@@ -34,7 +34,7 @@
 | 10 | 維運與品質 | 測試 | 第一輪模擬使用者測試（手機尺寸） | 高 | 中 | 完成 | [回饋](user-feedback.md) |
 | 11 | 手機與上線 | 功能 | 直接上傳整包單字檔 zip，不必先解壓縮 | 中 | 低 | 完成 | [PR 11](https://github.com/Jyunlion/english_vocabulary/pull/11) |
 | 12 | 學習體驗 | 功能 | 搜尋容許拼錯一兩個字母 | 低 | 中 | 完成 | [PR 12](https://github.com/Jyunlion/english_vocabulary/pull/12) |
-| 13 | 學習體驗 | 功能 | 今天頁顯示大約要幾分鐘 | 中 | 低 | 待辦，等有實際使用資料 | |
+| 13 | 學習體驗 | 功能 | 今天頁顯示大約要幾分鐘（先用預設速度，再依這台裝置的實際速度調整） | 中 | 低 | 完成 | [PR 44](https://github.com/Jyunlion/english_vocabulary/pull/44) |
 | 14 | 書的內容 | 校對 | 核對發音切段（語音辨識比對全書 2,654 段例句，沒有發現錯位；單字本身比對 1,843 個，1,835 個相符，8 個被認成同頁讀音很像的字，另 55 個不在辨識字典裡，沒有核對） | 高 | 中 | 完成 | |
 | 15 | 學習體驗 | 修正 | 斷網、連點、中斷後的進度（使用者測試 #1 到 #5） | 高 | 中 | 完成 | [PR 9](https://github.com/Jyunlion/english_vocabulary/pull/9) |
 | 16 | 學習體驗 | 改善 | 全書目錄收合、搜尋結果、匯入後的下一步（使用者測試 #6 到 #10） | 中 | 中 | 完成 | [PR 10](https://github.com/Jyunlion/english_vocabulary/pull/10) |
@@ -65,7 +65,7 @@
 | 41 | 維運與品質 | 功能 | 太久沒下載備份時，在「今天」提醒 | 中 | 低 | 完成 | [PR 34](https://github.com/Jyunlion/english_vocabulary/pull/34) |
 | 42 | 學習體驗 | 功能 | 用學過的單字寫成的延伸短文，學到了就在「今天」推薦 | 高 | 高 | 完成 | [PR 33](https://github.com/Jyunlion/english_vocabulary/pull/33) |
 | 43 | 書的內容 | 內容 | 延伸短文第 1 批：22 篇，用到第 1 到 480 個單字 | 高 | 高 | 完成 | 不開 PR |
-| 44 | 書的內容 | 內容 | 延伸短文第 2 批起：第 1,010 個單字之後（已完成 42 篇，用到第 1,009 個；每天 10 個約 14 週後才用到後面的） | 低 | 高 | 待辦 | |
+| 44 | 書的內容 | 內容 | 延伸短文第 2 批起（已完成 53 篇，用到第 1,232 個單字；每天 10 個約 17 週後才用到後面的） | 低 | 高 | 待辦 | |
 | 45 | 學習體驗 | 功能 | 短文可以整段念出來 | 中 | 低 | 完成 | [PR 37](https://github.com/Jyunlion/english_vocabulary/pull/37) |
 | 46 | 維運與品質 | 測試 | 第四輪模擬使用者測試與修正 | 高 | 中 | 完成 | [回饋](user-feedback.md)、[PR 36](https://github.com/Jyunlion/english_vocabulary/pull/36) |
 | 47 | 學習體驗 | 功能 | 讀完短文後練習那篇的單字 | 中 | 低 | 完成 | [PR 38](https://github.com/Jyunlion/english_vocabulary/pull/38) |
@@ -73,7 +73,13 @@
 | 49 | 維運與品質 | 測試 | CI 用 Chromium 與 WebKit 走一遍主要流程 | 高 | 中 | 完成 | [PR 40](https://github.com/Jyunlion/english_vocabulary/pull/40) |
 | 50 | 學習體驗 | 功能 | 單字卡展開同字根的單字 | 高 | 中 | 完成 | [PR 41](https://github.com/Jyunlion/english_vocabulary/pull/41) |
 | 51 | 維運與品質 | 效能 | 模擬全書學完與 2.6 萬筆複習紀錄時的速度 | 中 | 低 | 完成，主要畫面 30 毫秒內，搜尋最慢約 0.2 秒 | 不開 PR |
-| 52 | 維運與品質 | 測試 | 第五輪模擬使用者測試（通勤的上班族） | 中 | 中 | 進行中 | |
+| 52 | 維運與品質 | 測試 | 第五輪模擬使用者測試（通勤的上班族） | 高 | 中 | 完成 | [回饋](user-feedback.md) |
+| 53 | 手機與上線 | 修正 | 斷網做完一輪後正確顯示、連上後自動恢復、斷網也能查短文單字（使用者測試第 5 輪） | 高 | 中 | 完成 | [PR 42](https://github.com/Jyunlion/english_vocabulary/pull/42) |
+| 54 | 手機與上線 | 功能 | 先存好隔天的份，沒訊號也能開始（使用者測試第 5 輪） | 高 | 中 | 完成 | [PR 43](https://github.com/Jyunlion/english_vocabulary/pull/43) |
+| 55 | 學習體驗 | 改善 | 點開同字根單字、用拼法或意思搜尋字首字根、練習還剩幾個、記得提醒時間（使用者測試第 5 輪） | 中 | 中 | 完成 | [PR 44](https://github.com/Jyunlion/english_vocabulary/pull/44) |
+| 56 | 學習體驗 | 功能 | 貼上自己找的英文文章，自動標出書裡的單字並可以點開查。驗收：貼上、命名、閱讀、刪除；標出的單字都查得到；包含在備份裡。不做：抓網址、翻譯 | 高 | 中 | 進行中 | `feat/own-articles` |
+| 57 | 學習體驗 | 功能 | 替單字寫自己的記法，看答案時顯示，備份也包含 | 中 | 中 | 待辦 | |
+| 58 | 學習體驗 | 功能 | 看最近記得的比例與接下來 7 天的複習量 | 中 | 中 | 待辦 | |
 
 ### #1 登入後從網站上傳單字檔與音檔
 - 使用者故事：身為擁有者，我想要直接在瀏覽器選檔案上傳，以便不用操作資料庫或指令。
@@ -157,10 +163,15 @@
 | 2026-12-23 | #51 大量紀錄的速度 | 不開 PR | 不需要修改 |
 | 2026-12-23 | #36 沒網路也能打開網站 | [PR 30](https://github.com/Jyunlion/english_vocabulary/pull/30) | 已合併 |
 | 2026-12-23 | #37 聽發音想單字 | [PR 31](https://github.com/Jyunlion/english_vocabulary/pull/31) | 已合併 |
+| 2026-12-23 | #52 第五輪使用者測試 | [回饋](user-feedback.md) | 13 個問題，12 個採納、1 個不採納 |
+| 2026-12-23 | #53 斷網修正 | [PR 42](https://github.com/Jyunlion/english_vocabulary/pull/42) | 已合併 |
+| 2026-12-23 | #54 先存好隔天的份 | [PR 43](https://github.com/Jyunlion/english_vocabulary/pull/43) | 已合併 |
+| 2026-12-23 | #13、#55 估計時間與查閱 | [PR 44](https://github.com/Jyunlion/english_vocabulary/pull/44) | 已合併 |
+| 2026-12-23 | #44 延伸短文第 43 到 53 篇 | 不開 PR | 逐一確認有底線的單字都查得到 |
 
 ## 需要你處理
 - 照[部署文件](deploy.md)步驟 1 到 6 建立 Neon、Google Cloud 與 GitHub 變數，完成後說「上線」
-- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 、`perf/preload-pronunciation`、`feat/sentence-practice`、`feat/sign-out-everywhere`、`feat/book-readings`、`fix/resume-interrupted-rounds`、`fix/lookup-from-reading`、`feat/open-offline`、`feat/listening-practice`、`fix/first-pronunciation-play`、`feat/extra-readings`、`feat/backup-reminder`、`fix/large-text-layout`、`fix/user-test-round-four`、`feat/read-aloud`、`feat/practice-reading-words`、`feat/daily-reminder`、`test/browser-smoke` 與 `feat/word-family`（這個環境無法刪除遠端分支）
+- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 、`perf/preload-pronunciation`、`feat/sentence-practice`、`feat/sign-out-everywhere`、`feat/book-readings`、`fix/resume-interrupted-rounds`、`fix/lookup-from-reading`、`feat/open-offline`、`feat/listening-practice`、`fix/first-pronunciation-play`、`feat/extra-readings`、`feat/backup-reminder`、`fix/large-text-layout`、`fix/user-test-round-four`、`feat/read-aloud`、`feat/practice-reading-words`、`feat/daily-reminder`、`test/browser-smoke`、`feat/word-family`、`fix/finish-round-offline`、`feat/keep-tomorrow-round` 與 `feat/connected-lookups`（這個環境無法刪除遠端分支）
 
 ## 提案（未實作）
 - 無

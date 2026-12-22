@@ -16,6 +16,35 @@
 - 使用情境：每天晚上在客廳用 iPhone 學 15 分鐘，開聲音跟著念，曾連續三週沒開
 - 最在意：字夠大、看得懂下一步、按錯救得回來
 
+## 2026-12-23 第 5 輪：通勤學單字的上班族
+- 測試版本：develop，PR 41 之後，360×780 觸控畫面
+- 嘗試的目標：連學幾天到 80 個單字、隧道裡學習與讀短文、看單字的關聯、設定提醒、停 6 天後回來；都完成，只有「看關聯」是部分成功
+- 限制：不是真的 Android；斷線是完全斷網，沒有試訊號忽強忽弱；沒聽聲音；日期用腳本往回推
+
+| # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
+|---|------|------|---------|--------|------|----------|
+| 1 | 錯誤 | 今天（斷網做完後） | 「我以為白做了」 | 嚴重 | 採納 | [PR 42](https://github.com/Jyunlion/english_vocabulary/pull/42) |
+| 2 | 困惑 | 今天（斷網重新整理） | 「語氣讓我擔心紀錄不見」 | 輕微 | 採納 | [PR 42](https://github.com/Jyunlion/english_vocabulary/pull/42) |
+| 3 | 卡住 | 今天、練習 | 「出隧道後畫面不會自己恢復」 | 輕微 | 採納 | [PR 42](https://github.com/Jyunlion/english_vocabulary/pull/42) |
+| 4 | 想要 | 一天的開始 | 「上車時就沒訊號，完全不能學」 | 輕微 | 採納 | [PR 43](https://github.com/Jyunlion/english_vocabulary/pull/43) |
+| 5 | 困惑 | 短文「讀完了」（斷網） | 「只變灰，不知道算不算」 | 輕微 | 採納 | [PR 42](https://github.com/Jyunlion/english_vocabulary/pull/42) |
+| 6 | 想要 | 短文查字（斷網） | 「連學過的字也查不到」 | 輕微 | 採納 | [PR 42](https://github.com/Jyunlion/english_vocabulary/pull/42) |
+| 7 | 困惑 | 短文查字 | 「同一個字一筆學習中、一筆還沒學」 | 輕微 | 採納 | [PR 42](https://github.com/Jyunlion/english_vocabulary/pull/42) |
+| 8 | 困惑 | 書裡的短文第 2 篇 | 「有底線卻沒有解釋」 | 輕微 | 不採納 | |
+| 9 | 想要 | 同字根的單字 | 「點那些字沒反應」 | 輕微 | 採納 | [PR 44](https://github.com/Jyunlion/english_vocabulary/pull/44) |
+| 10 | 想要 | 全書搜尋 | 「搜意思找不到字根」 | 輕微 | 採納 | [PR 44](https://github.com/Jyunlion/english_vocabulary/pull/44) |
+| 11 | 困惑 | 每天提醒我 | 「看不出加過沒」 | 輕微 | 採納 | [PR 44](https://github.com/Jyunlion/english_vocabulary/pull/44) |
+| 12 | 困惑 | 短文練習中斷後 | 「看不出還剩 16 個」 | 輕微 | 採納 | [PR 44](https://github.com/Jyunlion/english_vocabulary/pull/44) |
+| 13 | 困惑 | 看例句想單字 | 「句點單獨掉到下一行」 | 輕微 | 採納 | [PR 44](https://github.com/Jyunlion/english_vocabulary/pull/44) |
+| 14 | 喜歡 | 評分、短文、回來那天 | 「按鈕寫出下次何時出現；只用學過的字寫的短文很有成就感；停 6 天沒有指責的話」 | | 保留 | |
+
+### 討論
+- #8：產品負責人：不採納。原書短文標了這個字，但書裡沒有單獨收錄，照書保留；畫面已經說明沒有解釋。
+
+### 先前回饋追蹤
+- 第 3 輪：斷網離開、練習重來、回到短文、閱讀位置、短文位置、常忘記的位置都已解決；查到相反意思大致解決。
+- 第 3 輪 #4（不知道要多久）：測試時還沒改善，已在 [PR 44](https://github.com/Jyunlion/english_vocabulary/pull/44) 加上估計時間。
+
 ## 2026-12-23 第 4 輪：第一次使用、不熟電腦的人
 - 測試版本：develop 6d07f9f，390×844 與 320×568 觸控畫面，另用 1.5 倍字級
 - 嘗試的目標：連學幾天到 60 個單字、發現並讀完延伸短文、停三週後回來、聽發音練習與找單字、保管進度；全部完成
