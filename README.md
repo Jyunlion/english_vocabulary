@@ -29,6 +29,10 @@ docker compose up -d --build
 docker compose exec db pg_dump -U vocab vocab > private/backup.sql
 ```
 
+## 放到網路上
+
+照 [部署文件](docs/deploy.md) 設定一次，之後合併進 `main` 就會自動部署到 Google Cloud Run。
+
 ## 開發
 
 需要 Go、Node.js 22 以上與 Docker。
