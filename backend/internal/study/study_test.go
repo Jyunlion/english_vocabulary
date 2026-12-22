@@ -120,6 +120,7 @@ func TestExtraWordsAddFiveBeyondTheDailyLimitForToday(t *testing.T) {
 		for _, item := range f.queue() {
 			if item.Mode == "learn" {
 				f.introduce(item.Word.ID)
+				f.review(item.Word.ID, study.Recalled)
 				got++
 			}
 		}
@@ -281,8 +282,64 @@ func TestBacklogIsSplitIntoRoundsAndPausesNewWords(t *testing.T) {
 		t.Fatalf("got %d items, first %s", len(items), items[0].Word.Headword)
 	}
 	f.review(items[0].Word.ID, study.Recalled)
-	if summary := f.summary(); summary.NewWordsPaused || summary.NewInRound != 10 {
+	if summary := f.summary(); summary.NewWordsPaused || summary.NewInRound != 10 || summary.ReviewsInRound != 29 {
 		t.Fatalf("got %+v", summary)
+	}
+}
+
+func TestLeavingInTheMiddleOfARoundDoesNotRefillIt(t *testing.T) {
+	f := newFixture(t, 40)
+	_, err := f.pool.Exec(context.Background(), `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-02-10', 3, 5, '2026-02-01' FROM words WHERE ordinal < 35`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items := f.queue()
+	for i, item := range items[:12] {
+		if i < 2 {
+			f.review(item.Word.ID, study.Forgot)
+		} else {
+			f.review(item.Word.ID, study.Recalled)
+		}
+	}
+	if got := f.summary(); got.ReviewsInRound != 20 || got.ReviewsDue != 25 {
+		t.Fatalf("got %+v", got)
+	}
+	for _, item := range f.queue() {
+		if item.Mode == "review" {
+			f.review(item.Word.ID, study.Recalled)
+		}
+	}
+	if got := f.summary(); got.ReviewsInRound != 5 || got.ReviewsDue != 5 {
+		t.Fatalf("next round: got %+v", got)
+	}
+}
+
+func TestWordsNotYetRecalledTakeThePlaceOfNewWordsTheNextDay(t *testing.T) {
+	f := newFixture(t, 40)
+	for _, item := range f.queue()[:7] {
+		f.introduce(item.Word.ID)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if got := f.summary(); got.ToRecall != 7 || got.NewInRound != 3 {
+		t.Fatalf("got %+v", got)
+	}
+	for _, item := range f.queue() {
+		if item.Mode == "learn" {
+			f.introduce(item.Word.ID)
+		}
+		f.review(item.Word.ID, study.Forgot)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	if got := f.summary(); got.ToRecall != 0 || got.NewInRound != 0 {
+		t.Fatalf("new words came back after the recall: %+v", got)
+	}
+	if err := f.service.AddExtraWords(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.summary(); got.NewInRound != 5 {
+		t.Fatalf("got %+v", got)
 	}
 }
 

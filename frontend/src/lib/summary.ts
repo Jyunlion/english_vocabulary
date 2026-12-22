@@ -38,6 +38,10 @@ export function finishEstimate({ date, newPerDay, newInRound, notIntroduced }: S
   return `${finish.getUTCFullYear()} 年 ${finish.getUTCMonth() + 1} 月${third}`
 }
 
+export function isExtra({ newInRound, introducedToday, newPerDay, reviewsInRound, toRecall }: Summary) {
+  return newInRound > 0 && introducedToday >= Math.max(newPerDay, 1) && reviewsInRound + toRecall === 0
+}
+
 export function inRound(summary: Summary) {
   return summary.reviewsInRound + summary.newInRound + summary.toRecall
 }

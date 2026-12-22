@@ -130,6 +130,7 @@ function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
   const { word, section, mode, next } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const heading = useRef<HTMLHeadingElement>(null)
+  const offeredRatings = next && next.easy === next.recalled ? ratings.filter(({ value }) => value !== 'easy') : ratings
   const player = useClipPlayer()
 
   const shownAt = useRef(0)
@@ -164,7 +165,7 @@ function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
         else if (mode === 'learn') onLearned()
       }
       if (event.key.toLowerCase() === 'p' && word.audio) void player.play(word.track, word.audio)
-      const rating = ratings.find(({ shortcut }) => shortcut === event.key)
+      const rating = offeredRatings.find(({ shortcut }) => shortcut === event.key)
       if (rating && revealed && mode === 'review') onRated(rating.value)
     }
     window.addEventListener('keydown', onKeyDown)
@@ -204,8 +205,8 @@ function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
           </Button>
         )}
         {revealed && mode === 'review' && (
-          <div className="grid grid-cols-3 gap-2">
-            {ratings.map(({ value, label, shortcut }) => (
+          <div className="grid auto-cols-fr grid-flow-col gap-2">
+            {offeredRatings.map(({ value, label, shortcut }) => (
               <Button
                 key={value}
                 variant={value === 'recalled' ? 'default' : 'outline'}

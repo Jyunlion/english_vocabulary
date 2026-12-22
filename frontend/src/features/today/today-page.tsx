@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { isAutoPlayOn, setAutoPlay } from '@/lib/auto-play'
-import { canLearnMore, finishEstimate, inRound, useSummary, type Summary } from '@/lib/summary'
+import { canLearnMore, finishEstimate, inRound, isExtra, useSummary, type Summary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
@@ -59,10 +59,21 @@ function Assignment({ summary }: { summary: Summary }) {
       </section>
     )
   }
+  if (isExtra(summary)) {
+    return (
+      <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
+        <h1 className="text-3xl leading-snug font-bold sm:text-4xl">今天的份做完了</h1>
+        <p className="mt-3 text-lg">你加了 {summary.newInRound} 個新單字，想學再學，不學也沒關係。</p>
+        <Button asChild variant="outline" className="mt-7 h-14 w-full text-lg sm:w-56">
+          <Link to="/study">學這 {summary.newInRound} 個</Link>
+        </Button>
+      </section>
+    )
+  }
   const parts = [
     summary.reviewsInRound > 0 && `複習 ${summary.reviewsInRound} 個`,
     summary.newInRound > 0 && `學 ${summary.newInRound} 個新單字`,
-    summary.toRecall > 0 && `回想剛學的 ${summary.toRecall} 個`,
+    summary.toRecall > 0 && `回想看過的 ${summary.toRecall} 個`,
   ]
   return (
     <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
@@ -73,6 +84,7 @@ function Assignment({ summary }: { summary: Summary }) {
           {summary.newWordsPaused && '降到 100 個以下再學新單字。'}
         </p>
       )}
+      {summary.newInRound > 0 && <p className="mt-3">新單字先看一遍，最後再回想一遍。</p>}
       <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
         <Link to="/study">{started ? '繼續' : '開始'}</Link>
       </Button>
@@ -112,6 +124,7 @@ function BookProgress({ summary }: { summary: Summary }) {
         學過 {summary.learnedCount} 個，已匯入 {summary.wordCount} 個
       </h2>
       <progress className="book-progress mt-3" aria-label="全書進度" max={summary.wordCount} value={summary.learnedCount} />
+      {summary.newPerDay === 0 && summary.notIntroduced > 0 && <p className="mt-3">每天新單字是 0 個，現在只複習，不學新的。</p>}
       {finish && (
         <p className="mt-3">
           每天學 {summary.newPerDay} 個，大約 {finish}學完已匯入的新單字。

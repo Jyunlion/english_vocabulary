@@ -14,6 +14,13 @@ import (
 
 const foreignKeyViolation = "23503"
 
+const countCarriedOver = `
+	(SELECT count(*) FROM cards WHERE introduced_on < $1::date AND (
+		last_reviewed_on IS NULL OR EXISTS (
+			SELECT 1 FROM reviews
+			WHERE reviews.word_id = cards.word_id AND reviewed_on = $1::date
+			  AND prior_due_on IS NOT NULL AND prior_last_reviewed_on IS NULL)))`
+
 type Store struct {
 	pool *pgxpool.Pool
 }
@@ -23,9 +30,11 @@ func NewStore(pool *pgxpool.Pool) *Store {
 }
 
 type dayCounts struct {
-	introduced int
-	reviewed   int
-	recalled   int
+	introduced  int
+	reviewed    int
+	recalled    int
+	carriedOver int
+	reviewsDone int
 }
 
 func (s *Store) cards(ctx context.Context) (map[int64]card, error) {
@@ -60,8 +69,12 @@ func (s *Store) countsOn(ctx context.Context, day time.Time) (dayCounts, error) 
 	err := s.pool.QueryRow(ctx, `
 		SELECT (SELECT count(*) FROM cards WHERE introduced_on = $1),
 		       (SELECT count(DISTINCT word_id) FROM reviews WHERE reviewed_on = $1),
-		       (SELECT count(*) FROM cards WHERE last_reviewed_on = $1 AND due_on > $1)`, day,
-	).Scan(&counts.introduced, &counts.reviewed, &counts.recalled)
+		       (SELECT count(*) FROM cards WHERE last_reviewed_on = $1 AND due_on > $1),
+		       `+countCarriedOver+`,
+		       (SELECT count(*) FROM cards WHERE last_reviewed_on = $1 AND due_on > $1 AND EXISTS (
+		           SELECT 1 FROM reviews
+		           WHERE reviews.word_id = cards.word_id AND reviewed_on = $1 AND prior_last_reviewed_on < $1))`, day,
+	).Scan(&counts.introduced, &counts.reviewed, &counts.recalled, &counts.carriedOver, &counts.reviewsDone)
 	if err != nil {
 		return counts, fmt.Errorf("count day: %w", err)
 	}
@@ -107,7 +120,7 @@ func (s *Store) addExtraWords(ctx context.Context, today time.Time, step int) er
 		UPDATE study_settings SET
 			extra_words_on = $1::date,
 			extra_words = $2::int + greatest(0,
-				(SELECT count(*) FROM cards WHERE introduced_on = $1::date) - new_per_day)`, today, step)
+				(SELECT count(*) FROM cards WHERE introduced_on = $1::date) + `+countCarriedOver+` - new_per_day)`, today, step)
 	if err != nil {
 		return fmt.Errorf("add extra words: %w", err)
 	}
