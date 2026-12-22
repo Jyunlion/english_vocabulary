@@ -17,6 +17,11 @@ import { WordLookup } from './word-lookup'
 
 const topMargin = 80
 const scrollSettledMs = 200
+const maxTranslatedLength = 4000
+
+function translateURL(text: string) {
+  return `https://translate.google.com/?${new URLSearchParams({ sl: 'auto', tl: 'zh-TW', op: 'translate', text })}`
+}
 
 export function ReadingPage() {
   const { readingId } = useParams()
@@ -39,7 +44,8 @@ export function ReadingPage() {
 
 function Article({ reading }: { reading: Reading }) {
   const { id, title, translation, page, extra, own, paragraphs } = reading
-  const origin = own ? '有底線的是書裡的單字。' : extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`
+  const hasBookWords = paragraphs.some(({ focus }) => focus && focus.length > 0)
+  const origin = own ? '' : extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`
   const [lookup, setLookup] = useState<string | null>(null)
   const [place] = useState(() => savedPlace(id))
   const body = useRef<HTMLDivElement>(null)
@@ -66,11 +72,11 @@ function Article({ reading }: { reading: Reading }) {
 
   return (
     <article className={cn(lookup && 'pb-[55dvh]')}>
-      <h1 lang="en" className="text-3xl font-bold text-balance">
+      <h1 lang="en" className="text-3xl font-bold text-balance wrap-anywhere">
         {title}
       </h1>
       {translation && <p className="mt-2 text-lg">{translation}</p>}
-      <p className="mt-2 text-muted-foreground">{origin}點有底線的單字，可以查意思。</p>
+      <p className="mt-2 text-muted-foreground">{hasBookWords ? `${origin}點有底線的單字，可以查意思。` : '這篇沒有用到書裡的單字，所以沒有底線。'}</p>
       {canReadAloud && (
         <Button
           variant="outline"
@@ -100,6 +106,7 @@ function Article({ reading }: { reading: Reading }) {
           <ReadingParagraph
             key={index}
             paragraph={paragraph}
+            own={own}
             isReadAloud={readingAloud === index}
             onReadAloud={() => (readingAloud === index ? stop() : read(texts, index))}
             onLookup={(text) => {
@@ -159,16 +166,17 @@ function FinishReading({ reading }: { reading: Reading }) {
 
 type ReadingParagraphProps = {
   paragraph: Paragraph
+  own: boolean
   isReadAloud: boolean
   onReadAloud: () => void
   onLookup: (text: string) => void
 }
 
-function ReadingParagraph({ paragraph, isReadAloud, onReadAloud, onLookup }: ReadingParagraphProps) {
+function ReadingParagraph({ paragraph, own, isReadAloud, onReadAloud, onLookup }: ReadingParagraphProps) {
   const [translated, setTranslated] = useState(false)
   return (
     <section className="scroll-mt-4 pt-8">
-      <p lang="en" className="text-lg leading-loose">
+      <p lang="en" className="text-lg leading-loose wrap-anywhere">
         {splitByFocus(paragraph).map(({ text, isFocus }, index) =>
           isFocus ? (
             <button
@@ -195,8 +203,15 @@ function ReadingParagraph({ paragraph, isReadAloud, onReadAloud, onLookup }: Rea
           {translated ? '收起翻譯' : '看翻譯'}
         </Button>
       )}
+      {own && paragraph.text.length <= maxTranslatedLength && (
+        <Button asChild variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground">
+          <a href={translateURL(paragraph.text)} target="_blank" rel="noreferrer">
+            用 Google 翻譯
+          </a>
+        </Button>
+      )}
       {canReadAloud && (
-        <Button variant="ghost" className={cn('h-11 text-base text-muted-foreground', !paragraph.translation && '-ml-4')} onClick={onReadAloud}>
+        <Button variant="ghost" className={cn('h-11 text-base text-muted-foreground', !paragraph.translation && !own && '-ml-4')} onClick={onReadAloud}>
           {isReadAloud ? '停止' : '聽這段'}
         </Button>
       )}

@@ -140,7 +140,12 @@ function Assignment({ summary }: { summary: Summary }) {
 function NextReading({ summary }: { summary: Summary }) {
   const { data: readings } = useReadings()
   const next = readings?.find((reading) => reading.extra && !reading.finished && reading.page <= summary.learnedThroughPage)
-  if (!next) return null
+  const pasteLink = (
+    <Button asChild variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground">
+      <Link to="/articles/new">貼上自己找的英文文章</Link>
+    </Button>
+  )
+  if (!next) return pasteLink
   return (
     <section>
       <h2 className="text-xl font-bold">用學過的單字讀一篇短文</h2>
@@ -157,6 +162,7 @@ function NextReading({ summary }: { summary: Summary }) {
         </span>
         <ChevronRight aria-hidden className="size-5 shrink-0" />
       </Link>
+      <div className="mt-2">{pasteLink}</div>
     </section>
   )
 }

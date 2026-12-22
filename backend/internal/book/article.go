@@ -16,11 +16,15 @@ const (
 	maxArticleTitleLength = 200
 	maxArticleTextLength  = 50_000
 	ownArticlePage        = 1
+	madeTitleLength       = 40
+	mostSameTitles        = 100
 )
 
 var (
 	ErrInvalidArticle = errors.New("article is not valid")
+	ErrNoEnglish      = fmt.Errorf("%w: no English text", ErrInvalidArticle)
 	ErrTitleTaken     = errors.New("title is already used")
+	webAddress        = regexp.MustCompile(`(?i)\b(?:https?://|www\.)\S+`)
 	englishWord       = regexp.MustCompile(`[A-Za-z]+(?:-[A-Za-z]+)*`)
 )
 
@@ -31,8 +35,11 @@ type Article struct {
 
 func (a Article) paragraphs() ([]Paragraph, error) {
 	if a.Title == "" || utf8.RuneCountInString(a.Title) > maxArticleTitleLength ||
-		utf8.RuneCountInString(a.Text) > maxArticleTextLength || !englishWord.MatchString(a.Text) {
+		utf8.RuneCountInString(a.Text) > maxArticleTextLength {
 		return nil, ErrInvalidArticle
+	}
+	if !englishWord.MatchString(withoutAddresses(a.Text)) {
+		return nil, ErrNoEnglish
 	}
 	var paragraphs []Paragraph
 	for line := range strings.Lines(a.Text) {
@@ -69,12 +76,60 @@ func AddArticle(ctx context.Context, tx pgx.Tx, article Article) (int64, error) 
 
 func (s *Store) AddArticle(ctx context.Context, article Article) (int64, error) {
 	article.Title = strings.Join(strings.Fields(article.Title), " ")
+	if article.Title == "" {
+		return s.addUntitled(ctx, article.Text)
+	}
+	return s.addTitled(ctx, article)
+}
+
+func (s *Store) addTitled(ctx context.Context, article Article) (int64, error) {
 	var id int64
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		id, err = AddArticle(ctx, tx, article)
 		return err
 	})
 	return id, err
+}
+
+func (s *Store) addUntitled(ctx context.Context, text string) (int64, error) {
+	made := titleFrom(text)
+	if made == "" {
+		return 0, ErrNoEnglish
+	}
+	title := made
+	for count := 2; count <= mostSameTitles; count++ {
+		id, err := s.addTitled(ctx, Article{Title: title, Text: text})
+		if !errors.Is(err, ErrTitleTaken) {
+			return id, err
+		}
+		title = fmt.Sprintf("%s (%d)", made, count)
+	}
+	return 0, ErrTitleTaken
+}
+
+func titleFrom(text string) string {
+	for line := range strings.Lines(withoutAddresses(text)) {
+		if !englishWord.MatchString(line) {
+			continue
+		}
+		title := ""
+		for _, word := range strings.Fields(line) {
+			longer := strings.TrimSpace(title + " " + word)
+			if utf8.RuneCountInString(longer) > madeTitleLength {
+				if title == "" {
+					return string([]rune(word)[:madeTitleLength])
+				}
+				return strings.TrimRight(title, ",.;:!?") + "…"
+			}
+			title = longer
+		}
+		return title
+	}
+	return ""
+}
+
+func withoutAddresses(text string) string {
+	return webAddress.ReplaceAllString(text, "")
 }
 
 func (s *Store) DeleteArticle(ctx context.Context, id int64) error {
@@ -91,7 +146,7 @@ func (s *Store) DeleteArticle(ctx context.Context, id int64) error {
 func (s *Store) markBookWords(ctx context.Context, paragraphs []Paragraph) error {
 	var forms []string
 	for _, paragraph := range paragraphs {
-		for _, word := range englishWord.FindAllString(paragraph.Text, -1) {
+		for _, word := range englishWord.FindAllString(withoutAddresses(paragraph.Text), -1) {
 			forms = append(forms, lookupForms(word)...)
 		}
 	}
@@ -109,7 +164,7 @@ func (s *Store) markBookWords(ctx context.Context, paragraphs []Paragraph) error
 	}
 	for i := range paragraphs {
 		focus := []string{}
-		for _, word := range englishWord.FindAllString(paragraphs[i].Text, -1) {
+		for _, word := range englishWord.FindAllString(withoutAddresses(paragraphs[i].Text), -1) {
 			if !slices.Contains(focus, word) && slices.ContainsFunc(lookupForms(word), func(form string) bool { return inBook[form] }) {
 				focus = append(focus, word)
 			}

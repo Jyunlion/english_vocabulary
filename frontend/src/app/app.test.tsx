@@ -519,3 +519,30 @@ test('listening practice hides the word until the answer is shown', async () => 
   await userEvent.keyboard(' ')
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
 })
+
+test('a note that was not saved explicitly is kept when the word is rated', async () => {
+  replies['PUT /api/words/7/note'] = [{ status: 204 }]
+  replies['PUT /api/words/7/reviews'] = [reviewed]
+  replies['DELETE /api/words/7/reviews'] = [{ status: 204 }]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' ')
+  await userEvent.click(screen.getByRole('button', { name: '寫自己的記法' }))
+  await userEvent.type(screen.getByRole('textbox', { name: '我的記法' }), '墨水喝飽')
+  await new Promise((resolve) => setTimeout(resolve, 450))
+  await userEvent.click(screen.getByRole('button', { name: /想起來了/ }))
+  await userEvent.click(await screen.findByRole('button', { name: '復原上一次評分' }))
+  expect(await screen.findByText('墨水喝飽')).toBeInTheDocument()
+  expect(requests.find(({ key }) => key === 'PUT /api/words/7/note')?.body).toEqual({ text: '墨水喝飽' })
+})
+
+test('an article that was not saved is still there after leaving the page', async () => {
+  open('/articles/new')
+  await userEvent.type(await screen.findByLabelText('內文'), 'The clock tower stopped.')
+  cleanup()
+  open('/articles/new')
+  expect(await screen.findByLabelText('內文')).toHaveValue('The clock tower stopped.')
+  await userEvent.click(screen.getByRole('button', { name: '全部清掉' }))
+  expect(screen.getByLabelText('內文')).toHaveValue('')
+  expect(localStorage.getItem('article-draft')).toBeNull()
+})

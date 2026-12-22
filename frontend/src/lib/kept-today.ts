@@ -20,7 +20,7 @@ export function kept<T>(key: string): T | null {
 }
 
 export function forgetKept() {
-  for (const key of ['study-round', 'tomorrow-round', 'practice']) localStorage.removeItem(key)
+  for (const key of ['study-round', 'tomorrow-round', 'practice', 'article-draft']) localStorage.removeItem(key)
 }
 
 export function studyDay(now = new Date()) {

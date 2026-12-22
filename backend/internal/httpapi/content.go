@@ -122,8 +122,10 @@ func (h contentHandler) addArticle(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := h.book.AddArticle(r.Context(), article)
 	switch {
+	case errors.Is(err, book.ErrNoEnglish):
+		writeProblem(w, http.StatusUnprocessableEntity, "內文裡沒有英文，請貼上英文文章。")
 	case errors.Is(err, book.ErrInvalidArticle):
-		writeProblem(w, http.StatusUnprocessableEntity, "請填標題（200 個字以內），並貼上英文文章（50,000 個字元以內）。")
+		writeProblem(w, http.StatusUnprocessableEntity, "標題最多 200 個字，內文最多 50,000 個字元。")
 	case errors.Is(err, book.ErrTitleTaken):
 		writeProblem(w, http.StatusConflict, "已經有同名的短文，請換一個標題。")
 	case err != nil:

@@ -61,6 +61,32 @@ func TestArticleTitlesAreUniqueAndImportsKeepArticles(t *testing.T) {
 	}
 }
 
+func TestArticleWithoutATitleIsNamedAfterItsFirstEnglishLine(t *testing.T) {
+	ctx := context.Background()
+	store := book.NewStore(postgrestest.New(t))
+	if err := store.Import(ctx, booktest.File("lantern")); err != nil {
+		t.Fatal(err)
+	}
+	text := "看看這個\nhttps://www.example.com/lantern?utm_source=mail\nThe old lantern stays bright, through it, whole nights. 😀"
+	want := []string{"The old lantern stays bright, through…", "The old lantern stays bright, through… (2)"}
+	for _, title := range want {
+		id, err := store.AddArticle(ctx, book.Article{Text: text})
+		if err != nil {
+			t.Fatal(err)
+		}
+		reading, err := store.Reading(ctx, id)
+		if err != nil || reading.Title != title {
+			t.Fatalf("got %q, %v", reading.Title, err)
+		}
+		if len(reading.Paragraphs[1].Focus) != 0 || !slices.Equal(reading.Paragraphs[2].Focus, []string{"lantern"}) {
+			t.Fatalf("got %+v", reading.Paragraphs)
+		}
+	}
+	if _, err := store.AddArticle(ctx, book.Article{Text: "只有中文 https://example.com"}); !errors.Is(err, book.ErrNoEnglish) {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestOnlyArticlesCanBeDeleted(t *testing.T) {
 	ctx := context.Background()
 	store := book.NewStore(postgrestest.New(t))
