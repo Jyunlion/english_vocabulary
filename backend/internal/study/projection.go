@@ -12,12 +12,17 @@ import (
 	"github.com/open-spaced-repetition/go-fsrs/v4"
 )
 
-const farthestProjectedDay = 3650
+const (
+	farthestProjectedDay = 1095
+	enoughReviewsToJudge = 100
+	worstMemoryQuality   = 0.7
+)
 
 type projection struct {
 	today      time.Time
 	cards      []card
 	settings   settings
+	memory     float64
 	reviewsNow int
 	newNow     int
 	unseen     int
@@ -44,6 +49,34 @@ func (s *Store) distinctCards(ctx context.Context) (cards []card, unseen, fresh 
 	return cards, unseen, fresh, nil
 }
 
+func (s *Store) memoryQuality(ctx context.Context, since time.Time) (float64, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT prior_stability, prior_last_reviewed_on, reviewed_on, rating <> $2
+		FROM reviews WHERE reviewed_on >= $1 AND prior_last_reviewed_on < reviewed_on`, since, Forgot)
+	if err != nil {
+		return 0, fmt.Errorf("list recent reviews: %w", err)
+	}
+	var stability, expected, remembered float64
+	var last, reviewed time.Time
+	var recalled bool
+	count := 0
+	_, err = pgx.ForEachRow(rows, []any{&stability, &last, &reviewed, &recalled}, func() error {
+		count++
+		expected += card{Stability: stability, LastReviewedOn: &last}.recallChance(reviewed)
+		if recalled {
+			remembered++
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, fmt.Errorf("read recent reviews: %w", err)
+	}
+	if count < enoughReviewsToJudge {
+		return 1, nil
+	}
+	return min(max(remembered/expected, worstMemoryQuality), 1), nil
+}
+
 func (p projection) daysToFinish() int {
 	if p.unseen == 0 || p.settings.newPerDay == 0 {
 		return 0
@@ -64,7 +97,7 @@ func (p projection) daysToFinish() int {
 			reviews, introduced = min(len(due), p.reviewsNow), p.newNow
 		}
 		for _, i := range due[:reviews] {
-			forgetting += 1 - cards[i].recallChance(today)
+			forgetting += 1 - p.memory*cards[i].recallChance(today)
 			if forgetting >= 1 {
 				forgetting--
 				cards[i] = cards[i].after(Forgot, today)

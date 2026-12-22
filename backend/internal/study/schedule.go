@@ -60,9 +60,11 @@ func (c card) after(rating Rating, today time.Time) card {
 	params := fsrs.DefaultParam()
 	var memory *fsrs.MemoryState
 	var elapsed uint64
+	var promised int
 	if c.LastReviewedOn != nil {
 		memory = &fsrs.MemoryState{Stability: c.Stability, Difficulty: c.Difficulty}
 		elapsed = uint64(max(0, daysBetween(*c.LastReviewedOn, today)))
+		promised = daysBetween(*c.LastReviewedOn, c.DueOn)
 	}
 	next := params.NextState(memory, desiredRetention, elapsed, grades[rating])
 	c.Stability, c.Difficulty = next.Memory.Stability, next.Memory.Difficulty
@@ -70,6 +72,9 @@ func (c card) after(rating Rating, today time.Time) card {
 	c.DueOn = today
 	if rating != Forgot {
 		days := min(max(int(math.Round(next.Interval)), 1), maxIntervalDays)
+		if promised >= 1 && elapsed >= uint64(promised) {
+			days = min(max(days, promised+1), maxIntervalDays)
+		}
 		c.DueOn = today.AddDate(0, 0, days)
 	}
 	return c

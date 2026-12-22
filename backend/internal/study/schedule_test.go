@@ -81,3 +81,16 @@ func TestNewWordGoalFollowsTheBacklog(t *testing.T) {
 		}
 	}
 }
+
+func TestARecalledWordAlwaysWaitsLongerThanLastTime(t *testing.T) {
+	today := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	yesterday := today.AddDate(0, 0, -1)
+	hard := card{Stability: 0.2, Difficulty: 10, LastReviewedOn: &yesterday, DueOn: today}
+	for want := 2; want <= 4; want++ {
+		hard = hard.after(Recalled, today)
+		if got := daysBetween(today, hard.DueOn); got < want {
+			t.Fatalf("got %d days, want at least %d", got, want)
+		}
+		today = hard.DueOn
+	}
+}

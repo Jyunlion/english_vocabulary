@@ -37,6 +37,9 @@ func newFixture(t *testing.T, words int) *fixture {
 		t.Fatal(err)
 	}
 	f.service = study.NewService(study.NewStore(f.pool), store, time.UTC, func() time.Time { return f.now })
+	if err := f.service.SetReviewsPerRound(context.Background(), 30); err != nil {
+		t.Fatal(err)
+	}
 	return f
 }
 
@@ -578,7 +581,7 @@ func TestTheRoundSizeCanBeChanged(t *testing.T) {
 	if err := f.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
-	if summary := f.summary(); summary.ReviewsPerRound != 30 {
+	if summary := f.summary(); summary.ReviewsPerRound != 40 {
 		t.Fatalf("got %d after restoring an older backup", summary.ReviewsPerRound)
 	}
 }
@@ -609,5 +612,24 @@ func TestAWordForgottenThreeTimesInADayWaitsUntilTomorrow(t *testing.T) {
 	f.now = f.now.AddDate(0, 0, 1)
 	if items := f.queue(); len(items) != 1 || items[0].MissedToday != 0 {
 		t.Fatalf("next day: %+v", items)
+	}
+}
+
+func TestAForgottenWordStaysInTheRoundAfterLeaving(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 60)
+	_, err := f.pool.Exec(ctx, `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-02-10', ordinal + 1, 5, '2026-02-01' FROM words WHERE ordinal < 60`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opening := f.queue()
+	missed := opening[0].Word.ID
+	f.review(missed, study.Forgot)
+	f.review(opening[1].Word.ID, study.Recalled)
+	left := f.queue()
+	if len(left) != len(opening)-1 || left[len(left)-1].Word.ID != missed {
+		t.Fatalf("got %d items ending with word %d, want word %d", len(left), left[len(left)-1].Word.ID, missed)
 	}
 }
