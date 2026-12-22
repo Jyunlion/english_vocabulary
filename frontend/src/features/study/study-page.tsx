@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { X } from 'lucide-react'
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Undo2, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
@@ -11,7 +11,7 @@ import { api, ApiError } from '@/lib/api'
 import { inRound, useSummary } from '@/lib/summary'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { createUUID } from '@/lib/uuid'
-import { afterLearning, afterRating, progress, startSession, type QueueItem, type Rating } from './session'
+import { afterLearning, afterRating, progress, startSession, type QueueItem, type Rating, type Session } from './session'
 
 const ratings: { value: Rating; label: string; shortcut: string }[] = [
   { value: 'forgot', label: '忘了', shortcut: '1' },
@@ -40,21 +40,61 @@ export function StudyPage() {
   return <Round key={round} items={queue.data.items} onNextRound={() => setRound(round + 1)} />
 }
 
+type SavedRating = { before: Session; reviewPath: string }
+
 function Round({ items, onNextRound }: { items: QueueItem[]; onNextRound: () => void }) {
   const [session, setSession] = useState(() => startSession(items))
+  const [turn, setTurn] = useState(0)
+  const [lastRating, setLastRating] = useState<SavedRating | null>(null)
+  const [restored, setRestored] = useState(false)
+  const saving = useIsMutating() > 0
   const current = session.pending[0]
+
+  function advance(next: Session, saved: SavedRating | null, isRestored = false) {
+    setSession(next)
+    setLastRating(saved)
+    setRestored(isRestored)
+    setTurn((previous) => previous + 1)
+    undo.reset()
+  }
+
+  const undo = useMutation({
+    mutationFn: ({ reviewPath }: SavedRating) => api(reviewPath, 'DELETE'),
+    onSuccess: (_, { before }) => advance(before, null, true),
+  })
+
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       <header className="flex items-center gap-4 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-5">
         <LeaveLink />
         <progress className="book-progress" aria-label="這一輪的進度" max={1} value={progress(session)} />
+        {lastRating && (
+          <Button
+            variant="ghost"
+            className="h-11 shrink-0 px-3"
+            aria-label="復原上一次評分"
+            disabled={saving}
+            onClick={() => undo.mutate(lastRating)}
+          >
+            <Undo2 className="size-5" />
+            復原
+          </Button>
+        )}
       </header>
+      {undo.error && (
+        <p role="alert" className="px-5 pb-3 text-destructive sm:px-8">
+          沒有復原：{undo.error.message}
+        </p>
+      )}
       {current ? (
         <Card
-          key={`${current.word.id}-${current.mode}-${session.done}-${session.pending.length}`}
+          key={turn}
           item={current}
-          onLearned={() => setSession(afterLearning)}
-          onRated={(rating) => setSession((previous) => afterRating(previous, rating))}
+          startRevealed={restored}
+          onLearned={() => advance(afterLearning(session), null)}
+          onRated={(rating, reviewPath) =>
+            advance(afterRating(session, rating), reviewPath ? { before: session, reviewPath } : null)
+          }
         />
       ) : (
         <Finished learned={session.learned} recalled={session.recalled} onNextRound={onNextRound} />
@@ -63,28 +103,33 @@ function Round({ items, onNextRound }: { items: QueueItem[]; onNextRound: () => 
   )
 }
 
-type CardProps = { item: QueueItem; onLearned: () => void; onRated: (rating: Rating) => void }
+type CardProps = {
+  item: QueueItem
+  startRevealed: boolean
+  onLearned: () => void
+  onRated: (rating: Rating, reviewPath: string | null) => void
+}
 
-function Card({ item, onLearned, onRated }: CardProps) {
+function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
   const { word, section, mode } = item
-  const [revealed, setRevealed] = useState(mode === 'learn')
-  const [reviewID] = useState(createUUID)
+  const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
+  const [reviewPath] = useState(() => `/words/${word.id}/reviews/${createUUID()}`)
   const heading = useRef<HTMLHeadingElement>(null)
   const player = useClipPlayer()
   const learn = useMutation({ mutationFn: () => api(`/words/${word.id}/card`, 'PUT'), onSuccess: onLearned })
   const rate = useMutation({
     mutationFn: async (rating: Rating) => {
       try {
-        await api(`/words/${word.id}/reviews/${reviewID}`, 'PUT', { rating })
+        await api(reviewPath, 'PUT', { rating })
       } catch (error) {
-        if (error instanceof ApiError && error.status === 409) return 'recalled'
+        if (error instanceof ApiError && error.status === 409) return false
         throw error
       }
-      return rating
+      return true
     },
-    onSuccess: onRated,
+    onSuccess: (saved, rating) => onRated(saved ? rating : 'recalled', saved ? reviewPath : null),
   })
-  const saving = learn.isPending || rate.isPending
+  const saving = useIsMutating() > 0
   const error = learn.error ?? rate.error
 
   useEffect(() => {

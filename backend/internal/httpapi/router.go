@@ -27,6 +27,7 @@ func NewRouter(options Options) http.Handler {
 	private.HandleFunc("GET /api/queue", studies.queue)
 	private.HandleFunc("PUT /api/words/{id}/card", studies.introduce)
 	private.HandleFunc("PUT /api/words/{id}/reviews/{reviewID}", studies.review)
+	private.HandleFunc("DELETE /api/words/{id}/reviews/{reviewID}", studies.undoReview)
 	private.HandleFunc("GET /api/sections", studies.sections)
 	private.HandleFunc("GET /api/sections/{id}", studies.section)
 	private.HandleFunc("PUT /api/settings", studies.updateSettings)

@@ -141,12 +141,52 @@ func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, ra
 			return err
 		}
 		_, err = tx.Exec(ctx, `
-			INSERT INTO reviews (id, word_id, rating, reviewed_on) VALUES ($1, $2, $3, $4)`,
-			reviewID, wordID, rating, today)
+			INSERT INTO reviews (id, word_id, rating, reviewed_on,
+				prior_due_on, prior_stability, prior_difficulty, prior_last_reviewed_on)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+			reviewID, wordID, rating, today,
+			current.DueOn, current.Stability, current.Difficulty, current.LastReviewedOn)
 		return err
 	})
 	if err != nil {
 		return time.Time{}, fmt.Errorf("review word %d: %w", wordID, err)
 	}
 	return due, nil
+}
+
+func (s *Store) undoReview(ctx context.Context, wordID int64, reviewID uuid.UUID) error {
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM cards WHERE word_id = $1 FOR UPDATE`, wordID); err != nil {
+			return err
+		}
+		var exists, undoable bool
+		err := tx.QueryRow(ctx, `
+			SELECT count(*) > 0,
+			       coalesce(bool_and(r.prior_due_on IS NOT NULL AND NOT EXISTS (
+			           SELECT 1 FROM reviews later
+			           WHERE later.word_id = r.word_id AND later.reviewed_at > r.reviewed_at)), false)
+			FROM reviews r WHERE r.id = $1 AND r.word_id = $2`, reviewID, wordID).Scan(&exists, &undoable)
+		if err != nil {
+			return err
+		}
+		if !exists {
+			return nil
+		}
+		if !undoable {
+			return ErrNotUndoable
+		}
+		_, err = tx.Exec(ctx, `
+			UPDATE cards SET due_on = r.prior_due_on, stability = r.prior_stability,
+				difficulty = r.prior_difficulty, last_reviewed_on = r.prior_last_reviewed_on
+			FROM reviews r WHERE r.id = $1 AND cards.word_id = r.word_id`, reviewID)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `DELETE FROM reviews WHERE id = $1`, reviewID)
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("undo review of word %d: %w", wordID, err)
+	}
+	return nil
 }
