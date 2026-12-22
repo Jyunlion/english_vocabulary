@@ -1,13 +1,7 @@
 import { Fragment } from 'react'
 import { PlayButton } from '@/components/word/play-button'
-import { groupRelated, splitByFocus, type Example, type Related, type Word } from '@/lib/book'
+import { groupRelated, relationLabel, splitByFocus, type Example, type Word } from '@/lib/book'
 import type { ClipPlayer } from '@/lib/use-clip-player'
-
-const relationLabel: Record<Related['relation'], string> = {
-  derivative: '衍生',
-  synonym: '同義',
-  antonym: '反義',
-}
 
 export function WordDetail({ word, player }: { word: Word; player: ClipPlayer }) {
   const related = groupRelated(word.related)

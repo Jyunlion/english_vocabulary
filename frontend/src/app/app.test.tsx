@@ -384,7 +384,7 @@ test('practicing from a sentence hides the word until the answer is shown', asyn
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
 })
 
-test('a reading links its words to the search and shows a translation on request', async () => {
+test('a reading looks up its words in place and shows a translation on request', async () => {
   replies['GET /api/readings/3'] = [
     {
       status: 200,
@@ -397,9 +397,16 @@ test('a reading links its words to the search and shows a translation on request
       },
     },
   ]
+  const related = { relation: 'derivative', term: 'refillable', partOfSpeech: '形', meaning: '可補充的' }
+  replies['GET /api/words?q=refillable'] = [
+    { status: 200, body: { words: [{ ...word, headword: 'fill', status: 'new', affix: 'fill', via: related }], similar: false } },
+  ]
   open('/readings/3')
-  expect(await screen.findByRole('link', { name: 'refillable' })).toHaveAttribute('href', '/book?q=refillable')
-  expect(screen.queryByRole('link', { name: 'affair' })).not.toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('button', { name: 'refillable' }))
+  expect(await screen.findByText(/可補充的/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '關閉' }))
+  expect(screen.queryByText(/可補充的/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'affair' })).not.toBeInTheDocument()
   expect(screen.queryByText('筆的事。')).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '看翻譯' }))
   expect(screen.getByText('筆的事。')).toBeInTheDocument()

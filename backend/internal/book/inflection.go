@@ -1,11 +1,8 @@
 package book
 
 import (
-	"context"
-	"fmt"
+	"slices"
 	"strings"
-
-	"github.com/jackc/pgx/v5"
 )
 
 const minBaseLength = 3
@@ -24,25 +21,31 @@ var inflections = []struct {
 	{"ly", []string{"", "le"}},
 }
 
-func (s *Store) Uninflected(ctx context.Context, text string, limit int) ([]int64, error) {
-	bases := baseForms(strings.ToLower(text))
-	if len(bases) == 0 {
-		return nil, nil
+func (w Word) RelatedMatch(text string) *Related {
+	typed := strings.ToLower(text)
+	forms := append([]string{typed}, baseForms(typed)...)
+	headword := strings.ToLower(w.Headword)
+	if slices.Contains(forms, headword) {
+		return nil
 	}
-	rows, err := s.pool.Query(ctx, `
-		SELECT id FROM words
-		WHERE lower(headword) = ANY ($1) OR EXISTS (
-			SELECT 1 FROM jsonb_path_query(detail, '$.related[*].term') term WHERE lower(term #>> '{}') = ANY ($1))
-		ORDER BY lower(headword) = ANY ($1) DESC, headword, id
-		LIMIT $2`, bases, limit)
-	if err != nil {
-		return nil, fmt.Errorf("search base forms: %w", err)
+	for _, related := range w.Related {
+		if slices.Contains(forms, strings.ToLower(related.Term)) {
+			return &related
+		}
 	}
-	return pgx.CollectRows(rows, pgx.RowTo[int64])
+	if strings.Contains(headword, typed) {
+		return nil
+	}
+	for _, related := range w.Related {
+		if strings.HasPrefix(strings.ToLower(related.Term), typed) {
+			return &related
+		}
+	}
+	return nil
 }
 
 func baseForms(word string) []string {
-	var forms []string
+	forms := []string{}
 	for _, inflection := range inflections {
 		stem, found := strings.CutSuffix(word, inflection.ending)
 		if !found || len(stem) < minBaseLength {

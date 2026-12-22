@@ -19,6 +19,12 @@ export type Word = {
   examples: Example[]
 }
 
+export const relationLabel: Record<Related['relation'], string> = {
+  derivative: '衍生',
+  synonym: '同義',
+  antonym: '反義',
+}
+
 export type Section = {
   id: number
   part: number

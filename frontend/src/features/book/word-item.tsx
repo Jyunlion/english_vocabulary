@@ -2,14 +2,15 @@ import { ChevronDown } from 'lucide-react'
 import { PlayButton } from '@/components/word/play-button'
 import { WordDetail } from '@/components/word/word-detail'
 import { WordParts } from '@/components/word/word-parts'
+import { relationLabel, type Related } from '@/lib/book'
 import type { useClipPlayer } from '@/lib/use-clip-player'
 import type { StudiedWord, WordStatus } from './api'
 
 const statusLabel: Record<WordStatus, string> = { new: '還沒學', learning: '學習中', firm: '記牢了' }
 
-type WordItemProps = { word: StudiedWord; affix?: string; note?: string; player: ReturnType<typeof useClipPlayer> }
+type WordItemProps = { word: StudiedWord; affix?: string; note?: string; via?: Related | null; player: ReturnType<typeof useClipPlayer> }
 
-export function WordItem({ word, affix, note, player }: WordItemProps) {
+export function WordItem({ word, affix, note, via, player }: WordItemProps) {
   return (
     <details className="group">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
@@ -17,6 +18,15 @@ export function WordItem({ word, affix, note, player }: WordItemProps) {
           <span lang="en" className="block text-xl font-bold break-words">
             {word.headword}
           </span>
+          {via && (
+            <span className="mt-1 block">
+              {relationLabel[via.relation]}{' '}
+              <span lang="en" className="font-bold">
+                {via.term}
+              </span>{' '}
+              {via.meaning}
+            </span>
+          )}
           <span className="mt-1 line-clamp-2 text-muted-foreground group-open:hidden">
             {[...new Set(word.senses.map((sense) => sense.meaning))].join('；')}
           </span>

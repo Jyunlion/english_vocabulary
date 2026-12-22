@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -119,24 +120,29 @@ func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 }
 
 func (s *Store) Search(ctx context.Context, text string, limit int) ([]int64, error) {
+	typed := strings.ToLower(text)
 	rows, err := s.pool.Query(ctx, `
+		WITH candidates AS (
+			SELECT id, lower(headword) AS headword,
+			       ARRAY(SELECT lower(term #>> '{}') FROM jsonb_path_query(detail, '$.related[*].term') term) AS related,
+			       ARRAY(SELECT meaning #>> '{}' FROM jsonb_path_query((detail->'senses') || (detail->'related'), '$[*].meaning') meaning) AS meanings
+			FROM words
+		)
 		SELECT id FROM (
 			SELECT id, headword, CASE
-				WHEN lower(headword) = lower($1) THEN 1
-				WHEN starts_with(lower(headword), lower($1)) THEN 2
-				WHEN strpos(lower(headword), lower($1)) > 0 THEN 3
-				WHEN EXISTS (
-					SELECT 1 FROM jsonb_path_query(detail, '$.related[*].term') term
-					WHERE starts_with(lower(term #>> '{}'), lower($1))) THEN 4
-				WHEN EXISTS (
-					SELECT 1 FROM jsonb_path_query((detail->'senses') || (detail->'related'), '$[*].meaning') meaning
-					WHERE strpos(meaning #>> '{}', $1) > 0) THEN 5
+				WHEN headword = $1 THEN 1
+				WHEN headword = ANY ($2) THEN 2
+				WHEN related && ($2 || $1) THEN 3
+				WHEN starts_with(headword, $1) THEN 4
+				WHEN strpos(headword, $1) > 0 THEN 5
+				WHEN EXISTS (SELECT 1 FROM unnest(related) term WHERE starts_with(term, $1)) THEN 6
+				WHEN EXISTS (SELECT 1 FROM unnest(meanings) meaning WHERE strpos(meaning, $3) > 0) THEN 7
 			END AS rank
-			FROM words
+			FROM candidates
 		) matches
 		WHERE rank IS NOT NULL
 		ORDER BY rank, headword, id
-		LIMIT $2`, text, limit)
+		LIMIT $4`, typed, baseForms(typed), text, limit)
 	if err != nil {
 		return nil, fmt.Errorf("search words: %w", err)
 	}
