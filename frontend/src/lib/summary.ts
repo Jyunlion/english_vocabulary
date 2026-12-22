@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { keep, kept } from '@/lib/kept-today'
 import { savedFirst } from '@/lib/outbox'
 
 export type Summary = {
@@ -35,9 +36,21 @@ export type Summary = {
 export function useSummary() {
   return useQuery({
     queryKey: ['summary'],
-    queryFn: () => savedFirst(() => api<Summary>('/summary')),
+    queryFn: fetchSummary,
     networkMode: 'offlineFirst',
   })
+}
+
+const storageKey = 'summary'
+
+async function fetchSummary() {
+  const summary = await savedFirst(() => api<Summary>('/summary'))
+  keep(storageKey, summary)
+  return summary
+}
+
+export function keptSummary() {
+  return kept<Summary>(storageKey)
 }
 
 export function hasFinishedBook({ wordCount, learnedCount }: Summary) {

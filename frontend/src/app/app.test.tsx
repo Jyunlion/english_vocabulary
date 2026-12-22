@@ -97,7 +97,7 @@ afterEach(() => {
 
 function open(path: string) {
   window.history.replaceState(null, '', path)
-  render(<App />)
+  return render(<App />)
 }
 
 test('signing in shows why a password was refused, then opens today', async () => {
@@ -531,6 +531,29 @@ test('a round loaded before losing the network can be left and continued', async
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
   await userEvent.click(screen.getByRole('link', { name: '開始' }))
   expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+})
+
+test('the round loaded earlier today shows while the server is still waking up', async () => {
+  const first = open('/')
+  await screen.findByRole('link', { name: '開始' })
+  await vi.waitFor(() => expect(localStorage.getItem('study-round')).toContain('refillable'))
+  first.unmount()
+  vi.stubGlobal('fetch', () => new Promise(() => undefined))
+  open('/')
+  expect(screen.getByRole('heading', { name: '複習 1 個' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: '開始' }))
+  expect(await screen.findByRole('heading', { name: 'refillable' }, { timeout: 2500 })).toBeInTheDocument()
+})
+
+test('a finished day still opens without a connection', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, introducedToday: 10 } }]
+  const first = open('/')
+  await screen.findByRole('heading', { name: '今天的份做完了' })
+  first.unmount()
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
+  open('/')
+  expect(screen.getByRole('heading', { name: '今天的份做完了' })).toBeInTheDocument()
+  expect(await screen.findByText('現在連不上，先顯示上次連線時的內容。')).toBeInTheDocument()
 })
 
 test('a word lists the others that share its root', async () => {
