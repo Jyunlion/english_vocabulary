@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Square, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { splitByFocus } from '@/lib/book'
+import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 import { cn } from '@/lib/utils'
 import { fromToday, type Paragraph, type Reading } from './api'
 import { savedPlace, savePlace } from './reading-place'
@@ -38,6 +39,8 @@ function Article({ reading }: { reading: Reading }) {
   const [lookup, setLookup] = useState<string | null>(null)
   const [place] = useState(() => savedPlace(id))
   const body = useRef<HTMLDivElement>(null)
+  const { read, stop, reading: readingAloud, failed } = useReadAloud()
+  const texts = paragraphs.map(({ text }) => text)
 
   useEffect(() => {
     function rememberPlace() {
@@ -63,6 +66,21 @@ function Article({ reading }: { reading: Reading }) {
       </h1>
       <p className="mt-2 text-lg">{translation}</p>
       <p className="mt-2 text-muted-foreground">{extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`}點有底線的單字，可以查意思。</p>
+      {canReadAloud && (
+        <Button
+          variant="outline"
+          className="mt-5 mr-3 h-12 text-base"
+          onClick={() => (readingAloud === null ? read(texts, 0, texts.length - 1) : stop())}
+        >
+          {readingAloud === null ? <Volume2 className="size-5" /> : <Square className="size-5" />}
+          {readingAloud === null ? '聽整篇' : '停止'}
+        </Button>
+      )}
+      {failed && (
+        <p role="alert" className="mt-3 text-destructive">
+          這台裝置現在念不出英文。可以到系統設定確認有沒有英文語音。
+        </p>
+      )}
       {place > 0 && place < paragraphs.length && (
         <Button
           variant="outline"
@@ -74,7 +92,16 @@ function Article({ reading }: { reading: Reading }) {
       )}
       <div ref={body}>
         {paragraphs.map((paragraph, index) => (
-          <ReadingParagraph key={index} paragraph={paragraph} onLookup={setLookup} />
+          <ReadingParagraph
+            key={index}
+            paragraph={paragraph}
+            isReadAloud={readingAloud === index}
+            onReadAloud={() => (readingAloud === index ? stop() : read(texts, index))}
+            onLookup={(text) => {
+              stop()
+              setLookup(text)
+            }}
+          />
         ))}
       </div>
       <FinishReading reading={reading} />
@@ -115,7 +142,14 @@ function FinishReading({ reading }: { reading: Reading }) {
   )
 }
 
-function ReadingParagraph({ paragraph, onLookup }: { paragraph: Paragraph; onLookup: (text: string) => void }) {
+type ReadingParagraphProps = {
+  paragraph: Paragraph
+  isReadAloud: boolean
+  onReadAloud: () => void
+  onLookup: (text: string) => void
+}
+
+function ReadingParagraph({ paragraph, isReadAloud, onReadAloud, onLookup }: ReadingParagraphProps) {
   const [translated, setTranslated] = useState(false)
   return (
     <section className="scroll-mt-4 pt-8">
@@ -144,6 +178,11 @@ function ReadingParagraph({ paragraph, onLookup }: { paragraph: Paragraph; onLoo
       >
         {translated ? '收起翻譯' : '看翻譯'}
       </Button>
+      {canReadAloud && (
+        <Button variant="ghost" className="h-11 text-base text-muted-foreground" onClick={onReadAloud}>
+          {isReadAloud ? '停止' : '聽這段'}
+        </Button>
+      )}
     </section>
   )
 }
