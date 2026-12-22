@@ -96,7 +96,7 @@ gcloud iam service-accounts add-iam-policy-binding "deployer@$PROJECT_ID.iam.gse
 
 ## 平常維護
 
-- 換登入密碼：在 [Secret Manager](https://console.cloud.google.com/security/secret-manager) 的 `owner-password` 新增版本，停用舊版本，再到 deploy-production 按 **Run workflow**。已登入的裝置不會因此登出。
+- 換登入密碼：在 [Secret Manager](https://console.cloud.google.com/security/secret-manager) 的 `owner-password` 新增版本，停用舊版本，再到 deploy-production 按 **Run workflow**。已登入的裝置不會因此登出，要在網站首頁最下面按「登出其他裝置」。手機遺失時也這樣處理。
 - 備份進度：在網站「匯入與備份」下載備份檔，換資料庫時先匯入單字檔，再從備份還原。
 - 回到前一版：在 [Cloud Run](https://console.cloud.google.com/run) 的 `vocab` 服務，把流量切到前一個修訂版本。資料庫結構不會跟著還原。
 

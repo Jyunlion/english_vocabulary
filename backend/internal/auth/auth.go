@@ -90,6 +90,13 @@ func (s *Service) SignOut(ctx context.Context, token string) error {
 	return nil
 }
 
+func (s *Service) SignOutOthers(ctx context.Context, token string) error {
+	if _, err := s.pool.Exec(ctx, `DELETE FROM sessions WHERE token_hash <> $1`, hash(token)); err != nil {
+		return fmt.Errorf("remove other sessions: %w", err)
+	}
+	return nil
+}
+
 func hash(token string) []byte {
 	sum := sha256.Sum256([]byte(token))
 	return sum[:]

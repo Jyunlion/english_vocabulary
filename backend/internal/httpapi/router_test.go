@@ -111,6 +111,21 @@ func TestSignOutEndsSession(t *testing.T) {
 	c.expect(http.StatusUnauthorized, "GET", "/api/session", "")
 }
 
+func TestSignOutOthersKeepsThisDevice(t *testing.T) {
+	c := newClient(t)
+	c.expect(http.StatusUnauthorized, "DELETE", "/api/sessions/others", "")
+	c.signIn()
+	lost := c.cookie
+	c.signIn()
+	kept := c.cookie
+	c.expect(http.StatusNoContent, "DELETE", "/api/sessions/others", "")
+	c.expect(http.StatusNoContent, "GET", "/api/session", "")
+	c.cookie = lost
+	c.expect(http.StatusUnauthorized, "GET", "/api/summary", "")
+	c.cookie = kept
+	c.expect(http.StatusOK, "GET", "/api/summary", "")
+}
+
 func TestSignInAttemptsAreLimited(t *testing.T) {
 	c := newClient(t)
 	for range 5 {
