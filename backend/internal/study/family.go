@@ -11,10 +11,11 @@ import (
 )
 
 type Family struct {
-	Form    string         `json:"form"`
-	Kind    string         `json:"kind"`
-	Meaning string         `json:"meaning"`
-	Words   []FamilyMember `json:"words"`
+	Form        string         `json:"form"`
+	Kind        string         `json:"kind"`
+	Meaning     string         `json:"meaning"`
+	Translation string         `json:"translation"`
+	Words       []FamilyMember `json:"words"`
 }
 
 type FamilyMember struct {
@@ -56,22 +57,24 @@ func (s *Store) members(ctx context.Context, ids []int64) ([]FamilyMember, error
 }
 
 type wordPart struct {
-	Form      string
-	Meaning   string
-	Kind      string
-	Spellings []string
-	Meanings  []string
-	Sections  []int64
+	Form        string
+	Meaning     string
+	Translation string
+	Kind        string
+	Spellings   []string
+	Meanings    []string
+	Sections    []int64
 }
 
 func (s *Store) families(ctx context.Context, wordID int64) ([]Family, error) {
 	rows, err := s.pool.Query(ctx, `
 		WITH parts AS (
-			SELECT position, trim(part->>'form', '-') AS form, part->>'meaning' AS meaning, part->>'kind' AS kind
+			SELECT position, trim(part->>'form', '-') AS form, part->>'meaning' AS meaning,
+			       COALESCE(part->>'translation', '') AS translation, part->>'kind' AS kind
 			FROM words, jsonb_path_query(detail, '$.parts[*] ? (@.kind != "suffix")') WITH ORDINALITY found(part, position)
 			WHERE id = $1
 		)
-		SELECT form, meaning, kind,
+		SELECT form, meaning, translation, kind,
 		       ARRAY(SELECT form UNION SELECT trim(unnest(affix || variants), '-') FROM sections WHERE sections.id = ANY (matching)),
 		       ARRAY(SELECT unnest(string_to_array(meaning, ', ')) UNION
 		             SELECT unnest(string_to_array(sections.meaning, ', ')) FROM sections WHERE sections.id = ANY (matching)),
@@ -97,7 +100,7 @@ func (s *Store) families(ctx context.Context, wordID int64) ([]Family, error) {
 			return nil, err
 		}
 		if len(members) > 0 {
-			families = append(families, Family{Form: part.Form, Kind: part.Kind, Meaning: part.Meaning, Words: members})
+			families = append(families, Family{Form: part.Form, Kind: part.Kind, Meaning: part.Meaning, Translation: part.Translation, Words: members})
 		}
 	}
 	return families, nil

@@ -501,7 +501,7 @@ test('a round loaded before losing the network can be left and continued', async
 
 test('a word lists the others that share its root', async () => {
   replies['GET /api/words/7/families'] = [
-    { status: 200, body: { families: [{ form: 'fill', kind: 'root', meaning: 'fill', words: [{ headword: 'refill', meaning: '補充', learned: true }] }], lookalikes: [{ headword: 'refutable', meaning: '可反駁的', learned: false }] } },
+    { status: 200, body: { families: [{ form: 'fill', kind: 'root', meaning: 'fill', translation: '填滿', words: [{ headword: 'refill', meaning: '補充', learned: true }] }], lookalikes: [{ headword: 'refutable', meaning: '可反駁的', learned: false }] } },
   ]
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
@@ -509,6 +509,7 @@ test('a word lists the others that share its root', async () => {
   await userEvent.click(screen.getByText('同字根、容易搞混的單字'))
   expect(await screen.findByRole('button', { name: /refutable/ })).toBeInTheDocument()
   expect((await screen.findByText('refill')).closest('li')).toHaveTextContent('refill補充學過')
+  expect(screen.getByRole('heading', { name: 'fill fill 填滿' })).toBeInTheDocument()
 })
 
 test('practice continues where it stopped', async () => {

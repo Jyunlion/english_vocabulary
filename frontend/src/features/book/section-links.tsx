@@ -1,9 +1,11 @@
 import { Link } from 'react-router'
 import { affixColor } from '@/lib/book'
 import { cn } from '@/lib/utils'
-import type { SectionProgress } from './api'
+import { useAffixes, type SectionProgress } from './api'
 
 export function SectionLinks({ sections }: { sections: SectionProgress[] }) {
+  const { data: affixes } = useAffixes()
+  const translations = new Map(affixes?.map(({ affix, translation }) => [affix, translation]))
   return (
     <ul className="border-t">
       {sections.map((section) => (
@@ -17,6 +19,7 @@ export function SectionLinks({ sections }: { sections: SectionProgress[] }) {
                 {section.affix}
               </span>
               <span lang="en">{section.meaning}</span>
+              {translations.has(section.affix) && <span className="ml-2">{translations.get(section.affix)}</span>}
             </span>
             <span>
               學過 {section.learnedCount}，共 {section.wordCount}

@@ -15,6 +15,7 @@ export function WordParts({ parts }: { parts: WordPart[] | null }) {
         <li key={index} className={cn('word-part border-current', partColor[part.kind])}>
           <span className="block text-2xl leading-tight font-bold sm:text-3xl">{part.form}</span>
           <span className="mt-1 block text-base text-foreground">{part.meaning}</span>
+          {part.translation && <span className="block text-base text-foreground">{part.translation}</span>}
         </li>
       ))}
     </ol>

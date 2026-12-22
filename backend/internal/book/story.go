@@ -10,11 +10,12 @@ import (
 )
 
 type StorySentence struct {
-	ReadingID int64    `json:"readingId"`
-	Title     string   `json:"title"`
-	Text      string   `json:"text"`
-	Focus     []string `json:"focus"`
-	page      int
+	ReadingID            int64    `json:"readingId"`
+	Title                string   `json:"title"`
+	Text                 string   `json:"text"`
+	Focus                []string `json:"focus"`
+	ParagraphTranslation string   `json:"paragraphTranslation"`
+	page                 int
 }
 
 func (s *Store) addStorySentences(ctx context.Context, words []Word) error {
@@ -55,7 +56,14 @@ func markedSentences(stories []Reading) map[string][]StorySentence {
 				if at < 0 {
 					continue
 				}
-				sentence := StorySentence{ReadingID: story.ID, Title: story.Title, Text: sentences[at], Focus: []string{focus}, page: story.Page}
+				sentence := StorySentence{
+					ReadingID:            story.ID,
+					Title:                story.Title,
+					Text:                 sentences[at],
+					Focus:                []string{focus},
+					ParagraphTranslation: paragraph.Translation,
+					page:                 story.Page,
+				}
 				for _, form := range lookupForms(focus) {
 					marked[form] = append(marked[form], sentence)
 				}

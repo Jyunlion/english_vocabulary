@@ -50,6 +50,12 @@ export function WordDetail({ word, player, meaningRef }: Props) {
               延伸短文：
               <span lang="en">{word.story.title}</span>
             </Link>
+            <details>
+              <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                看這一段的中文
+              </summary>
+              <p className="pb-2 leading-relaxed text-muted-foreground">{word.story.paragraphTranslation}</p>
+            </details>
           </li>
         )}
       </ul>

@@ -37,6 +37,9 @@ func TestWordsCarryTheirSentenceFromAStory(t *testing.T) {
 		got := ""
 		if word.Story != nil {
 			got = word.Story.Text
+			if word.Story.ParagraphTranslation != "她帶了燈籠。" {
+				t.Errorf("%s: got paragraph translation %q", word.Headword, word.Story.ParagraphTranslation)
+			}
 		}
 		if got != want[word.Headword] {
 			t.Errorf("%s: got %q", word.Headword, got)
