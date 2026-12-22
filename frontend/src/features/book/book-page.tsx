@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -13,6 +13,13 @@ import { SectionLinks } from './section-links'
 export function BookPage() {
   const [params, setParams] = useSearchParams()
   const [text, setText] = useState(params.get('q') ?? '')
+  const { key } = useLocation()
+  const navigation = useNavigationType()
+  const [shownKey, setShownKey] = useState(key)
+  if (key !== shownKey) {
+    setShownKey(key)
+    if (navigation !== 'REPLACE') setText(params.get('q') ?? '')
+  }
   const isSearching = text.trim() !== ''
 
   function search(next: string) {
@@ -70,8 +77,11 @@ function Groups({ groups }: { groups: Group[] }) {
   const open = chosen ?? (current && groupKey(current))
   const chosenItem = useRef<HTMLLIElement>(null)
 
+  const isShown = useRef(false)
+
   useEffect(() => {
-    chosenItem.current?.scrollIntoView({ block: 'nearest' })
+    chosenItem.current?.scrollIntoView({ block: isShown.current ? 'nearest' : 'start' })
+    isShown.current = true
   }, [chosen])
 
   return [...new Set(groups.map(({ part }) => part))].map((part) => (

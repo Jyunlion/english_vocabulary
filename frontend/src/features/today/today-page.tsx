@@ -103,6 +103,17 @@ function Assignment({ summary }: { summary: Summary }) {
       </section>
     )
   }
+  if (summary.roundFinished) {
+    return (
+      <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
+        <h1 className="text-3xl leading-snug font-bold sm:text-4xl">今天的一輪做完了</h1>
+        <p className="mt-3 text-lg">還累積 {summary.reviewsDue} 個要複習。今天先休息也可以，明天再做。</p>
+        <Button asChild variant="outline" className="mt-7 h-14 w-full text-lg sm:w-56">
+          <Link to="/study">再複習 {summary.reviewsInRound} 個</Link>
+        </Button>
+      </section>
+    )
+  }
   if (isExtra(summary)) {
     return (
       <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">

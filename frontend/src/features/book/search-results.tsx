@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { ChevronRight } from 'lucide-react'
+import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { searchQuery, useAffixes, useSections } from './api'
-import { matchingSections } from './groups'
+import { groupKey, groupLink, matchingGroups, matchingSections } from './groups'
 import { SectionLinks } from './section-links'
 import { WordItem } from './word-item'
 
@@ -12,21 +14,39 @@ const maxResults = 30
 
 export function SearchResults({ text }: { text: string }) {
   const settled = useSettled(text)
-  const sections = useMatchingSections(settled)
+  const { sections, groups } = useMatches(settled)
   const player = useClipPlayer()
   const results = useQuery(searchQuery(settled))
   return (
     <QueryState query={results}>
       {({ words, similar }) => (
         <>
+          {groups.length > 0 && (
+            <ul className="mb-8 border-t">
+              {groups.map((group) => (
+                <li key={groupKey(group)} className="border-b">
+                  <Link
+                    to={groupLink({ part: group.part, group: group.title })}
+                    className="flex min-h-14 items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  >
+                    <span className="flex-1">
+                      <span className="block text-lg font-bold">{group.title}</span>
+                      Part {group.part}，{group.sections.length} 組，{group.wordCount} 個單字
+                    </span>
+                    <ChevronRight aria-hidden className="size-5 shrink-0" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
           {sections.length > 0 && (
             <section className="mb-8">
               <h2 className="mb-3 text-xl font-bold">字首、字根、字尾</h2>
-              <SectionLinks sections={sections} />
+              <SectionLinks sections={sections} showsGroup />
             </section>
           )}
           <p role="status">
-            {words.length === 0 && sections.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或換個意思找。`}
+            {words.length === 0 && sections.length + groups.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或換個意思找。`}
             {similar && `找不到「${settled}」，拼法接近的有：`}
             {!similar && words.length > 0 && words.length < maxResults && `找到 ${words.length} 個單字。`}
             {words.length >= maxResults && `先列出 ${maxResults} 個，多打幾個字可以縮小範圍。`}
@@ -51,11 +71,11 @@ export function SearchResults({ text }: { text: string }) {
   )
 }
 
-function useMatchingSections(text: string) {
+function useMatches(text: string) {
   const { data: sections = [] } = useSections()
   const { data: affixes = [] } = useAffixes()
   const translations = Object.fromEntries(affixes.map(({ affix, translation }) => [affix, translation]))
-  return matchingSections(sections, text, translations)
+  return { sections: matchingSections(sections, text, translations), groups: matchingGroups(sections, text) }
 }
 
 function useSettled(text: string) {

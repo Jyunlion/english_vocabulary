@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { SectionProgress } from './api'
-import { currentGroup, groupSections, matchingSections } from './groups'
+import { currentGroup, groupSections, matchingGroups, matchingSections } from './groups'
 
 function section(part: number, group: string, wordCount: number, learnedCount: number) {
   return { part, group, wordCount, learnedCount } as SectionProgress
@@ -14,6 +14,12 @@ test('sections are grouped in book order and the first unfinished group is the c
     [2, '乙', 5, 0],
   ])
   expect(currentGroup(groups)).toBe(groups[1])
+})
+
+test('groups are found by the meaning named in their title', () => {
+  const sections = [section(1, '表示「高」的字首', 3, 3), section(3, '表示「高」與「低」的字首', 2, 2), section(2, '表示「升高」的字根', 4, 1)]
+  expect(matchingGroups(sections, '高').map(({ part }) => part)).toEqual([1, 3])
+  expect(matchingGroups(sections, '')).toEqual([])
 })
 
 test('sections are found by spelling, variant or a word of the meaning', () => {

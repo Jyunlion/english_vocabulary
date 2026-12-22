@@ -29,6 +29,10 @@ export function groupLink({ part, group }: { part: number; group: string }) {
   return `/book?open=${encodeURIComponent(groupKey({ part, title: group }))}`
 }
 
+export function matchingGroups(sections: SectionProgress[], text: string) {
+  return groupSections(sections).filter(({ title }) => title.includes(`「${text}」`))
+}
+
 const shortestMeaning = 3
 const mostMatches = 6
 
