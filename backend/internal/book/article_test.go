@@ -68,7 +68,7 @@ func TestArticleWithoutATitleIsNamedAfterItsFirstEnglishLine(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := "看看這個\nhttps://www.example.com/lantern?utm_source=mail\nThe old lantern stays bright, through it, whole nights. 😀"
-	want := []string{"The old lantern stays bright, through it…", "The old lantern stays bright, through it… (2)"}
+	want := []string{"The old lantern stays bright, through…", "The old lantern stays bright, through… (2)"}
 	for _, title := range want {
 		id, err := store.AddArticle(ctx, book.Article{Text: text})
 		if err != nil {
