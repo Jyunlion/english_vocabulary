@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { audioSource, markListening } from '@/lib/audio-cache'
 import type { Clip } from '@/lib/book'
 
 const checkInterval = 40
@@ -31,6 +32,7 @@ export function useClipPlayer() {
     async (track: number, clip: Clip, startedByUser = true) => {
       stop()
       setFailed(false)
+      if (startedByUser) markListening()
       const playback: Playback = {}
       mine.current = playback
       latest = playback
@@ -39,7 +41,7 @@ export function useClipPlayer() {
       const replaced = () => mine.current !== playback || latest !== playback
       setPlaying(clipKey(track, clip))
       try {
-        await load(element, `/api/audio/${track}#t=${clip.start}`)
+        await load(element, `${audioSource(track)}#t=${clip.start}`)
         if (replaced()) return
         element.currentTime = clip.start
         await element.play()
