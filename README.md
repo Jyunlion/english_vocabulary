@@ -15,7 +15,7 @@
 docker compose up -d --build
 ```
 
-3. 打開 <http://localhost:8080> 並登入，按「匯入內容」，一次選好單字檔（`.json`）和音檔（`000.mp3` 到 `512.mp3`）。
+3. 打開 <http://localhost:8080> 並登入，按「匯入內容」（之後在「今天」最下面的「匯入與備份」），一次選好單字檔（`.json`）和音檔（`000.mp3` 到 `512.mp3`）。
 
 也可以用指令匯入：把檔案放進 `private/`，執行 `docker compose run --rm import /content`，它會找出資料夾裡所有單字檔和音檔。
 
@@ -23,7 +23,7 @@ docker compose up -d --build
 
 在手機瀏覽器選「加入主畫面」，之後就能像 App 一樣打開。
 
-重新匯入同一份檔案會更新內容，學習進度會保留。單字、音檔和進度都存在 Docker volume `db-data`，備份：
+重新匯入同一份檔案會更新內容，學習進度會保留。「匯入與備份」可以下載學習進度，之後用同一個畫面還原。單字、音檔和進度都存在 Docker volume `db-data`，備份：
 
 ```bash
 docker compose exec db pg_dump -U vocab vocab > private/backup.sql

@@ -213,6 +213,10 @@ func (s *Service) Queue(ctx context.Context) ([]QueueItem, error) {
 	return items, nil
 }
 
+func (s *Service) Today() time.Time {
+	return studyDay(s.now(), s.zone)
+}
+
 func (s *Service) Introduce(ctx context.Context, wordID int64) error {
 	return s.store.introduce(ctx, wordID, studyDay(s.now(), s.zone))
 }

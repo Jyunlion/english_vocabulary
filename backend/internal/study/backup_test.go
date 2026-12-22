@@ -1,0 +1,117 @@
+package study_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"reflect"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
+)
+
+func (f *fixture) backup() study.Backup {
+	f.t.Helper()
+	backup, err := f.service.Backup(context.Background())
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return backup
+}
+
+func studied(t *testing.T) *fixture {
+	t.Helper()
+	f := newFixture(t, 3)
+	ids := f.queue()
+	for _, item := range ids {
+		f.introduce(item.Word.ID)
+	}
+	f.review(ids[0].Word.ID, study.Recalled)
+	f.review(ids[1].Word.ID, study.Forgot)
+	f.review(ids[1].Word.ID, study.Easy)
+	f.now = f.now.AddDate(0, 0, 40)
+	f.review(ids[0].Word.ID, study.Recalled)
+	if err := f.service.SetNewPerDay(context.Background(), 15); err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+func TestBackupRestoresIntoAnotherDatabase(t *testing.T) {
+	source := studied(t)
+	encoded, err := json.Marshal(source.backup())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var backup study.Backup
+	if err := json.Unmarshal(encoded, &backup); err != nil {
+		t.Fatal(err)
+	}
+	target := newFixture(t, 5)
+	target.now = source.now
+	target.introduce(target.queue()[4].Word.ID)
+	if err := target.service.Restore(context.Background(), backup); err != nil {
+		t.Fatal(err)
+	}
+	restored, err := json.Marshal(target.backup())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(restored) != string(encoded) {
+		t.Fatalf("got  %s\nwant %s", restored, encoded)
+	}
+	got, want := target.summary(), source.summary()
+	got.WordCount, got.NewInRound = want.WordCount, want.NewInRound
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestRejectedRestoreKeepsProgress(t *testing.T) {
+	f := studied(t)
+	before := f.backup()
+	change := map[string]func(*study.Backup){
+		"version":          func(b *study.Backup) { b.Version = 2 },
+		"rating":           func(b *study.Backup) { b.Cards[0].Reviews[0].Rating = "hard" },
+		"duplicate word":   func(b *study.Backup) { b.Cards = append(b.Cards, b.Cards[0]) },
+		"duplicate review": func(b *study.Backup) { b.Cards[1].Reviews[0].ID = b.Cards[0].Reviews[0].ID },
+		"new per day":      func(b *study.Backup) { b.NewPerDay = 51 },
+	}
+	for name, apply := range change {
+		broken := f.backup()
+		apply(&broken)
+		if err := f.service.Restore(context.Background(), broken); !errors.Is(err, study.ErrInvalidBackup) {
+			t.Errorf("%s: got %v", name, err)
+		}
+	}
+	unknown := f.backup()
+	unknown.Cards[0].Headword = "not-imported"
+	var missing study.MissingWordsError
+	if err := f.service.Restore(context.Background(), unknown); !errors.As(err, &missing) || missing.Count != 1 {
+		t.Errorf("unknown word: got %v", err)
+	}
+	if !reflect.DeepEqual(f.backup(), before) {
+		t.Fatal("progress changed")
+	}
+}
+
+func TestRestoredReviewCanStillBeUndone(t *testing.T) {
+	f := newFixture(t, 1)
+	id := f.queue()[0].Word.ID
+	f.introduce(id)
+	reviewID := uuid.New()
+	if _, err := f.service.Review(context.Background(), id, reviewID, study.Easy); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.Restore(context.Background(), f.backup()); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.UndoReview(context.Background(), id, reviewID); err != nil {
+		t.Fatal(err)
+	}
+	if s := f.summary(); s.ToRecall != 1 {
+		t.Fatalf("got %+v", s)
+	}
+}
