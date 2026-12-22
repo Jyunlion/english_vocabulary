@@ -5,6 +5,7 @@ go 1.27.5
 require (
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.13.0
+	github.com/klauspost/compress v1.21.0
 	github.com/open-spaced-repetition/go-fsrs/v4 v4.1.0
 	github.com/pressly/goose/v3 v3.30.2
 	golang.org/x/time v0.16.0
