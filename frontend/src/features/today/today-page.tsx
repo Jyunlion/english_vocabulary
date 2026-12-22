@@ -5,7 +5,7 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
-import { canLearnMore, inRound, useSummary, type Summary } from '@/lib/summary'
+import { canLearnMore, finishEstimate, inRound, useSummary, type Summary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
@@ -103,12 +103,18 @@ function Attendance({ summary }: { summary: Summary }) {
 }
 
 function BookProgress({ summary }: { summary: Summary }) {
+  const finish = finishEstimate(summary)
   return (
     <section>
       <h2 className="text-xl font-bold">
         學過 {summary.learnedCount} 個，已匯入 {summary.wordCount} 個
       </h2>
       <progress className="book-progress mt-3" aria-label="全書進度" max={summary.wordCount} value={summary.learnedCount} />
+      {finish && (
+        <p className="mt-3">
+          每天學 {summary.newPerDay} 個，大約 {finish}學完已匯入的新單字。
+        </p>
+      )}
     </section>
   )
 }
