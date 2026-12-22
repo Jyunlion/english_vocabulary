@@ -84,17 +84,17 @@ function Playlist({ words }: { words: Word[] }) {
                 這段發音播不出來，請再按一次。
               </p>
             )}
-            <div className="flex gap-3">
-              <Button variant="outline" className="h-14 w-16" aria-label="上一個" disabled={position === 0} onClick={() => move(position - 1)}>
+            <div className="flex gap-2 sm:gap-3">
+              <Button variant="outline" className="h-14 w-[56px]" aria-label="上一個" disabled={position === 0} onClick={() => move(position - 1)}>
                 <SkipBack className="size-6" />
               </Button>
-              <Button className="h-14 flex-1 text-lg" onClick={() => (playing ? stop() : playFrom(position))}>
+              <Button className="h-14 min-w-0 flex-1 px-2 text-lg" onClick={() => (playing ? stop() : playFrom(position))}>
                 {playing ? <Pause className="size-6" /> : <Play className="size-6" />}
                 {playing ? '暫停' : '播放'}
               </Button>
               <Button
                 variant="outline"
-                className="h-14 w-16"
+                className="h-14 w-[56px]"
                 aria-label="下一個"
                 disabled={position === audible.length - 1}
                 onClick={() => move(position + 1)}

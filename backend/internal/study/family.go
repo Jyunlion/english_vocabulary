@@ -2,9 +2,12 @@ package study
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
 )
 
 type Family struct {
@@ -20,8 +23,36 @@ type FamilyMember struct {
 	Learned  bool   `json:"learned"`
 }
 
-func (s *Service) Families(ctx context.Context, wordID int64) ([]Family, error) {
-	return s.store.families(ctx, wordID)
+type RelatedWords struct {
+	Families   []Family       `json:"families"`
+	Lookalikes []FamilyMember `json:"lookalikes"`
+}
+
+func (s *Service) RelatedWords(ctx context.Context, wordID int64) (RelatedWords, error) {
+	families, err := s.store.families(ctx, wordID)
+	if err != nil {
+		return RelatedWords{}, err
+	}
+	ids, err := s.book.Lookalikes(ctx, wordID)
+	if errors.Is(err, book.ErrNotFound) {
+		return RelatedWords{}, ErrNotFound
+	}
+	if err != nil {
+		return RelatedWords{}, err
+	}
+	lookalikes, err := s.store.members(ctx, ids)
+	return RelatedWords{Families: families, Lookalikes: lookalikes}, err
+}
+
+func (s *Store) members(ctx context.Context, ids []int64) ([]FamilyMember, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT headword, detail->'senses'->0->>'meaning', last_reviewed_on IS NOT NULL
+		FROM words LEFT JOIN cards ON word_id = id WHERE id = ANY ($1)
+		ORDER BY array_position($1, id)`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("list words by id: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[FamilyMember])
 }
 
 type wordPart struct {

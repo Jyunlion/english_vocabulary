@@ -2,6 +2,7 @@ package study_test
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"testing"
 
@@ -32,16 +33,16 @@ func TestFamiliesShareARootInAnySpellingAndShowLearnedWordsFirst(t *testing.T) {
 	}
 	f.introduce(ids["lumpish"])
 	f.review(ids["lumpish"], study.Recalled)
-	families, err := f.service.Families(context.Background(), ids["lampful"])
+	related, err := f.service.RelatedWords(context.Background(), ids["lampful"])
 	want := []study.Family{{Form: "lamp", Kind: "root", Meaning: "light", Words: []study.FamilyMember{
 		{Headword: "lumpish", Meaning: "測試", Learned: true},
 		{Headword: "lampless", Meaning: "測試"},
 	}}}
-	if err != nil || !reflect.DeepEqual(families, want) {
-		t.Fatalf("got %+v, %v", families, err)
+	if err != nil || !reflect.DeepEqual(related.Families, want) {
+		t.Fatalf("got %+v, %v", related, err)
 	}
-	if families, err = f.service.Families(context.Background(), ids["spoonful"]); err != nil || len(families) != 0 {
-		t.Fatalf("got %+v, %v", families, err)
+	if related, err = f.service.RelatedWords(context.Background(), ids["spoonful"]); err != nil || len(related.Families) != 0 {
+		t.Fatalf("got %+v, %v", related, err)
 	}
 }
 
@@ -63,13 +64,32 @@ func TestFamiliesKeepMeaningsApartAndIncludeThePrefixOfASection(t *testing.T) {
 		if item.Word.Headword != "prelamp" {
 			continue
 		}
-		families, err := f.service.Families(context.Background(), item.Word.ID)
+		related, err := f.service.RelatedWords(context.Background(), item.Word.ID)
 		want := []study.Family{
 			{Form: "pre", Kind: "prefix", Meaning: "before", Words: []study.FamilyMember{{Headword: "prelumen", Meaning: "測試"}, {Headword: "prebolt", Meaning: "測試"}}},
 			{Form: "lum", Kind: "root", Meaning: "light", Words: []study.FamilyMember{{Headword: "prelumen", Meaning: "測試"}}},
 		}
-		if err != nil || !reflect.DeepEqual(families, want) {
-			t.Fatalf("got %+v, %v", families, err)
+		if err != nil || !reflect.DeepEqual(related.Families, want) {
+			t.Fatalf("got %+v, %v", related, err)
 		}
+	}
+}
+
+func TestRelatedWordsIncludeLookalikes(t *testing.T) {
+	f := newFixture(t, 1)
+	if err := book.NewStore(f.pool).Import(context.Background(), booktest.File("stapling", "sampling")); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range f.queue() {
+		if item.Word.Headword != "sampling" {
+			continue
+		}
+		related, err := f.service.RelatedWords(context.Background(), item.Word.ID)
+		if err != nil || len(related.Lookalikes) != 1 || related.Lookalikes[0].Headword != "stapling" {
+			t.Fatalf("got %+v, %v", related, err)
+		}
+	}
+	if _, err := f.service.RelatedWords(context.Background(), 999_999); !errors.Is(err, study.ErrNotFound) {
+		t.Fatalf("got %v", err)
 	}
 }
