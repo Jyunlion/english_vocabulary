@@ -16,6 +16,7 @@ export type Summary = {
   reviewedToday: number
   dueTomorrow: number
   newPerDay: number
+  reviewsPerRound: number
   streak: number
   days: { date: string; active: boolean }[]
   wordCount: number

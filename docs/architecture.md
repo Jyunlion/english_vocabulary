@@ -90,6 +90,7 @@ erDiagram
 - 還沒學的單字如果在別頁學過，`GET /api/queue` 給 `mode: "review"` 與 `learnedOnPage`；第一次評分時才建立卡片，並從先前的記憶狀態往下算。它仍算在每天的新單字個數裡。
 - `GET /api/learned` 的 `recall` 只算隔天以後的複習，每個單字每天看第一次的評分；`upcoming` 是接下來 7 天到期的個數，還沒做完的算在明天。
 - 單字資料的 `story` 是延伸短文裡第一個用到它的句子，優先選這個單字學完就能讀的那一篇；不到 10 個字時連同前一句（沒有就後一句）一起給，合計不超過 30 個字；讀取時從短文比對，不另外存。
+- `PUT /api/settings` 一次改一項：`newPerDay`（0 到 50）或 `reviewsPerRound`（10 到 100，預設 30）。備份檔沒有 `reviewsPerRound` 時還原成 30。
 - `GET /api/history` 列出每個有學習的日子，各學了幾個新單字、複習了幾個以前學過的單字；由 `cards` 與 `reviews` 算出，不另外存。
 - `word_pairs` 存自己配成一對、會搞混的單字，小的 id 放前面，同一對只存一筆。`PUT`、`DELETE /api/words/{id}/pairs/{otherID}` 加入或拿掉，重送結果相同。備份的 `pairs` 帶著它，舊備份沒有這一欄時保留現有的。
 - 匯入檔的 `sentences` 是練習用的新句子，每個單字最多一句，用單字對應，不設外鍵，和單字匯入的先後無關；整份取代。單字資料的 `newSentence` 會帶出來，沒有就是 null。

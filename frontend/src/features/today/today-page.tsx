@@ -23,6 +23,7 @@ import { DailyReminder } from './daily-reminder'
 import { HomeScreenHint, HomeScreenSteps } from './home-screen-hint'
 
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
+const reviewsPerRoundChoices = [20, 30, 40, 50]
 const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', recent: '最近學的' }
 const weekdays = ['日', '一', '二', '三', '四', '五', '六']
 
@@ -295,7 +296,7 @@ function BookProgress({ summary }: { summary: Summary }) {
         <p className="mt-3">
           {recent && `最近平均一天學 ${recent.perDay} 個，照這樣大約 ${recent.finish}學完。`}
           {recent ? `每天都做完的話，是 ${finish}。` : `每天都做完的話，大約 ${finish}學完已匯入的新單字。`}
-          {isSlowedByReviews(summary) && '學過的單字越多，複習越多，新單字有時會比較少，所以比直接用個數算的晚；把個數設得更多，不一定更快。'}
+          {isSlowedByReviews(summary) && '學過的單字越多，複習越多，新單字有時會比較少，所以比直接用個數算的晚；想早點學完，可以在這頁最下面把每輪複習的個數調多。'}
         </p>
       )}
       {summary.notIntroduced < summary.wordCount && (
@@ -319,17 +320,41 @@ function BackupReminder() {
   )
 }
 
+type CountSelectProps = { id: string; label: string; value: number; choices: number[]; onChange: (count: number) => void }
+
+function CountSelect({ id, label, value, choices, onChange }: CountSelectProps) {
+  const options = [...new Set([...choices, value])].sort((a, b) => a - b)
+  return (
+    <div className="flex items-center gap-3">
+      <Label htmlFor={id} className="text-base font-normal">
+        {label}
+      </Label>
+      <select
+        id={id}
+        className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+      >
+        {options.map((count) => (
+          <option key={count} value={count}>
+            {count} 個
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
 function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => void }) {
   const queryClient = useQueryClient()
   const save = useMutation({
-    mutationFn: (newPerDay: number) => api('/settings', 'PUT', { newPerDay }),
+    mutationFn: (setting: { newPerDay: number } | { reviewsPerRound: number }) => api('/settings', 'PUT', setting),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['summary'] }),
   })
   const signOut = useMutation({ mutationFn: () => api('/session', 'DELETE'), onSuccess: onSignedOut })
   const [askingOthers, setAskingOthers] = useState(false)
   const signOutOthers = useMutation({ mutationFn: () => api('/sessions/others', 'DELETE'), onSettled: () => setAskingOthers(false) })
-  const selected = save.isPending ? save.variables : summary.newPerDay
-  const choices = [...new Set([...newPerDayChoices, summary.newPerDay])].sort((a, b) => a - b)
+  const { newPerDay, reviewsPerRound } = { ...summary, ...(save.isPending ? save.variables : {}) }
   const error = save.error ?? signOut.error ?? signOutOthers.error
   return (
     <section className="border-t pt-6">
@@ -339,23 +364,10 @@ function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: 
       <DailyReminder />
       <HomeScreenSteps />
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className={cn('flex items-center gap-3', summary.notIntroduced === 0 && 'hidden')}>
-          <Label htmlFor="new-per-day" className="text-base font-normal">
-            每天新單字
-          </Label>
-          <select
-            id="new-per-day"
-            className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            value={selected}
-            onChange={(event) => save.mutate(Number(event.target.value))}
-          >
-            {choices.map((count) => (
-              <option key={count} value={count}>
-                {count} 個
-              </option>
-            ))}
-          </select>
-        </div>
+        {summary.notIntroduced > 0 && (
+          <CountSelect id="new-per-day" label="每天新單字" value={newPerDay} choices={newPerDayChoices} onChange={(count) => save.mutate({ newPerDay: count })} />
+        )}
+        <CountSelect id="reviews-per-round" label="每輪複習" value={reviewsPerRound} choices={reviewsPerRoundChoices} onChange={(count) => save.mutate({ reviewsPerRound: count })} />
         <div className="-ml-4 flex flex-wrap sm:ml-0">
           <Button asChild variant="ghost" className="h-11 text-base">
             <Link to="/import">匯入與備份</Link>

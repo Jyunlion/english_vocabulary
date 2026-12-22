@@ -17,7 +17,7 @@ const farthestProjectedDay = 3650
 type projection struct {
 	today      time.Time
 	cards      []card
-	perDay     int
+	settings   settings
 	reviewsNow int
 	newNow     int
 	unseen     int
@@ -45,7 +45,7 @@ func (s *Store) distinctCards(ctx context.Context) (cards []card, unseen, fresh 
 }
 
 func (p projection) daysToFinish() int {
-	if p.unseen == 0 || p.perDay == 0 {
+	if p.unseen == 0 || p.settings.newPerDay == 0 {
 		return 0
 	}
 	cards := slices.Clone(p.cards)
@@ -59,7 +59,7 @@ func (p projection) daysToFinish() int {
 	for day := range farthestProjectedDay {
 		today := p.today.AddDate(0, 0, day)
 		due := mostForgotten(cards, today)
-		reviews, introduced := min(len(due), reviewsPerRound), newWordGoal(p.perDay, len(due))
+		reviews, introduced := min(len(due), p.settings.reviewsPerRound), newWordGoal(p.settings, len(due))
 		if day == 0 {
 			reviews, introduced = min(len(due), p.reviewsNow), p.newNow
 		}

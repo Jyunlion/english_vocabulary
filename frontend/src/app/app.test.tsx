@@ -45,6 +45,7 @@ const summary: Summary = {
   reviewedToday: 0,
   dueTomorrow: 2,
   newPerDay: 10,
+  reviewsPerRound: 30,
   streak: 3,
   days: [{ date: '2026-03-10', active: false }],
   wordCount: 20,

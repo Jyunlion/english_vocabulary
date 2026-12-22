@@ -167,6 +167,10 @@ func TestSettingsAreValidated(t *testing.T) {
 	for _, body := range []string{`{}`, `{"newPerDay":-1}`, `{"newPerDay":51}`} {
 		c.expect(http.StatusUnprocessableEntity, "PUT", "/api/settings", body)
 	}
+	for _, body := range []string{`{"reviewsPerRound":9}`, `{"reviewsPerRound":101}`, `{"reviewsPerRound":30,"newPerDay":10}`} {
+		c.expect(http.StatusUnprocessableEntity, "PUT", "/api/settings", body)
+	}
+	c.expect(http.StatusNoContent, "PUT", "/api/settings", `{"reviewsPerRound":20}`)
 	c.expect(http.StatusBadRequest, "PUT", "/api/settings", `{"other":1}`)
 	c.expect(http.StatusNoContent, "PUT", "/api/settings", `{"newPerDay":1}`)
 	var summary study.Summary

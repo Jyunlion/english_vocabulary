@@ -1,6 +1,7 @@
 package study
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -34,14 +35,15 @@ type WordKey struct {
 }
 
 type Backup struct {
-	Version   int             `json:"version"`
-	CreatedAt time.Time       `json:"createdAt"`
-	NewPerDay int             `json:"newPerDay"`
-	Cards     []BackupCard    `json:"cards"`
-	Readings  []BackupReading `json:"readings"`
-	Articles  []book.Article  `json:"articles"`
-	Notes     []BackupNote    `json:"notes"`
-	Pairs     []BackupPair    `json:"pairs"`
+	Version         int             `json:"version"`
+	CreatedAt       time.Time       `json:"createdAt"`
+	NewPerDay       int             `json:"newPerDay"`
+	ReviewsPerRound int             `json:"reviewsPerRound"`
+	Cards           []BackupCard    `json:"cards"`
+	Readings        []BackupReading `json:"readings"`
+	Articles        []book.Article  `json:"articles"`
+	Notes           []BackupNote    `json:"notes"`
+	Pairs           []BackupPair    `json:"pairs"`
 }
 
 type BackupReading struct {
@@ -72,6 +74,9 @@ type BackupReview struct {
 
 func (b Backup) validate() error {
 	if b.Version != backupVersion || b.NewPerDay < 0 || b.NewPerDay > MaxNewPerDay {
+		return ErrInvalidBackup
+	}
+	if b.ReviewsPerRound != 0 && (b.ReviewsPerRound < MinReviewsPerRound || b.ReviewsPerRound > MaxReviewsPerRound) {
 		return ErrInvalidBackup
 	}
 	words := make(map[WordKey]bool, len(b.Cards))
@@ -134,7 +139,7 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 	backup := Backup{Cards: []BackupCard{}}
 	snapshot := pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}
 	err := pgx.BeginTxFunc(ctx, s.pool, snapshot, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, `SELECT new_per_day FROM study_settings`).Scan(&backup.NewPerDay); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT new_per_day, reviews_per_round FROM study_settings`).Scan(&backup.NewPerDay, &backup.ReviewsPerRound); err != nil {
 			return err
 		}
 		positions := map[int64]int{}
@@ -283,7 +288,9 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 				return err
 			}
 		}
-		_, err = tx.Exec(ctx, `UPDATE study_settings SET new_per_day = $1`, backup.NewPerDay)
+		_, err = tx.Exec(ctx, `
+			UPDATE study_settings SET new_per_day = $1, reviews_per_round = $2`,
+			backup.NewPerDay, cmp.Or(backup.ReviewsPerRound, defaultReviewsPerRound))
 		return err
 	})
 	if err != nil {
