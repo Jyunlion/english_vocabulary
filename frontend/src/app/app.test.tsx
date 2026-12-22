@@ -439,3 +439,13 @@ test('practice continues where it stopped', async () => {
   expect(await screen.findByRole('heading', { name: remaining! })).toBeInTheDocument()
   expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
 })
+
+test('the site opens without a network when a round was kept today', async () => {
+  open('/')
+  await screen.findByRole('link', { name: '開始' })
+  await vi.waitFor(() => expect(localStorage.getItem('study-round')).toContain('refillable'))
+  cleanup()
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
+  open('/study')
+  expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+})

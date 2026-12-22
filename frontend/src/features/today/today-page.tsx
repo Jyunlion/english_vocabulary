@@ -22,7 +22,7 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const hasRound = summary.isSuccess && inRound(summary.data) > 0
   useQuery({ queryKey: ['next-round', summary.dataUpdatedAt], queryFn: fetchSession, enabled: hasRound, retry: false, gcTime: 0 })
 
-  const isOffline = stuck || summary.fetchStatus === 'paused' || isUnreachable(summary.error)
+  const isOffline = stuck || summary.fetchStatus === 'paused' || isUnreachable(summary.failureReason)
   const session = isOffline ? keptSession() : null
   if (session && session.pending.length > 0) return <OfflineRound steps={stepsLeft(session)} />
   return <QueryState query={summary}>{(data) => <Today summary={data} onSignedOut={onSignedOut} />}</QueryState>
