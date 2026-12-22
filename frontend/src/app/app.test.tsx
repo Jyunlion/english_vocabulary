@@ -509,7 +509,7 @@ test('a word lists the others that share its root', async () => {
   await userEvent.click(screen.getByText('同字根、容易搞混的單字'))
   expect(await screen.findByRole('button', { name: /refutable/ })).toBeInTheDocument()
   expect((await screen.findByText('refill')).closest('li')).toHaveTextContent('refill補充學過')
-  expect(screen.getByRole('heading', { name: 'fill fill 填滿' })).toBeInTheDocument()
+  expect(screen.getByText('填滿').closest('h3')).toHaveTextContent('fillfill填滿')
 })
 
 test('practice continues where it stopped', async () => {
