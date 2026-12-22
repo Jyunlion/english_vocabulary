@@ -116,24 +116,26 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
           </Button>
         )}
         {revealed && mode === 'review' && (
-          <div className="grid auto-cols-fr grid-flow-col gap-2">
-            {choices.map(({ value, label, shortcut, hint }) => (
-              <Button
-                key={value}
-                variant={value === 'recalled' ? 'default' : 'outline'}
-                className="h-16 flex-col gap-0.5 px-1 text-lg leading-tight"
-                aria-keyshortcuts={shortcut}
-                onClick={unlessDoubleTap(() => onRated(value))}
-              >
-                <span>
-                  {label}
-                  <kbd aria-hidden className="ml-2 hidden font-sans text-sm opacity-70 [@media(hover:hover)]:inline">
-                    {shortcut}
-                  </kbd>
-                </span>
-                {hint && <span className="text-sm font-normal opacity-80">{hint}</span>}
-              </Button>
-            ))}
+          <div className="@container">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(4.75rem,1fr))] gap-2">
+              {choices.map(({ value, label, shortcut, hint }) => (
+                <Button
+                  key={value}
+                  variant={value === 'recalled' ? 'default' : 'outline'}
+                  className="h-16 flex-col gap-0.5 px-1 text-lg leading-tight @max-[15.25rem]:h-12 @max-[15.25rem]:flex-row @max-[15.25rem]:gap-3"
+                  aria-keyshortcuts={shortcut}
+                  onClick={unlessDoubleTap(() => onRated(value))}
+                >
+                  <span>
+                    {label}
+                    <kbd aria-hidden className="ml-2 hidden font-sans text-sm opacity-70 [@media(hover:hover)]:inline">
+                      {shortcut}
+                    </kbd>
+                  </span>
+                  {hint && <span className="text-sm font-normal opacity-80">{hint}</span>}
+                </Button>
+              ))}
+            </div>
           </div>
         )}
       </footer>
