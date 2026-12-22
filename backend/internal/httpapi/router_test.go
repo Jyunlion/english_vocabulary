@@ -88,11 +88,12 @@ func (c *client) signIn() {
 
 func TestBookContentNeedsSignIn(t *testing.T) {
 	c := newClient(t)
-	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/sections", "/api/sections/1", "/api/audio", "/api/audio/1"} {
+	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/sections", "/api/sections/1", "/api/audio", "/api/audio/1", "/api/backup"} {
 		c.expect(http.StatusUnauthorized, "GET", path, "")
 	}
 	c.expect(http.StatusUnauthorized, "PUT", "/api/settings", `{"newPerDay":5}`)
 	c.expect(http.StatusUnauthorized, "PUT", "/api/audio/1", trackContent)
+	c.expect(http.StatusUnauthorized, "PUT", "/api/backup", "{}")
 	c.expect(http.StatusUnauthorized, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
 	c.expect(http.StatusOK, "GET", "/api/health", "")
 }
@@ -153,6 +154,20 @@ func TestSettingsAreValidated(t *testing.T) {
 	if summary.NewPerDay != 1 || summary.NewInRound != 1 {
 		t.Fatalf("got %+v", summary)
 	}
+}
+
+func TestBackupRoundTrip(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusNoContent, "PUT", "/api/words/1/card", "")
+	saved := c.expect(http.StatusOK, "GET", "/api/backup", "")
+	if disposition := saved.Header().Get("Content-Disposition"); !strings.HasPrefix(disposition, "attachment;") {
+		t.Fatalf("got %q", disposition)
+	}
+	c.expect(http.StatusNoContent, "PUT", "/api/backup", saved.Body.String())
+	c.expect(http.StatusConflict, "PUT", "/api/backup", strings.Replace(saved.Body.String(), "alpha", "gamma", 1))
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/backup", booktest.JSON("unlockable", "root"))
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/backup", `{"version":2}`)
 }
 
 func TestAudioSupportsRanges(t *testing.T) {

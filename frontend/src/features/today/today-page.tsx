@@ -135,7 +135,7 @@ function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: 
         </div>
         <div className="-ml-4 flex sm:ml-0">
           <Button asChild variant="ghost" className="h-11 text-base">
-            <Link to="/import">匯入內容</Link>
+            <Link to="/import">匯入與備份</Link>
           </Button>
           <Button variant="ghost" className="h-11 text-base" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
             登出

@@ -6,6 +6,7 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { useSummary } from '@/lib/summary'
+import { ProgressBackup } from './progress-backup'
 import { runUploads, sortFiles, type Upload } from './uploads'
 
 type AudioTrack = { track: number; hash: string }
@@ -23,7 +24,8 @@ export function ImportPage() {
         <ChevronLeft className="size-5" />
         今天
       </Link>
-      <h1 className="text-3xl font-bold">匯入內容</h1>
+      <h1 className="text-3xl font-bold">匯入與備份</h1>
+      <h2 className="mt-8 text-xl font-bold">匯入內容</h2>
       <p className="mt-3">一次選好所有單字檔（.json）和音檔（001.mp3 這類檔名）。重複匯入會更新內容，學習進度會保留。</p>
       <div className="mt-8">
         <QueryState query={audio}>
@@ -37,6 +39,7 @@ export function ImportPage() {
           )}
         </QueryState>
       </div>
+      <ProgressBackup learnedCount={summary.data?.learnedCount ?? 0} />
     </>
   )
 }
