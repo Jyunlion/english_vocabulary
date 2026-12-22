@@ -30,7 +30,7 @@ test('unchanged audio is skipped and a failure does not stop the rest', async ()
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     requests.push(`${init.method} ${url}`)
     if (url === '/api/audio/2') return new Response(JSON.stringify({ detail: '這個檔案不是 MP3 音檔。' }), { status: 422 })
-    return url === '/api/imports' ? Response.json({ wordCount: 4, readingCount: 1, affixCount: 0 }) : new Response(null, { status: 204 })
+    return url === '/api/imports' ? Response.json({ wordCount: 4, readingCount: 1, affixCount: 0, guideCount: 0 }) : new Response(null, { status: 204 })
   })
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ID3 same'))
   const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
@@ -39,8 +39,8 @@ test('unchanged audio is skipped and a failure does not stop the rest', async ()
   expect(await outcomes(uploads, new Map([[1, hash]]))).toEqual({
     '001.mp3': { status: 'unchanged' },
     '002.mp3': { status: 'failed', message: '這個檔案不是 MP3 音檔。' },
-    '003.mp3': { status: 'saved', wordCount: 0, readingCount: 0, affixCount: 0 },
-    'a.json': { status: 'saved', wordCount: 4, readingCount: 1, affixCount: 0 },
+    '003.mp3': { status: 'saved', wordCount: 0, readingCount: 0, affixCount: 0, guideCount: 0 },
+    'a.json': { status: 'saved', wordCount: 4, readingCount: 1, affixCount: 0, guideCount: 0 },
   })
   expect(requests).not.toContain('PUT /api/audio/1')
 })

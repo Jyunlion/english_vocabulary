@@ -12,7 +12,7 @@ import { runUploads, sortFiles, type Upload } from './uploads'
 
 type AudioTrack = { track: number; hash: string }
 type Failure = { upload: Upload; message: string }
-type Run = { total: number; finished: number; words: number; readings: number; affixes: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
+type Run = { total: number; finished: number; words: number; readings: number; affixes: number; guides: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
 
 const maxListedFiles = 20
 
@@ -82,7 +82,7 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
   }, [uploading])
 
   async function start(uploads: Upload[], ignored: string[] = []) {
-    setRun({ total: uploads.length, finished: 0, words: 0, readings: 0, affixes: 0, audio: 0, unchanged: 0, failures: [], ignored })
+    setRun({ total: uploads.length, finished: 0, words: 0, readings: 0, affixes: 0, guides: 0, audio: 0, unchanged: 0, failures: [], ignored })
     const savedHashes = new Map(tracks.map(({ track, hash }) => [track, hash]))
     await runUploads(uploads, savedHashes, leaving.current.signal, (upload, outcome) =>
       setRun((previous) => {
@@ -95,11 +95,12 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
           next.words += outcome.wordCount
           next.readings += outcome.readingCount
           next.affixes += outcome.affixCount
+          next.guides += outcome.guideCount
         }
         return next
       }),
     )
-    for (const key of ['summary', 'sections', 'readings', 'affixes', 'audio']) void queryClient.invalidateQueries({ queryKey: [key] })
+    for (const key of ['summary', 'sections', 'readings', 'affixes', 'guides', 'audio']) void queryClient.invalidateQueries({ queryKey: [key] })
   }
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
@@ -182,6 +183,7 @@ function describe(run: Run) {
     run.words > 0 && `${run.words} 個單字`,
     run.readings > 0 && `${run.readings} 篇短文`,
     run.affixes > 0 && `${run.affixes} 個字首字根`,
+    run.guides > 0 && `${run.guides} 篇說明`,
     run.audio > 0 && `${run.audio} 個音檔`,
   ].filter(Boolean)
   const sentences = [

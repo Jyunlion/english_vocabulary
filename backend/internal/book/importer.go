@@ -13,6 +13,7 @@ type ImportFile struct {
 	Sections []ImportSection `json:"sections"`
 	Readings []ImportReading `json:"readings"`
 	Affixes  []Affix         `json:"affixes"`
+	Guides   []ImportGuide   `json:"guides"`
 }
 
 type ImportSection struct {
@@ -56,8 +57,8 @@ func (f ImportFile) WordCount() int {
 }
 
 func (f ImportFile) validate() error {
-	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 {
-		return errors.New("content has no sections, readings or affixes")
+	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 && len(f.Guides) == 0 {
+		return errors.New("content has no sections, readings, affixes or guides")
 	}
 	var problems []error
 	for _, section := range f.Sections {
@@ -88,6 +89,11 @@ func (f ImportFile) validate() error {
 		seen[affix.Affix] = true
 		if err := affix.validate(); err != nil {
 			problems = append(problems, fmt.Errorf("affix %q: %w", affix.Affix, err))
+		}
+	}
+	for _, guide := range f.Guides {
+		if err := guide.validate(); err != nil {
+			problems = append(problems, fmt.Errorf("guide %q: %w", guide.Title, err))
 		}
 	}
 	return errors.Join(problems...)

@@ -99,5 +99,6 @@ func importWords(ctx context.Context, store *book.Store, path string) (string, e
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("%d words, %d readings, %d affixes", content.WordCount(), len(content.Readings), len(content.Affixes)), store.Import(ctx, content)
+	return fmt.Sprintf("%d words, %d readings, %d affixes, %d guides",
+		content.WordCount(), len(content.Readings), len(content.Affixes), len(content.Guides)), store.Import(ctx, content)
 }

@@ -12,6 +12,8 @@ export type SearchResults = { words: SearchResult[]; similar: boolean }
 export type ReadingTitle = { id: number; title: string; translation: string; page: number; extra: boolean; own: boolean; finished: boolean }
 export type Paragraph = { text: string; translation: string; focus: string[] | null }
 export type Reading = ReadingTitle & { paragraphs: Paragraph[] }
+export type GuideTitle = { id: number; title: string }
+export type Guide = GuideTitle & { summary: string[]; pages: { number: number; width: number; height: number }[] }
 export type ListedAffix = {
   affix: string
   variants: string[]
@@ -63,6 +65,14 @@ export function useAffixes() {
   return useQuery({
     queryKey: ['affixes'],
     queryFn: async () => (await api<{ affixes: ListedAffix[] }>('/affixes')).affixes,
+    staleTime: Infinity,
+  })
+}
+
+export function useGuides() {
+  return useQuery({
+    queryKey: ['guides'],
+    queryFn: async () => (await api<{ guides: GuideTitle[] }>('/guides')).guides,
     staleTime: Infinity,
   })
 }
