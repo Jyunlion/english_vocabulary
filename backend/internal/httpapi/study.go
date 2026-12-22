@@ -138,6 +138,15 @@ func (h studyHandler) readingWords(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, map[string]any{"words": words}, err)
 }
 
+func (h studyHandler) families(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	families, err := h.study.Families(r.Context(), id)
+	respond(w, r, map[string]any{"families": families}, err)
+}
+
 func respond(w http.ResponseWriter, r *http.Request, body any, err error) {
 	if err != nil {
 		writeStudyError(w, r, err)

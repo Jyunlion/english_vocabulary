@@ -457,6 +457,17 @@ test('a round loaded before losing the network can be left and continued', async
   expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
 })
 
+test('a word lists the others that share its root', async () => {
+  replies['GET /api/words/7/families'] = [
+    { status: 200, body: { families: [{ root: 'fill', meaning: 'fill', words: [{ headword: 'refill', meaning: '補充', learned: true }] }] } },
+  ]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' ')
+  await userEvent.click(screen.getByText('同字根的單字'))
+  expect((await screen.findByText('refill')).closest('li')).toHaveTextContent('refill補充學過')
+})
+
 test('practice continues where it stopped', async () => {
   const other = { ...word, id: 8, headword: 'reusable' }
   replies['GET /api/learned'] = [

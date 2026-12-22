@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { PlayButton } from '@/components/word/play-button'
+import { WordFamilies } from '@/components/word/word-families'
 import { groupRelated, relationLabel, splitByFocus, type Example, type Word } from '@/lib/book'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 
@@ -46,6 +47,7 @@ export function WordDetail({ word, player }: { word: Word; player: ClipPlayer })
           ))}
         </ul>
       )}
+      <WordFamilies word={word} />
     </div>
   )
 }
