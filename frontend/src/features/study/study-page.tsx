@@ -179,6 +179,11 @@ function Finished({ hasSound, learned, recalled, onNextRound }: FinishedProps) {
       <h1 className="text-3xl font-bold">{finishedBook ? '整本書學完了' : isOffline || remaining > 0 ? '這一輪做完了' : '今天的份做完了'}</h1>
       {finishedBook && <p className="mt-3 text-lg">{describeJourney(finishedBook)}</p>}
       {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
+      {upToDate && !finishedBook && upToDate.sectionsFinished.length > 0 && (
+        <p className="mt-3 text-lg">
+          <strong lang="en">{upToDate.sectionsFinished.join(', ')}</strong> 的單字都學過了。
+        </p>
+      )}
       {remaining > 0 && upToDate && upToDate.reviewsDue > 0 && (
         <p className="mt-3">還累積 {upToDate.reviewsDue} 個要複習。今天先休息也可以，明天再做。</p>
       )}

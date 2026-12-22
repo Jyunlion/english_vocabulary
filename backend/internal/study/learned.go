@@ -1,8 +1,10 @@
 package study
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -12,6 +14,7 @@ const (
 	recentLearningDays  = 7
 	oftenForgottenTimes = 2
 	oftenForgottenLimit = 20
+	lookalikePairLimit  = 10
 )
 
 type LearnedDay struct {
@@ -24,10 +27,16 @@ type ForgottenWord struct {
 	Times int `json:"times"`
 }
 
+type LookalikeWord struct {
+	WordProgress
+	LooksLike string `json:"looksLike"`
+}
+
 type Learned struct {
 	Today          string          `json:"today"`
 	Days           []LearnedDay    `json:"days"`
 	OftenForgotten []ForgottenWord `json:"oftenForgotten"`
+	Lookalikes     []LookalikeWord `json:"lookalikes"`
 	Recall         Recall          `json:"recall"`
 	Upcoming       []DueDay        `json:"upcoming"`
 }
@@ -62,6 +71,22 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, word := range often {
 		ids = append(ids, word.WordID)
 	}
+	reviewed := []int64{}
+	for id, card := range cards {
+		if card.LastReviewedOn != nil {
+			reviewed = append(reviewed, id)
+		}
+	}
+	slices.SortFunc(reviewed, func(a, b int64) int {
+		return cmp.Or(cards[b].LastReviewedOn.Compare(*cards[a].LastReviewedOn), cmp.Compare(a, b))
+	})
+	pairs, err := s.book.LookalikePairs(ctx, slices.Concat(ids, reviewed), reviewed, lookalikePairLimit)
+	if err != nil {
+		return Learned{}, err
+	}
+	for _, pair := range pairs {
+		ids = append(ids, pair[:]...)
+	}
 	words, err := s.book.Words(ctx, ids)
 	if err != nil {
 		return Learned{}, err
@@ -70,7 +95,7 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, word := range words {
 		progress[word.ID] = WordProgress{Word: word, Status: status(cards, word.ID)}
 	}
-	learned := Learned{Today: s.Today().Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}}
+	learned := Learned{Today: s.Today().Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, Lookalikes: []LookalikeWord{}}
 	for _, word := range recent {
 		date := word.On.Format(time.DateOnly)
 		if last := len(learned.Days) - 1; last < 0 || learned.Days[last].Date != date {
@@ -81,6 +106,12 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	}
 	for _, word := range often {
 		learned.OftenForgotten = append(learned.OftenForgotten, ForgottenWord{WordProgress: progress[word.WordID], Times: word.Times})
+	}
+	for _, pair := range pairs {
+		first, second := progress[pair[0]], progress[pair[1]]
+		learned.Lookalikes = append(learned.Lookalikes,
+			LookalikeWord{WordProgress: first, LooksLike: second.Headword},
+			LookalikeWord{WordProgress: second, LooksLike: first.Headword})
 	}
 	if learned.Recall, err = s.store.recall(ctx, s.Today().AddDate(0, 0, 1-recallDays)); err != nil {
 		return Learned{}, err

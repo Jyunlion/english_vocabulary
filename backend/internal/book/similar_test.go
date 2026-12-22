@@ -53,6 +53,22 @@ func TestAllowedTyposGrowWithLength(t *testing.T) {
 	}
 }
 
+func TestLookalikePairsUseEveryWordOnce(t *testing.T) {
+	spellings := []spelling{
+		{ID: 1, Headword: "sampling"},
+		{ID: 2, Headword: "stapling"},
+		{ID: 3, Headword: "scampling"},
+		{ID: 4, Headword: "bottle"},
+		{ID: 5, Headword: "battle"},
+	}
+	if got := lookalikePairs(spellings, []int64{9, 5, 2, 1, 3, 4}, 3); !slices.Equal(got, [][2]int64{{5, 4}, {2, 1}}) {
+		t.Errorf("got %v", got)
+	}
+	if got := lookalikePairs(spellings, []int64{5, 2}, 1); !slices.Equal(got, [][2]int64{{5, 4}}) {
+		t.Errorf("got %v", got)
+	}
+}
+
 func TestLookalikesLeaveOutFormsOfTheSameWord(t *testing.T) {
 	word := spelling{ID: 1, Headword: "sampling", Related: []string{"sampline"}}
 	spellings := []spelling{

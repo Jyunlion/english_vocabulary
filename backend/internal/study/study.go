@@ -44,26 +44,27 @@ type Day struct {
 }
 
 type Summary struct {
-	Date               string `json:"date"`
-	ReviewsDue         int    `json:"reviewsDue"`
-	ReviewsInRound     int    `json:"reviewsInRound"`
-	NewInRound         int    `json:"newInRound"`
-	ToRecall           int    `json:"toRecall"`
-	NewWordsPaused     bool   `json:"newWordsPaused"`
-	IntroducedToday    int    `json:"introducedToday"`
-	ReviewedToday      int    `json:"reviewedToday"`
-	DueTomorrow        int    `json:"dueTomorrow"`
-	NewPerDay          int    `json:"newPerDay"`
-	Streak             int    `json:"streak"`
-	Days               []Day  `json:"days"`
-	WordCount          int    `json:"wordCount"`
-	LearnedCount       int    `json:"learnedCount"`
-	NotIntroduced      int    `json:"notIntroduced"`
-	LearnedThroughPage int    `json:"learnedThroughPage"`
-	BackupOverdue      bool   `json:"backupOverdue"`
-	StartedOn          string `json:"startedOn"`
-	ActiveDayCount     int    `json:"activeDayCount"`
-	FirmCount          int    `json:"firmCount"`
+	Date               string   `json:"date"`
+	ReviewsDue         int      `json:"reviewsDue"`
+	ReviewsInRound     int      `json:"reviewsInRound"`
+	NewInRound         int      `json:"newInRound"`
+	ToRecall           int      `json:"toRecall"`
+	NewWordsPaused     bool     `json:"newWordsPaused"`
+	IntroducedToday    int      `json:"introducedToday"`
+	ReviewedToday      int      `json:"reviewedToday"`
+	DueTomorrow        int      `json:"dueTomorrow"`
+	NewPerDay          int      `json:"newPerDay"`
+	Streak             int      `json:"streak"`
+	Days               []Day    `json:"days"`
+	WordCount          int      `json:"wordCount"`
+	LearnedCount       int      `json:"learnedCount"`
+	NotIntroduced      int      `json:"notIntroduced"`
+	LearnedThroughPage int      `json:"learnedThroughPage"`
+	BackupOverdue      bool     `json:"backupOverdue"`
+	SectionsFinished   []string `json:"sectionsFinished"`
+	StartedOn          string   `json:"startedOn"`
+	ActiveDayCount     int      `json:"activeDayCount"`
+	FirmCount          int      `json:"firmCount"`
 }
 
 type QueueItem struct {
@@ -236,6 +237,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	for _, section := range p.sections {
 		summary.WordCount += len(section.WordIDs)
 	}
+	summary.SectionsFinished = sectionsFinishedOn(p.today, p.sections, p.cards)
 	summary.NotIntroduced = summary.WordCount - len(p.cards)
 	summary.LearnedThroughPage, err = s.store.learnedThroughPage(ctx)
 	if err != nil {
@@ -244,6 +246,21 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	lastBackup, err := s.store.lastBackupOn(ctx)
 	summary.BackupOverdue = backupOverdue(lastBackup, activeDays, p.today)
 	return summary, err
+}
+
+func sectionsFinishedOn(day time.Time, sections []book.Section, cards map[int64]card) []string {
+	finished := []string{}
+	for _, section := range sections {
+		if section.Part == book.AlphabeticalPart {
+			continue
+		}
+		waits := slices.ContainsFunc(section.WordIDs, func(id int64) bool { return cards[id].LastReviewedOn == nil })
+		isRecent := slices.ContainsFunc(section.WordIDs, func(id int64) bool { return cards[id].IntroducedOn.Equal(day) })
+		if !waits && isRecent && !slices.Contains(finished, section.Affix) {
+			finished = append(finished, section.Affix)
+		}
+	}
+	return finished
 }
 
 func (s *Service) Queue(ctx context.Context) (Queue, error) {

@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book/booktest"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
 
@@ -49,6 +51,27 @@ func TestOnlyWordsForgottenMoreThanOnceAndNotYetFirmAreOftenForgotten(t *testing
 	}
 	got := f.learned().OftenForgotten
 	if len(got) != 2 || got[0].Headword != "word002" || got[0].Times != 3 || got[1].Headword != "word001" {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestLookalikesAreListedOnceBothWereReviewed(t *testing.T) {
+	f := newFixture(t, 1)
+	if err := book.NewStore(f.pool).Import(context.Background(), booktest.File("stapling", "sampling")); err != nil {
+		t.Fatal(err)
+	}
+	ids := map[string]int64{}
+	for _, item := range f.queue() {
+		ids[item.Word.Headword] = item.Word.ID
+		f.introduce(item.Word.ID)
+	}
+	f.review(ids["stapling"], study.Recalled)
+	if got := f.learned().Lookalikes; len(got) != 0 {
+		t.Fatalf("got %+v", got)
+	}
+	f.review(ids["sampling"], study.Recalled)
+	got := f.learned().Lookalikes
+	if len(got) != 2 || got[0].LooksLike != got[1].Headword || got[1].LooksLike != got[0].Headword {
 		t.Fatalf("got %+v", got)
 	}
 }

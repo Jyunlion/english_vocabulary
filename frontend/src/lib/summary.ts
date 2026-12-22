@@ -20,6 +20,7 @@ export type Summary = {
   notIntroduced: number
   learnedThroughPage: number
   backupOverdue: boolean
+  sectionsFinished: string[]
   startedOn: string
   activeDayCount: number
   firmCount: number
