@@ -17,7 +17,8 @@ import (
 const maxSearchLength = 50
 
 type studyHandler struct {
-	study *study.Service
+	secure bool
+	study  *study.Service
 }
 
 func (h studyHandler) summary(w http.ResponseWriter, r *http.Request) {

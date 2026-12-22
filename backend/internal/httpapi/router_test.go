@@ -369,3 +369,19 @@ func TestFinishedReadingSurvivesReimport(t *testing.T) {
 		t.Fatalf("got %s", got)
 	}
 }
+
+func TestReminderIsADailyCalendarEvent(t *testing.T) {
+	c := newClient(t)
+	c.expect(http.StatusUnauthorized, "GET", "/api/reminder.ics?time=07:30", "")
+	c.signIn()
+	c.expect(http.StatusBadRequest, "GET", "/api/reminder.ics?time=25:00", "")
+	response := c.expect(http.StatusOK, "GET", "/api/reminder.ics?time=07:30", "")
+	if got := response.Header().Get("Content-Type"); got != "text/calendar; charset=utf-8" {
+		t.Fatalf("got %s", got)
+	}
+	for _, want := range []string{"T073000\r\n", "\r\nRRULE:FREQ=DAILY\r\n", "\r\nURL:http://example.com/\r\n"} {
+		if !strings.Contains(response.Body.String(), want) {
+			t.Errorf("missing %q in %s", want, response.Body)
+		}
+	}
+}

@@ -14,6 +14,7 @@ import { isAutoPlayOn, setAutoPlay } from '@/lib/auto-play'
 import { useOutbox } from '@/lib/outbox'
 import { canLearnMore, finishEstimate, inRound, isExtra, useSummary, type Summary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
+import { DailyReminder } from './daily-reminder'
 
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
 const weekdays = ['日', '一', '二', '三', '四', '五', '六']
@@ -228,6 +229,7 @@ function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: 
         />
         看到答案時自動播放發音
       </Label>
+      <DailyReminder />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Label htmlFor="new-per-day" className="text-base font-normal">
