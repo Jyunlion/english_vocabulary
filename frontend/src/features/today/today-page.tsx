@@ -57,8 +57,11 @@ function Assignment({ summary }: { summary: Summary }) {
       </section>
     )
   }
-  const recalls = summary.reviewsInRound + summary.toRecall
-  const parts = [recalls > 0 && `複習 ${recalls} 個`, summary.newInRound > 0 && `學 ${summary.newInRound} 個新單字`]
+  const parts = [
+    summary.reviewsInRound > 0 && `複習 ${summary.reviewsInRound} 個`,
+    summary.newInRound > 0 && `學 ${summary.newInRound} 個新單字`,
+    summary.toRecall > 0 && `回想剛學的 ${summary.toRecall} 個`,
+  ]
   return (
     <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
       <h1 className="text-3xl leading-snug font-bold sm:text-4xl">{parts.filter(Boolean).join('，')}</h1>

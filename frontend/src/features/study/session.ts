@@ -3,10 +3,11 @@ import type { Section, Word } from '@/lib/book'
 export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section }
 export type Rating = 'forgot' | 'recalled' | 'easy'
 
-export type Session = { pending: QueueItem[]; done: number; learned: number; recalled: number }
+export type Queue = { items: QueueItem[]; learnedToday: number; recalledToday: number }
+export type Session = { pending: QueueItem[]; learned: number; recalled: number }
 
-export function startSession(items: QueueItem[]): Session {
-  return { pending: items, done: 0, learned: 0, recalled: 0 }
+export function startSession({ items, learnedToday, recalledToday }: Queue): Session {
+  return { pending: items, learned: learnedToday, recalled: recalledToday }
 }
 
 export function afterLearning(session: Session): Session {
@@ -14,7 +15,6 @@ export function afterLearning(session: Session): Session {
   return {
     ...session,
     pending: [...rest, { ...current, mode: 'review' }],
-    done: session.done + 1,
     learned: session.learned + 1,
   }
 }
@@ -22,11 +22,15 @@ export function afterLearning(session: Session): Session {
 export function afterRating(session: Session, rating: Rating): Session {
   const [current, ...rest] = session.pending
   if (rating === 'forgot') return { ...session, pending: [...rest, current] }
-  return { ...session, pending: rest, done: session.done + 1, recalled: session.recalled + 1 }
+  return { ...session, pending: rest, recalled: session.recalled + 1 }
+}
+
+export function stepsLeft(session: Session) {
+  return session.pending.reduce((sum, item) => sum + (item.mode === 'learn' ? 2 : 1), 0)
 }
 
 export function progress(session: Session) {
-  const upcoming = session.pending.reduce((sum, item) => sum + (item.mode === 'learn' ? 2 : 1), 0)
-  const total = session.done + upcoming
-  return total === 0 ? 1 : session.done / total
+  const done = session.learned + session.recalled
+  const total = done + stepsLeft(session)
+  return total === 0 ? 1 : done / total
 }

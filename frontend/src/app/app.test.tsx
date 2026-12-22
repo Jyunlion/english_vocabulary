@@ -1,4 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { onlineManager } from '@tanstack/react-query'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Section, Word } from '@/lib/book'
@@ -51,7 +52,7 @@ beforeEach(() => {
   replies = {
     'GET /api/session': [{ status: 204 }],
     'GET /api/summary': [{ status: 200, body: summary }],
-    'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section }] } }],
+    'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section }], learnedToday: 0, recalledToday: 0 } }],
   }
   vi.stubGlobal('scrollTo', vi.fn())
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
@@ -110,7 +111,7 @@ test('a rating that fails to save keeps the word and retries with the same id', 
   await userEvent.keyboard(' 2')
   expect(await screen.findByRole('alert')).toHaveTextContent('沒有存到')
   await userEvent.keyboard('2')
-  expect(await screen.findByText('想起 1 個單字。')).toBeInTheDocument()
+  expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
   const saves = requests.filter(({ key }) => key.startsWith('PUT'))
   expect(saves).toHaveLength(2)
   expect(saves[0].key).toBe(saves[1].key)
@@ -124,7 +125,7 @@ test('the last forgotten word is hidden again and its next rating is a new one',
   await userEvent.keyboard(' 1')
   expect(await screen.findByRole('button', { name: '看答案' })).toBeInTheDocument()
   await userEvent.keyboard(' 2')
-  expect(await screen.findByText('想起 1 個單字。')).toBeInTheDocument()
+  expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
   const saves = requests.filter(({ key }) => key.startsWith('PUT'))
   expect(saves).toHaveLength(2)
   expect(saves[0].key).not.toBe(saves[1].key)
@@ -143,7 +144,7 @@ test('undoing a rating brings the word back with its answer and saves a new rati
   expect(await screen.findByText('可重新裝填的')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '復原上一次評分' })).not.toBeInTheDocument()
   await userEvent.keyboard('2')
-  expect(await screen.findByText('想起 1 個單字。')).toBeInTheDocument()
+  expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
   const [first, second] = requests.filter(({ key }) => key.startsWith('PUT'))
   const undone = requests.filter(({ key }) => key.startsWith('DELETE'))
   expect(undone[1].key.replace('DELETE', 'PUT')).toBe(first.key)
@@ -204,4 +205,38 @@ test('an expired session returns to sign in', async () => {
   replies['GET /api/queue'] = [{ status: 401, body: { detail: '登入已過期。' } }]
   open('/study')
   expect(await screen.findByLabelText('密碼')).toBeInTheDocument()
+})
+
+test('a double tap does not rate a word before its answer is seen', async () => {
+  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-13' } }]
+  open('/study')
+  const show = await screen.findByRole('button', { name: '看答案' })
+  await new Promise((resolve) => setTimeout(resolve, 450))
+  await userEvent.click(show)
+  await userEvent.click(screen.getByRole('button', { name: '想起來了' }))
+  expect(requests.filter(({ key }) => key.startsWith('PUT'))).toHaveLength(0)
+  await new Promise((resolve) => setTimeout(resolve, 450))
+  await userEvent.click(screen.getByRole('button', { name: '想起來了' }))
+  expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
+})
+
+test('losing the network while saving is explained and the rating is sent once it is back', async () => {
+  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-13' } }]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  act(() => onlineManager.setOnline(false))
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByText(/沒有網路。先別關掉這個畫面/)).toBeInTheDocument()
+  expect(requests.filter(({ key }) => key.startsWith('PUT'))).toHaveLength(0)
+  act(() => onlineManager.setOnline(true))
+  expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
+})
+
+test('an interrupted day shows what is left without mixing just learned words into the reviews', async () => {
+  replies['GET /api/summary'] = [
+    { status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 6, toRecall: 4, introducedToday: 4, reviewedToday: 3 } },
+  ]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '學 6 個新單字，回想剛學的 4 個' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '繼續' })).toBeInTheDocument()
 })

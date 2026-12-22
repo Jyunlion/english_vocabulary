@@ -25,6 +25,7 @@ func NewStore(pool *pgxpool.Pool) *Store {
 type dayCounts struct {
 	introduced int
 	reviewed   int
+	recalled   int
 }
 
 func (s *Store) cards(ctx context.Context) (map[int64]card, error) {
@@ -58,8 +59,9 @@ func (s *Store) countsOn(ctx context.Context, day time.Time) (dayCounts, error) 
 	var counts dayCounts
 	err := s.pool.QueryRow(ctx, `
 		SELECT (SELECT count(*) FROM cards WHERE introduced_on = $1),
-		       (SELECT count(DISTINCT word_id) FROM reviews WHERE reviewed_on = $1)`, day,
-	).Scan(&counts.introduced, &counts.reviewed)
+		       (SELECT count(DISTINCT word_id) FROM reviews WHERE reviewed_on = $1),
+		       (SELECT count(*) FROM cards WHERE last_reviewed_on = $1 AND due_on > $1)`, day,
+	).Scan(&counts.introduced, &counts.reviewed, &counts.recalled)
 	if err != nil {
 		return counts, fmt.Errorf("count day: %w", err)
 	}

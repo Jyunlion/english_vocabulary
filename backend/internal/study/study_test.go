@@ -40,11 +40,16 @@ func newFixture(t *testing.T, words int) *fixture {
 
 func (f *fixture) queue() []study.QueueItem {
 	f.t.Helper()
-	items, err := f.service.Queue(context.Background())
+	return f.fullQueue().Items
+}
+
+func (f *fixture) fullQueue() study.Queue {
+	f.t.Helper()
+	queue, err := f.service.Queue(context.Background())
 	if err != nil {
 		f.t.Fatal(err)
 	}
-	return items
+	return queue
 }
 
 func (f *fixture) summary() study.Summary {
@@ -280,5 +285,23 @@ func TestSectionProgress(t *testing.T) {
 		if detail.Words[i].Status != want {
 			t.Errorf("word %d: got %s, want %s", i, detail.Words[i].Status, want)
 		}
+	}
+}
+
+func TestQueueCountsWhatWasDoneBeforeAnInterruption(t *testing.T) {
+	f := newFixture(t, 5)
+	ids := f.queue()
+	for _, item := range ids[:3] {
+		f.introduce(item.Word.ID)
+	}
+	f.review(ids[0].Word.ID, study.Recalled)
+	f.review(ids[1].Word.ID, study.Forgot)
+	queue := f.fullQueue()
+	if queue.LearnedToday != 3 || queue.RecalledToday != 1 || len(queue.Items) != 4 {
+		t.Fatalf("learned %d, recalled %d, %d left", queue.LearnedToday, queue.RecalledToday, len(queue.Items))
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if queue := f.fullQueue(); queue.LearnedToday != 0 || queue.RecalledToday != 0 {
+		t.Fatalf("counted %+v on the next day", queue)
 	}
 }
