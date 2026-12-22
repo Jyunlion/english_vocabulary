@@ -1,13 +1,11 @@
 import { api, isUnreachable } from '@/lib/api'
 import { savedFirst } from '@/lib/outbox'
-import { forget, keep, kept } from '@/lib/kept-today'
-import { startSession, type Queue, type Session } from './session'
+import { keep, kept } from '@/lib/kept-today'
+import { startSession, type Queue, type Session, type Step } from './session'
 
 const storageKey = 'study-round'
 const tomorrowKey = 'tomorrow-round'
-const undoKey = 'undo-step'
-
-export type UndoStep = { before: Session; reviewPath: string | null }
+const stepsKey = 'undo-steps'
 
 export function keepSession(session: Session) {
   keep(storageKey, session)
@@ -17,13 +15,12 @@ export function keptSession() {
   return kept<Session>(storageKey) ?? kept<Session>(tomorrowKey)
 }
 
-export function keepUndo(step: UndoStep | null) {
-  if (step) keep(undoKey, step)
-  else forget(undoKey)
+export function keepSteps(steps: Step[]) {
+  keep(stepsKey, steps)
 }
 
-export function keptUndo() {
-  return kept<UndoStep>(undoKey)
+export function keptSteps() {
+  return kept<Step[]>(stepsKey) ?? []
 }
 
 export async function fetchSession() {

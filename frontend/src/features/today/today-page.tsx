@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
+import { AutoPlayToggle } from '@/components/auto-play-toggle'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
@@ -12,7 +13,6 @@ import { fetchSession, keptSession } from '@/features/study/kept-session'
 import { stepsLeft, type Session } from '@/features/study/session'
 import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { api, isUnreachable } from '@/lib/api'
-import { isAutoPlayOn, setAutoPlay } from '@/lib/auto-play'
 import { useOutbox } from '@/lib/outbox'
 import { minutesFor } from '@/lib/pace'
 import { canLearnMore, finishEstimate, inRound, isExtra, stepsInRound, useSummary, type Summary } from '@/lib/summary'
@@ -252,7 +252,6 @@ function BackupReminder() {
 
 function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => void }) {
   const queryClient = useQueryClient()
-  const [autoPlay, setAutoPlayState] = useState(isAutoPlayOn)
   const save = useMutation({
     mutationFn: (newPerDay: number) => api('/settings', 'PUT', { newPerDay }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['summary'] }),
@@ -265,18 +264,9 @@ function Preferences({ summary, onSignedOut }: { summary: Summary; onSignedOut: 
   const error = save.error ?? signOut.error ?? signOutOthers.error
   return (
     <section className="border-t pt-6">
-      <Label className="mb-4 flex min-h-11 w-fit items-center gap-3 text-base font-normal">
-        <input
-          type="checkbox"
-          className="size-5 accent-foreground"
-          checked={autoPlay}
-          onChange={(event) => {
-            setAutoPlay(event.target.checked)
-            setAutoPlayState(event.target.checked)
-          }}
-        />
-        看到答案時自動播放發音
-      </Label>
+      <div className="mb-4">
+        <AutoPlayToggle />
+      </div>
       <DailyReminder />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">

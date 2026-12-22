@@ -14,6 +14,7 @@ export type Learned = {
 
 export function chosenWords({ days, oftenForgotten }: Learned, chosen: string): StudiedWord[] {
   if (chosen === 'forgotten') return oftenForgotten
+  if (chosen === 'recent') return days.flatMap(({ words }) => words)
   return days.find(({ date }) => date === chosen)?.words ?? []
 }
 

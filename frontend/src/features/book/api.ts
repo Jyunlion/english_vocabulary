@@ -80,6 +80,7 @@ export function useGuides() {
 }
 
 export const fromToday = { from: 'today' }
+export const fromStudy = { from: 'study' }
 
 export function useReadings() {
   return useQuery({

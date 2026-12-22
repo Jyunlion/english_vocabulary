@@ -140,6 +140,9 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
           <p role="status" className="mt-3">
             {uploading ? `已處理 ${run.finished} 個，共 ${run.total} 個。請先不要離開這個畫面。` : describe(run)}
           </p>
+          {!uploading && isFirstImport && run.words === 0 && run.audio + run.unchanged > 0 && (
+            <p className="mt-3 text-lg font-bold">還缺單字檔，傳完才能開始學。請再選一次單字檔。</p>
+          )}
           {!uploading && run.words > 0 && (
             <Button asChild className="mt-5 h-14 w-full text-lg sm:w-56">
               <Link to="/">看今天要學什麼</Link>

@@ -1,17 +1,26 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { preloadAudio } from '@/lib/audio-cache'
 import type { Word } from '@/lib/book'
+import { keep, kept } from '@/lib/kept-today'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { chosenWords, useLearned } from './api'
 import { clipsOf } from './clips'
 
 const preloadedWords = 3
+const storageKey = 'listening'
+
+type Place = { chosen: string; wordId: number | null }
+
+function keptPosition(chosen: string, words: Word[]) {
+  const place = kept<Place>(storageKey)
+  return place?.chosen === chosen ? Math.max(0, words.findIndex(({ id }) => id === place.wordId)) : 0
+}
 
 export function ListenPage() {
   const { words: chosen = '' } = useParams()
@@ -19,7 +28,7 @@ export function ListenPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       {learned.isSuccess ? (
-        <Playlist words={chosenWords(learned.data, chosen)} />
+        <Playlist chosen={chosen} words={chosenWords(learned.data, chosen)} />
       ) : (
         <div className="px-5 py-6">
           <LeaveLink to="/learned" />
@@ -32,11 +41,15 @@ export function ListenPage() {
   )
 }
 
-function Playlist({ words }: { words: Word[] }) {
+function Playlist({ chosen, words }: { chosen: string; words: Word[] }) {
   const audible = useMemo(() => words.filter(({ audio }) => audio), [words])
-  const [position, setPosition] = useState(0)
+  const [position, setPosition] = useState(() => keptPosition(chosen, audible))
   const { playAll, stop, playing, failed } = useClipPlayer()
   const current = audible.at(position)
+
+  const currentId = current?.id ?? null
+
+  useEffect(() => keep(storageKey, { chosen, wordId: currentId } satisfies Place), [chosen, currentId])
 
   useEffect(() => {
     void preloadAudio(
@@ -107,11 +120,16 @@ function Playlist({ words }: { words: Word[] }) {
       ) : (
         <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
           <h1 className="text-3xl font-bold">{audible.length > 0 ? '播完了' : '沒有可以播放的單字'}</h1>
-          {audible.length > 0 && (
-            <Button className="mt-7 h-14 px-8 text-lg" onClick={() => playFrom(0)}>
-              再聽一次
+          <div className="mt-7 flex flex-wrap gap-3">
+            {audible.length > 0 && (
+              <Button className="h-14 px-8 text-lg" onClick={() => playFrom(0)}>
+                再聽一次
+              </Button>
+            )}
+            <Button asChild variant="outline" className="h-14 px-8 text-lg">
+              <Link to="/learned">回到學過的單字</Link>
             </Button>
-          )}
+          </div>
         </section>
       )}
     </>

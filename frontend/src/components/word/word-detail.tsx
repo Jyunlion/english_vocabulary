@@ -1,8 +1,9 @@
 import { Fragment, type Ref } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { PlayButton } from '@/components/word/play-button'
 import { WordFamilies } from '@/components/word/word-families'
 import { WordNote } from '@/components/word/word-note'
+import { fromStudy } from '@/features/book/api'
 import { groupRelated, relationLabel, splitByFocus, type Marked, type Word } from '@/lib/book'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { useWordNote } from '@/lib/use-word-note'
@@ -11,6 +12,7 @@ type Props = { word: Word; player: ClipPlayer; meaningRef?: Ref<HTMLUListElement
 
 export function WordDetail({ word, player, meaningRef }: Props) {
   const [note, setNote] = useWordNote(word)
+  const { pathname } = useLocation()
   const related = groupRelated(word.related)
   return (
     <div className="space-y-7">
@@ -42,6 +44,7 @@ export function WordDetail({ word, player, meaningRef }: Props) {
             </p>
             <Link
               to={`/readings/${word.story.readingId}`}
+              state={pathname === '/study' ? fromStudy : null}
               className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               延伸短文：

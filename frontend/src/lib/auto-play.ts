@@ -8,6 +8,14 @@ export function isAutoPlayOn() {
   }
 }
 
+export function hasChosenAutoPlay() {
+  try {
+    return localStorage.getItem(storageKey) !== null
+  } catch {
+    return true
+  }
+}
+
 export function setAutoPlay(on: boolean) {
   try {
     localStorage.setItem(storageKey, on ? 'on' : 'off')

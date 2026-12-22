@@ -1,20 +1,36 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
+import { AutoPlayToggle } from '@/components/auto-play-toggle'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { preloadAudio } from '@/lib/audio-cache'
-import { isAutoPlayOn } from '@/lib/auto-play'
+import { hasChosenAutoPlay, isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater, useOutbox } from '@/lib/outbox'
 import { recordStep } from '@/lib/pace'
 import { canLearnMore, inRound, useSummary } from '@/lib/summary'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
-import { keepSession, keepUndo, keptUndo, loadSession, type UndoStep } from './kept-session'
+import { keepSession, keepSteps, keptSteps, loadSession } from './kept-session'
 import { LeaveLink } from './leave-link'
 import { RoundHeader } from './round-header'
-import { afterLearning, afterRating, progress, returnsIn, stepsLeft, withNextReview, type NextReview, type QueueItem, type Rating, type Session } from './session'
+import {
+  addStep,
+  afterLearning,
+  afterRating,
+  answered,
+  progress,
+  returnsIn,
+  stepsLeft,
+  undoStep,
+  withNextReview,
+  type NextReview,
+  type QueueItem,
+  type Rating,
+  type Session,
+  type Step,
+} from './session'
 import { useKeptTomorrow } from './use-kept-tomorrow'
 
 const preloadedCards = 4
@@ -57,14 +73,15 @@ export function StudyPage() {
 function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => void }) {
   const [session, setSession] = useState(opening)
   const [turn, setTurn] = useState(0)
-  const [lastStep, setLastStep] = useState(keptUndo)
+  const [steps, setSteps] = useState(keptSteps)
   const [restored, setRestored] = useState(false)
   const outbox = useOutbox()
   const shownAt = useRef(0)
   const current = session.pending[0]
+  const lastStep = steps.at(-1)
 
   useEffect(() => keepSession(session), [session])
-  useEffect(() => keepUndo(lastStep), [lastStep])
+  useEffect(() => keepSteps(steps), [steps])
 
   useEffect(() => {
     shownAt.current = performance.now()
@@ -78,9 +95,9 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
     )
   }, [session.pending])
 
-  function advance(next: Session, undoable: UndoStep | null, isRestored = false) {
+  function advance(next: Session, nextSteps: Step[], isRestored = false) {
     setSession(next)
-    setLastStep(undoable)
+    setSteps(nextSteps)
     setRestored(isRestored)
     setTurn((previous) => previous + 1)
   }
@@ -88,7 +105,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
   function learned(item: QueueItem) {
     recordStep((performance.now() - shownAt.current) / 1000)
     saveLater(`/words/${item.word.id}/card`, 'PUT')
-    advance(afterLearning(session), { before: session, reviewPath: null })
+    advance(afterLearning(session), addStep(steps, { item, rating: null, reviewPath: null }))
   }
 
   function rated(item: QueueItem, rating: Rating) {
@@ -96,14 +113,14 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
     const reviewPath = `/words/${item.word.id}/reviews/${createUUID()}`
     saveLater<{ next: NextReview }>(reviewPath, 'PUT', { rating }, ({ next }) => {
       setSession((latest) => withNextReview(latest, reviewPath, next))
-      setLastStep((latest) => latest && { ...latest, before: withNextReview(latest.before, reviewPath, next) })
+      setSteps((latest) => latest.map((step) => ({ ...step, item: answered(step.item, reviewPath, next) })))
     })
-    advance(afterRating(session, rating, reviewPath), { before: session, reviewPath })
+    advance(afterRating(session, rating, reviewPath), addStep(steps, { item, rating, reviewPath }))
   }
 
-  function undo({ before, reviewPath }: UndoStep) {
-    if (reviewPath) saveLater(reviewPath, 'DELETE')
-    advance(before, null, true)
+  function undo(step: Step) {
+    if (step.reviewPath) saveLater(step.reviewPath, 'DELETE')
+    advance(undoStep(session, step), steps.slice(0, -1), true)
   }
 
   return (
@@ -114,7 +131,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
         total={1}
         remaining={current ? `還剩 ${stepsLeft(session)} 步` : null}
         undoLabel={lastStep?.reviewPath === null ? '上一個' : '復原'}
-        onUndo={lastStep && (() => undo(lastStep))}
+        onUndo={lastStep ? () => undo(lastStep) : null}
       />
       {outbox.stuck && (
         <p role="status" className="px-5 pb-3 sm:px-8">
@@ -131,15 +148,15 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           onRated={(rating) => rated(current, rating)}
         />
       ) : (
-        <Finished learned={session.learned} recalled={session.recalled} onNextRound={onNextRound} />
+        <Finished hasSound={opening.pending.some(({ word }) => word.audio)} learned={session.learned} recalled={session.recalled} onNextRound={onNextRound} />
       )}
     </main>
   )
 }
 
-type FinishedProps = { learned: number; recalled: number; onNextRound: () => void }
+type FinishedProps = { hasSound: boolean; learned: number; recalled: number; onNextRound: () => void }
 
-function Finished({ learned, recalled, onNextRound }: FinishedProps) {
+function Finished({ hasSound, learned, recalled, onNextRound }: FinishedProps) {
   const queryClient = useQueryClient()
   const summary = useSummary()
   const { waiting, stuck } = useOutbox()
@@ -154,6 +171,7 @@ function Finished({ learned, recalled, onNextRound }: FinishedProps) {
   const upToDate = waiting === 0 && summary.isSuccess && summary.fetchStatus === 'idle' ? summary.data : null
   const isOffline = stuck || summary.isError || summary.fetchStatus === 'paused'
   const remaining = upToDate ? inRound(upToDate) : 0
+  const [offersAutoPlay] = useState(() => hasSound && !hasChosenAutoPlay())
   const results = [learned > 0 && `學了 ${learned} 個新單字`, recalled > 0 && `想起 ${recalled} 個單字`].filter(Boolean)
   return (
     <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
@@ -161,6 +179,11 @@ function Finished({ learned, recalled, onNextRound }: FinishedProps) {
       {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
       {remaining > 0 && upToDate && upToDate.reviewsDue > 0 && (
         <p className="mt-3">還累積 {upToDate.reviewsDue} 個要複習。今天先休息也可以，明天再做。</p>
+      )}
+      {offersAutoPlay && (
+        <div className="mt-5">
+          <AutoPlayToggle />
+        </div>
       )}
       <div className="mt-7 flex flex-wrap gap-3">
         {remaining > 0 && (
