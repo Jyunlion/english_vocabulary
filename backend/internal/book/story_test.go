@@ -12,7 +12,7 @@ import (
 func TestWordsCarryTheirSentenceFromAStory(t *testing.T) {
 	ctx := context.Background()
 	store := book.NewStore(postgrestest.New(t))
-	file := booktest.File("lantern", "carry", "kettle", "camp", "smoke", "ash")
+	file := booktest.File("lantern", "carry", "kettle", "camp", "smoke", "ash", "rope")
 	file.Readings = []book.ImportReading{
 		{Title: "Camp", Translation: "露營", Page: 9, Extra: true, Paragraphs: []book.Paragraph{{
 			Text:        "The camper met Mr. Lin. “Who carried the lanterns?” She did! Then rain fell at the camp.",
@@ -23,6 +23,11 @@ func TestWordsCarryTheirSentenceFromAStory(t *testing.T) {
 			Text:        "He said, “We could all see smoke. It turned into cold ash.”",
 			Translation: "她帶了燈籠。",
 			Focus:       []string{"smoke", "ash"},
+		}}},
+		{Title: "Rope", Translation: "繩子", Page: 11, Extra: true, Paragraphs: []book.Paragraph{{
+			Text:        "“They ran. They held a rope that was much longer than the bridge itself.”",
+			Translation: "她帶了燈籠。",
+			Focus:       []string{"rope"},
 		}}},
 		{Title: "From the book", Translation: "書裡的", Page: 1, Paragraphs: []book.Paragraph{{Text: "A kettle.", Translation: "水壺。", Focus: []string{"kettle"}}}},
 	}
@@ -37,8 +42,10 @@ func TestWordsCarryTheirSentenceFromAStory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{"lantern": "“Who carried the lanterns?” She did!", "carry": "“Who carried the lanterns?” She did!", "kettle": "", "camp": "Then rain fell at the camp.",
-		"smoke": "He said, “We could all see smoke.”", "ash": "“It turned into cold ash.”"}
+	question := "The camper met Mr. Lin. “Who carried the lanterns?” She did!"
+	fire := "He said, “We could all see smoke. It turned into cold ash.”"
+	want := map[string]string{"lantern": question, "carry": question, "kettle": "", "camp": "“Who carried the lanterns?” She did! Then rain fell at the camp.",
+		"smoke": fire, "ash": fire, "rope": "“They held a rope that was much longer than the bridge itself.”"}
 	for _, word := range words {
 		got := ""
 		if word.Story != nil {
