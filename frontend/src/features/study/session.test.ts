@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest'
 import type { Section, Word } from '@/lib/book'
-import { afterLearning, afterRating, progress, startSession, stepsLeft, type QueueItem } from './session'
+import { afterLearning, afterRating, progress, returnsIn, startSession, stepsLeft, type QueueItem } from './session'
+
+const next = { recalled: 2, easy: 8 }
 
 function item(id: number, mode: QueueItem['mode']): QueueItem {
-  return { mode, word: { id } as Word, section: {} as Section }
+  return { mode, word: { id } as Word, section: {} as Section, next }
 }
 
 function start(...items: QueueItem[]) {
@@ -20,10 +22,11 @@ test('a learned word comes back for recall at the end of the round', () => {
 })
 
 test('a forgotten word is asked again until it is recalled', () => {
-  const forgotten = afterRating(start(item(1, 'review'), item(2, 'review')), 'forgot')
+  const forgotten = afterRating(start(item(1, 'review'), item(2, 'review')), 'forgot', { recalled: 1, easy: 3 })
   expect(forgotten.pending.map(({ word }) => word.id)).toEqual([2, 1])
   expect(progress(forgotten)).toBe(0)
-  const finished = afterRating(afterRating(forgotten, 'recalled'), 'easy')
+  expect(forgotten.pending[1].next).toEqual({ recalled: 1, easy: 3 })
+  const finished = afterRating(afterRating(forgotten, 'recalled', next), 'easy', next)
   expect(finished.pending).toEqual([])
   expect(finished.recalled).toBe(2)
   expect(progress(finished)).toBe(1)
@@ -33,4 +36,11 @@ test('progress continues after an interruption', () => {
   const resumed = startSession({ items: [item(3, 'learn'), item(1, 'review')], learnedToday: 2, recalledToday: 1 })
   expect(stepsLeft(resumed)).toBe(3)
   expect(progress(resumed)).toBe(0.5)
+})
+
+test('each rating tells when the word returns', () => {
+  const later = { recalled: 59, easy: 100 }
+  expect(returnsIn('forgot', later)).toBe('今天再來')
+  expect(returnsIn('recalled', later)).toBe('59 天後')
+  expect(returnsIn('easy', later)).toBe('約 3 個月後')
 })

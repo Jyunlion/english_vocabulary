@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -89,8 +88,8 @@ func (h studyHandler) review(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusUnprocessableEntity, "評分只能是忘了、想起來了或很熟。")
 		return
 	}
-	due, err := h.study.Review(r.Context(), id, reviewID, body.Rating)
-	respond(w, r, map[string]string{"dueOn": due.Format(time.DateOnly)}, err)
+	reviewed, err := h.study.Review(r.Context(), id, reviewID, body.Rating)
+	respond(w, r, reviewed, err)
 }
 
 func (h studyHandler) undoReview(w http.ResponseWriter, r *http.Request) {

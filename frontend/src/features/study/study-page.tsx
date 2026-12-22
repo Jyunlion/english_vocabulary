@@ -12,7 +12,7 @@ import { api, ApiError } from '@/lib/api'
 import { canLearnMore, inRound, useSummary } from '@/lib/summary'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { createUUID } from '@/lib/uuid'
-import { afterLearning, afterRating, progress, startSession, stepsLeft, type Queue, type QueueItem, type Rating, type Session } from './session'
+import { afterLearning, afterRating, progress, returnsIn, startSession, stepsLeft, type NextReview, type Queue, type QueueItem, type Rating, type Session } from './session'
 
 const doubleTapMs = 400
 
@@ -101,8 +101,8 @@ function Round({ queue, onNextRound }: { queue: Queue; onNextRound: () => void }
           item={current}
           startRevealed={restored}
           onLearned={() => advance(afterLearning(session), null)}
-          onRated={(rating, reviewPath) =>
-            advance(afterRating(session, rating), reviewPath ? { before: session, reviewPath } : null)
+          onRated={(rating, next, reviewPath) =>
+            advance(afterRating(session, rating, next), reviewPath ? { before: session, reviewPath } : null)
           }
         />
       ) : (
@@ -116,11 +116,11 @@ type CardProps = {
   item: QueueItem
   startRevealed: boolean
   onLearned: () => void
-  onRated: (rating: Rating, reviewPath: string | null) => void
+  onRated: (rating: Rating, next: NextReview, reviewPath: string | null) => void
 }
 
 function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
-  const { word, section, mode } = item
+  const { word, section, mode, next } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const [reviewPath] = useState(() => `/words/${word.id}/reviews/${createUUID()}`)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -129,14 +129,13 @@ function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
   const rate = useMutation({
     mutationFn: async (rating: Rating) => {
       try {
-        await api(reviewPath, 'PUT', { rating })
+        return await api<{ next: NextReview }>(reviewPath, 'PUT', { rating })
       } catch (error) {
-        if (error instanceof ApiError && error.status === 409) return false
+        if (error instanceof ApiError && error.status === 409) return null
         throw error
       }
-      return true
     },
-    onSuccess: (saved, rating) => onRated(saved ? rating : 'recalled', saved ? reviewPath : null),
+    onSuccess: (saved, rating) => (saved ? onRated(rating, saved.next, reviewPath) : onRated('recalled', next, null)),
   })
   const saving = useIsMutating() > 0
   const error = learn.error ?? rate.error
@@ -224,15 +223,18 @@ function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
               <Button
                 key={value}
                 variant={value === 'recalled' ? 'default' : 'outline'}
-                className="h-14 px-2 text-lg"
+                className="h-16 flex-col gap-0.5 px-1 text-lg leading-tight"
                 aria-keyshortcuts={shortcut}
                 disabled={saving}
                 onClick={unlessDoubleTap(() => rate.mutate(value))}
               >
-                {label}
-                <kbd aria-hidden className="hidden font-sans text-sm opacity-70 [@media(hover:hover)]:inline">
-                  {shortcut}
-                </kbd>
+                <span>
+                  {label}
+                  <kbd aria-hidden className="ml-2 hidden font-sans text-sm opacity-70 [@media(hover:hover)]:inline">
+                    {shortcut}
+                  </kbd>
+                </span>
+                <span className="text-sm font-normal opacity-80">{returnsIn(value, next)}</span>
               </Button>
             ))}
           </div>

@@ -68,13 +68,13 @@ func (f *fixture) introduce(id int64) {
 	}
 }
 
-func (f *fixture) review(id int64, rating study.Rating) time.Time {
+func (f *fixture) review(id int64, rating study.Rating) study.Reviewed {
 	f.t.Helper()
-	due, err := f.service.Review(context.Background(), id, uuid.New(), rating)
+	reviewed, err := f.service.Review(context.Background(), id, uuid.New(), rating)
 	if err != nil {
 		f.t.Fatal(err)
 	}
-	return due
+	return reviewed
 }
 
 func (f *fixture) card(id int64) string {
@@ -163,6 +163,31 @@ func TestIntroducedWordWaitsForRecall(t *testing.T) {
 	}
 }
 
+func TestNextReviewMatchesWhatEachRatingSchedules(t *testing.T) {
+	f := newFixture(t, 3)
+	items := f.queue()
+	f.introduce(items[0].Word.ID)
+	f.introduce(items[1].Word.ID)
+	dueIn := func(days int) string {
+		return f.service.Today().AddDate(0, 0, days).Format(time.DateOnly)
+	}
+	for _, item := range append(items, f.queue()...) {
+		if item.Next != items[0].Next || item.Next.Recalled < 1 || item.Next.Easy <= item.Next.Recalled {
+			t.Fatalf("got %+v", item.Next)
+		}
+	}
+	if got := f.review(items[0].Word.ID, study.Easy); got.DueOn != dueIn(items[0].Next.Easy) {
+		t.Fatalf("easy: got %s, offered %d days", got.DueOn, items[0].Next.Easy)
+	}
+	forgotten := f.review(items[1].Word.ID, study.Forgot)
+	if forgotten.DueOn != dueIn(0) {
+		t.Fatalf("forgot: got %s", forgotten.DueOn)
+	}
+	if got := f.review(items[1].Word.ID, study.Recalled); got.DueOn != dueIn(forgotten.Next.Recalled) {
+		t.Fatalf("recalled after forgetting: got %s, offered %d days", got.DueOn, forgotten.Next.Recalled)
+	}
+}
+
 func TestRepeatedReviewCountsOnce(t *testing.T) {
 	f := newFixture(t, 1)
 	id := f.queue()[0].Word.ID
@@ -173,8 +198,8 @@ func TestRepeatedReviewCountsOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	second, err := f.service.Review(context.Background(), id, reviewID, study.Recalled)
-	if err != nil || !first.Equal(second) {
-		t.Fatalf("retry returned %s, %v; want %s", second, err, first)
+	if err != nil || first != second {
+		t.Fatalf("retry returned %v, %v; want %v", second, err, first)
 	}
 	if _, err := f.service.Review(context.Background(), id, uuid.New(), study.Recalled); !errors.Is(err, study.ErrNotDue) {
 		t.Fatalf("got %v", err)
