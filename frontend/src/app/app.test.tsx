@@ -353,12 +353,15 @@ test('learned words are listed by day, with the often forgotten ones', async () 
         today: '2026-03-10',
         days: [{ date: '2026-03-09', words: [{ ...word, status: 'learning' }] }],
         oftenForgotten: [{ ...word, status: 'learning', times: 3 }],
+        recall: { reviewed: 40, remembered: 36 },
+        upcoming: [{ date: '2026-03-11', count: 4 }],
       },
     },
   ]
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: '看學過的單字' }))
   expect(await screen.findByRole('heading', { name: '昨天' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '最近 30 天記得 90%' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '常忘記的' })).toBeInTheDocument()
   expect(screen.getByText('忘過 3 次')).toBeInTheDocument()
 })

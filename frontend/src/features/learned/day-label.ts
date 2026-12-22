@@ -6,5 +6,6 @@ export function dayLabel(date: string, today: string) {
   const daysAgo = Math.round((Date.parse(`${today}T00:00:00Z`) - day.getTime()) / dayMs)
   if (daysAgo === 0) return '今天'
   if (daysAgo === 1) return '昨天'
+  if (daysAgo === -1) return '明天'
   return `${day.getUTCMonth() + 1} 月 ${day.getUTCDate()} 日（${weekdays[day.getUTCDay()]}）`
 }

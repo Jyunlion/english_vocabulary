@@ -7,6 +7,7 @@ import { WordItem } from '@/features/book/word-item'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { useLearned } from './api'
 import { dayLabel } from './day-label'
+import { RecallShare, UpcomingReviews } from './recall-summary'
 
 export function LearnedPage() {
   const player = useClipPlayer()
@@ -19,36 +20,40 @@ export function LearnedPage() {
       </Link>
       <h1 className="mb-6 text-3xl font-bold">學過的單字</h1>
       <QueryState query={learned}>
-        {({ today, days, oftenForgotten }) =>
+        {({ today, days, oftenForgotten, recall, upcoming }) =>
           days.length === 0 ? (
             <p>還沒有學過的單字。</p>
           ) : (
-            <div className="border-t">
-              {oftenForgotten.length > 0 && (
-                <Fold
-                  title="常忘記的"
-                  count={oftenForgotten.length}
-                  practice="forgotten"
-                >
-                  {oftenForgotten.map((word) => (
-                    <WordItem key={word.id} word={word} note={`忘過 ${word.times} 次`} player={player} />
-                  ))}
-                </Fold>
-              )}
-              {days.map(({ date, words }, index) => (
-                <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date}>
-                  {words.map((word) => (
-                    <WordItem key={word.id} word={word} note={word.status === 'new' ? '還沒回想' : undefined} player={player} />
-                  ))}
-                </Fold>
-              ))}
-              <p className="mt-6 text-muted-foreground">只列出最近 7 個有學新單字的日子。更早的單字可以在「全書」找。</p>
-              {player.failed && (
-                <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
-                  這段發音播不出來，請再按一次。
-                </p>
-              )}
-            </div>
+            <>
+              <RecallShare {...recall} />
+              <div className="border-t">
+                {oftenForgotten.length > 0 && (
+                  <Fold
+                    title="常忘記的"
+                    count={oftenForgotten.length}
+                    practice="forgotten"
+                  >
+                    {oftenForgotten.map((word) => (
+                      <WordItem key={word.id} word={word} note={`忘過 ${word.times} 次`} player={player} />
+                    ))}
+                  </Fold>
+                )}
+                <UpcomingReviews upcoming={upcoming} today={today} />
+                {days.map(({ date, words }, index) => (
+                  <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date}>
+                    {words.map((word) => (
+                      <WordItem key={word.id} word={word} note={word.status === 'new' ? '還沒回想' : undefined} player={player} />
+                    ))}
+                  </Fold>
+                ))}
+                <p className="mt-6 text-muted-foreground">只列出最近 7 個有學新單字的日子。更早的單字可以在「全書」找。</p>
+                {player.failed && (
+                  <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
+                    這段發音播不出來，請再按一次。
+                  </p>
+                )}
+              </div>
+            </>
           )
         }
       </QueryState>
