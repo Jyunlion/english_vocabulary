@@ -112,6 +112,18 @@ func (h contentHandler) reading(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, reading, err)
 }
 
+func (h contentHandler) finishReading(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.book.FinishReading(r.Context(), id); err != nil {
+		respond(w, r, nil, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func trackNumber(w http.ResponseWriter, r *http.Request) (int, bool) {
 	track, err := strconv.Atoi(r.PathValue("track"))
 	if err != nil || track < 0 || track > book.MaxTrack {

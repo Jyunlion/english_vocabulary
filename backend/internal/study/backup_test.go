@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
 
@@ -66,6 +67,42 @@ func TestBackupRestoresIntoAnotherDatabase(t *testing.T) {
 	got.WordCount, got.NewInRound, got.NotIntroduced = want.WordCount, want.NewInRound, want.NotIntroduced
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+func (f *fixture) addReading() (*book.Store, int64) {
+	f.t.Helper()
+	store := book.NewStore(f.pool)
+	paragraphs := []book.Paragraph{{Text: "A pen.", Translation: "一枝筆。"}}
+	file := book.ImportFile{Readings: []book.ImportReading{{Title: "A Pen", Translation: "一枝筆", Page: 1, Extra: true, Paragraphs: paragraphs}}}
+	if err := store.Import(context.Background(), file); err != nil {
+		f.t.Fatal(err)
+	}
+	readings, err := store.Readings(context.Background())
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return store, readings[0].ID
+}
+
+func TestBackupKeepsFinishedReadings(t *testing.T) {
+	source, target := newFixture(t, 1), newFixture(t, 1)
+	sourceStore, id := source.addReading()
+	if err := sourceStore.FinishReading(context.Background(), id); err != nil {
+		t.Fatal(err)
+	}
+	targetStore, id := target.addReading()
+	for _, step := range []struct {
+		backup   study.Backup
+		finished bool
+	}{{source.backup(), true}, {target.backup(), false}} {
+		if err := target.service.Restore(context.Background(), step.backup); err != nil {
+			t.Fatal(err)
+		}
+		reading, err := targetStore.Reading(context.Background(), id)
+		if err != nil || reading.Finished != step.finished {
+			t.Fatalf("got %+v, %v", reading, err)
+		}
 	}
 }
 

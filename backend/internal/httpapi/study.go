@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
 
@@ -137,7 +138,7 @@ func respond(w http.ResponseWriter, r *http.Request, body any, err error) {
 
 func writeStudyError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
-	case errors.Is(err, study.ErrNotFound):
+	case errors.Is(err, study.ErrNotFound), errors.Is(err, book.ErrNotFound):
 		writeProblem(w, http.StatusNotFound, "找不到這個內容。")
 	case errors.Is(err, study.ErrNotDue):
 		writeProblem(w, http.StatusConflict, "這個單字今天已經複習過了。")

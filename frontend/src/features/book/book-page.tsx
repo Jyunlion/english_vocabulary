@@ -9,7 +9,7 @@ import { affixColor } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import type { SectionProgress } from './api'
 import { currentGroup, groupKey, groupSections, type Group } from './groups'
-import { ReadingList } from './reading-list'
+import { ReadingLists } from './reading-list'
 import { SearchResults } from './search-results'
 
 export function BookPage() {
@@ -37,7 +37,7 @@ export function BookPage() {
         value={text}
         onChange={(event) => search(event.target.value)}
       />
-      {!isSearching && <ReadingList />}
+      {!isSearching && <ReadingLists />}
       {isSearching ? <SearchResults text={text.trim()} /> : <GroupList />}
     </>
   )

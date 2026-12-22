@@ -98,6 +98,17 @@ func (s *Store) newPerDay(ctx context.Context) (int, error) {
 	return count, nil
 }
 
+func (s *Store) learnedThroughPage(ctx context.Context) (int, error) {
+	var page int
+	err := s.pool.QueryRow(ctx, `
+		SELECT coalesce(min(page) FILTER (WHERE c.last_reviewed_on IS NULL) - 1, max(page), 0)
+		FROM words w LEFT JOIN cards c ON c.word_id = w.id`).Scan(&page)
+	if err != nil {
+		return 0, fmt.Errorf("find learned pages: %w", err)
+	}
+	return page, nil
+}
+
 func (s *Store) setNewPerDay(ctx context.Context, count int) error {
 	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET new_per_day = $1`, count); err != nil {
 		return fmt.Errorf("save settings: %w", err)

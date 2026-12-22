@@ -43,21 +43,22 @@ type Day struct {
 }
 
 type Summary struct {
-	Date            string `json:"date"`
-	ReviewsDue      int    `json:"reviewsDue"`
-	ReviewsInRound  int    `json:"reviewsInRound"`
-	NewInRound      int    `json:"newInRound"`
-	ToRecall        int    `json:"toRecall"`
-	NewWordsPaused  bool   `json:"newWordsPaused"`
-	IntroducedToday int    `json:"introducedToday"`
-	ReviewedToday   int    `json:"reviewedToday"`
-	DueTomorrow     int    `json:"dueTomorrow"`
-	NewPerDay       int    `json:"newPerDay"`
-	Streak          int    `json:"streak"`
-	Days            []Day  `json:"days"`
-	WordCount       int    `json:"wordCount"`
-	LearnedCount    int    `json:"learnedCount"`
-	NotIntroduced   int    `json:"notIntroduced"`
+	Date               string `json:"date"`
+	ReviewsDue         int    `json:"reviewsDue"`
+	ReviewsInRound     int    `json:"reviewsInRound"`
+	NewInRound         int    `json:"newInRound"`
+	ToRecall           int    `json:"toRecall"`
+	NewWordsPaused     bool   `json:"newWordsPaused"`
+	IntroducedToday    int    `json:"introducedToday"`
+	ReviewedToday      int    `json:"reviewedToday"`
+	DueTomorrow        int    `json:"dueTomorrow"`
+	NewPerDay          int    `json:"newPerDay"`
+	Streak             int    `json:"streak"`
+	Days               []Day  `json:"days"`
+	WordCount          int    `json:"wordCount"`
+	LearnedCount       int    `json:"learnedCount"`
+	NotIntroduced      int    `json:"notIntroduced"`
+	LearnedThroughPage int    `json:"learnedThroughPage"`
 }
 
 type QueueItem struct {
@@ -213,7 +214,8 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		summary.WordCount += len(section.WordIDs)
 	}
 	summary.NotIntroduced = summary.WordCount - len(p.cards)
-	return summary, nil
+	summary.LearnedThroughPage, err = s.store.learnedThroughPage(ctx)
+	return summary, err
 }
 
 func (s *Service) Queue(ctx context.Context) (Queue, error) {

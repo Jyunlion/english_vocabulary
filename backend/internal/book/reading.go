@@ -19,6 +19,8 @@ type ReadingTitle struct {
 	Title       string `json:"title"`
 	Translation string `json:"translation"`
 	Page        int    `json:"page"`
+	Extra       bool   `json:"extra"`
+	Finished    bool   `json:"finished"`
 }
 
 type Reading struct {
@@ -30,6 +32,7 @@ type ImportReading struct {
 	Title       string      `json:"title"`
 	Translation string      `json:"translation"`
 	Page        int         `json:"page"`
+	Extra       bool        `json:"extra"`
 	Paragraphs  []Paragraph `json:"paragraphs"`
 }
 
@@ -47,16 +50,19 @@ func (r ImportReading) validate() error {
 
 func importReading(ctx context.Context, tx pgx.Tx, reading ImportReading) error {
 	_, err := tx.Exec(ctx, `
-		INSERT INTO readings (title, translation, page, paragraphs)
-		VALUES ($1, $2, $3, $4)
+		INSERT INTO readings (title, translation, page, is_extra, paragraphs)
+		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (title) DO UPDATE
-		SET translation = excluded.translation, page = excluded.page, paragraphs = excluded.paragraphs`,
-		reading.Title, reading.Translation, reading.Page, reading.Paragraphs)
+		SET translation = excluded.translation, page = excluded.page,
+		    is_extra = excluded.is_extra, paragraphs = excluded.paragraphs`,
+		reading.Title, reading.Translation, reading.Page, reading.Extra, reading.Paragraphs)
 	return err
 }
 
 func (s *Store) Readings(ctx context.Context) ([]ReadingTitle, error) {
-	rows, err := s.pool.Query(ctx, `SELECT id, title, translation, page FROM readings ORDER BY page, id`)
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, title, translation, page, is_extra, finished_at IS NOT NULL
+		FROM readings ORDER BY page, id`)
 	if err != nil {
 		return nil, fmt.Errorf("list readings: %w", err)
 	}
@@ -65,8 +71,10 @@ func (s *Store) Readings(ctx context.Context) ([]ReadingTitle, error) {
 
 func (s *Store) Reading(ctx context.Context, id int64) (Reading, error) {
 	var reading Reading
-	err := s.pool.QueryRow(ctx, `SELECT id, title, translation, page, paragraphs FROM readings WHERE id = $1`, id).
-		Scan(&reading.ID, &reading.Title, &reading.Translation, &reading.Page, &reading.Paragraphs)
+	err := s.pool.QueryRow(ctx, `
+		SELECT id, title, translation, page, is_extra, finished_at IS NOT NULL, paragraphs
+		FROM readings WHERE id = $1`, id).
+		Scan(&reading.ID, &reading.Title, &reading.Translation, &reading.Page, &reading.Extra, &reading.Finished, &reading.Paragraphs)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Reading{}, ErrNotFound
 	}
@@ -74,4 +82,15 @@ func (s *Store) Reading(ctx context.Context, id int64) (Reading, error) {
 		return Reading{}, fmt.Errorf("read reading %d: %w", id, err)
 	}
 	return reading, nil
+}
+
+func (s *Store) FinishReading(ctx context.Context, id int64) error {
+	tag, err := s.pool.Exec(ctx, `UPDATE readings SET finished_at = coalesce(finished_at, now()) WHERE id = $1`, id)
+	if err != nil {
+		return fmt.Errorf("finish reading %d: %w", id, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
 }

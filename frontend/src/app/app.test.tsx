@@ -41,6 +41,7 @@ const summary: Summary = {
   wordCount: 20,
   learnedCount: 5,
   notIntroduced: 15,
+  learnedThroughPage: 0,
 }
 
 const reviewed = { status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }
@@ -53,6 +54,7 @@ beforeEach(() => {
   replies = {
     'GET /api/session': [{ status: 204 }],
     'GET /api/summary': [{ status: 200, body: summary }],
+    'GET /api/readings': [{ status: 200, body: { readings: [] } }],
     'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0 } }],
   }
   vi.stubGlobal('scrollTo', vi.fn())
@@ -397,6 +399,8 @@ test('a reading looks up its words in place and shows a translation on request',
         title: 'Two Pens',
         translation: '兩枝筆',
         page: 40,
+        extra: false,
+        finished: false,
         paragraphs: [{ text: 'Pen affairs affect a refillable pen.', translation: '筆的事。', focus: ['refillable', 'affair'] }],
       },
     },
@@ -414,6 +418,27 @@ test('a reading looks up its words in place and shows a translation on request',
   expect(screen.queryByText('筆的事。')).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '看翻譯' }))
   expect(screen.getByText('筆的事。')).toBeInTheDocument()
+})
+
+test('an extra reading is offered once its words are learned, until it is finished', async () => {
+  const titles = [
+    { id: 1, title: 'From The Book', translation: '書裡的', page: 1, extra: false, finished: false },
+    { id: 2, title: 'Two Pens', translation: '兩枝筆', page: 5, extra: true, finished: false },
+    { id: 3, title: 'Three Pens', translation: '三枝筆', page: 9, extra: true, finished: false },
+  ]
+  const [, twoPens, threePens] = titles
+  const finished = { ...twoPens, finished: true }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 8 } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: titles } }, { status: 200, body: { readings: [finished, threePens] } }]
+  const paragraphs = [{ text: 'Two pens.', translation: '兩枝筆。', focus: [] }]
+  replies['GET /api/readings/2'] = [{ status: 200, body: { ...twoPens, paragraphs } }, { status: 200, body: { ...finished, paragraphs } }]
+  replies['PUT /api/readings/2/finished'] = [{ status: 204 }]
+  open('/')
+  await userEvent.click(await screen.findByRole('link', { name: /Two Pens/ }))
+  await userEvent.click(await screen.findByRole('button', { name: '讀完了' }))
+  await userEvent.click(await screen.findByRole('link', { name: '回今天' }))
+  await screen.findByRole('link', { name: '開始' })
+  expect(screen.queryByRole('link', { name: /Pens/ })).not.toBeInTheDocument()
 })
 
 test('a round loaded before losing the network can be left and continued', async () => {
