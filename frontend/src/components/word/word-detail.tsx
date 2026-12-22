@@ -1,10 +1,13 @@
 import { Fragment } from 'react'
 import { PlayButton } from '@/components/word/play-button'
 import { WordFamilies } from '@/components/word/word-families'
+import { WordNote } from '@/components/word/word-note'
 import { groupRelated, relationLabel, splitByFocus, type Example, type Word } from '@/lib/book'
 import type { ClipPlayer } from '@/lib/use-clip-player'
+import { useWordNote } from '@/lib/use-word-note'
 
 export function WordDetail({ word, player }: { word: Word; player: ClipPlayer }) {
+  const [note, setNote] = useWordNote(word)
   const related = groupRelated(word.related)
   return (
     <div className="space-y-7">
@@ -16,6 +19,7 @@ export function WordDetail({ word, player }: { word: Word; player: ClipPlayer })
           </li>
         ))}
       </ul>
+      {note && <WordNote note={note} onSave={setNote} />}
       <ul className="space-y-5">
         {word.examples.map((example, index) => (
           <li key={index} className="flex items-start gap-1">
@@ -47,6 +51,7 @@ export function WordDetail({ word, player }: { word: Word; player: ClipPlayer })
           ))}
         </ul>
       )}
+      {!note && <WordNote note="" onSave={setNote} />}
       <WordFamilies word={word} />
     </div>
   )

@@ -52,6 +52,7 @@ type Word struct {
 	Headword  string `json:"headword"`
 	Page      int    `json:"page"`
 	Track     int    `json:"track"`
+	Note      string `json:"note"`
 	Detail
 }
 

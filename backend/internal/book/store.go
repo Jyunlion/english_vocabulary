@@ -96,15 +96,15 @@ func (s *Store) Sections(ctx context.Context) ([]Section, error) {
 func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT id, section_id, headword, page, track, detail,
-		       EXISTS (SELECT 1 FROM audio_tracks WHERE audio_tracks.track = words.track)
-		FROM words WHERE id = ANY ($1)`, ids)
+		       EXISTS (SELECT 1 FROM audio_tracks WHERE audio_tracks.track = words.track), coalesce(text, '')
+		FROM words LEFT JOIN word_notes ON word_id = id WHERE id = ANY ($1)`, ids)
 	if err != nil {
 		return nil, fmt.Errorf("list words: %w", err)
 	}
 	words, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Word, error) {
 		var word Word
 		var hasAudio bool
-		err := row.Scan(&word.ID, &word.SectionID, &word.Headword, &word.Page, &word.Track, &word.Detail, &hasAudio)
+		err := row.Scan(&word.ID, &word.SectionID, &word.Headword, &word.Page, &word.Track, &word.Detail, &hasAudio, &word.Note)
 		if !hasAudio {
 			word.removeClips()
 		}
