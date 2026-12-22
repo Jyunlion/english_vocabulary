@@ -79,7 +79,7 @@ erDiagram
 - `GET /api/learned` 回傳最近 7 個有學新單字的日子各學了哪些，以及忘過兩次以上、還沒記牢的單字（最多 20 個，次數多的在前）。
 - `POST /api/extra-words` 讓今天可以多學 5 個新單字，只對當天有效；還沒學新的之前重複呼叫不會再增加。
 - `GET /api/backup` 下載學習進度，`PUT /api/backup` 用備份取代全部進度。備份用章節與單字辨識，不含內容與音檔；有單字還沒匯入或內容不正確時整份不還原。
-- 除了 `GET /api/health` 與 `POST`、`DELETE /api/session`，所有 API 都要登入，音檔也是。
+- 除了 `GET /api/health` 與 `POST`、`DELETE /api/session`，所有 API 都要登入，音檔也是。登入期限 90 天，剩不到 60 天時打開網站會自動延長。
 
 ## 設定、錯誤與日誌
 
