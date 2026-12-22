@@ -46,11 +46,13 @@
 | 23 | 學習體驗 | 修正 | 中途離開或前一天沒做完時，份量不再變多（使用者測試第 2 輪） | 高 | 中 | 完成 | [PR 19](https://github.com/Jyunlion/english_vocabulary/pull/19) |
 | 24 | 學習體驗 | 修正 | 搜尋結果誤導、備份說明不清楚（使用者測試第 2 輪） | 中 | 低 | 完成 | [PR 20](https://github.com/Jyunlion/english_vocabulary/pull/20) |
 | 25 | 學習體驗 | 功能 | 依日期看學過與常忘記的單字（使用者測試第 2 輪） | 高 | 中 | 完成 | [PR 21](https://github.com/Jyunlion/english_vocabulary/pull/21) |
-| 26 | 學習體驗 | 功能 | 只練習常忘記的單字，不影響原本的複習排程 | 中 | 中 | 待辦 | |
-| 27 | 手機與上線 | 效能 | 先載入下一個單字的發音，減少等待 | 中 | 低 | 待辦 | |
-| 28 | 維運與品質 | 功能 | 每天使用時自動延長登入期限，不必每 90 天重新輸入密碼 | 低 | 低 | 待辦 | |
+| 26 | 學習體驗 | 功能 | 只練習常忘記的單字，不影響原本的複習排程 | 中 | 中 | 完成 | [PR 22](https://github.com/Jyunlion/english_vocabulary/pull/22) |
+| 27 | 手機與上線 | 效能 | 先載入下一個單字的發音，減少等待 | 中 | 低 | 完成 | [PR 24](https://github.com/Jyunlion/english_vocabulary/pull/24) |
+| 28 | 維運與品質 | 功能 | 每天使用時自動延長登入期限，不必每 90 天重新輸入密碼 | 低 | 低 | 完成 | [PR 23](https://github.com/Jyunlion/english_vocabulary/pull/23) |
 | 29 | 書的內容 | 功能 | 收錄書裡的閱讀短文（沒有音檔） | 中 | 高 | 待辦 | |
 | 30 | 維運與品質 | 測試 | 第三輪模擬使用者測試，並複測前兩輪的修正 | 中 | 中 | 待辦 | |
+| 31 | 維運與品質 | 安全 | 一鍵登出所有裝置（手機遺失時用） | 中 | 低 | 待辦 | |
+| 32 | 學習體驗 | 功能 | 看例句填單字的練習方式 | 中 | 中 | 待辦 | |
 
 ### #1 登入後從網站上傳單字檔與音檔
 - 使用者故事：身為擁有者，我想要直接在瀏覽器選檔案上傳，以便不用操作資料庫或指令。
@@ -108,10 +110,13 @@
 | 2026-12-22 | #24 搜尋結果誤導、備份說明不清楚（使用者測試第 2 輪） | [PR 20](https://github.com/Jyunlion/english_vocabulary/pull/20) | 已合併 |
 | 2026-12-22 | #25 依日期看學過與常忘記的單字（使用者測試第 2 輪） | [PR 21](https://github.com/Jyunlion/english_vocabulary/pull/21) | 已合併 |
 | 2026-12-22 | 第二輪模擬使用者測試 | [回饋](user-feedback.md) | 14 個問題，12 個採納、1 個部分採納、1 個不採納 |
+| 2026-12-22 | #26 只練習常忘記的單字 | [PR 22](https://github.com/Jyunlion/english_vocabulary/pull/22) | 已合併 |
+| 2026-12-22 | #27 先載入下一個單字的發音 | [PR 24](https://github.com/Jyunlion/english_vocabulary/pull/24) | 已合併 |
+| 2026-12-22 | #28 每天使用時自動延長登入期限 | [PR 23](https://github.com/Jyunlion/english_vocabulary/pull/23) | 已合併 |
 
 ## 需要你處理
 - 照[部署文件](deploy.md)步驟 1 到 6 建立 Neon、Google Cloud 與 GitHub 變數，完成後說「上線」
-- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup` 與 `feat/learned-words`（這個環境無法刪除遠端分支）
+- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 與 `perf/preload-pronunciation`（這個環境無法刪除遠端分支）
 
 ## 提案（未實作）
 - 無
