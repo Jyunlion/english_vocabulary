@@ -98,3 +98,13 @@ func streak(activeDays []time.Time, today time.Time) int {
 	}
 	return count
 }
+
+func backupOverdue(lastBackup *time.Time, activeDays []time.Time, today time.Time) bool {
+	since := lastBackup
+	for i := range activeDays {
+		if lastBackup == nil && (since == nil || activeDays[i].Before(*since)) {
+			since = &activeDays[i]
+		}
+	}
+	return since != nil && !today.Before(since.AddDate(0, 0, backupReminderDays))
+}

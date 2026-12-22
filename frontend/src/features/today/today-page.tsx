@@ -60,6 +60,7 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
       <NextReading summary={summary} />
       <Attendance summary={summary} />
       <BookProgress summary={summary} />
+      {summary.backupOverdue && <BackupReminder />}
       <Preferences summary={summary} onSignedOut={onSignedOut} />
     </div>
   )
@@ -183,6 +184,18 @@ function BookProgress({ summary }: { summary: Summary }) {
           <Link to="/learned">看學過的單字</Link>
         </Button>
       )}
+    </section>
+  )
+}
+
+function BackupReminder() {
+  return (
+    <section>
+      <h2 className="text-xl font-bold">一個月沒有備份了</h2>
+      <p className="mt-3">下載一份學習進度，萬一網站的資料不見，還能還原。</p>
+      <Button asChild variant="outline" className="mt-4 h-12 text-base">
+        <Link to="/import">去備份</Link>
+      </Button>
     </section>
   )
 }
