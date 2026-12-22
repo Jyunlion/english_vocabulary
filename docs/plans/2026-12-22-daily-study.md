@@ -2,7 +2,7 @@
 
 - 日期：2026-12-22
 - 狀態：完成
-- PR：<交付後補上連結>
+- PR：https://github.com/Jyunlion/english_vocabulary/pull/2
 
 ## 目標
 
