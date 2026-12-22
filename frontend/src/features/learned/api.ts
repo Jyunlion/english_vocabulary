@@ -4,7 +4,13 @@ import { api } from '@/lib/api'
 import { savedFirst } from '@/lib/outbox'
 
 export type ForgottenWord = StudiedWord & { times: number }
-export type Learned = { today: string; days: { date: string; words: StudiedWord[] }[]; oftenForgotten: ForgottenWord[] }
+export type Learned = {
+  today: string
+  days: { date: string; words: StudiedWord[] }[]
+  oftenForgotten: ForgottenWord[]
+  recall: { reviewed: number; remembered: number }
+  upcoming: { date: string; count: number }[]
+}
 
 export function useLearned() {
   return useQuery({ queryKey: ['learned'], queryFn: () => savedFirst(() => api<Learned>('/learned')) })

@@ -28,6 +28,8 @@ type Learned struct {
 	Today          string          `json:"today"`
 	Days           []LearnedDay    `json:"days"`
 	OftenForgotten []ForgottenWord `json:"oftenForgotten"`
+	Recall         Recall          `json:"recall"`
+	Upcoming       []DueDay        `json:"upcoming"`
 }
 
 type introduced struct {
@@ -80,7 +82,11 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, word := range often {
 		learned.OftenForgotten = append(learned.OftenForgotten, ForgottenWord{WordProgress: progress[word.WordID], Times: word.Times})
 	}
-	return learned, nil
+	if learned.Recall, err = s.store.recall(ctx, s.Today().AddDate(0, 0, 1-recallDays)); err != nil {
+		return Learned{}, err
+	}
+	learned.Upcoming, err = s.store.upcoming(ctx, s.Today(), upcomingDays)
+	return learned, err
 }
 
 func (s *Store) recentlyIntroduced(ctx context.Context, days int) ([]introduced, error) {
