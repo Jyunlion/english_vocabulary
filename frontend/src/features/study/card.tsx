@@ -78,7 +78,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
-      if (event.target instanceof HTMLTextAreaElement) return
+      if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) return
       if (event.key === ' ' && !(event.target instanceof HTMLElement && event.target.closest('button, a, summary'))) {
         event.preventDefault()
         if (!revealed) setRevealed(true)

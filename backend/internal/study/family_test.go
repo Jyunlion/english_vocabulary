@@ -11,6 +11,14 @@ import (
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
 
+func withoutIDs(families []study.Family) {
+	for _, family := range families {
+		for i := range family.Words {
+			family.Words[i].ID = 0
+		}
+	}
+}
+
 func TestFamiliesShareARootInAnySpellingAndShowLearnedWordsFirst(t *testing.T) {
 	f := newFixture(t, 1)
 	file := booktest.File("lampful", "lampless", "lumpish", "spoonful")
@@ -34,6 +42,7 @@ func TestFamiliesShareARootInAnySpellingAndShowLearnedWordsFirst(t *testing.T) {
 	f.introduce(ids["lumpish"])
 	f.review(ids["lumpish"], study.Recalled)
 	related, err := f.service.RelatedWords(context.Background(), ids["lampful"])
+	withoutIDs(related.Families)
 	want := []study.Family{{Form: "lamp", Kind: "root", Meaning: "light", Translation: "光", Words: []study.FamilyMember{
 		{Headword: "lumpish", Meaning: "測試", Learned: true},
 		{Headword: "lampless", Meaning: "測試"},
@@ -65,6 +74,7 @@ func TestFamiliesKeepMeaningsApartAndIncludeThePrefixOfASection(t *testing.T) {
 			continue
 		}
 		related, err := f.service.RelatedWords(context.Background(), item.Word.ID)
+		withoutIDs(related.Families)
 		want := []study.Family{
 			{Form: "pre", Kind: "prefix", Meaning: "before", Words: []study.FamilyMember{{Headword: "prelumen", Meaning: "測試"}, {Headword: "prebolt", Meaning: "測試"}}},
 			{Form: "lum", Kind: "root", Meaning: "light", Words: []study.FamilyMember{{Headword: "prelumen", Meaning: "測試"}}},

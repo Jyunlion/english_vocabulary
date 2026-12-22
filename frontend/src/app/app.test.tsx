@@ -518,7 +518,7 @@ test('a round loaded before losing the network can be left and continued', async
 
 test('a word lists the others that share its root', async () => {
   replies['GET /api/words/7/families'] = [
-    { status: 200, body: { families: [{ form: 'fill', kind: 'root', meaning: 'fill', translation: '填滿', words: [{ headword: 'refill', meaning: '補充', learned: true }] }], lookalikes: [{ headword: 'refutable', meaning: '可反駁的', learned: false }] } },
+    { status: 200, body: { families: [{ form: 'fill', kind: 'root', meaning: 'fill', translation: '填滿', words: [{ id: 21, headword: 'refill', meaning: '補充', learned: true }] }], lookalikes: [{ id: 22, headword: 'refutable', meaning: '可反駁的', learned: false }], paired: [] } },
   ]
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
@@ -527,6 +527,28 @@ test('a word lists the others that share its root', async () => {
   expect(await screen.findByRole('button', { name: /refutable/ })).toBeInTheDocument()
   expect((await screen.findByText('refill')).closest('li')).toHaveTextContent('refill補充學過')
   expect(screen.getByText('填滿').closest('h3')).toHaveTextContent('fillfill填滿')
+})
+
+test('a word can be put together with another one that gets mixed up', async () => {
+  const none = { families: [], lookalikes: [], paired: [] }
+  replies['GET /api/words/7/families'] = [
+    { status: 200, body: none },
+    { status: 200, body: { ...none, paired: [{ id: 9, headword: 'remake', meaning: '重做', learned: true }] } },
+    { status: 200, body: none },
+  ]
+  replies['GET /api/words?q=rema'] = [{ status: 200, body: { words: [{ ...word, status: 'new' }, { ...word, id: 9, headword: 'remake', status: 'new' }], similar: false } }]
+  replies['PUT /api/words/7/pairs/9'] = [{ status: 204 }]
+  replies['DELETE /api/words/7/pairs/9'] = [{ status: 204 }]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' ')
+  await userEvent.click(screen.getByText('同字根、容易搞混的單字'))
+  await userEvent.click(await screen.findByRole('button', { name: '加一個我會搞混的單字' }))
+  await userEvent.type(screen.getByRole('searchbox', { name: '和哪個單字搞混？' }), 'p12{Backspace>3/}rema')
+  await userEvent.click(await screen.findByRole('button', { name: /remake.*加入/ }))
+  expect(await screen.findByRole('heading', { name: '我會搞混的' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '不再和 remake 放在一起' }))
+  await vi.waitFor(() => expect(screen.queryByRole('heading', { name: '我會搞混的' })).not.toBeInTheDocument())
 })
 
 test('practice continues where it stopped', async () => {

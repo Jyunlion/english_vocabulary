@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -175,6 +176,25 @@ func (h studyHandler) setNote(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (h studyHandler) pair(change func(ctx context.Context, wordID, otherID int64) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, ok := pathID(w, r)
+		if !ok {
+			return
+		}
+		otherID, err := strconv.ParseInt(r.PathValue("otherID"), 10, 64)
+		if err != nil {
+			writeStudyError(w, r, study.ErrNotFound)
+			return
+		}
+		if err := change(r.Context(), id, otherID); err != nil {
+			writeStudyError(w, r, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
 func respond(w http.ResponseWriter, r *http.Request, body any, err error) {
 	if err != nil {
 		writeStudyError(w, r, err)
@@ -189,6 +209,8 @@ func writeStudyError(w http.ResponseWriter, r *http.Request, err error) {
 		writeProblem(w, http.StatusNotFound, "找不到這個內容。")
 	case errors.Is(err, study.ErrNoteTooLong):
 		writeProblem(w, http.StatusUnprocessableEntity, "記法太長，請寫在 500 個字以內。")
+	case errors.Is(err, study.ErrSameWord):
+		writeProblem(w, http.StatusUnprocessableEntity, "不能和自己配成一對。")
 	case errors.Is(err, study.ErrNotDue):
 		writeProblem(w, http.StatusConflict, "這個單字今天已經複習過了。")
 	case errors.Is(err, study.ErrNotUndoable):

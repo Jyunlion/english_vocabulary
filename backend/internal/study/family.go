@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -19,6 +20,7 @@ type Family struct {
 }
 
 type FamilyMember struct {
+	ID       int64  `json:"id"`
 	Headword string `json:"headword"`
 	Meaning  string `json:"meaning"`
 	Learned  bool   `json:"learned"`
@@ -27,6 +29,7 @@ type FamilyMember struct {
 type RelatedWords struct {
 	Families   []Family       `json:"families"`
 	Lookalikes []FamilyMember `json:"lookalikes"`
+	Paired     []FamilyMember `json:"paired"`
 }
 
 func (s *Service) RelatedWords(ctx context.Context, wordID int64) (RelatedWords, error) {
@@ -41,13 +44,23 @@ func (s *Service) RelatedWords(ctx context.Context, wordID int64) (RelatedWords,
 	if err != nil {
 		return RelatedWords{}, err
 	}
+	pairs, err := s.store.pairs(ctx)
+	if err != nil {
+		return RelatedWords{}, err
+	}
+	partners := partnersOf(wordID, pairs)
+	paired, err := s.store.members(ctx, partners)
+	if err != nil {
+		return RelatedWords{}, err
+	}
+	ids = slices.DeleteFunc(ids, func(id int64) bool { return slices.Contains(partners, id) })
 	lookalikes, err := s.store.members(ctx, ids)
-	return RelatedWords{Families: families, Lookalikes: lookalikes}, err
+	return RelatedWords{Families: families, Lookalikes: lookalikes, Paired: paired}, err
 }
 
 func (s *Store) members(ctx context.Context, ids []int64) ([]FamilyMember, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT headword, detail->'senses'->0->>'meaning', last_reviewed_on IS NOT NULL
+		SELECT id, headword, detail->'senses'->0->>'meaning', last_reviewed_on IS NOT NULL
 		FROM words LEFT JOIN cards ON word_id = id WHERE id = ANY ($1)
 		ORDER BY array_position($1, id)`, ids)
 	if err != nil {
@@ -108,7 +121,7 @@ func (s *Store) families(ctx context.Context, wordID int64) ([]Family, error) {
 
 func (s *Store) familyMembers(ctx context.Context, wordID int64, part wordPart) ([]FamilyMember, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT headword, meaning, learned FROM (
+		SELECT id, headword, meaning, learned FROM (
 			SELECT DISTINCT ON (lower(headword))
 			       words.id, page, headword, detail->'senses'->0->>'meaning' AS meaning, last_reviewed_on IS NOT NULL AS learned
 			FROM words LEFT JOIN cards ON word_id = words.id

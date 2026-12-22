@@ -4,15 +4,17 @@ import { ChevronDown } from 'lucide-react'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { AddPair } from '@/components/word/add-pair'
 import type { Word } from '@/lib/book'
 import { useLookup } from '@/lib/lookup'
+import { usePairing } from '@/lib/use-pairing'
 import { cn } from '@/lib/utils'
 
 const firstShown = 10
 
-type Member = { headword: string; meaning: string; learned: boolean }
+type Member = { id: number; headword: string; meaning: string; learned: boolean }
 type Family = { form: string; kind: 'prefix' | 'root'; meaning: string; translation: string; words: Member[] }
-type RelatedWords = { families: Family[]; lookalikes: Member[] }
+type RelatedWords = { families: Family[]; lookalikes: Member[]; paired: Member[] }
 
 export function WordFamilies({ word }: { word: Word }) {
   const [opened, setOpened] = useState(false)
@@ -22,12 +24,14 @@ export function WordFamilies({ word }: { word: Word }) {
         <span className="flex-1 group-open/family:font-bold">同字根、容易搞混的單字</span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/family:rotate-180" />
       </summary>
-      {opened && <Families wordId={word.id} />}
+      {opened && <Families word={word} />}
     </details>
   )
 }
 
-function Families({ wordId }: { wordId: number }) {
+function Families({ word }: { word: Word }) {
+  const wordId = word.id
+  const pairing = usePairing(wordId)
   const related = useQuery({
     queryKey: ['families', wordId],
     queryFn: () => api<RelatedWords>(`/words/${wordId}/families`),
@@ -35,7 +39,7 @@ function Families({ wordId }: { wordId: number }) {
   return (
     <div className="space-y-5 pt-2 pb-5">
       <QueryState query={related}>
-        {({ families, lookalikes }) => (
+        {({ families, lookalikes, paired }) => (
           <>
             {families.length + lookalikes.length === 0 && <p>書裡沒有同字根或容易搞混的單字。</p>}
             {families.map(({ form, kind, meaning, translation, words }) => (
@@ -51,12 +55,24 @@ function Families({ wordId }: { wordId: number }) {
               </section>
             ))}
             {families.length > 0 && lookalikes.length === 0 && <p>書裡沒有拼法很像的單字。</p>}
+            {paired.length > 0 && (
+              <section>
+                <h3 className="text-lg font-bold">我會搞混的</h3>
+                <Members words={paired} onRemove={(otherId) => pairing.mutate({ otherId, method: 'DELETE' })} />
+                {pairing.error && (
+                  <p role="alert" className="text-destructive">
+                    {pairing.error.message}
+                  </p>
+                )}
+              </section>
+            )}
             {lookalikes.length > 0 && (
               <section>
                 <h3 className="text-lg font-bold">拼法很像，別搞混</h3>
                 <Members words={lookalikes} />
               </section>
             )}
+            <AddPair word={word} paired={paired.map(({ id }) => id)} />
           </>
         )}
       </QueryState>
@@ -64,7 +80,7 @@ function Families({ wordId }: { wordId: number }) {
   )
 }
 
-function Members({ words }: { words: Member[] }) {
+function Members({ words, onRemove }: { words: Member[]; onRemove?: (id: number) => void }) {
   const [showsAll, setShowsAll] = useState(false)
   const lookUp = useLookup()
   const shown = showsAll ? words : words.slice(0, firstShown)
@@ -72,7 +88,7 @@ function Members({ words }: { words: Member[] }) {
     <>
       <ul className="mt-2 divide-y">
         {shown.map((member) => (
-          <li key={member.headword}>
+          <li key={member.id} className="flex items-center">
             <button
               type="button"
               className="flex min-h-11 w-full items-center gap-3 py-2 text-left outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -86,6 +102,11 @@ function Members({ words }: { words: Member[] }) {
               </span>
               {member.learned && <span className="shrink-0 text-muted-foreground">學過</span>}
             </button>
+            {onRemove && (
+              <Button variant="ghost" className="h-11 shrink-0 px-3 text-base" aria-label={`不再和 ${member.headword} 放在一起`} onClick={() => onRemove(member.id)}>
+                拿掉
+              </Button>
+            )}
           </li>
         ))}
       </ul>
