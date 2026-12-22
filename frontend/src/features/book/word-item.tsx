@@ -1,0 +1,42 @@
+import { ChevronDown } from 'lucide-react'
+import { PlayButton } from '@/components/word/play-button'
+import { WordDetail } from '@/components/word/word-detail'
+import { WordParts } from '@/components/word/word-parts'
+import type { useClipPlayer } from '@/lib/use-clip-player'
+import type { StudiedWord, WordStatus } from './api'
+
+const statusLabel: Record<WordStatus, string> = { new: '還沒學', learning: '學習中', firm: '記牢了' }
+
+type WordItemProps = { word: StudiedWord; affix?: string; player: ReturnType<typeof useClipPlayer> }
+
+export function WordItem({ word, affix, player }: WordItemProps) {
+  return (
+    <details className="group">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <span lang="en" className="text-xl font-bold">
+          {word.headword}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-muted-foreground group-open:invisible">
+          {word.senses.map((sense) => sense.meaning).join('；')}
+        </span>
+        {affix && (
+          <span lang="en" className="shrink-0 text-muted-foreground">
+            {affix}
+          </span>
+        )}
+        <span className="shrink-0">{statusLabel[word.status]}</span>
+        <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
+      </summary>
+      <div className="space-y-6 pt-2 pb-8">
+        <div className="flex items-center gap-1">
+          <span className="text-lg">{word.pronunciations.map((ipa) => `[${ipa}]`).join(' ')}</span>
+          <PlayButton player={player} track={word.track} clip={word.audio} label={`播放 ${word.headword} 的發音`} />
+        </div>
+        <div className="bg-field px-5 py-5">
+          <WordParts parts={word.parts} />
+        </div>
+        <WordDetail word={word} player={player} />
+      </div>
+    </details>
+  )
+}

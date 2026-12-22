@@ -16,6 +16,7 @@ const (
 	pauseNewWordsBeyond = 100
 	recentDays          = 14
 	MaxNewPerDay        = 50
+	searchLimit         = 30
 )
 
 var (
@@ -78,6 +79,11 @@ type WordProgress struct {
 type SectionDetail struct {
 	book.Section
 	Words []WordProgress `json:"words"`
+}
+
+type SearchResult struct {
+	WordProgress
+	Affix string `json:"affix"`
 }
 
 type plan struct {
@@ -273,6 +279,37 @@ func (s *Service) Section(ctx context.Context, id int64) (SectionDetail, error) 
 		return detail, nil
 	}
 	return SectionDetail{}, fmt.Errorf("section %d: %w", id, ErrNotFound)
+}
+
+func (s *Service) Search(ctx context.Context, text string) ([]SearchResult, error) {
+	ids, err := s.book.Search(ctx, text, searchLimit)
+	if err != nil {
+		return nil, err
+	}
+	words, err := s.book.Words(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	sections, err := s.book.Sections(ctx)
+	if err != nil {
+		return nil, err
+	}
+	affixes := make(map[int64]string, len(sections))
+	for _, section := range sections {
+		affixes[section.ID] = section.Affix
+	}
+	cards, err := s.store.cards(ctx)
+	if err != nil {
+		return nil, err
+	}
+	results := make([]SearchResult, 0, len(words))
+	for _, word := range words {
+		results = append(results, SearchResult{
+			WordProgress: WordProgress{Word: word, Status: status(cards, word.ID)},
+			Affix:        affixes[word.SectionID],
+		})
+	}
+	return results, nil
 }
 
 func status(cards map[int64]card, wordID int64) string {

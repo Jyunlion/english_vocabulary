@@ -1,17 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, ChevronLeft } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
-import { PlayButton } from '@/components/word/play-button'
-import { WordDetail } from '@/components/word/word-detail'
-import { WordParts } from '@/components/word/word-parts'
 import { api } from '@/lib/api'
 import { affixColor } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { cn } from '@/lib/utils'
-import type { SectionDetail, WordStatus } from './api'
-
-const statusLabel: Record<WordStatus, string> = { new: '還沒學', learning: '學習中', firm: '記牢了' }
+import type { SectionDetail } from './api'
+import { WordItem } from './word-item'
 
 export function SectionPage() {
   const { sectionId } = useParams()
@@ -39,28 +35,7 @@ export function SectionPage() {
             <ul className="mt-6 border-t">
               {data.words.map((word) => (
                 <li key={word.id} className="border-b">
-                  <details className="group">
-                    <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-                      <span lang="en" className="text-xl font-bold">
-                        {word.headword}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-muted-foreground group-open:invisible">
-                        {word.senses.map((sense) => sense.meaning).join('；')}
-                      </span>
-                      <span className="shrink-0">{statusLabel[word.status]}</span>
-                      <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
-                    </summary>
-                    <div className="space-y-6 pt-2 pb-8">
-                      <div className="flex items-center gap-1">
-                        <span className="text-lg">{word.pronunciations.map((ipa) => `[${ipa}]`).join(' ')}</span>
-                        <PlayButton player={player} track={word.track} clip={word.audio} label={`播放 ${word.headword} 的發音`} />
-                      </div>
-                      <div className="bg-field px-5 py-5">
-                        <WordParts parts={word.parts} />
-                      </div>
-                      <WordDetail word={word} player={player} />
-                    </div>
-                  </details>
+                  <WordItem word={word} player={player} />
                 </li>
               ))}
             </ul>

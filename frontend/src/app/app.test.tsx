@@ -149,6 +149,21 @@ test('undoing a rating brings the word back with its answer and saves a new rati
   expect(second.key).not.toBe(first.key)
 })
 
+test('searching replaces the section list and waits for typing to pause', async () => {
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...section, wordCount: 1, learnedCount: 0, firmCount: 0 }] } }]
+  replies['GET /api/words?q=r'] = [{ status: 200, body: { words: [] } }]
+  replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', affix: 're-' }] } }]
+  open('/book')
+  expect(await screen.findByRole('heading', { name: 'Part 1 測試字首' })).toBeInTheDocument()
+  await userEvent.type(screen.getByRole('searchbox', { name: '搜尋單字' }), 'refill')
+  expect(await screen.findByText('找到 1 個單字。')).toBeInTheDocument()
+  expect(screen.getByText('refillable', { selector: 'summary span' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Part 1 測試字首' })).not.toBeInTheDocument()
+  expect(requests.filter(({ key }) => key.includes('/words'))).toHaveLength(2)
+  await userEvent.clear(screen.getByRole('searchbox'))
+  expect(await screen.findByRole('heading', { name: 'Part 1 測試字首' })).toBeInTheDocument()
+})
+
 test('an expired session returns to sign in', async () => {
   replies['GET /api/queue'] = [{ status: 401, body: { detail: '登入已過期。' } }]
   open('/study')
