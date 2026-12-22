@@ -6,12 +6,16 @@ import { ExtraWordsButton } from '@/components/extra-words-button'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { preloadAudio } from '@/lib/audio-cache'
+import { isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater, savedFirst, useOutbox } from '@/lib/outbox'
 import { canLearnMore, inRound, useSummary } from '@/lib/summary'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
 import { LeaveLink } from './leave-link'
 import { afterLearning, afterRating, progress, returnsIn, startSession, stepsLeft, withNextReview, type NextReview, type Queue, type QueueItem, type Rating, type Session } from './session'
+
+const preloadedCards = 4
 
 const ratings: Choice[] = [
   { value: 'forgot', label: '忘了', shortcut: '1' },
@@ -56,6 +60,14 @@ function Round({ queue, onNextRound }: { queue: Queue; onNextRound: () => void }
   const [restored, setRestored] = useState(false)
   const outbox = useOutbox()
   const current = session.pending[0]
+
+  useEffect(() => {
+    const upcoming = session.pending.slice(0, preloadedCards).filter(({ word }) => word.audio)
+    void preloadAudio(
+      upcoming.map(({ word }) => word.track),
+      isAutoPlayOn(),
+    )
+  }, [session.pending])
 
   function advance(next: Session, saved: SavedRating | null, isRestored = false) {
     setSession(next)
