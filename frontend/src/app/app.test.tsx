@@ -526,7 +526,7 @@ test('a word lists the others that share its root', async () => {
   await userEvent.click(screen.getByText('同字根、容易搞混的單字'))
   expect(await screen.findByRole('button', { name: /refutable/ })).toBeInTheDocument()
   expect((await screen.findByText('refill')).closest('li')).toHaveTextContent('refill補充學過')
-  expect(screen.getByText('填滿').closest('h3')).toHaveTextContent('fillfill填滿')
+  expect(screen.getByText('填滿').closest('h2')).toHaveTextContent('fillfill填滿')
 })
 
 test('a word can be put together with another one that gets mixed up', async () => {
@@ -547,8 +547,25 @@ test('a word can be put together with another one that gets mixed up', async () 
   await userEvent.type(screen.getByRole('searchbox', { name: '和哪個單字搞混？' }), 'p12{Backspace>3/}rema')
   await userEvent.click(await screen.findByRole('button', { name: /remake.*加入/ }))
   expect(await screen.findByRole('heading', { name: '我會搞混的' })).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '不再和 remake 放在一起' }))
+  await userEvent.click(screen.getByRole('button', { name: '拿掉 remake' }))
   await vi.waitFor(() => expect(screen.queryByRole('heading', { name: '我會搞混的' })).not.toBeInTheDocument())
+})
+
+test('the learned words of one prefix can be practised together', async () => {
+  const words = [
+    { ...word, status: 'learning' },
+    { ...word, id: 8, headword: 'refit', status: 'learning' },
+    { ...word, id: 9, headword: 'remake', status: 'new' },
+  ]
+  replies['GET /api/sections/1'] = [{ status: 200, body: { id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', words } }]
+  open('/book/1')
+  await userEvent.click(await screen.findByRole('link', { name: '練習學過的 2 個' }))
+  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
+  expect(screen.getByText('還剩 2 個')).toBeInTheDocument()
+  await userEvent.keyboard(' 2')
+  cleanup()
+  open('/')
+  expect(await screen.findByRole('link', { name: /re-.*還剩 1 個/ })).toHaveAttribute('href', '/book/1/practice')
 })
 
 test('practice continues where it stopped', async () => {

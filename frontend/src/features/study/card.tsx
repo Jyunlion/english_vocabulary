@@ -99,6 +99,11 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
         <section className="space-y-7 bg-field px-5 py-8 sm:px-8">
           {sentence && <SentencePrompt example={sentence} />}
           {sound && <SoundPrompt player={player} track={word.track} clip={sound} />}
+          {hidesHeading && (
+            <h1 ref={heading} tabIndex={-1} className="sr-only">
+              想想是哪個單字
+            </h1>
+          )}
           {asksParts && <PartsPrompt word={word} />}
           {!hidesHeading && (
             <>

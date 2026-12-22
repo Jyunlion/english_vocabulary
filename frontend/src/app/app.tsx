@@ -12,8 +12,8 @@ import { SectionPage } from '@/features/book/section-page'
 import { ImportPage } from '@/features/import/import-page'
 import { CalendarPage } from '@/features/learned/calendar-page'
 import { LearnedPage } from '@/features/learned/learned-page'
-import { ListenPage } from '@/features/learned/listen-page'
-import { PracticePage, ReadingPracticePage } from '@/features/learned/practice-page'
+import { ListenPage, SectionListenPage } from '@/features/learned/listen-page'
+import { PracticePage, ReadingPracticePage, SectionPracticePage } from '@/features/learned/practice-page'
 import { keptSession } from '@/features/study/kept-session'
 import { StudyPage } from '@/features/study/study-page'
 import { TodayPage } from '@/features/today/today-page'
@@ -72,6 +72,8 @@ function Gate() {
       <Route path="/study" element={<StudyPage />} />
       <Route path="/practice/:words" element={<PracticePage />} />
       <Route path="/listen/:words" element={<ListenPage />} />
+      <Route path="/book/:sectionId/practice" element={<SectionPracticePage />} />
+      <Route path="/book/:sectionId/listen" element={<SectionListenPage />} />
       <Route path="/readings/:readingId/practice" element={<ReadingPracticePage />} />
       <Route element={<Shell />}>
         <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />

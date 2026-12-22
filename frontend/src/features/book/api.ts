@@ -88,3 +88,11 @@ export function useReadings() {
     queryFn: async () => (await api<{ readings: ReadingTitle[] }>('/readings')).readings,
   })
 }
+
+export function useSection(id: string) {
+  return useQuery({ queryKey: ['sections', id], queryFn: () => api<SectionDetail>(`/sections/${id}`) })
+}
+
+export function learnedWords({ words }: SectionDetail) {
+  return words.filter(({ status }) => status !== 'new')
+}

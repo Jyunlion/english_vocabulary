@@ -4,7 +4,7 @@ import { keep, kept } from '@/lib/kept-today'
 
 type Step = { wordId: number; forgot: boolean; wasMissed: boolean }
 
-export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[]; missed: number[]; steps: Step[] }
+export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[]; missed: number[]; steps: Step[]; title?: string }
 type Stored = Omit<Practice, 'clue' | 'pending'> & { clue: Clue; pending: number[] }
 type AllStored = Record<string, Stored>
 
@@ -13,6 +13,10 @@ const mostSteps = 10
 
 export function readingPath(id: number | string) {
   return `/readings/${id}`
+}
+
+export function sectionPath(id: number | string) {
+  return `/book/${id}`
 }
 
 function stored() {
@@ -31,7 +35,7 @@ export function practiceLeft(chosen: string) {
 }
 
 export function unfinishedPractices() {
-  return Object.entries(stored()).map(([chosen, { pending }]) => ({ chosen, left: pending.length }))
+  return Object.entries(stored()).map(([chosen, { pending, title }]) => ({ chosen, left: pending.length, title }))
 }
 
 export function startPractice(words: StudiedWord[], clue: Clue | null = null): Practice {

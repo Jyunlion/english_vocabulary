@@ -3,6 +3,7 @@ import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
+import { learnedWords, useSection } from '@/features/book/api'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { preloadAudio } from '@/lib/audio-cache'
@@ -10,6 +11,7 @@ import type { Word } from '@/lib/book'
 import { keep, kept } from '@/lib/kept-today'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { chosenWords, useLearned } from './api'
+import { sectionPath } from './kept-practice'
 import { clipsOf } from './clips'
 
 const preloadedWords = 3
@@ -41,7 +43,27 @@ export function ListenPage() {
   )
 }
 
-function Playlist({ chosen, words }: { chosen: string; words: Word[] }) {
+export function SectionListenPage() {
+  const { sectionId = '' } = useParams()
+  const path = sectionPath(sectionId)
+  const section = useSection(sectionId)
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      {section.isSuccess ? (
+        <Playlist chosen={path} words={learnedWords(section.data)} leaveTo={path} />
+      ) : (
+        <div className="px-5 py-6">
+          <LeaveLink to={path} />
+          <div className="mt-6">
+            <QueryState query={section}>{() => null}</QueryState>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
+function Playlist({ chosen, words, leaveTo = '/learned' }: { chosen: string; words: Word[]; leaveTo?: string }) {
   const audible = useMemo(() => words.filter(({ audio }) => audio), [words])
   const [position, setPosition] = useState(() => keptPosition(chosen, audible))
   const { playAll, stop, playing, failed } = useClipPlayer()
@@ -81,7 +103,7 @@ function Playlist({ chosen, words }: { chosen: string; words: Word[] }) {
   return (
     <>
       <RoundHeader
-        leaveTo="/learned"
+        leaveTo={leaveTo}
         label="播放進度"
         done={position}
         total={audible.length}
@@ -127,7 +149,7 @@ function Playlist({ chosen, words }: { chosen: string; words: Word[] }) {
               </Button>
             )}
             <Button asChild variant="outline" className="h-14 px-8 text-lg">
-              <Link to="/learned">回到學過的單字</Link>
+              <Link to={leaveTo}>{leaveTo === '/learned' ? '回到學過的單字' : '回到這一組'}</Link>
             </Button>
           </div>
         </section>

@@ -44,20 +44,20 @@ function Families({ word }: { word: Word }) {
             {families.length + lookalikes.length === 0 && <p>書裡沒有同字根或容易搞混的單字。</p>}
             {families.map(({ form, kind, meaning, translation, words }) => (
               <section key={`${kind}-${form}`}>
-                <h3>
+                <h2>
                   <span lang="en" className={cn('mr-2 text-xl font-bold', kind === 'prefix' ? 'text-prefix' : 'text-root-part')}>
                     {kind === 'prefix' ? `${form}-` : form}
                   </span>
                   <span lang="en">{meaning}</span>
                   {translation && <span className="ml-2">{translation}</span>}
-                </h3>
+                </h2>
                 <Members words={words} />
               </section>
             ))}
             {families.length > 0 && lookalikes.length === 0 && <p>書裡沒有拼法很像的單字。</p>}
             {paired.length > 0 && (
               <section>
-                <h3 className="text-lg font-bold">我會搞混的</h3>
+                <h2 className="text-lg font-bold">我會搞混的</h2>
                 <Members words={paired} onRemove={(otherId) => pairing.mutate({ otherId, method: 'DELETE' })} />
                 {pairing.error && (
                   <p role="alert" className="text-destructive">
@@ -68,7 +68,7 @@ function Families({ word }: { word: Word }) {
             )}
             {lookalikes.length > 0 && (
               <section>
-                <h3 className="text-lg font-bold">拼法很像，別搞混</h3>
+                <h2 className="text-lg font-bold">拼法很像，別搞混</h2>
                 <Members words={lookalikes} />
               </section>
             )}
@@ -103,7 +103,7 @@ function Members({ words, onRemove }: { words: Member[]; onRemove?: (id: number)
               {member.learned && <span className="shrink-0 text-muted-foreground">學過</span>}
             </button>
             {onRemove && (
-              <Button variant="ghost" className="h-11 shrink-0 px-3 text-base" aria-label={`不再和 ${member.headword} 放在一起`} onClick={() => onRemove(member.id)}>
+              <Button variant="ghost" className="h-11 shrink-0 px-3 text-base" aria-label={`拿掉 ${member.headword}`} onClick={() => onRemove(member.id)}>
                 拿掉
               </Button>
             )}
