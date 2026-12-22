@@ -66,6 +66,11 @@ func (h studyHandler) search(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, results, err)
 }
 
+func (h studyHandler) finishOptions(w http.ResponseWriter, r *http.Request) {
+	options, err := h.study.FinishOptions(r.Context())
+	respond(w, r, options, err)
+}
+
 func (h studyHandler) learned(w http.ResponseWriter, r *http.Request) {
 	learned, err := h.study.Learned(r.Context())
 	respond(w, r, learned, err)

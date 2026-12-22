@@ -301,11 +301,8 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		return Summary{}, err
 	}
 	summary.ForgottenCount = len(often)
-	projected := projection{today: p.today, settings: p.settings, reviewsNow: p.reviewsInRound(), newNow: len(p.newWords), attendance: 1}
-	if projected.cards, projected.unseen, projected.fresh, err = s.store.distinctCards(ctx); err != nil {
-		return Summary{}, err
-	}
-	if projected.memory, err = s.store.memoryQuality(ctx, p.today.AddDate(0, 0, -memoryQualityDays)); err != nil {
+	projected, err := s.projection(ctx, p)
+	if err != nil {
 		return Summary{}, err
 	}
 	summary.DaysToFinish = projected.daysToFinish()

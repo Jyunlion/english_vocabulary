@@ -26,6 +26,7 @@ func NewRouter(options Options) http.Handler {
 	private := http.NewServeMux()
 	private.HandleFunc("GET /api/session", sessions.show)
 	private.HandleFunc("GET /api/summary", studies.summary)
+	private.HandleFunc("GET /api/finish-options", studies.finishOptions)
 	private.HandleFunc("GET /api/queue", studies.queue)
 	private.HandleFunc("GET /api/queue/tomorrow", studies.tomorrowQueue)
 	private.HandleFunc("GET /api/words", studies.search)

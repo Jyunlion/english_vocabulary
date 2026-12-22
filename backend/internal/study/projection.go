@@ -31,6 +31,49 @@ type projection struct {
 	fresh      int
 }
 
+type FinishOption struct {
+	Count int `json:"count"`
+	Days  int `json:"days"`
+}
+
+type FinishOptions struct {
+	NewPerDay       []FinishOption `json:"newPerDay"`
+	ReviewsPerRound []FinishOption `json:"reviewsPerRound"`
+}
+
+func (s *Service) FinishOptions(ctx context.Context) (FinishOptions, error) {
+	p, err := s.plan(ctx, s.Today())
+	if err != nil {
+		return FinishOptions{}, err
+	}
+	current, err := s.projection(ctx, p)
+	if err != nil {
+		return FinishOptions{}, err
+	}
+	options := FinishOptions{}
+	for _, count := range []int{5, 10, 15, 20, 30} {
+		other := current
+		other.settings.newPerDay = count
+		options.NewPerDay = append(options.NewPerDay, FinishOption{Count: count, Days: other.daysToFinish()})
+	}
+	for _, count := range []int{20, 30, 40, 50} {
+		other := current
+		other.settings.reviewsPerRound = count
+		options.ReviewsPerRound = append(options.ReviewsPerRound, FinishOption{Count: count, Days: other.daysToFinish()})
+	}
+	return options, nil
+}
+
+func (s *Service) projection(ctx context.Context, p plan) (projection, error) {
+	projected := projection{today: p.today, settings: p.settings, reviewsNow: p.reviewsInRound(), newNow: len(p.newWords), attendance: 1}
+	var err error
+	if projected.cards, projected.unseen, projected.fresh, err = s.store.distinctCards(ctx); err != nil {
+		return projection{}, err
+	}
+	projected.memory, err = s.store.memoryQuality(ctx, p.today.AddDate(0, 0, -memoryQualityDays))
+	return projected, err
+}
+
 func (s *Store) distinctCards(ctx context.Context) (cards []card, unseen, fresh int, err error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT DISTINCT ON (lower(headword)) word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on

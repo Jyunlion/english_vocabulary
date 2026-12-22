@@ -860,3 +860,14 @@ test('all recently learned words can be played in one go', async () => {
   await userEvent.click(await screen.findByRole('link', { name: '連續播放最近學的 2 個' }))
   expect(await screen.findByText('第 1 個，共 2 個')).toBeInTheDocument()
 })
+
+test('the finish dates of other settings can be compared', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-10', newPerDay: 10, reviewsPerRound: 40, notIntroduced: 300, daysToFinish: 40 } }]
+  replies['GET /api/finish-options'] = [
+    { status: 200, body: { newPerDay: [{ count: 5, days: 1095 }, { count: 10, days: 40 }], reviewsPerRound: [{ count: 40, days: 40 }] } },
+  ]
+  open('/')
+  await userEvent.click(await screen.findByText('比較不同個數多久學完'))
+  expect(await screen.findByRole('row', { name: '5 個 三年以上 8 分鐘' })).toBeInTheDocument()
+  expect(screen.getByRole('row', { name: /10 個 2026 年 4 月中旬/ })).toHaveAttribute('aria-current', 'true')
+})

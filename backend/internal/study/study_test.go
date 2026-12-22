@@ -657,3 +657,21 @@ func TestMissedPracticeWordsCanBeReviewedTomorrow(t *testing.T) {
 		t.Fatalf("got %d reviews the next day", len(got))
 	}
 }
+
+func TestFinishOptionsAgreeWithTheSummary(t *testing.T) {
+	f := newFixture(t, 200)
+	options, err := f.service.FinishOptions(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	days := map[int]int{}
+	for _, option := range options.NewPerDay {
+		days[option.Count] = option.Days
+	}
+	if days[10] != f.summary().DaysToFinish || days[5] <= days[10] || days[20] >= days[10] {
+		t.Fatalf("got %+v, want %d days with 10 a day", options, f.summary().DaysToFinish)
+	}
+	if len(options.ReviewsPerRound) != 4 || options.ReviewsPerRound[1].Days != days[10] {
+		t.Fatalf("got %+v", options.ReviewsPerRound)
+	}
+}
