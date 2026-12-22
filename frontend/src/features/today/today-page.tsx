@@ -6,6 +6,7 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
+import { isAutoPlayOn, setAutoPlay } from '@/lib/auto-play'
 import { canLearnMore, finishEstimate, inRound, useSummary, type Summary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 
