@@ -128,8 +128,8 @@ func (s *Store) introduce(ctx context.Context, wordID int64, today time.Time) er
 	return nil
 }
 
-func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, rating Rating, today time.Time) (time.Time, error) {
-	var due time.Time
+func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, rating Rating, today time.Time) (card, error) {
+	var reviewed card
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `
 			SELECT word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on
@@ -150,17 +150,16 @@ func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, ra
 			return err
 		}
 		if repeated {
-			due = current.DueOn
+			reviewed = current
 			return nil
 		}
 		if current.DueOn.After(today) {
 			return ErrNotDue
 		}
-		next := current.after(rating, today)
-		due = next.DueOn
+		reviewed = current.after(rating, today)
 		_, err = tx.Exec(ctx, `
 			UPDATE cards SET due_on = $2, stability = $3, difficulty = $4, last_reviewed_on = $5 WHERE word_id = $1`,
-			wordID, next.DueOn, next.Stability, next.Difficulty, next.LastReviewedOn)
+			wordID, reviewed.DueOn, reviewed.Stability, reviewed.Difficulty, reviewed.LastReviewedOn)
 		if err != nil {
 			return err
 		}
@@ -173,9 +172,9 @@ func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, ra
 		return err
 	})
 	if err != nil {
-		return time.Time{}, fmt.Errorf("review word %d: %w", wordID, err)
+		return card{}, fmt.Errorf("review word %d: %w", wordID, err)
 	}
-	return due, nil
+	return reviewed, nil
 }
 
 func (s *Store) undoReview(ctx context.Context, wordID int64, reviewID uuid.UUID) error {

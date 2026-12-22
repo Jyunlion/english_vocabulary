@@ -52,7 +52,7 @@ beforeEach(() => {
   replies = {
     'GET /api/session': [{ status: 204 }],
     'GET /api/summary': [{ status: 200, body: summary }],
-    'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section }], learnedToday: 0, recalledToday: 0 } }],
+    'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0 } }],
   }
   vi.stubGlobal('scrollTo', vi.fn())
   Element.prototype.scrollIntoView = vi.fn()
@@ -99,14 +99,14 @@ test('the answer stays hidden until asked for', async () => {
   open('/study')
   expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
   expect(screen.queryByText('可重新裝填的')).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: '忘了' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /忘了/ })).not.toBeInTheDocument()
   await userEvent.keyboard(' ')
   expect(screen.getByText('可重新裝填的')).toBeInTheDocument()
   expect(screen.getByRole('list', { name: '構詞' })).toHaveTextContent('reagainfillfillableable')
 })
 
 test('a rating that fails to save keeps the word and retries with the same id', async () => {
-  replies['PUT /api/words/7/reviews'] = [{ status: 500, body: { detail: '伺服器出了問題。' } }, { status: 200, body: { dueOn: '2026-03-13' } }]
+  replies['PUT /api/words/7/reviews'] = [{ status: 500, body: { detail: '伺服器出了問題。' } }, { status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }]
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' 2')
@@ -120,7 +120,7 @@ test('a rating that fails to save keeps the word and retries with the same id', 
 })
 
 test('the last forgotten word is hidden again and its next rating is a new one', async () => {
-  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-10' } }]
+  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-10', next: { recalled: 1, easy: 4 } } }]
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' 1')
@@ -133,7 +133,7 @@ test('the last forgotten word is hidden again and its next rating is a new one',
 })
 
 test('undoing a rating brings the word back with its answer and saves a new rating', async () => {
-  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-13' } }]
+  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }]
   replies['DELETE /api/words/7/reviews'] = [{ status: 500, body: { detail: '伺服器出了問題。' } }, { status: 204 }]
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
@@ -209,20 +209,20 @@ test('an expired session returns to sign in', async () => {
 })
 
 test('a double tap does not rate a word before its answer is seen', async () => {
-  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-13' } }]
+  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }]
   open('/study')
   const show = await screen.findByRole('button', { name: '看答案' })
   await new Promise((resolve) => setTimeout(resolve, 450))
   await userEvent.click(show)
-  await userEvent.click(screen.getByRole('button', { name: '想起來了' }))
+  await userEvent.click(screen.getByRole('button', { name: /想起來了/ }))
   expect(requests.filter(({ key }) => key.startsWith('PUT'))).toHaveLength(0)
   await new Promise((resolve) => setTimeout(resolve, 450))
-  await userEvent.click(screen.getByRole('button', { name: '想起來了' }))
+  await userEvent.click(screen.getByRole('button', { name: /想起來了/ }))
   expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
 })
 
 test('losing the network while saving is explained and the rating is sent once it is back', async () => {
-  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-13' } }]
+  replies['PUT /api/words/7/reviews'] = [{ status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }]
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
   act(() => onlineManager.setOnline(false))

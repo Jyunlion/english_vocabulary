@@ -64,6 +64,12 @@ type QueueItem struct {
 	Mode    string       `json:"mode"`
 	Word    book.Word    `json:"word"`
 	Section book.Section `json:"section"`
+	Next    NextReview   `json:"next"`
+}
+
+type Reviewed struct {
+	DueOn string     `json:"dueOn"`
+	Next  NextReview `json:"next"`
 }
 
 type Queue struct {
@@ -221,7 +227,7 @@ func (s *Service) Queue(ctx context.Context) (Queue, error) {
 		if _, known := p.cards[word.ID]; !known {
 			mode = "learn"
 		}
-		items = append(items, QueueItem{Mode: mode, Word: word, Section: sections[word.SectionID]})
+		items = append(items, QueueItem{Mode: mode, Word: word, Section: sections[word.SectionID], Next: p.cards[word.ID].nextReview(p.today)})
 	}
 	return Queue{Items: items, LearnedToday: p.counts.introduced, RecalledToday: p.counts.recalled}, nil
 }
@@ -234,8 +240,13 @@ func (s *Service) Introduce(ctx context.Context, wordID int64) error {
 	return s.store.introduce(ctx, wordID, studyDay(s.now(), s.zone))
 }
 
-func (s *Service) Review(ctx context.Context, wordID int64, reviewID uuid.UUID, rating Rating) (time.Time, error) {
-	return s.store.review(ctx, wordID, reviewID, rating, studyDay(s.now(), s.zone))
+func (s *Service) Review(ctx context.Context, wordID int64, reviewID uuid.UUID, rating Rating) (Reviewed, error) {
+	today := s.Today()
+	reviewed, err := s.store.review(ctx, wordID, reviewID, rating, today)
+	if err != nil {
+		return Reviewed{}, err
+	}
+	return Reviewed{DueOn: reviewed.DueOn.Format(time.DateOnly), Next: reviewed.nextReview(today)}, nil
 }
 
 func (s *Service) UndoReview(ctx context.Context, wordID int64, reviewID uuid.UUID) error {

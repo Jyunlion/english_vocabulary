@@ -42,6 +42,18 @@ type card struct {
 	LastReviewedOn *time.Time
 }
 
+type NextReview struct {
+	Recalled int `json:"recalled"`
+	Easy     int `json:"easy"`
+}
+
+func (c card) nextReview(today time.Time) NextReview {
+	return NextReview{
+		Recalled: daysBetween(today, c.after(Recalled, today).DueOn),
+		Easy:     daysBetween(today, c.after(Easy, today).DueOn),
+	}
+}
+
 func (c card) after(rating Rating, today time.Time) card {
 	params := fsrs.DefaultParam()
 	var memory *fsrs.MemoryState
