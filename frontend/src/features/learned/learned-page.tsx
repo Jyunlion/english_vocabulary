@@ -1,0 +1,82 @@
+import type { ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { ChevronDown, ChevronLeft } from 'lucide-react'
+import { Link } from 'react-router'
+import { QueryState } from '@/components/query-state'
+import type { StudiedWord } from '@/features/book/api'
+import { WordItem } from '@/features/book/word-item'
+import { api } from '@/lib/api'
+import { savedFirst } from '@/lib/outbox'
+import { useClipPlayer } from '@/lib/use-clip-player'
+import { dayLabel } from './day-label'
+
+type Learned = {
+  today: string
+  days: { date: string; words: StudiedWord[] }[]
+  oftenForgotten: (StudiedWord & { times: number })[]
+}
+
+export function LearnedPage() {
+  const player = useClipPlayer()
+  const learned = useQuery({ queryKey: ['learned'], queryFn: () => savedFirst(() => api<Learned>('/learned')) })
+  return (
+    <>
+      <Link to="/" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
+        <ChevronLeft className="size-5" />
+        今天
+      </Link>
+      <h1 className="mb-6 text-3xl font-bold">學過的單字</h1>
+      <QueryState query={learned}>
+        {({ today, days, oftenForgotten }) =>
+          days.length === 0 ? (
+            <p>還沒有學過的單字。</p>
+          ) : (
+            <div className="border-t">
+              {days.map(({ date, words }, index) => (
+                <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0}>
+                  {words.map((word) => (
+                    <WordItem key={word.id} word={word} note={word.status === 'new' ? '還沒回想' : undefined} player={player} />
+                  ))}
+                </Fold>
+              ))}
+              {oftenForgotten.length > 0 && (
+                <Fold title="常忘記的" count={oftenForgotten.length}>
+                  {oftenForgotten.map((word) => (
+                    <WordItem key={word.id} word={word} note={`忘過 ${word.times} 次`} player={player} />
+                  ))}
+                </Fold>
+              )}
+              <p className="mt-6 text-muted-foreground">只列出最近 7 個有學新單字的日子。更早的單字可以在「全書」找。</p>
+              {player.failed && (
+                <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
+                  這段發音播不出來，請再按一次。
+                </p>
+              )}
+            </div>
+          )
+        }
+      </QueryState>
+    </>
+  )
+}
+
+type FoldProps = { title: string; count: number; startsOpen?: boolean; children: ReactNode[] }
+
+function Fold({ title, count, startsOpen = false, children }: FoldProps) {
+  return (
+    <details open={startsOpen} className="group/fold border-b">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <h2 className="flex-1 text-lg group-open/fold:font-bold">{title}</h2>
+        <span className="text-muted-foreground">{count} 個</span>
+        <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
+      </summary>
+      <ul className="mb-4 ml-4 border-t">
+        {children.map((child, index) => (
+          <li key={index} className="border-b last:border-b-0">
+            {child}
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}

@@ -53,6 +53,11 @@ func (h studyHandler) search(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, results, err)
 }
 
+func (h studyHandler) learned(w http.ResponseWriter, r *http.Request) {
+	learned, err := h.study.Learned(r.Context())
+	respond(w, r, learned, err)
+}
+
 func (h studyHandler) addExtraWords(w http.ResponseWriter, r *http.Request) {
 	if err := h.study.AddExtraWords(r.Context()); err != nil {
 		writeStudyError(w, r, err)

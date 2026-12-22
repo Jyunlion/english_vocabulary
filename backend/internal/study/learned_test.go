@@ -1,0 +1,54 @@
+package study_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
+)
+
+func (f *fixture) learned() study.Learned {
+	f.t.Helper()
+	learned, err := f.service.Learned(context.Background())
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return learned
+}
+
+func TestLearnedWordsAreListedByDayStartingFromTheLatest(t *testing.T) {
+	f := newFixture(t, 30)
+	if got := f.learned(); len(got.Days) != 0 || len(got.OftenForgotten) != 0 {
+		t.Fatalf("got %+v", got)
+	}
+	items := f.queue()
+	f.introduce(items[1].Word.ID)
+	f.introduce(items[0].Word.ID)
+	f.now = f.now.AddDate(0, 0, 3)
+	f.introduce(items[2].Word.ID)
+	got := f.learned()
+	if got.Today != "2026-03-13" || len(got.Days) != 2 || got.Days[0].Date != "2026-03-13" || got.Days[1].Date != "2026-03-10" {
+		t.Fatalf("got %+v", got)
+	}
+	if first := got.Days[1].Words; len(first) != 2 || first[0].Headword != "word000" || first[1].Headword != "word001" {
+		t.Fatalf("got %+v", first)
+	}
+}
+
+func TestOnlyWordsForgottenMoreThanOnceAndNotYetFirmAreOftenForgotten(t *testing.T) {
+	f := newFixture(t, 4)
+	items := f.queue()
+	for i, times := range []int{1, 2, 3, 4} {
+		f.introduce(items[i].Word.ID)
+		for range times {
+			f.review(items[i].Word.ID, study.Forgot)
+		}
+	}
+	if _, err := f.pool.Exec(context.Background(), `UPDATE cards SET stability = 30 WHERE word_id = $1`, items[3].Word.ID); err != nil {
+		t.Fatal(err)
+	}
+	got := f.learned().OftenForgotten
+	if len(got) != 2 || got[0].Headword != "word002" || got[0].Times != 3 || got[1].Headword != "word001" {
+		t.Fatalf("got %+v", got)
+	}
+}
