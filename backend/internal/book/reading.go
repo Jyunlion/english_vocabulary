@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -21,6 +20,7 @@ type ReadingTitle struct {
 	Translation string `json:"translation"`
 	Page        int    `json:"page"`
 	Extra       bool   `json:"extra"`
+	Own         bool   `json:"own"`
 	Finished    bool   `json:"finished"`
 }
 
@@ -55,14 +55,15 @@ func importReading(ctx context.Context, tx pgx.Tx, reading ImportReading) error 
 		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (title) DO UPDATE
 		SET translation = excluded.translation, page = excluded.page,
-		    is_extra = excluded.is_extra, paragraphs = excluded.paragraphs`,
+		    is_extra = excluded.is_extra, paragraphs = excluded.paragraphs
+		WHERE NOT readings.is_own`,
 		reading.Title, reading.Translation, reading.Page, reading.Extra, reading.Paragraphs)
 	return err
 }
 
 func (s *Store) Readings(ctx context.Context) ([]ReadingTitle, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, title, translation, page, is_extra, finished_at IS NOT NULL
+		SELECT id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL
 		FROM readings ORDER BY page, id`)
 	if err != nil {
 		return nil, fmt.Errorf("list readings: %w", err)
@@ -73,14 +74,19 @@ func (s *Store) Readings(ctx context.Context) ([]ReadingTitle, error) {
 func (s *Store) Reading(ctx context.Context, id int64) (Reading, error) {
 	var reading Reading
 	err := s.pool.QueryRow(ctx, `
-		SELECT id, title, translation, page, is_extra, finished_at IS NOT NULL, paragraphs
+		SELECT id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, paragraphs
 		FROM readings WHERE id = $1`, id).
-		Scan(&reading.ID, &reading.Title, &reading.Translation, &reading.Page, &reading.Extra, &reading.Finished, &reading.Paragraphs)
+		Scan(&reading.ID, &reading.Title, &reading.Translation, &reading.Page, &reading.Extra, &reading.Own, &reading.Finished, &reading.Paragraphs)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Reading{}, ErrNotFound
 	}
 	if err != nil {
 		return Reading{}, fmt.Errorf("read reading %d: %w", id, err)
+	}
+	if reading.Own {
+		if err := s.markBookWords(ctx, reading.Paragraphs); err != nil {
+			return Reading{}, err
+		}
 	}
 	return reading, nil
 }
@@ -104,16 +110,15 @@ func (s *Store) ReadingWordIDs(ctx context.Context, id int64) ([]int64, error) {
 	var forms []string
 	for _, paragraph := range reading.Paragraphs {
 		for _, focus := range paragraph.Focus {
-			marked := strings.ToLower(focus)
-			forms = append(append(forms, marked), baseForms(marked)...)
+			forms = append(forms, lookupForms(focus)...)
 		}
 	}
 	rows, err := s.pool.Query(ctx, `
 		SELECT id FROM (
 			SELECT DISTINCT ON (lower(headword)) id, page
 			FROM words WHERE lower(headword) = ANY ($1)
-			ORDER BY lower(headword), page > $2, page DESC
-		) matches ORDER BY page, id`, forms, reading.Page)
+			ORDER BY lower(headword), page > $2, CASE WHEN $3 THEN page ELSE -page END
+		) matches ORDER BY page, id`, forms, reading.Page, reading.Own)
 	if err != nil {
 		return nil, fmt.Errorf("list words of reading %d: %w", id, err)
 	}

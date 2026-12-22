@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation, u
 import { QueryState } from '@/components/query-state'
 import { LoginPage } from '@/features/auth/login-page'
 import { BookPage } from '@/features/book/book-page'
+import { NewArticlePage } from '@/features/book/new-article-page'
 import { ReadingPage } from '@/features/book/reading-page'
 import { SectionPage } from '@/features/book/section-page'
 import { ImportPage } from '@/features/import/import-page'
@@ -71,6 +72,7 @@ function Gate() {
         <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />
         <Route path="/book" element={<BookPage />} />
         <Route path="/book/:sectionId" element={<SectionPage />} />
+        <Route path="/articles/new" element={<NewArticlePage />} />
         <Route path="/readings/:readingId" element={<ReadingPage />} />
         <Route path="/learned" element={<LearnedPage />} />
         <Route path="/import" element={<ImportPage />} />

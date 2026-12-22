@@ -10,6 +10,7 @@ import { splitByFocus } from '@/lib/book'
 import { saveLater, useOutbox } from '@/lib/outbox'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 import { cn } from '@/lib/utils'
+import { DeleteArticle } from './delete-article'
 import { fromToday, lookupText, useKeptLookups, type Paragraph, type Reading, type ReadingTitle } from './api'
 import { savedPlace, savePlace } from './reading-place'
 import { WordLookup } from './word-lookup'
@@ -37,7 +38,8 @@ export function ReadingPage() {
 }
 
 function Article({ reading }: { reading: Reading }) {
-  const { id, title, translation, page, extra, paragraphs } = reading
+  const { id, title, translation, page, extra, own, paragraphs } = reading
+  const origin = own ? '有底線的是書裡的單字。' : extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`
   const [lookup, setLookup] = useState<string | null>(null)
   const [place] = useState(() => savedPlace(id))
   const body = useRef<HTMLDivElement>(null)
@@ -67,8 +69,8 @@ function Article({ reading }: { reading: Reading }) {
       <h1 lang="en" className="text-3xl font-bold text-balance">
         {title}
       </h1>
-      <p className="mt-2 text-lg">{translation}</p>
-      <p className="mt-2 text-muted-foreground">{extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`}點有底線的單字，可以查意思。</p>
+      {translation && <p className="mt-2 text-lg">{translation}</p>}
+      <p className="mt-2 text-muted-foreground">{origin}點有底線的單字，可以查意思。</p>
       {canReadAloud && (
         <Button
           variant="outline"
@@ -108,6 +110,7 @@ function Article({ reading }: { reading: Reading }) {
         ))}
       </div>
       <FinishReading reading={reading} />
+      {own && <DeleteArticle id={id} />}
       {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
     </article>
   )
@@ -182,16 +185,18 @@ function ReadingParagraph({ paragraph, isReadAloud, onReadAloud, onLookup }: Rea
         )}
       </p>
       {translated && <p className="mt-2 leading-relaxed">{paragraph.translation}</p>}
-      <Button
-        variant="ghost"
-        className="-ml-4 h-11 text-base text-muted-foreground"
-        aria-expanded={translated}
-        onClick={() => setTranslated(!translated)}
-      >
-        {translated ? '收起翻譯' : '看翻譯'}
-      </Button>
+      {paragraph.translation && (
+        <Button
+          variant="ghost"
+          className="-ml-4 h-11 text-base text-muted-foreground"
+          aria-expanded={translated}
+          onClick={() => setTranslated(!translated)}
+        >
+          {translated ? '收起翻譯' : '看翻譯'}
+        </Button>
+      )}
       {canReadAloud && (
-        <Button variant="ghost" className="h-11 text-base text-muted-foreground" onClick={onReadAloud}>
+        <Button variant="ghost" className={cn('h-11 text-base text-muted-foreground', !paragraph.translation && '-ml-4')} onClick={onReadAloud}>
           {isReadAloud ? '停止' : '聽這段'}
         </Button>
       )}

@@ -65,6 +65,21 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expect(page.getByRole('link', { name: /Five Samples/ })).toBeHidden()
 })
 
+test('an own article marks words from the book and can be deleted', async ({ page }) => {
+  await page.getByRole('link', { name: '全書' }).click()
+  await page.getByRole('link', { name: '貼上自己找的英文文章' }).click()
+  await page.getByLabel('標題').fill('My Notes')
+  await page.getByLabel('內文').fill('There is a sampleb here.')
+  await page.getByRole('button', { name: '存起來讀' }).click()
+  await page.getByRole('button', { name: 'sampleb' }).click()
+  await expect(page.getByText('樣本 2', { exact: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: '關閉' }).click()
+  await page.getByRole('button', { name: '刪除這篇' }).click()
+  await page.getByRole('button', { name: '確定刪除' }).click()
+  await expect(page.getByRole('heading', { name: '全書' })).toBeVisible()
+  await expect(page.getByText('我的文章')).toBeHidden()
+})
+
 test.describe('without a service worker', () => {
   test.use({ serviceWorkers: 'block' })
 

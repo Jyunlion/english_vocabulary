@@ -9,10 +9,11 @@ export type StudiedWord = Word & { status: WordStatus }
 export type SectionDetail = Section & { words: StudiedWord[] }
 export type SearchResult = StudiedWord & { affix: string; via: Related | null }
 export type SearchResults = { words: SearchResult[]; similar: boolean }
-export type ReadingTitle = { id: number; title: string; translation: string; page: number; extra: boolean; finished: boolean }
+export type ReadingTitle = { id: number; title: string; translation: string; page: number; extra: boolean; own: boolean; finished: boolean }
 export type Paragraph = { text: string; translation: string; focus: string[] | null }
 export type Reading = ReadingTitle & { paragraphs: Paragraph[] }
 
+const mostKeptLookups = 60
 const lookupsKeptMs = 60 * 60 * 1000
 
 export function searchQuery(text: string) {
@@ -32,7 +33,7 @@ export function useKeptLookups(paragraphs: Paragraph[]) {
     let left = false
     async function keepLookups() {
       const texts = new Set(paragraphs.flatMap(({ focus }) => focus ?? []).map(lookupText))
-      for (const text of texts) {
+      for (const text of [...texts].slice(0, mostKeptLookups)) {
         if (left) return
         await queryClient.prefetchQuery({ ...searchQuery(text), staleTime: lookupsKeptMs, gcTime: lookupsKeptMs })
       }

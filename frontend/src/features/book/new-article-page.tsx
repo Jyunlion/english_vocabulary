@@ -1,0 +1,84 @@
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { ChevronLeft } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { api } from '@/lib/api'
+
+const maxTitleLength = 200
+const maxTextLength = 50_000
+
+export function NewArticlePage() {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const [title, setTitle] = useState('')
+  const [text, setText] = useState('')
+  const add = useMutation({
+    mutationFn: () => api<{ id: number }>('/readings', 'POST', { title, text }),
+    onSuccess: ({ id }) => {
+      void queryClient.invalidateQueries({ queryKey: ['readings'] })
+      void navigate(`/readings/${id}`, { replace: true })
+    },
+  })
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    add.mutate()
+  }
+
+  return (
+    <>
+      <Link to="/book" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
+        <ChevronLeft className="size-5" />
+        全書
+      </Link>
+      <h1 className="text-3xl font-bold">貼上英文文章</h1>
+      <p className="mt-3">網站會標出書裡有的單字，點了就能查。文章只存在這個網站，登入才看得到。</p>
+      <form className="mt-7 space-y-6" onSubmit={submit}>
+        <div>
+          <Label htmlFor="article-title" className="mb-2 text-base">
+            標題
+          </Label>
+          <Input
+            id="article-title"
+            required
+            maxLength={maxTitleLength}
+            autoComplete="off"
+            className="h-12 text-base md:text-base"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+        </div>
+        <div>
+          <Label htmlFor="article-text" className="mb-2 text-base">
+            內文
+          </Label>
+          <textarea
+            id="article-text"
+            required
+            rows={12}
+            lang="en"
+            className="w-full rounded-md border bg-background px-3 py-3 text-base leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+          {text.length > maxTextLength && (
+            <p role="alert" className="mt-2 text-destructive">
+              文章太長，請分成幾篇，每篇 {maxTextLength.toLocaleString()} 個字元以內。
+            </p>
+          )}
+        </div>
+        <Button type="submit" className="h-14 w-full text-lg sm:w-56" disabled={add.isPending || text.length > maxTextLength}>
+          存起來讀
+        </Button>
+        {add.error && (
+          <p role="alert" className="text-destructive">
+            {add.error.message}
+          </p>
+        )}
+      </form>
+    </>
+  )
+}

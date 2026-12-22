@@ -11,7 +11,10 @@ import (
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
 )
 
-const maxImportBytes = 10 << 20
+const (
+	maxImportBytes  = 10 << 20
+	maxArticleBytes = 1 << 20
+)
 
 type contentHandler struct {
 	book *book.Store
@@ -110,6 +113,36 @@ func (h contentHandler) reading(w http.ResponseWriter, r *http.Request) {
 	}
 	reading, err := h.book.Reading(r.Context(), id)
 	respond(w, r, reading, err)
+}
+
+func (h contentHandler) addArticle(w http.ResponseWriter, r *http.Request) {
+	var article book.Article
+	if !readJSONUpTo(w, r, maxArticleBytes, &article) {
+		return
+	}
+	id, err := h.book.AddArticle(r.Context(), article)
+	switch {
+	case errors.Is(err, book.ErrInvalidArticle):
+		writeProblem(w, http.StatusUnprocessableEntity, "請填標題（200 個字以內），並貼上英文文章（50,000 個字元以內）。")
+	case errors.Is(err, book.ErrTitleTaken):
+		writeProblem(w, http.StatusConflict, "已經有同名的短文，請換一個標題。")
+	case err != nil:
+		writeInternalError(w, r, err)
+	default:
+		writeJSON(w, http.StatusCreated, map[string]int64{"id": id})
+	}
+}
+
+func (h contentHandler) deleteArticle(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.book.DeleteArticle(r.Context(), id); err != nil {
+		respond(w, r, nil, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h contentHandler) finishReading(w http.ResponseWriter, r *http.Request) {

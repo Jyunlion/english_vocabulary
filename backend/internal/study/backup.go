@@ -8,6 +8,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
 )
 
 const backupVersion = 1
@@ -36,6 +38,7 @@ type Backup struct {
 	NewPerDay int             `json:"newPerDay"`
 	Cards     []BackupCard    `json:"cards"`
 	Readings  []BackupReading `json:"readings"`
+	Articles  []book.Article  `json:"articles"`
 }
 
 type BackupReading struct {
@@ -84,6 +87,11 @@ func (b Backup) validate() error {
 	}
 	for _, reading := range b.Readings {
 		if reading.Title == "" || reading.FinishedAt.IsZero() {
+			return ErrInvalidBackup
+		}
+	}
+	for _, article := range b.Articles {
+		if article.Validate() != nil {
 			return ErrInvalidBackup
 		}
 	}
@@ -159,6 +167,17 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 			return err
 		}
 		backup.Readings, err = pgx.CollectRows(rows, pgx.RowToStructByPos[BackupReading])
+		if err != nil {
+			return err
+		}
+		rows, err = tx.Query(ctx, `
+			SELECT title, (SELECT string_agg(paragraph->>'text', E'\n' ORDER BY position)
+			               FROM jsonb_array_elements(paragraphs) WITH ORDINALITY list(paragraph, position))
+			FROM readings WHERE is_own ORDER BY id`)
+		if err != nil {
+			return err
+		}
+		backup.Articles, err = pgx.CollectRows(rows, pgx.RowToStructByPos[book.Article])
 		return err
 	})
 	if err != nil {
@@ -227,6 +246,9 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 		if err != nil {
 			return err
 		}
+		if err := replaceArticles(ctx, tx, backup.Articles); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `UPDATE readings SET finished_at = NULL`); err != nil {
 			return err
 		}
@@ -240,6 +262,21 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 	})
 	if err != nil {
 		return fmt.Errorf("restore backup: %w", err)
+	}
+	return nil
+}
+
+func replaceArticles(ctx context.Context, tx pgx.Tx, articles []book.Article) error {
+	if articles == nil {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM readings WHERE is_own`); err != nil {
+		return err
+	}
+	for _, article := range articles {
+		if _, err := book.AddArticle(ctx, tx, article); err != nil && !errors.Is(err, book.ErrTitleTaken) {
+			return err
+		}
 	}
 	return nil
 }
