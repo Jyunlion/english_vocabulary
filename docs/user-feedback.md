@@ -16,6 +16,30 @@
 - 使用情境：每天晚上在客廳用 iPhone 學 15 分鐘，開聲音跟著念，曾連續三週沒開
 - 最在意：字夠大、看得懂下一步、按錯救得回來
 
+## 2026-12-23 第 10 輪：第一次使用、不熟電腦的人
+- 測試版本：develop，PR 71 之後，390×844，另抽查 320×568（字放大 150%），已看過 186 個單字
+- 嘗試的目標：做兩天的份並按錯救回、把搞混的字放一起練、用沒看過的句子考自己、看這個月來幾天並只練一個字首、放到手機桌面；最後一項只能看說明，其餘完成
+- 限制：不是真的 iPhone；沒聽聲音；日期用腳本往前推；「使用者說」是整理後的大意
+
+| # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
+|---|------|------|---------|--------|------|----------|
+| 1 | 困惑 | 沒讀過的句子 | 「兩題都是 p 開頭、都是「預感」，不知道要哪一個」 | 嚴重 | 採納 | [PR 72](https://github.com/Jyunlion/english_vocabulary/pull/72) |
+| 2 | 困惑 | 單字卡的短文句子 | 「句子太短，引號只有一半，單獨看不懂」 | 輕微 | 採納 | [PR 72](https://github.com/Jyunlion/english_vocabulary/pull/72) |
+| 3 | 困惑 | 沒讀過的句子的中文 | 「「交替著用」「同職位主管」讀了會停一下」 | 輕微 | 採納（單字檔已改） | [PR 72](https://github.com/Jyunlion/english_vocabulary/pull/72) |
+| 4 | 困惑 | 容易搞混的 | 「找不到從哪裡加自己的單字」 | 輕微 | 採納 | [PR 72](https://github.com/Jyunlion/english_vocabulary/pull/72) |
+| 5 | 困惑 | 加入搞混的單字 | 「打完字像沒反應，結果在畫面外」 | 輕微 | 採納 | [PR 72](https://github.com/Jyunlion/english_vocabulary/pull/72) |
+| 6 | 困惑 | 拿掉搞混的單字 | 「碰一下就沒了，沒有復原」 | 輕微 | 採納 | [PR 72](https://github.com/Jyunlion/english_vocabulary/pull/72) |
+| 7 | 困惑 | 不用再提醒 | 「之後想照著做，找不到步驟」 | 輕微 | 採納 | [PR 72](https://github.com/Jyunlion/english_vocabulary/pull/72) |
+| 8 | 困惑 | 今天 | 「練習做到一半，推薦的短文就不見了」 | 輕微 | 採納 | [PR 72](https://github.com/Jyunlion/english_vocabulary/pull/72) |
+| 9 | 想要 | 練習還沒做完 | 「只是進去看看也多一筆，又收不掉」 | 輕微 | 部分採納 | [PR 72](https://github.com/Jyunlion/english_vocabulary/pull/72) |
+| 10 | 困惑 | 小手機加大字的答案 | 「看答案後，單字跑到畫面上面」 | 輕微 | 部分採納 | [PR 72](https://github.com/Jyunlion/english_vocabulary/pull/72) |
+| 11 | 困惑 | 搜尋 decompose | 「出現兩個，一個寫還沒學」 | 輕微 | 採納 | [PR 72](https://github.com/Jyunlion/english_vocabulary/pull/72) |
+| 12 | 喜歡 | 學習、練習、月曆 | 「離開都接得回來；復原一直都在；拼錯也找得到」 |  | 保留 |  |
+
+### 討論
+- #9：一題都沒答就不算。答過的不另外加「不練了」的按鈕，隔天會自己消失，免得多一個可能按錯的按鈕。
+- #10：看答案後先看到中文意思是第 6 輪定的規則，維持不變；新句子移到意思下面，少捲一段。
+
 ## 2026-12-23 第 9 輪：通勤學單字的上班族
 - 測試版本：develop，PR 64 之後，360×780 觸控畫面，字放大 130% 也試過，已學 156 個單字
 - 嘗試的目標：被打斷又按錯的早上、練搞混和忘記的單字、十分鐘的進階練習、漏掉三天再回來；全部完成
