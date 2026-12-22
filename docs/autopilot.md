@@ -4,12 +4,13 @@
 - 優先方向：每天用手機打開（擁有者 2026-12-22 提出）
 
 ## 排程
-- 自動繼續：英文字彙：繼續自主開發（`trig_01Us5vTMLZDmeGfq1jgW5cNL`，每 2 小時）
+- 自動繼續：英文字彙：繼續自主開發（`trig_01Us5vTMLZDmeGfq1jgW5cNL`，每 2 小時；只用來在意外中斷後接續，平常做完一輪就直接接下一輪）
 - 每週研究：英文字彙：每週研究（`trig_01DsVnqLj9s6gWg35JBB943M`，每週六 14:51，台北時間）
 
 ## 產品願景
 - 目標使用者：擁有者一人，手上有字首字根單字書與隨書音檔。
 - 核心價值：每天打開就知道要學什麼，持續到學完整本書。
+- 內容範圍：書是基底，全部內容一定要涵蓋；可以另外加入文章、例句與練習方式（擁有者 2026-12-23 提出）。
 - 主要使用情境：每天用手機學新單字、複習到期單字，並看到全書進度。
 
 ## 類別
@@ -59,9 +60,12 @@
 | 36 | 手機與上線 | 功能 | 當天打開過後，完全沒網路也能從主畫面打開網站 | 中 | 中 | 完成 | [PR 30](https://github.com/Jyunlion/english_vocabulary/pull/30) |
 | 37 | 學習體驗 | 功能 | 聽發音想單字的練習方式 | 中 | 低 | 完成 | [PR 31](https://github.com/Jyunlion/english_vocabulary/pull/31) |
 | 38 | 維運與品質 | 測試 | 核對三篇短文的中文翻譯與原書 | 中 | 低 | 完成 | 不開 PR |
-| 39 | 維運與品質 | 測試 | 用 WebKit（iPhone 的瀏覽器核心）檢查主要流程 | 高 | 中 | 待辦 | |
+| 39 | 維運與品質 | 測試 | 用 WebKit（iPhone 的瀏覽器核心）檢查主要流程，修正第一次播放發音會中斷 | 高 | 中 | 完成 | [PR 32](https://github.com/Jyunlion/english_vocabulary/pull/32) |
 | 40 | 手機與上線 | 測試 | 檢查螢幕閱讀器與大字級的使用狀況 | 中 | 中 | 待辦 | |
 | 41 | 維運與品質 | 功能 | 太久沒下載備份時，在「匯入與備份」提醒 | 中 | 低 | 待辦 | |
+| 42 | 學習體驗 | 功能 | 用學過的單字寫成的延伸短文，學到了就在「今天」推薦 | 高 | 高 | 完成 | [PR 33](https://github.com/Jyunlion/english_vocabulary/pull/33) |
+| 43 | 書的內容 | 內容 | 延伸短文第 1 批：22 篇，用到第 1 到 480 個單字 | 高 | 高 | 完成 | 不開 PR |
+| 44 | 書的內容 | 內容 | 延伸短文第 2 批起：第 481 個單字之後（每天 10 個約 7 週後才用到） | 中 | 高 | 待辦 | |
 
 ### #1 登入後從網站上傳單字檔與音檔
 - 使用者故事：身為擁有者，我想要直接在瀏覽器選檔案上傳，以便不用操作資料庫或指令。
@@ -93,6 +97,7 @@
 | 2026-12-22 | 不設測試環境，`develop` 不部署 | 只有一位使用者，避免多管一份資料庫與內容 | [PR 4](https://github.com/Jyunlion/english_vocabulary/pull/4) |
 | 2026-12-22 | 評分不等伺服器回應，紀錄先存在瀏覽器 | 斷網時不必停下來，重送也不會重複計算 | [PR 16](https://github.com/Jyunlion/english_vocabulary/pull/16) |
 | 2026-12-22 | 前一天看過但沒回想的單字，佔掉今天的新單字名額 | 避免昨天沒做完的疊到今天 | [PR 19](https://github.com/Jyunlion/english_vocabulary/pull/19) |
+| 2026-12-23 | 在書以外加入自己寫的延伸短文，用已經學過的單字，不算進每天的份 | 擁有者同意擴充；新單字在另一個情境再出現一次，比較容易記住 | [PR 33](https://github.com/Jyunlion/english_vocabulary/pull/33) |
 
 ## 循環紀錄
 | 日期 | 需求 | PR | 結果 |
@@ -130,12 +135,15 @@
 | 2026-12-22 | #34 斷網或中斷後接著做 | [PR 28](https://github.com/Jyunlion/english_vocabulary/pull/28) | 已合併 |
 | 2026-12-22 | #35 短文裡直接查單字 | [PR 29](https://github.com/Jyunlion/english_vocabulary/pull/29) | 已合併 |
 | 2026-12-23 | #38 核對短文翻譯 | 不開 PR | 放大原書逐段比對，沒有發現錯字 |
+| 2026-12-23 | #39 WebKit 檢查與發音修正 | [PR 32](https://github.com/Jyunlion/english_vocabulary/pull/32) | 已合併 |
+| 2026-12-23 | #42 延伸短文 | [PR 33](https://github.com/Jyunlion/english_vocabulary/pull/33) | 已合併 |
+| 2026-12-23 | #43 延伸短文 22 篇 | 不開 PR | 逐一確認有底線的單字都查得到 |
 | 2026-12-23 | #36 沒網路也能打開網站 | [PR 30](https://github.com/Jyunlion/english_vocabulary/pull/30) | 已合併 |
 | 2026-12-23 | #37 聽發音想單字 | [PR 31](https://github.com/Jyunlion/english_vocabulary/pull/31) | 已合併 |
 
 ## 需要你處理
 - 照[部署文件](deploy.md)步驟 1 到 6 建立 Neon、Google Cloud 與 GitHub 變數，完成後說「上線」
-- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 、`perf/preload-pronunciation`、`feat/sentence-practice`、`feat/sign-out-everywhere`、`feat/book-readings`、`fix/resume-interrupted-rounds`、`fix/lookup-from-reading`、`feat/open-offline` 與 `feat/listening-practice`（這個環境無法刪除遠端分支）
+- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 、`perf/preload-pronunciation`、`feat/sentence-practice`、`feat/sign-out-everywhere`、`feat/book-readings`、`fix/resume-interrupted-rounds`、`fix/lookup-from-reading`、`feat/open-offline`、`feat/listening-practice`、`fix/first-pronunciation-play` 與 `feat/extra-readings`（這個環境無法刪除遠端分支）
 
 ## 提案（未實作）
 - 無
