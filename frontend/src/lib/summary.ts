@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { savedFirst } from '@/lib/outbox'
 
 export type Summary = {
   date: string
@@ -20,7 +21,7 @@ export type Summary = {
 }
 
 export function useSummary() {
-  return useQuery({ queryKey: ['summary'], queryFn: () => api<Summary>('/summary') })
+  return useQuery({ queryKey: ['summary'], queryFn: () => savedFirst(() => api<Summary>('/summary')) })
 }
 
 export function canLearnMore(summary: Summary) {

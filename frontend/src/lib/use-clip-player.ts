@@ -43,11 +43,10 @@ export function useClipPlayer() {
         if (replaced()) return
         element.currentTime = clip.start
         await element.play()
-      } catch (error) {
+      } catch {
         if (replaced()) return
         stop()
-        const blockedByBrowser = error instanceof DOMException && error.name === 'NotAllowedError'
-        if (startedByUser || !blockedByBrowser) setFailed(true)
+        setFailed(startedByUser)
         return
       }
       if (replaced()) return

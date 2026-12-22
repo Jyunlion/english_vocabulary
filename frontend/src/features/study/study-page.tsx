@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Undo2, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { ExtraWordsButton } from '@/components/extra-words-button'
@@ -8,12 +8,13 @@ import { Button } from '@/components/ui/button'
 import { WordDetail } from '@/components/word/word-detail'
 import { WordHeading } from '@/components/word/word-heading'
 import { WordParts } from '@/components/word/word-parts'
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
 import { isAutoPlayOn } from '@/lib/auto-play'
+import { saveLater, savedFirst, useOutbox } from '@/lib/outbox'
 import { canLearnMore, inRound, useSummary } from '@/lib/summary'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { createUUID } from '@/lib/uuid'
-import { afterLearning, afterRating, progress, returnsIn, startSession, stepsLeft, type NextReview, type Queue, type QueueItem, type Rating, type Session } from './session'
+import { afterLearning, afterRating, progress, returnsIn, startSession, stepsLeft, withNextReview, type NextReview, type Queue, type QueueItem, type Rating, type Session } from './session'
 
 const doubleTapMs = 400
 
@@ -27,7 +28,7 @@ export function StudyPage() {
   const [round, setRound] = useState(1)
   const queue = useQuery({
     queryKey: ['queue', round],
-    queryFn: () => api<Queue>('/queue'),
+    queryFn: () => savedFirst(() => api<Queue>('/queue')),
     staleTime: Infinity,
     gcTime: 0,
   })
@@ -51,7 +52,7 @@ function Round({ queue, onNextRound }: { queue: Queue; onNextRound: () => void }
   const [turn, setTurn] = useState(0)
   const [lastRating, setLastRating] = useState<SavedRating | null>(null)
   const [restored, setRestored] = useState(false)
-  const saving = useIsMutating() > 0
+  const outbox = useOutbox()
   const current = session.pending[0]
 
   function advance(next: Session, saved: SavedRating | null, isRestored = false) {
@@ -59,13 +60,26 @@ function Round({ queue, onNextRound }: { queue: Queue; onNextRound: () => void }
     setLastRating(saved)
     setRestored(isRestored)
     setTurn((previous) => previous + 1)
-    undo.reset()
   }
 
-  const undo = useMutation({
-    mutationFn: ({ reviewPath }: SavedRating) => api(reviewPath, 'DELETE'),
-    onSuccess: (_, { before }) => advance(before, null, true),
-  })
+  function learned(item: QueueItem) {
+    saveLater(`/words/${item.word.id}/card`, 'PUT')
+    advance(afterLearning(session), null)
+  }
+
+  function rated(item: QueueItem, rating: Rating) {
+    const reviewPath = `/words/${item.word.id}/reviews/${createUUID()}`
+    saveLater<{ next: NextReview }>(reviewPath, 'PUT', { rating }, ({ next }) => {
+      setSession((latest) => withNextReview(latest, reviewPath, next))
+      setLastRating((latest) => latest && { ...latest, before: withNextReview(latest.before, reviewPath, next) })
+    })
+    advance(afterRating(session, rating, reviewPath), { before: session, reviewPath })
+  }
+
+  function undo({ before, reviewPath }: SavedRating) {
+    saveLater(reviewPath, 'DELETE')
+    advance(before, null, true)
+  }
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
@@ -78,22 +92,16 @@ function Round({ queue, onNextRound }: { queue: Queue; onNextRound: () => void }
             variant="ghost"
             className="h-11 shrink-0 px-3"
             aria-label="復原上一次評分"
-            disabled={saving}
-            onClick={() => undo.mutate(lastRating)}
+            onClick={() => undo(lastRating)}
           >
             <Undo2 className="size-5" />
             復原
           </Button>
         )}
       </header>
-      {undo.error && (
-        <p role="alert" className="px-5 pb-3 text-destructive sm:px-8">
-          沒有復原：{undo.error.message}
-        </p>
-      )}
-      {undo.isPaused && (
+      {outbox.stuck && (
         <p role="status" className="px-5 pb-3 sm:px-8">
-          沒有網路。連上後會自動復原。
+          現在連不上，{outbox.waiting} 筆紀錄先存在這台裝置，連上後會自動儲存。你可以繼續學。
         </p>
       )}
       {current ? (
@@ -101,10 +109,8 @@ function Round({ queue, onNextRound }: { queue: Queue; onNextRound: () => void }
           key={turn}
           item={current}
           startRevealed={restored}
-          onLearned={() => advance(afterLearning(session), null)}
-          onRated={(rating, next, reviewPath) =>
-            advance(afterRating(session, rating, next), reviewPath ? { before: session, reviewPath } : null)
-          }
+          onLearned={() => learned(current)}
+          onRated={(rating) => rated(current, rating)}
         />
       ) : (
         <Finished learned={session.learned} recalled={session.recalled} onNextRound={onNextRound} />
@@ -117,30 +123,14 @@ type CardProps = {
   item: QueueItem
   startRevealed: boolean
   onLearned: () => void
-  onRated: (rating: Rating, next: NextReview, reviewPath: string | null) => void
+  onRated: (rating: Rating) => void
 }
 
 function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
   const { word, section, mode, next } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
-  const [reviewPath] = useState(() => `/words/${word.id}/reviews/${createUUID()}`)
   const heading = useRef<HTMLHeadingElement>(null)
   const player = useClipPlayer()
-  const learn = useMutation({ mutationFn: () => api(`/words/${word.id}/card`, 'PUT'), onSuccess: onLearned })
-  const rate = useMutation({
-    mutationFn: async (rating: Rating) => {
-      try {
-        return await api<{ next: NextReview }>(reviewPath, 'PUT', { rating })
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 409) return null
-        throw error
-      }
-    },
-    onSuccess: (saved, rating) => (saved ? onRated(rating, saved.next, reviewPath) : onRated('recalled', next, null)),
-  })
-  const saving = useIsMutating() > 0
-  const error = learn.error ?? rate.error
-  const offline = learn.isPaused || rate.isPaused
 
   const shownAt = useRef(0)
   useEffect(() => {
@@ -167,15 +157,15 @@ function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || saving) return
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
       if (event.key === ' ' && !(event.target instanceof HTMLElement && event.target.closest('button, a'))) {
         event.preventDefault()
         if (!revealed) setRevealed(true)
-        else if (mode === 'learn') learn.mutate()
+        else if (mode === 'learn') onLearned()
       }
       if (event.key.toLowerCase() === 'p' && word.audio) void player.play(word.track, word.audio)
       const rating = ratings.find(({ shortcut }) => shortcut === event.key)
-      if (rating && revealed && mode === 'review') rate.mutate(rating.value)
+      if (rating && revealed && mode === 'review') onRated(rating.value)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -198,19 +188,9 @@ function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
         )}
       </div>
       <footer className="sticky bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-10 before:bg-linear-to-t before:from-background before:to-transparent px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
-        {offline && (
-          <p role="status" className="mb-3">
-            沒有網路。先別關掉這個畫面，連上後會自動儲存並繼續。
-          </p>
-        )}
-        {saving && !offline && (
-          <p role="status" className="delayed mb-3 [animation-delay:1s]">
-            儲存中
-          </p>
-        )}
-        {(error || player.failed) && (
+        {player.failed && (
           <p role="alert" className="mb-3 text-destructive">
-            {error ? `沒有存到：${error.message}` : '這段發音播不出來，請再按一次。'}
+            這段發音播不出來，請再按一次。
           </p>
         )}
         {!revealed && (
@@ -219,7 +199,7 @@ function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
           </Button>
         )}
         {revealed && mode === 'learn' && (
-          <Button className="h-14 w-full text-lg" disabled={saving} onClick={unlessDoubleTap(() => learn.mutate())}>
+          <Button className="h-14 w-full text-lg" onClick={unlessDoubleTap(onLearned)}>
             下一個
           </Button>
         )}
@@ -231,8 +211,7 @@ function Card({ item, startRevealed, onLearned, onRated }: CardProps) {
                 variant={value === 'recalled' ? 'default' : 'outline'}
                 className="h-16 flex-col gap-0.5 px-1 text-lg leading-tight"
                 aria-keyshortcuts={shortcut}
-                disabled={saving}
-                onClick={unlessDoubleTap(() => rate.mutate(value))}
+                onClick={unlessDoubleTap(() => onRated(value))}
               >
                 <span>
                   {label}
@@ -255,10 +234,12 @@ type FinishedProps = { learned: number; recalled: number; onNextRound: () => voi
 function Finished({ learned, recalled, onNextRound }: FinishedProps) {
   const queryClient = useQueryClient()
   const summary = useSummary()
+  const { waiting } = useOutbox()
   useEffect(() => {
+    if (waiting > 0) return
     void queryClient.invalidateQueries({ queryKey: ['summary'] })
     void queryClient.invalidateQueries({ queryKey: ['sections'] })
-  }, [queryClient])
+  }, [queryClient, waiting])
 
   const remaining = summary.data && !summary.isFetching ? inRound(summary.data) : 0
   const results = [learned > 0 && `學了 ${learned} 個新單字`, recalled > 0 && `想起 ${recalled} 個單字`].filter(Boolean)

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Section, Word } from '@/lib/book'
-import { afterLearning, afterRating, progress, returnsIn, startSession, stepsLeft, type QueueItem } from './session'
+import { afterLearning, afterRating, progress, returnsIn, startSession, stepsLeft, withNextReview, type QueueItem } from './session'
 
 const next = { recalled: 2, easy: 8 }
 
@@ -22,11 +22,13 @@ test('a learned word comes back for recall at the end of the round', () => {
 })
 
 test('a forgotten word is asked again until it is recalled', () => {
-  const forgotten = afterRating(start(item(1, 'review'), item(2, 'review')), 'forgot', { recalled: 1, easy: 3 })
+  const forgotten = afterRating(start(item(1, 'review'), item(2, 'review')), 'forgot', 'first')
   expect(forgotten.pending.map(({ word }) => word.id)).toEqual([2, 1])
   expect(progress(forgotten)).toBe(0)
-  expect(forgotten.pending[1].next).toEqual({ recalled: 1, easy: 3 })
-  const finished = afterRating(afterRating(forgotten, 'recalled', next), 'easy', next)
+  expect(returnsIn('easy', forgotten.pending[1].next)).toBeNull()
+  expect(withNextReview(forgotten, 'other', next).pending[1].next).toBeNull()
+  expect(withNextReview(forgotten, 'first', next).pending[1].next).toEqual(next)
+  const finished = afterRating(afterRating(forgotten, 'recalled', 'second'), 'easy', 'third')
   expect(finished.pending).toEqual([])
   expect(finished.recalled).toBe(2)
   expect(progress(finished)).toBe(1)
