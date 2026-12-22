@@ -14,7 +14,8 @@ import (
 
 const (
 	farthestProjectedDay = 1095
-	enoughReviewsToJudge = 100
+	memoryQualityDays    = 90
+	assumedReviews       = 100.0
 	worstMemoryQuality   = 0.7
 )
 
@@ -60,9 +61,7 @@ func (s *Store) memoryQuality(ctx context.Context, since time.Time) (float64, er
 	var stability, expected, remembered float64
 	var last, reviewed time.Time
 	var recalled bool
-	count := 0
 	_, err = pgx.ForEachRow(rows, []any{&stability, &last, &reviewed, &recalled}, func() error {
-		count++
 		expected += card{Stability: stability, LastReviewedOn: &last}.recallChance(reviewed)
 		if recalled {
 			remembered++
@@ -72,10 +71,7 @@ func (s *Store) memoryQuality(ctx context.Context, since time.Time) (float64, er
 	if err != nil {
 		return 0, fmt.Errorf("read recent reviews: %w", err)
 	}
-	if count < enoughReviewsToJudge {
-		return 1, nil
-	}
-	return min(max(remembered/expected, worstMemoryQuality), 1), nil
+	return min(max((remembered+assumedReviews)/(expected+assumedReviews), worstMemoryQuality), 1), nil
 }
 
 func (p projection) daysToFinish() int {

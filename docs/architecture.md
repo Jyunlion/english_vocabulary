@@ -17,7 +17,7 @@ flowchart LR
 |------|------|-----------|
 | Organizing a Go module | https://go.dev/doc/modules/layout | `cmd/` 放進入點，邏輯放 `internal/` |
 | go-fsrs | https://github.com/open-spaced-repetition/go-fsrs | 用 FSRS 計算記憶狀態與間隔，不自己發明演算法 |
-| Anki 手冊：Deck Options | https://docs.ankiweb.net/manual/deck-options | 目標記憶率 90%；積欠太多時先停新單字 |
+| Anki 手冊：Deck Options | https://docs.ankiweb.net/manual/deck-options | 目標記憶率可調，越高複習越多；積欠太多時先停新單字 |
 
 基本規則來自 ai-workflow 的 `wf-architecture`，這裡只寫本專案的決定。
 
@@ -128,6 +128,7 @@ erDiagram
 | 2026-12-22 | repo 公開，書的內容只放資料庫 | 改成私人 repo | 擁有者的選擇 | 內容要另外備份 |
 | 2026-12-22 | PostgreSQL | SQLite | 要能從手機每天使用，部署時硬碟不一定能長期保存檔案，資料庫獨立較安全 | 本機開發需要 Docker |
 | 2026-12-22 | 用 FSRS | 自訂固定間隔、SM-2 | 有維護中的 Go 套件，依每個單字的記憶狀態調整 | 多一個依賴 |
+| 2026-12-23 | 複習安排在還記得 85% 的時候 | 90% | 模擬每輪 40 個、常忘的人，學完從 613 天降到 288 天，一年後記得的單字也比較多 | 每次複習比較常忘 |
 | 2026-12-22 | 一位使用者，用環境變數的密碼登入 | 帳號系統、第三方登入 | 只有擁有者使用 | 要給別人用時得改資料模型 |
 | 2026-12-22 | Cloud Run（台灣）加 Neon（新加坡） | Render 免費版、Render 付費版 | 擁有者選定；幾乎免費，閒置後也能很快打開 | 要綁信用卡；閒置後第一次打開要等服務與資料庫啟動 |
 | 2026-12-22 | 不設測試環境，`develop` 不部署 | 另外部署一套 staging | 只有一位使用者，多一套要多管一份資料庫與內容 | 上線前要在本機完整驗證 |

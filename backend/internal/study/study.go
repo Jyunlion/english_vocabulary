@@ -15,7 +15,7 @@ import (
 const (
 	pauseExtraWordsBeyond  = 100
 	recentDays             = 14
-	paceDays               = 28
+	paceDays               = 56
 	enoughPaceDays         = 14
 	MaxNewPerDay           = 50
 	MinReviewsPerRound     = 10
@@ -300,7 +300,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	if projected.cards, projected.unseen, projected.fresh, err = s.store.distinctCards(ctx); err != nil {
 		return Summary{}, err
 	}
-	if projected.memory, err = s.store.memoryQuality(ctx, p.today.AddDate(0, 0, -recallDays)); err != nil {
+	if projected.memory, err = s.store.memoryQuality(ctx, p.today.AddDate(0, 0, -memoryQualityDays)); err != nil {
 		return Summary{}, err
 	}
 	summary.DaysToFinish = projected.daysToFinish()

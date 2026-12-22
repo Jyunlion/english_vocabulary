@@ -9,7 +9,7 @@ import (
 
 const (
 	dayStartHour     = 4
-	desiredRetention = 0.9
+	desiredRetention = 0.85
 	maxIntervalDays  = 365
 	firmStability    = 21
 	noNewWordsRounds = 5
