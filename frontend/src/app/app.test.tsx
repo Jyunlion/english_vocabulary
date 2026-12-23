@@ -39,7 +39,7 @@ const summary: Summary = {
   daysToFinish: 0,
   repeatsInRound: 0,
   toRecall: 0,
-  newWordsPaused: false,
+  extraWordsPaused: false,
   newGoal: 10,
   introducedToday: 0,
   knownToday: 0,
@@ -116,10 +116,10 @@ test('signing in shows why a password was refused, then opens today', async () =
   expect(screen.getByRole('heading', { name: '連續 3 天' })).toBeInTheDocument()
 })
 
-test('a large backlog explains the round size and the paused new words', async () => {
-  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 180, reviewsInRound: 30, newWordsPaused: true } }]
+test('a large backlog explains the round size', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 180, reviewsInRound: 30 } }]
   open('/')
-  expect(await screen.findByText(/總共累積了 180 個，一輪先做 30 個。今天先不學新單字。/)).toBeInTheDocument()
+  expect(await screen.findByText(/總共累積了 180 個，一輪先做 30 個。/)).toBeInTheDocument()
 })
 
 test('a growing backlog explains why there are fewer new words', async () => {

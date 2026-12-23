@@ -67,7 +67,6 @@ export function Assignment({ summary }: { summary: Summary }) {
           {summary.reviewsInRound > 0
             ? `總共累積了 ${summary.reviewsDue} 個，一輪先做 ${summary.reviewsInRound} 個。`
             : `另外累積的 ${summary.reviewsDue} 個複習，留到下一輪再做。`}
-          {summary.newWordsPaused && '今天先不學新單字。'}
         </p>
       )}
       {cameBackAfterBreak(summary) && <p className="mt-3">沒來那幾天的複習排在一起，所以比較多；做完就會慢慢回到平常的量。</p>}

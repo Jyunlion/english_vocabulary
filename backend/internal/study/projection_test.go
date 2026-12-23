@@ -64,7 +64,7 @@ func TestForgettingMoreThanExpectedTakesLonger(t *testing.T) {
 	if usual, forgetful := days(1), days(0.93); forgetful <= usual || forgetful == farthestProjectedDay {
 		t.Fatalf("got %d and %d days", usual, forgetful)
 	}
-	if got := days(0.7); got != farthestProjectedDay {
+	if got := days(0.7); got < days(0.93) || got == farthestProjectedDay {
 		t.Fatalf("got %d days", got)
 	}
 }

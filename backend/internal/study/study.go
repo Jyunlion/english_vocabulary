@@ -55,7 +55,7 @@ type Summary struct {
 	NewInRound         int      `json:"newInRound"`
 	RepeatsInRound     int      `json:"repeatsInRound"`
 	ToRecall           int      `json:"toRecall"`
-	NewWordsPaused     bool     `json:"newWordsPaused"`
+	ExtraWordsPaused   bool     `json:"extraWordsPaused"`
 	NewGoal            int      `json:"newGoal"`
 	IntroducedToday    int      `json:"introducedToday"`
 	KnownToday         int      `json:"knownToday"`
@@ -188,10 +188,11 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 	for _, section := range p.sections {
 		unseen += len(section.WordIDs)
 	}
-	p.newGoal = newWordGoal(p.settings, len(p.reviews)+p.counts.reviewsDone, unseen)
-	p.paused = p.settings.newPerDay > 0 && p.newGoal == 0 && len(p.reviews) > pauseExtraWordsBeyond && unseen > lastWords
+	backlog := len(p.reviews) + p.counts.reviewsDone
+	p.newGoal = newWordGoal(p.settings, backlog, unseen)
+	p.paused = p.settings.newPerDay > 0 && backlog >= noNewWordsRounds*p.settings.reviewsPerRound && len(p.reviews) > pauseExtraWordsBeyond && unseen > lastWords
 	if p.paused {
-		return p, nil
+		p.extra = 0
 	}
 	remaining := p.newGoal + p.extra - p.counts.introduced + p.counts.known - p.counts.carriedOver
 	if remaining <= 0 {
@@ -262,22 +263,22 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		}
 	}
 	summary := Summary{
-		Date:            p.today.Format(time.DateOnly),
-		ReviewsDue:      len(p.reviews),
-		ReviewsInRound:  p.reviewsInRound(),
-		RoundFinished:   p.reviewsFinished() && len(p.newWords)+len(p.toRecall) == 0,
-		NewInRound:      len(p.newWords),
-		RepeatsInRound:  repeats,
-		ToRecall:        len(p.toRecall),
-		NewWordsPaused:  p.paused,
-		NewGoal:         p.newGoal,
-		IntroducedToday: p.counts.introduced,
-		KnownToday:      p.counts.known,
-		ReviewedToday:   p.counts.reviewed,
-		NewPerDay:       p.settings.newPerDay,
-		ReviewsPerRound: p.settings.reviewsPerRound,
-		Streak:          streak(activeDays, p.today),
-		ActiveDayCount:  len(activeDays),
+		Date:             p.today.Format(time.DateOnly),
+		ReviewsDue:       len(p.reviews),
+		ReviewsInRound:   p.reviewsInRound(),
+		RoundFinished:    p.reviewsFinished() && len(p.newWords)+len(p.toRecall) == 0,
+		NewInRound:       len(p.newWords),
+		RepeatsInRound:   repeats,
+		ToRecall:         len(p.toRecall),
+		ExtraWordsPaused: p.paused,
+		NewGoal:          p.newGoal,
+		IntroducedToday:  p.counts.introduced,
+		KnownToday:       p.counts.known,
+		ReviewedToday:    p.counts.reviewed,
+		NewPerDay:        p.settings.newPerDay,
+		ReviewsPerRound:  p.settings.reviewsPerRound,
+		Streak:           streak(activeDays, p.today),
+		ActiveDayCount:   len(activeDays),
 	}
 	if len(activeDays) > 0 {
 		summary.StartedOn = slices.MinFunc(activeDays, time.Time.Compare).Format(time.DateOnly)
