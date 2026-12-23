@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { AutoPlayToggle } from '@/components/auto-play-toggle'
 import { ExtraWordsButton } from '@/components/extra-words-button'
+import { ReviewStyleSelect } from '@/components/review-style-select'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { preloadAudio } from '@/lib/audio-cache'
@@ -10,7 +11,7 @@ import { hasChosenAutoPlay, isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater, useOutbox } from '@/lib/outbox'
 import { api } from '@/lib/api'
 import { recordStep } from '@/lib/pace'
-import { reviewsWithSentences } from '@/lib/review-sentences'
+import { hasChosenReviewStyle, promptFor, reviewStyle } from '@/lib/review-style'
 import { useReturnAfterLongAway } from '@/lib/use-return'
 import { canLearnMore, describeBacklog, describeJourney, describeWeek, hasFinishedBook, inRound, useSummary } from '@/lib/summary'
 import { RelatedTermsLink } from '@/features/learned/related-terms-link'
@@ -41,6 +42,7 @@ import {
 import { useKeptTomorrow } from './use-kept-tomorrow'
 
 const preloadedCards = 4
+const daysBeforeVariety = 14
 
 const ratings: Choice[] = [
   { value: 'forgot', label: '忘了', shortcut: '1' },
@@ -92,11 +94,13 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
   const [turn, setTurn] = useState(0)
   const [steps, setSteps] = useState(keptSteps)
   const [restored, setRestored] = useState(false)
-  const [withSentence] = useState(reviewsWithSentences)
+  const [style] = useState(reviewStyle)
+  const [shownInstead, setShownInstead] = useState<number | null>(null)
   const outbox = useOutbox()
   const shownAt = useRef(0)
   const current = session.pending[0]
   const lastStep = steps.at(-1)
+  const prompt = current && shownInstead !== turn ? promptFor(current, style) : 'word'
 
   useEffect(() => keepSession(session), [session])
   useEffect(() => keepSteps(steps), [steps])
@@ -109,9 +113,9 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
     const upcoming = session.pending.slice(0, preloadedCards).filter(({ word }) => word.audio)
     void preloadAudio(
       upcoming.map(({ word }) => word.track),
-      isAutoPlayOn(),
+      isAutoPlayOn() || style === 'mixed',
     )
-  }, [session.pending])
+  }, [session.pending, style])
 
   function advance(next: Session, nextSteps: Step[], isRestored = false) {
     setSession(next)
@@ -181,7 +185,9 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           item={current}
           choices={ratingsFor(current)}
           startRevealed={restored}
-          withSentence={withSentence}
+          clue={prompt === 'sound' ? 'sound' : 'word'}
+          withSentence={prompt === 'sentence'}
+          onShowWord={() => setShownInstead(turn)}
           onLearned={() => learned(current)}
           onKnown={() => known(current)}
           onRated={(rating) => rated(current, rating)}
@@ -212,6 +218,7 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
   const week = upToDate && describeWeek({ ...upToDate, weekLearned: 0 })
   const remaining = upToDate ? inRound(upToDate) : 0
   const [offersAutoPlay] = useState(() => hasSound && !hasChosenAutoPlay())
+  const [offersStyle] = useState(() => !hasChosenReviewStyle())
   const finishedBook = learned + known > 0 && upToDate && hasFinishedBook(upToDate) ? upToDate : null
   const results = [learned > 0 && `學了 ${learned} 個新單字`, recalled > 0 && `想起 ${recalled} 個單字`, known > 0 && `${learned + recalled > 0 ? '另外' : '有'} ${known} 個早就會了`].filter(Boolean)
   const canRest = remaining === 0 || upToDate?.roundFinished === true
@@ -239,6 +246,12 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
       {offersAutoPlay && (
         <div className="mt-5">
           <AutoPlayToggle />
+        </div>
+      )}
+      {offersStyle && !offersAutoPlay && upToDate && upToDate.activeDayCount >= daysBeforeVariety && (
+        <div className="mt-5">
+          <p className="mb-2">每天都一樣會膩的話，可以換個問法：</p>
+          <ReviewStyleSelect />
         </div>
       )}
       {canRest && <RelatedTermsLink />}

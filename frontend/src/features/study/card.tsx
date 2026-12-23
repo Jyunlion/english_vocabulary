@@ -30,6 +30,7 @@ type CardProps = {
   startRevealed: boolean
   clue?: Clue
   withSentence?: boolean
+  onShowWord?: () => void
   onLearned: () => void
   onKnown?: () => void
   onRated: (rating: Rating) => void
@@ -39,7 +40,7 @@ function exampleWithFocus({ examples }: QueueItem['word']) {
   return examples.find(({ focus }) => focus && focus.length > 0) ?? null
 }
 
-export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, onLearned, onKnown, onRated }: CardProps) {
+export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, onShowWord, onLearned, onKnown, onRated }: CardProps) {
   const { word, section, mode, introduction, learnedOnPage } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const heading = useRef<HTMLHeadingElement>(null)
@@ -119,7 +120,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
         {learnedOnPage ? <p className="col-span-full px-5 pb-6 text-muted-foreground sm:px-8">這個單字你在書本第 {learnedOnPage} 頁學過，這裡又出現一次。</p> : null}
         <section className="min-w-0 space-y-7 bg-field px-5 py-8 sideways:py-4 sm:px-8">
           {sentence && <SentencePrompt example={sentence} />}
-          {sound && <SoundPrompt player={player} track={word.track} clip={sound} />}
+          {sound && <SoundPrompt player={player} track={word.track} clip={sound} onShowWord={onShowWord} />}
           {hidesHeading && (
             <h1 ref={heading} tabIndex={-1} className="sr-only">
               想想是哪個單字

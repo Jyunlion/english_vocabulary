@@ -9,6 +9,7 @@ import { signedOutEvent } from '@/lib/api'
 import type { Section, Word } from '@/lib/book'
 import type { Summary } from '@/lib/summary'
 import { studyDay } from '@/lib/kept-today'
+import { promptFor } from '@/lib/review-style'
 import { App } from './app'
 
 type Reply = { status: number; body?: unknown }
@@ -533,6 +534,19 @@ test('coming back after a while shows the round as it is on the server', async (
   expect(await screen.findByRole('heading', { name: 'replayable' })).toBeInTheDocument()
   visibility.mockRestore()
   vi.useRealTimers()
+})
+
+test('a review asked by sound can show the word instead', async () => {
+  localStorage.setItem('review-with-sentences', 'mixed')
+  const soundId = [1, 2, 3].find((id) => promptFor({ word: { id, audio: {} }, next: { recalled: 9 } }, 'mixed') === 'sound')!
+  const item = { mode: 'review', word: { ...word, id: soundId, audio: { start: 0, end: 1 } }, section, next: { recalled: 9, easy: 20 } }
+  replies['GET /api/queue'][0].body = { items: [item], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
+  open('/study')
+  await screen.findByText('聽到的是哪個字？什麼意思？')
+  expect(screen.queryByRole('heading', { name: 'refillable' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '現在不方便聽，直接看單字' }))
+  expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+  expect(screen.getByText('是什麼意思？')).toBeInTheDocument()
 })
 
 test('a forgotten word says when it is asked again', async () => {
