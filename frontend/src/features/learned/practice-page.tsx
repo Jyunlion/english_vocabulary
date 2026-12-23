@@ -7,7 +7,7 @@ import { Card, type Choice } from '@/features/study/card'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { learnedWords, useSection, type StudiedWord } from '@/features/book/api'
-import { answer, dropPractice, finishedPractice, keepPractice, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
+import { answer, finishedPractice, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { api } from '@/lib/api'
@@ -172,7 +172,8 @@ function Round({ chosen, title, words, leaveTo = '/learned' }: RoundProps) {
           total={total}
           missed={words.filter(({ id }) => practice.missed.includes(id))}
           leaveTo={leaveTo}
-          onScheduled={() => dropPractice(chosen)}
+          isScheduled={practice.scheduled ?? false}
+          onScheduled={() => markScheduled(chosen)}
           onRepeat={(missed) => show({ ...startPractice(missed, clue), title })}
         />
       )}
@@ -180,9 +181,9 @@ function Round({ chosen, title, words, leaveTo = '/learned' }: RoundProps) {
   )
 }
 
-type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
+type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
 
-function Finished({ total, missed, leaveTo, onScheduled, onRepeat }: FinishedProps) {
+function Finished({ total, missed, leaveTo, isScheduled, onScheduled, onRepeat }: FinishedProps) {
   const queryClient = useQueryClient()
   const review = useMutation({
     mutationFn: () => api('/reviews/tomorrow', 'POST', { wordIds: missed.map(({ id }) => id) }),
@@ -192,6 +193,7 @@ function Finished({ total, missed, leaveTo, onScheduled, onRepeat }: FinishedPro
       void queryClient.invalidateQueries({ queryKey: ['sections'] })
     },
   })
+  const isAskedForTomorrow = isScheduled || review.isSuccess
   return (
     <section className="mx-5 mt-6 mb-10 bg-field px-5 py-10 sm:mx-8 sm:px-8">
       <h1 className="text-3xl font-bold">{total > 0 ? '練習完了' : '沒有可以練習的單字'}</h1>
@@ -213,7 +215,7 @@ function Finished({ total, missed, leaveTo, onScheduled, onRepeat }: FinishedPro
         </ul>
       )}
       <p role="status" className="mt-3">
-        {review.isSuccess ? '好，這幾個最晚明天就會複習到。' : '練習不影響原本的複習安排，該複習時還是會出現。'}
+        {isAskedForTomorrow ? '好，明天會先複習這幾個。' : '練習不影響原本的複習安排，該複習時還是會出現。'}
       </p>
       {review.error && (
         <p role="alert" className="mt-3 text-destructive">
@@ -226,7 +228,7 @@ function Finished({ total, missed, leaveTo, onScheduled, onRepeat }: FinishedPro
             再練這 {missed.length} 個
           </Button>
         )}
-        {missed.length > 0 && !review.isSuccess && (
+        {missed.length > 0 && !isAskedForTomorrow && (
           <Button variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" disabled={review.isPending} onClick={() => review.mutate()}>
             明天複習這 {missed.length} 個
           </Button>

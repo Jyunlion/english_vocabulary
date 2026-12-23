@@ -80,11 +80,12 @@ func (s *Store) knownWordIDs(ctx context.Context) (map[int64]bool, error) {
 func (s *Store) dueWordIDs(ctx context.Context, today time.Time) ([]int64, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT word_id FROM (
-			SELECT DISTINCT ON (lower(headword)) word_id, stability, last_reviewed_on
+			SELECT DISTINCT ON (lower(headword)) word_id, stability, last_reviewed_on,
+				coalesce(wanted_on <= $1 AND last_reviewed_on < wanted_on, false) AS is_wanted
 			FROM cards JOIN words ON words.id = word_id WHERE due_on <= $1
 			ORDER BY lower(headword), last_reviewed_on NULLS LAST,
 				(SELECT max(reviewed_at) FROM reviews WHERE reviews.word_id = cards.word_id) NULLS FIRST, word_id) due
-		ORDER BY ($1::date - last_reviewed_on) / greatest(stability, 0.1) DESC NULLS LAST, word_id`, today)
+		ORDER BY is_wanted DESC, ($1::date - last_reviewed_on) / greatest(stability, 0.1) DESC NULLS LAST, word_id`, today)
 	if err != nil {
 		return nil, fmt.Errorf("list due cards: %w", err)
 	}
@@ -292,6 +293,13 @@ func (s *Store) undoReview(ctx context.Context, wordID int64, reviewID uuid.UUID
 func (s *Store) markUnsure(ctx context.Context, wordIDs []int64, today time.Time) error {
 	tomorrow := today.AddDate(0, 0, 1)
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `
+			UPDATE cards SET wanted_on = $2 WHERE word_id IN (
+				SELECT same.id FROM words same JOIN words word ON lower(same.headword) = lower(word.headword) WHERE word.id = ANY($1))`,
+			wordIDs, tomorrow)
+		if err != nil {
+			return err
+		}
 		rows, err := tx.Query(ctx, `
 			SELECT word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on
 			FROM cards WHERE due_on > $2 AND NOT (due_on = $3 AND last_reviewed_on = $2) AND word_id IN (

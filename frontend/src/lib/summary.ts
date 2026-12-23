@@ -67,8 +67,9 @@ export function describeJourney({ startedOn, activeDayCount, wordCount, firmCoun
   return `從 ${year} 年 ${month} 月 ${day} 日開始，來學了 ${activeDayCount} 天，${wordCount} 個單字都學過了${firm}。`
 }
 
-export function describeBacklog({ reviewsDue, reviewsPerRound }: Summary) {
-  return `還累積 ${reviewsDue} 個要複習，再做 ${Math.ceil(reviewsDue / reviewsPerRound)} 輪就全部追上。今天先休息也可以，明天再做。`
+export function describeBacklog({ extraWordsPaused }: Summary) {
+  const newWords = extraWordsPaused ? '等著複習的還很多，所以今天先不加學新單字。' : ''
+  return `今天最該複習的都做完了，可以休息了。其他的之後幾天會輪到，不用一次補完。${newWords}`
 }
 
 export function canLearnMore(summary: Summary) {

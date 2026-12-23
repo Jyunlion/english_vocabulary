@@ -31,14 +31,14 @@ export function NextReading({ summary }: { summary: Summary }) {
     <section>
       <h2 className="text-xl font-bold">今天的練習</h2>
       <ul className="mt-3 border-t">
-        {practiced.map(({ path, title, lang, left, missed }) => (
+        {practiced.map(({ path, title, lang, left, missed, scheduled }) => (
           <li key={path} className="border-b">
             <Link to={path} state={left === 0 ? finishedPractice : null} className="flex min-h-11 items-center gap-3 py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
               <span className="flex-1">
                 <span lang={lang} className="block text-lg font-bold">
                   {title}
                 </span>
-                {left > 0 ? `接著練習，還剩 ${left} 個` : `做完了，還不熟的有 ${missed} 個`}
+                {left > 0 ? `接著練習，還剩 ${left} 個` : `做完了，還不熟的有 ${missed} 個${scheduled ? '，明天會先複習' : ''}`}
               </span>
               <ChevronRight aria-hidden className="size-5 shrink-0" />
             </Link>

@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
-import { answer, dropPractice, keepPractice, practiceLeft, resumePractice, practicesToday, startPractice, undoAnswer } from './kept-practice'
+import { answer, keepPractice, markScheduled, practiceLeft, resumePractice, practicesToday, startPractice, undoAnswer } from './kept-practice'
 
 const words = [1, 2, 3].map((id) => ({ id })) as StudiedWord[]
 
@@ -12,11 +12,11 @@ test('each practice keeps its own progress', () => {
   expect(practiceLeft('forgotten')).toBe(2)
   expect(resumePractice('forgotten', words)).toMatchObject({ clue: 'sentence', total: 3 })
   expect(practicesToday()).toEqual([
-    { chosen: 'forgotten', left: 2, missed: 0 },
-    { chosen: 'lookalikes', left: 3, missed: 1 },
+    { chosen: 'forgotten', left: 2, missed: 0, scheduled: false },
+    { chosen: 'lookalikes', left: 3, missed: 1, scheduled: false },
   ])
   keepPractice('forgotten', { ...startPractice(words, 'word'), pending: [] })
-  expect(practicesToday()).toEqual([{ chosen: 'lookalikes', left: 3, missed: 1 }])
+  expect(practicesToday()).toEqual([{ chosen: 'lookalikes', left: 3, missed: 1, scheduled: false }])
 })
 
 test('a practice that was only looked at is not kept', () => {
@@ -39,16 +39,17 @@ test('answers can be undone after coming back', () => {
   expect(undoAnswer(undone, words)).toEqual(opening)
 })
 
-test('the words missed in a finished practice stay until they are scheduled', () => {
+test('the words missed in a finished practice stay for the day', () => {
   const [first] = words
   const finished = answer(answer(startPractice([first], 'word'), true), false)
   keepPractice('forgotten', finished)
-  expect(practicesToday()).toEqual([{ chosen: 'forgotten', left: 0, missed: 1 }])
+  expect(practicesToday()).toEqual([{ chosen: 'forgotten', left: 0, missed: 1, scheduled: false }])
   expect(resumePractice('forgotten', words, true)).toMatchObject({ pending: [], missed: [first.id] })
   const again = resumePractice('forgotten', words)
   expect(again).toMatchObject({ clue: null, missed: [] })
   keepPractice('forgotten', { ...again, clue: 'word' })
   expect(practicesToday()).toHaveLength(1)
-  dropPractice('forgotten')
-  expect(practicesToday()).toEqual([])
+  markScheduled('forgotten')
+  expect(practicesToday()).toEqual([{ chosen: 'forgotten', left: 0, missed: 1, scheduled: true }])
+  expect(resumePractice('forgotten', words, true).scheduled).toBe(true)
 })
