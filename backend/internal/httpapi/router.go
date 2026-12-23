@@ -38,6 +38,7 @@ func NewRouter(options Options) http.Handler {
 	private.HandleFunc("DELETE /api/words/{id}/pairs/{otherID}", studies.pair(options.Study.UnpairWords))
 	private.HandleFunc("PUT /api/words/{id}/card", studies.introduce)
 	private.HandleFunc("PUT /api/words/{id}/reviews/{reviewID}", studies.review)
+	private.HandleFunc("PUT /api/words/{id}/known/{reviewID}", studies.markKnown)
 	private.HandleFunc("DELETE /api/words/{id}/reviews/{reviewID}", studies.undoReview)
 	private.HandleFunc("DELETE /api/sessions/others", sessions.signOutOthers)
 	private.HandleFunc("GET /api/sections", studies.sections)

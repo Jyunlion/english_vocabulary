@@ -58,7 +58,7 @@ erDiagram
 ```
 
 - `words.detail` 是 JSONB，放音標、構詞、意義、例句與音檔起訖秒數。它們永遠跟著單字一起讀寫，不單獨查詢，所以不拆表。
-- `cards` 有資料列代表已經看過，`last_reviewed_on` 有值才算學過。
+- `cards` 有資料列代表已經看過，`last_reviewed_on` 有值才算學過；`already_known` 是自己說早就會的，不佔每天的新單字個數。
 - `audio_tracks` 每個音檔一列，內容用 `bytea`，雜湊由資料庫計算，用來略過沒變動的上傳和當作 ETag。
 - `readings.paragraphs` 是 JSONB，段落永遠整篇一起讀寫。
 - `affixes` 是附錄的字首字根表，用拼法對應 `sections`，不設外鍵，所以兩種檔案匯入的先後沒有關係。
@@ -100,7 +100,9 @@ erDiagram
 - `GET /api/summary` 的 `learnedThroughPage` 是「這一頁以前的單字都學過」的最大頁碼，前端用它決定哪一篇延伸短文可以讀。
 - `GET /api/words/{id}/families` 依單字的字首與字根，列出書裡同字首或同字根的單字，學過的在前。拼法變化以章節列的為準；拼法一樣但意思不同的不算同一個。字首只列它自己那一章的單字，避免一次列出上百個。`lookalikes` 最多列 5 個拼法只差一兩個字母的單字，不含同一個字的衍生形。
 - `GET /api/learned` 回傳最近 7 個有學新單字的日子各學了哪些，以及忘過兩次以上、還沒記牢的單字（最多 20 個，次數多的在前）。
-- `POST /api/reviews/tomorrow {wordIds}` 把練習時還不熟的單字提前到明天複習；已經更早到期的不動。
+- `POST /api/reviews/tomorrow {wordIds}` 把還不熟的單字改到明天複習，記憶也照「忘了」重算，之後的間隔才會變短；不寫評分紀錄，已經到期的不動。
+- `PUT /api/words/{id}/known/{reviewID}` 記下早就會的單字，等於看過加上一次「很熟」；用評分的 `DELETE` 復原。
+- `GET /api/queue` 的 `spare` 是備用的新單字，按「早就會了」時前端直接拿來補，沒有網路也能補。
 - `POST /api/extra-words {count}` 讓今天可以多學 1 到 30 個新單字，只對當天有效；還沒學新的之前重複呼叫不會再增加。
 - `GET /api/reminder.ics?time=HH:MM` 回傳每天重複的行事曆事件，時間不帶時區，以手機所在地為準。
 - `GET /api/backup` 下載學習進度，`PUT /api/backup` 用備份取代全部進度。備份用章節與單字辨識，讀過的短文用標題辨識，不含內容與音檔；有單字還沒匯入或內容不正確時整份不還原。下載與還原都會記下日期；距離上次（沒有的話從第一天算起）滿 30 天時，`GET /api/summary` 的 `backupOverdue` 為 true。

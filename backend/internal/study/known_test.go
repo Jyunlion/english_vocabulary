@@ -1,0 +1,117 @@
+package study_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
+)
+
+func (f *fixture) markKnown(id int64) uuid.UUID {
+	f.t.Helper()
+	reviewID := uuid.New()
+	if err := f.service.MarkKnown(context.Background(), id, reviewID); err != nil {
+		f.t.Fatal(err)
+	}
+	return reviewID
+}
+
+func (f *fixture) standing(headword string) study.WordProgress {
+	f.t.Helper()
+	results, err := f.service.Search(context.Background(), headword)
+	if err != nil || len(results.Words) != 1 {
+		f.t.Fatalf("got %+v, %v", results, err)
+	}
+	return results.Words[0].WordProgress
+}
+
+func TestKnownWordsLeaveRoomForWordsToLearn(t *testing.T) {
+	f := newFixture(t, 40)
+	opening := f.fullQueue()
+	if len(opening.Items) != 10 || len(opening.Spare) != 10 || opening.Spare[0].Word.Headword != "word010" || opening.Spare[0].Mode != "learn" {
+		t.Fatalf("got %d words and %d spare", len(opening.Items), len(opening.Spare))
+	}
+	for _, item := range opening.Items[:4] {
+		f.markKnown(item.Word.ID)
+	}
+	for _, item := range opening.Items[4:] {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	left := f.fullQueue()
+	if len(left.Items) != 4 || left.Items[0].Word.Headword != "word010" || left.LearnedToday != 6 || left.RecalledToday != 6 || left.KnownToday != 4 {
+		t.Fatalf("got %d words left after %d learned, %d recalled and %d known", len(left.Items), left.LearnedToday, left.RecalledToday, left.KnownToday)
+	}
+	for _, item := range left.Items {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	if err := f.service.AddExtraWords(context.Background(), 5); err != nil {
+		t.Fatal(err)
+	}
+	if summary := f.summary(); summary.NewInRound != 5 || summary.KnownToday != 4 {
+		t.Fatalf("got %d extra words with %d known", summary.NewInRound, summary.KnownToday)
+	}
+	history, err := f.service.History(context.Background())
+	if err != nil || history.Days[0].Learned != 10 {
+		t.Fatalf("got %+v, %v", history, err)
+	}
+}
+
+func TestAKnownWordCanBeTakenBackOrQuestioned(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 3)
+	words := f.queue()
+	undone, doubted := words[0].Word, words[1].Word
+	reviewID := f.markKnown(undone.ID)
+	if err := f.service.UndoReview(ctx, undone.ID, reviewID); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.standing(undone.Headword); got.Known || got.Status != "new" || got.DueInDays != nil {
+		t.Fatalf("got %+v", got)
+	}
+	f.markKnown(doubted.ID)
+	if got := f.standing(doubted.Headword); !got.Known || got.Status != "learning" || *got.DueInDays < 10 {
+		t.Fatalf("got %+v", got)
+	}
+	if err := f.service.MarkKnown(ctx, doubted.ID, uuid.New()); !errors.Is(err, study.ErrNotDue) {
+		t.Fatalf("got %v", err)
+	}
+	for range 2 {
+		if err := f.service.ReviewByTomorrow(ctx, []int64{doubted.ID}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := f.standing(doubted.Headword); got.Known || *got.DueInDays != 1 {
+		t.Fatalf("got %+v", got)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	for _, item := range f.queue() {
+		if item.Word.ID == doubted.ID && (item.Next.Recalled < 2 || item.Next.Recalled > 10) {
+			t.Fatalf("comes back after %d days", item.Next.Recalled)
+		}
+	}
+}
+
+func TestABackupRemembersKnownWords(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 2)
+	word := f.queue()[0].Word
+	f.markKnown(word.ID)
+	backup, err := f.service.Backup(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.ReviewByTomorrow(ctx, []int64{word.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.Restore(ctx, backup); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.standing(word.Headword); !got.Known {
+		t.Fatalf("got %+v", got)
+	}
+}

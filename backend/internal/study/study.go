@@ -58,6 +58,7 @@ type Summary struct {
 	NewWordsPaused     bool     `json:"newWordsPaused"`
 	NewGoal            int      `json:"newGoal"`
 	IntroducedToday    int      `json:"introducedToday"`
+	KnownToday         int      `json:"knownToday"`
 	ReviewedToday      int      `json:"reviewedToday"`
 	DueTomorrow        int      `json:"dueTomorrow"`
 	NewPerDay          int      `json:"newPerDay"`
@@ -103,8 +104,10 @@ type Reviewed struct {
 type Queue struct {
 	Date          string      `json:"date"`
 	Items         []QueueItem `json:"items"`
+	Spare         []QueueItem `json:"spare"`
 	LearnedToday  int         `json:"learnedToday"`
 	RecalledToday int         `json:"recalledToday"`
+	KnownToday    int         `json:"knownToday"`
 }
 
 type SectionProgress struct {
@@ -116,7 +119,9 @@ type SectionProgress struct {
 
 type WordProgress struct {
 	book.Word
-	Status string `json:"status"`
+	Status    string `json:"status"`
+	Known     bool   `json:"known"`
+	DueInDays *int   `json:"dueInDays"`
 }
 
 type SectionDetail struct {
@@ -139,6 +144,7 @@ type plan struct {
 	today    time.Time
 	reviews  []int64
 	newWords []int64
+	spare    []int64
 	toRecall []int64
 	paused   bool
 	newGoal  int
@@ -187,16 +193,25 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 	if p.paused {
 		return p, nil
 	}
-	remaining := p.newGoal + p.extra - p.counts.introduced - p.counts.carriedOver
+	remaining := p.newGoal + p.extra - p.counts.introduced + p.counts.known - p.counts.carriedOver
+	if remaining <= 0 {
+		return p, nil
+	}
+	unlearned := 0
 	for _, section := range p.sections {
 		for _, id := range section.WordIDs {
-			if remaining <= 0 {
+			if _, seen := p.cards[id]; seen {
+				continue
+			}
+			if unlearned == 2*remaining {
 				return p, nil
 			}
-			if _, known := p.cards[id]; !known {
+			if unlearned < remaining {
 				p.newWords = append(p.newWords, id)
-				remaining--
+			} else {
+				p.spare = append(p.spare, id)
 			}
+			unlearned++
 		}
 	}
 	return p, nil
@@ -257,6 +272,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		NewWordsPaused:  p.paused,
 		NewGoal:         p.newGoal,
 		IntroducedToday: p.counts.introduced,
+		KnownToday:      p.counts.known,
 		ReviewedToday:   p.counts.reviewed,
 		NewPerDay:       p.settings.newPerDay,
 		ReviewsPerRound: p.settings.reviewsPerRound,
@@ -347,6 +363,8 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 	}
 	reviews := p.roundReviews()
 	ids := append(append(append([]int64{}, reviews...), p.newWords...), p.toRecall...)
+	inRound := len(ids)
+	ids = append(ids, p.spare...)
 	words, err := s.book.Words(ctx, ids)
 	if err != nil {
 		return Queue{}, err
@@ -386,7 +404,7 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 		}
 		items = append(items, item)
 	}
-	return Queue{Date: p.today.Format(time.DateOnly), Items: items, LearnedToday: p.counts.introduced - p.counts.repeats, RecalledToday: p.counts.recalled}, nil
+	return Queue{Date: p.today.Format(time.DateOnly), Items: items[:inRound], Spare: items[inRound:], LearnedToday: p.counts.introduced - p.counts.repeats - p.counts.known, RecalledToday: p.counts.recalled - p.counts.known, KnownToday: p.counts.known}, nil
 }
 
 func (s *Service) Today() time.Time {
@@ -399,11 +417,20 @@ func (s *Service) Introduce(ctx context.Context, wordID int64) error {
 
 func (s *Service) Review(ctx context.Context, wordID int64, reviewID uuid.UUID, rating Rating) (Reviewed, error) {
 	today := s.Today()
-	reviewed, err := s.store.review(ctx, wordID, reviewID, rating, today)
+	reviewed, err := s.store.review(ctx, wordID, reviewID, rating, false, today)
 	if err != nil {
 		return Reviewed{}, err
 	}
 	return Reviewed{DueOn: reviewed.DueOn.Format(time.DateOnly), Next: reviewed.nextReview(today)}, nil
+}
+
+func (s *Service) MarkKnown(ctx context.Context, wordID int64, reviewID uuid.UUID) error {
+	today := s.Today()
+	if err := s.store.introduce(ctx, wordID, today); err != nil {
+		return err
+	}
+	_, err := s.store.review(ctx, wordID, reviewID, Easy, true, today)
+	return err
 }
 
 func (s *Service) UndoReview(ctx context.Context, wordID int64, reviewID uuid.UUID) error {
@@ -465,13 +492,13 @@ func (s *Service) Section(ctx context.Context, id int64) (SectionDetail, error) 
 		if err != nil {
 			return SectionDetail{}, err
 		}
-		cards, err := s.store.cards(ctx)
+		standings, err := s.standings(ctx)
 		if err != nil {
 			return SectionDetail{}, err
 		}
 		detail := SectionDetail{Section: section}
 		for _, word := range words {
-			detail.Words = append(detail.Words, WordProgress{Word: word, Status: status(cards, word.ID)})
+			detail.Words = append(detail.Words, standings.of(word))
 		}
 		return detail, nil
 	}
@@ -503,13 +530,13 @@ func (s *Service) ReadingWords(ctx context.Context, readingID int64) ([]WordProg
 	if err != nil {
 		return nil, err
 	}
-	cards, err := s.store.cards(ctx)
+	standings, err := s.standings(ctx)
 	if err != nil {
 		return nil, err
 	}
 	results := make([]WordProgress, 0, len(words))
 	for _, word := range words {
-		results = append(results, WordProgress{Word: word, Status: status(cards, word.ID)})
+		results = append(results, standings.of(word))
 	}
 	return results, nil
 }
@@ -527,19 +554,43 @@ func (s *Service) searchResults(ctx context.Context, text string, ids []int64) (
 	for _, section := range sections {
 		affixes[section.ID] = section.Affix
 	}
-	cards, err := s.store.cards(ctx)
+	standings, err := s.standings(ctx)
 	if err != nil {
 		return nil, err
 	}
 	results := make([]SearchResult, 0, len(words))
 	for _, word := range words {
 		results = append(results, SearchResult{
-			WordProgress: WordProgress{Word: word, Status: status(cards, word.ID)},
+			WordProgress: standings.of(word),
 			Affix:        affixes[word.SectionID],
 			Via:          word.RelatedMatch(text),
 		})
 	}
 	return results, nil
+}
+
+type standings struct {
+	cards map[int64]card
+	known map[int64]bool
+	today time.Time
+}
+
+func (s *Service) standings(ctx context.Context) (standings, error) {
+	cards, err := s.store.cards(ctx)
+	if err != nil {
+		return standings{}, err
+	}
+	known, err := s.store.knownWordIDs(ctx)
+	return standings{cards: cards, known: known, today: s.Today()}, err
+}
+
+func (s standings) of(word book.Word) WordProgress {
+	progress := WordProgress{Word: word, Status: status(s.cards, word.ID), Known: s.known[word.ID]}
+	if progress.Status != "new" {
+		days := max(0, daysBetween(s.today, s.cards[word.ID].DueOn))
+		progress.DueInDays = &days
+	}
+	return progress
 }
 
 func status(cards map[int64]card, wordID int64) string {
@@ -555,5 +606,5 @@ func status(cards map[int64]card, wordID int64) string {
 }
 
 func (s *Service) ReviewByTomorrow(ctx context.Context, wordIDs []int64) error {
-	return s.store.bringForward(ctx, wordIDs, s.Today().AddDate(0, 0, 1))
+	return s.store.markUnsure(ctx, wordIDs, s.Today())
 }
