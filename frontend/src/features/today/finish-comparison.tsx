@@ -62,6 +62,7 @@ export function FinishComparison({ summary }: { summary: Summary }) {
                 {newPerDay > 0 && (
                   <Comparison title="每輪複習" options={data.reviewsPerRound} chosen={reviewsPerRound} date={date} minutes={(count) => minutesFor(count + newPerDay * 2)} />
                 )}
+                {newPerDay > 0 && largestAreAlike(data.reviewsPerRound) && <p>每輪複習調到很多時，學完的時間就差不多，因為每天到期的已經做得完。</p>}
               </>
             )}
           </QueryState>

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { StudiedWord } from '@/features/book/api'
+import type { Reading, StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
 import { withCopy } from '@/lib/copies'
 import { sentences } from '@/lib/use-read-aloud'
@@ -73,6 +73,10 @@ export function asStudied({ id, term, meaning, sentence, focus }: SavedWord): St
     known: false,
     dueInDays: null,
   }
+}
+
+export function savedIn(reading?: Reading, words: SavedWord[] = []) {
+  return words.filter(({ sentence }) => sentence && reading?.paragraphs.some(({ text }) => text.includes(sentence)))
 }
 
 export function waitingWords(words: SavedWord[]) {

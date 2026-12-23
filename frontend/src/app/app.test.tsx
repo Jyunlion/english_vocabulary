@@ -545,9 +545,12 @@ test('a review asked by sound can show the word instead', async () => {
   open('/study')
   await screen.findByText('聽到的是哪個字？什麼意思？')
   expect(screen.queryByRole('heading', { name: 'refillable' })).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '現在不方便聽，直接看單字' }))
+  await userEvent.click(screen.getByRole('button', { name: '今天不方便聽，改看單字' }))
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
   expect(screen.getByText('是什麼意思？')).toBeInTheDocument()
+  cleanup()
+  open('/study')
+  expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
 })
 
 test('a forgotten word says when it is asked again', async () => {
@@ -897,6 +900,27 @@ test('often forgotten words can be picked out of four meanings', async () => {
   await userEvent.click(screen.getByRole('button', { name: answer.senses[0].meaning }))
   expect(screen.getByRole('status')).toHaveTextContent('答對了')
   expect(screen.getByRole('list', { name: '構詞' })).toBeInTheDocument()
+})
+
+test('practice after a pasted article asks the learned and the kept words, not the ones still to come', async () => {
+  const learned = { ...word, status: 'learning', known: false, dueInDays: 3 }
+  const later = { ...word, id: 8, headword: 'replayable', status: 'new', known: false, dueInDays: null }
+  const text = 'My pens are refillable. The tapes are replayable.'
+  replies['GET /api/readings/9'] = [{ status: 200, body: { id: 9, title: 'News', translation: '', page: 0, extra: true, own: true, finished: true, paragraphs: [{ text, translation: '', focus: ['refillable', 'replayable'] }] } }]
+  replies['GET /api/readings/9/words'] = [{ status: 200, body: { words: [learned, later] } }]
+  const kept = (id: number, term: string, sentence: string) => ({ id, term, meaning: '自己寫的意思', sentence, focus: term, isWaiting: true })
+  replies['GET /api/saved-words'] = [{ status: 200, body: { words: [kept(1, 'pens', 'My pens are refillable.'), kept(2, 'elsewhere', 'It is elsewhere.')] } }]
+  open('/readings/9')
+  expect(await screen.findByText('這篇有 1 個你學過的單字，虛線的還沒學到。')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'replayable' })).toHaveClass('decoration-dashed')
+  expect(screen.getByRole('button', { name: 'refillable' })).not.toHaveClass('decoration-dashed')
+  await userEvent.click(screen.getByRole('link', { name: '練習這篇的單字' }))
+  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
+  expect(screen.getByText('還剩 2 個')).toBeInTheDocument()
+  const asked = [screen.getByRole('heading', { level: 1 }).textContent]
+  await userEvent.keyboard(' 2')
+  asked.push(screen.getByRole('heading', { level: 1 }).textContent)
+  expect(asked.toSorted()).toEqual(['pens', 'refillable'])
 })
 
 test('a plain word in a pasted article can be kept and practised', async () => {

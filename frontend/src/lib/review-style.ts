@@ -1,4 +1,4 @@
-import { studyDay } from '@/lib/kept-today'
+import { forget, keep, kept, studyDay } from '@/lib/kept-today'
 
 export type ReviewStyle = 'word' | 'sentence' | 'mixed'
 export type ReviewPrompt = 'word' | 'sentence' | 'sound'
@@ -6,6 +6,7 @@ export type ReviewPrompt = 'word' | 'sentence' | 'sound'
 type Asked = { word: { id: number; audio: unknown }; next: { recalled: number } | null }
 
 const storageKey = 'review-with-sentences'
+const quietKey = 'quiet-today'
 const stored: Record<ReviewStyle, string> = { word: 'off', sentence: 'on', mixed: 'mixed' }
 const prompts: ReviewPrompt[] = ['word', 'sentence', 'sound']
 const familiarDays = 7
@@ -29,6 +30,7 @@ export function hasChosenReviewStyle() {
 }
 
 export function setReviewStyle(style: ReviewStyle) {
+  forget(quietKey)
   try {
     localStorage.setItem(storageKey, stored[style])
   } catch {
@@ -36,9 +38,17 @@ export function setReviewStyle(style: ReviewStyle) {
   }
 }
 
-export function promptFor({ word, next }: Asked, style: ReviewStyle, day = studyDay()): ReviewPrompt {
+export function keepTodayQuiet() {
+  keep(quietKey, true)
+}
+
+export function isTodayQuiet() {
+  return kept<boolean>(quietKey) === true
+}
+
+export function promptFor({ word, next }: Asked, style: ReviewStyle, { isQuiet = false, day = studyDay() } = {}): ReviewPrompt {
   if (style !== 'mixed') return style
   if (!next || next.recalled < familiarDays) return 'word'
   const prompt = prompts[(word.id + Date.parse(day) / dayMs) % prompts.length]
-  return prompt === 'sound' && !word.audio ? 'sentence' : prompt
+  return prompt === 'sound' && (isQuiet || !word.audio) ? 'sentence' : prompt
 }

@@ -22,6 +22,12 @@ test('the words it is mistaken for are always among the wrong ones', () => {
   for (let times = 0; times < 20; times += 1) expect(termsFor([word(1, 'rover', '漫遊者', '名', 'river')])).toContain('river')
 })
 
+test('a word it is mistaken for is offered even when the meanings share a letter, unless both are right', () => {
+  const others = [...pool, word(6, 'maximum', '最大量'), word(7, 'inverse', '相反的')]
+  expect(termsFor([word(1, 'minimum', '最小量', '名', 'maximum')], others)).toContain('maximum')
+  expect(termsFor([word(1, 'reverse', '顛倒；相反', '名', 'inverse')], others)).not.toContain('inverse')
+})
+
 test('a meaning that would also be right is never a wrong one', () => {
   const others = [...pool, word(6, 'brook', '小河')]
   for (let times = 0; times < 20; times += 1) expect(termsFor([word(1, 'stream', '溪河')], others)).not.toEqual(expect.arrayContaining(['river']))

@@ -12,7 +12,7 @@ export function SoundPrompt({ player, track, clip, onShowWord }: { player: ClipP
       <p className="text-lg">聽到的是哪個字？什麼意思？</p>
       {onShowWord && (
         <Button variant="ghost" className="h-11 text-base underline underline-offset-4" onClick={onShowWord}>
-          現在不方便聽，直接看單字
+          今天不方便聽，改看單字
         </Button>
       )}
     </div>

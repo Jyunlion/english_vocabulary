@@ -11,7 +11,7 @@ import { hasChosenAutoPlay, isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater, useOutbox } from '@/lib/outbox'
 import { api } from '@/lib/api'
 import { recordStep } from '@/lib/pace'
-import { hasChosenReviewStyle, promptFor, reviewStyle } from '@/lib/review-style'
+import { hasChosenReviewStyle, isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle } from '@/lib/review-style'
 import { useReturnAfterLongAway } from '@/lib/use-return'
 import { canLearnMore, describeBacklog, describeJourney, describeWeek, hasFinishedBook, inRound, overcomeWords, useSummary } from '@/lib/summary'
 import { RelatedTermsLink } from '@/features/learned/related-terms-link'
@@ -95,12 +95,12 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
   const [steps, setSteps] = useState(keptSteps)
   const [restored, setRestored] = useState(false)
   const [style] = useState(reviewStyle)
-  const [shownInstead, setShownInstead] = useState<number | null>(null)
+  const [isQuiet, setIsQuiet] = useState(isTodayQuiet)
   const outbox = useOutbox()
   const shownAt = useRef(0)
   const current = session.pending[0]
   const lastStep = steps.at(-1)
-  const prompt = current && shownInstead !== turn ? promptFor(current, style) : 'word'
+  const prompt = current ? promptFor(current, style, { isQuiet }) : 'word'
 
   useEffect(() => keepSession(session), [session])
   useEffect(() => keepSteps(steps), [steps])
@@ -113,15 +113,20 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
     const upcoming = session.pending.slice(0, preloadedCards).filter(({ word }) => word.audio)
     void preloadAudio(
       upcoming.map(({ word }) => word.track),
-      isAutoPlayOn() || style === 'mixed',
+      isAutoPlayOn() || (style === 'mixed' && !isQuiet),
     )
-  }, [session.pending, style])
+  }, [session.pending, style, isQuiet])
 
   function advance(next: Session, nextSteps: Step[], isRestored = false) {
     setSession(next)
     setSteps(nextSteps)
     setRestored(isRestored)
     setTurn((previous) => previous + 1)
+  }
+
+  function stayQuiet() {
+    keepTodayQuiet()
+    setIsQuiet(true)
   }
 
   function learned(item: QueueItem) {
@@ -187,7 +192,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           startRevealed={restored}
           clue={prompt === 'sound' ? 'sound' : 'word'}
           withSentence={prompt === 'sentence'}
-          onShowWord={() => setShownInstead(turn)}
+          onShowWord={stayQuiet}
           onLearned={() => learned(current)}
           onKnown={() => known(current)}
           onRated={(rating) => rated(current, rating)}
