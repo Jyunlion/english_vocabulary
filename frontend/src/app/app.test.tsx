@@ -875,7 +875,7 @@ test('the finish dates of other settings can be compared', async () => {
 test('another story can be suggested', async () => {
   const story = { id: 3, title: 'A Quiet Morning', translation: '安靜的早晨', page: 1, extra: true, own: false, finished: false }
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 8 } }]
-  replies['GET /api/readings'] = [{ status: 200, body: { readings: [story, { ...story, id: 4, title: 'A Long Walk' }] } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [{ ...story, id: 4, title: 'A Long Walk' }, { ...story, page: 2 }] } }]
   open('/')
   expect(await screen.findByRole('link', { name: /A Quiet Morning/ })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '換一篇' }))
@@ -902,4 +902,21 @@ test('a word in the book can be marked as known and questioned again', async () 
   expect(await screen.findByText('明天會考你這個單字。')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '其實不會，明天考我', hidden: true })).not.toBeInTheDocument()
   expect(requests.find(({ key }) => key === 'POST /api/reviews/tomorrow')?.body).toEqual({ wordIds: [7] })
+})
+
+test('a finished story leads to the next one and can be searched for', async () => {
+  const story = { id: 3, title: 'A Quiet Morning', translation: '安靜的早晨', page: 1, extra: true, own: false, finished: false }
+  const later = { ...story, id: 4, title: 'A Long Walk', translation: '長長的散步', page: 2 }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 8 } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [{ ...story, finished: true }, later] } }]
+  replies['GET /api/readings/3'] = [{ status: 200, body: { ...story, finished: true, paragraphs: [{ text: 'Quiet.', translation: '安靜。', focus: [] }] } }]
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [] } }]
+  replies[`GET /api/words?q=${encodeURIComponent('散步')}`] = [{ status: 200, body: { words: [], similar: false } }]
+  open('/readings/3')
+  expect(await screen.findByRole('link', { name: 'A Long Walk' })).toHaveAttribute('href', '/readings/4')
+  cleanup()
+  open('/book')
+  await userEvent.type(await screen.findByRole('searchbox', { name: '搜尋單字' }), '散步')
+  expect(await screen.findByRole('heading', { name: '短文' })).toBeInTheDocument()
+  expect(screen.queryByText(/這本書裡找不到/)).not.toBeInTheDocument()
 })

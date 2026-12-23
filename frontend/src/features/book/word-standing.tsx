@@ -23,7 +23,7 @@ export function WordStanding({ word }: { word: StudiedWord }) {
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
       <p role="status">{isNew ? '這個單字還沒輪到。' : nextReviewText(word)}</p>
       {canChange && (
-        <Button variant="outline" className="h-auto min-h-12 px-5 py-2 text-base whitespace-normal" disabled={change.isPending} onClick={() => change.mutate()}>
+        <Button variant="outline" className="h-auto min-h-12 max-w-full px-5 py-2 text-base whitespace-normal" disabled={change.isPending} onClick={() => change.mutate()}>
           {isNew ? '早就會了，不用學' : '其實不會，明天考我'}
         </Button>
       )}

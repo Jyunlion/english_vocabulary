@@ -3,10 +3,10 @@ import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { fromToday, useReadings } from '@/features/book/api'
+import { afterPassing, keepPassedStories, nextStory, passedStories, suggestedStories } from '@/features/book/stories'
 import { dayLabel } from '@/features/learned/day-label'
 import { readingPath, unfinishedPractices } from '@/features/learned/kept-practice'
 import { type Summary } from '@/lib/summary'
-import { afterPassing, keepPassedStories, nextStory, passedStories, suggestedStories } from './passed-stories'
 
 const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', recent: '最近學的', week: '最近 7 天忘過的' }
 

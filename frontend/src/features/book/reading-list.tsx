@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { useSummary } from '@/lib/summary'
+import { savedPlace } from './reading-place'
 import { useAffixes, useGuides, useReadings, type ReadingTitle } from './api'
 
 export function ReadingLists() {
@@ -74,24 +75,29 @@ function ReadingList({ title, readings, learnedThroughPage = Infinity }: Reading
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
       </summary>
       <ul className="mb-4 ml-4 border-t">
-        {readings.map(({ id, title, translation, page, finished }) => (
-          <li key={id} className="border-b last:border-b-0">
-            <Link
-              to={`/readings/${id}`}
-              className="block py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              <span lang="en" className="block text-lg font-bold">
-                {title}
-              </span>
-              {translation}
-              {finished && <span className="block text-muted-foreground">讀過了</span>}
-              {!finished && page > learnedThroughPage && (
-                <span className="block text-muted-foreground">有些單字還沒學，學完第 {page} 頁再讀比較輕鬆</span>
-              )}
-            </Link>
+        {readings.map((reading) => (
+          <li key={reading.id} className="border-b last:border-b-0">
+            <ReadingLink reading={reading} learnedThroughPage={learnedThroughPage} />
           </li>
         ))}
       </ul>
     </details>
+  )
+}
+
+export function ReadingLink({ reading, learnedThroughPage = Infinity }: { reading: ReadingTitle; learnedThroughPage?: number }) {
+  const { id, title, translation, page, finished } = reading
+  return (
+    <Link to={`/readings/${id}`} className="block py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <span lang="en" className="block text-lg font-bold">
+        {title}
+      </span>
+      {translation}
+      {finished && <span className="block text-muted-foreground">讀過了</span>}
+      {!finished && savedPlace(id) > 0 && <span className="block text-muted-foreground">讀到一半</span>}
+      {!finished && page > learnedThroughPage && (
+        <span className="block text-muted-foreground">有些單字還沒學，學完第 {page} 頁再讀比較輕鬆</span>
+      )}
+    </Link>
   )
 }

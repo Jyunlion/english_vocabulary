@@ -143,6 +143,8 @@ func (s *Store) DeleteArticle(ctx context.Context, id int64) error {
 	return nil
 }
 
+var usuallyOtherWords = []string{"found", "minute", "minutes"}
+
 func (s *Store) markBookWords(ctx context.Context, paragraphs []Paragraph) error {
 	var forms []string
 	for _, paragraph := range paragraphs {
@@ -165,6 +167,9 @@ func (s *Store) markBookWords(ctx context.Context, paragraphs []Paragraph) error
 	for i := range paragraphs {
 		focus := []string{}
 		for _, word := range englishWord.FindAllString(withoutAddresses(paragraphs[i].Text), -1) {
+			if slices.Contains(usuallyOtherWords, strings.ToLower(word)) {
+				continue
+			}
 			if !slices.Contains(focus, word) && slices.ContainsFunc(lookupForms(word), func(form string) bool { return inBook[form] }) {
 				focus = append(focus, word)
 			}

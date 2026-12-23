@@ -5,9 +5,11 @@ import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { useClipPlayer } from '@/lib/use-clip-player'
-import { searchQuery, useAffixes, useSections } from './api'
+import { searchQuery, useAffixes, useReadings, useSections } from './api'
 import { groupKey, groupLink, matchingGroups, matchingSections } from './groups'
+import { ReadingLink } from './reading-list'
 import { SectionLinks } from './section-links'
+import { storiesNamed } from './stories'
 import { WordItem } from './word-item'
 
 const typingPauseMs = 250
@@ -16,6 +18,8 @@ const maxResults = 30
 export function SearchResults({ text }: { text: string }) {
   const settled = useSettled(text)
   const { sections, groups } = useMatches(settled)
+  const { data: readings = [] } = useReadings()
+  const stories = storiesNamed(readings, settled)
   const player = useClipPlayer()
   const asksAboutParts = ['字首', '字根', '字尾'].includes(settled.trim())
   const results = useQuery(searchQuery(settled))
@@ -49,7 +53,7 @@ export function SearchResults({ text }: { text: string }) {
             </section>
           )}
           <p role="status">
-            {!asksAboutParts && words.length === 0 && sections.length + groups.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或換個意思找。`}
+            {!asksAboutParts && words.length === 0 && sections.length + groups.length + stories.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或換個意思找。`}
             {similar && `找不到「${settled}」，拼法接近的有：`}
             {!similar && words.length > 0 && words.length < maxResults && `找到 ${words.length} 個單字。`}
             {words.some(({ headword }, index) => words.findIndex((word) => word.headword === headword) < index) && '同一個單字在書裡不只出現一次時，每一處都列出來。'}
@@ -63,6 +67,18 @@ export function SearchResults({ text }: { text: string }) {
                 </li>
               ))}
             </ul>
+          )}
+          {stories.length > 0 && (
+            <section className="mt-8">
+              <h2 className="mb-3 text-xl font-bold">短文</h2>
+              <ul className="border-t">
+                {stories.map((story) => (
+                  <li key={story.id} className="border-b">
+                    <ReadingLink reading={story} />
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
           {player.failed && (
             <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
