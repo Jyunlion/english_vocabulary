@@ -13,6 +13,7 @@ const (
 	maxIntervalDays  = 365
 	lastWords        = 100
 	firmStability    = 21
+	gainDays         = 7
 	noNewWordsRounds = 5
 	fewestNewWords   = 3
 	missesPerDay     = 3

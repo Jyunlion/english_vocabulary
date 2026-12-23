@@ -74,6 +74,8 @@ type Summary struct {
 	StartedOn          string   `json:"startedOn"`
 	ActiveDayCount     int      `json:"activeDayCount"`
 	FirmCount          int      `json:"firmCount"`
+	WeekLearned        int      `json:"weekLearned"`
+	WeekFirm           int      `json:"weekFirm"`
 	ForgottenCount     int      `json:"forgottenCount"`
 	DaysToFinish       int      `json:"daysToFinish"`
 	ActiveLately       int      `json:"activeLately"`
@@ -322,6 +324,9 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	summary.NotIntroduced = summary.WordCount - len(p.cards)
 	summary.LearnedThroughPage, err = s.store.learnedThroughPage(ctx)
 	if err != nil {
+		return Summary{}, err
+	}
+	if summary.WeekLearned, summary.WeekFirm, err = s.store.gainsSince(ctx, p.today.AddDate(0, 0, 1-gainDays)); err != nil {
 		return Summary{}, err
 	}
 	often, err := s.store.oftenForgotten(ctx, oftenForgottenTimes, oftenForgottenLimit)

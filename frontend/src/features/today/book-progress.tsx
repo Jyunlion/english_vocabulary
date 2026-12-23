@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
-import { describeJourney, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, type Summary } from '@/lib/summary'
+import { describeJourney, describeWeek, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, type Summary } from '@/lib/summary'
 import { FinishComparison } from './finish-comparison'
 
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
@@ -13,6 +13,7 @@ const mostReviewsPerRound = Math.max(...reviewsPerRoundChoices)
 
 export function BookProgress({ summary }: { summary: Summary }) {
   const finish = finishEstimate(summary)
+  const week = describeWeek(summary)
   const recent = finishAtRecentPace(summary)
   if (hasFinishedBook(summary)) {
     return (
@@ -33,6 +34,7 @@ export function BookProgress({ summary }: { summary: Summary }) {
         學過 {summary.learnedCount} 個，已匯入 {summary.wordCount} 個
       </h2>
       <progress className="book-progress mt-3" aria-label="全書進度" max={summary.wordCount} value={summary.learnedCount} />
+      {week && <p className="mt-3">{week}</p>}
       {summary.newPerDay === 0 && summary.notIntroduced > 0 && <p className="mt-3">每天新單字是 0 個，現在只複習，不學新的。</p>}
       {finish && (
         <p className="mt-3">

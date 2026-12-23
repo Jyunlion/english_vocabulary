@@ -35,6 +35,31 @@ func TestRecallCountsTheFirstAnswerOfEachReviewDay(t *testing.T) {
 	}
 }
 
+func TestSummaryCountsWhatWasGainedInTheLastWeek(t *testing.T) {
+	f := newFixture(t, 3)
+	ids := []int64{}
+	for _, item := range f.queue() {
+		ids = append(ids, item.Word.ID)
+	}
+	f.introduce(ids[0])
+	f.review(ids[0], study.Recalled)
+	if got := f.summary(); got.WeekLearned != 1 || got.WeekFirm != 0 {
+		t.Fatalf("got %d learned and %d firm", got.WeekLearned, got.WeekFirm)
+	}
+	for f.summary().FirmCount == 0 {
+		f.now = f.now.AddDate(0, 0, 14)
+		f.review(ids[0], study.Recalled)
+	}
+	f.introduce(ids[1])
+	if got := f.summary(); got.WeekLearned != 0 || got.WeekFirm != 1 {
+		t.Fatalf("got %d learned and %d firm on the day it became firm", got.WeekLearned, got.WeekFirm)
+	}
+	f.now = f.now.AddDate(0, 0, 7)
+	if got := f.summary(); got.WeekFirm != 0 || got.FirmCount != 1 {
+		t.Fatalf("got %d firm a week later", got.WeekFirm)
+	}
+}
+
 func TestUpcomingCountsUnfinishedReviewsForTomorrow(t *testing.T) {
 	f := newFixture(t, 2)
 	waiting, recalled := f.queue()[0].Word.ID, f.queue()[1].Word.ID
