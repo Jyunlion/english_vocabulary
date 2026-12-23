@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -5,12 +6,15 @@ import { fromToday, useReadings } from '@/features/book/api'
 import { dayLabel } from '@/features/learned/day-label'
 import { readingPath, unfinishedPractices } from '@/features/learned/kept-practice'
 import { type Summary } from '@/lib/summary'
+import { afterPassing, keepPassedStories, nextStory, passedStories, suggestedStories } from './passed-stories'
 
 const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', recent: '最近學的', week: '最近 7 天忘過的' }
 
 export function NextReading({ summary }: { summary: Summary }) {
   const { data: readings } = useReadings()
-  const next = readings?.find((reading) => reading.extra && !reading.finished && reading.page <= summary.learnedThroughPage)
+  const [passed, setPassed] = useState(passedStories)
+  const stories = suggestedStories(readings ?? [], summary.learnedThroughPage)
+  const next = nextStory(stories, passed)
   const pasteLink = (
     <Button asChild variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground">
       <Link to="/articles/new">貼上自己找的英文文章</Link>
@@ -51,6 +55,11 @@ export function NextReading({ summary }: { summary: Summary }) {
       </div>
     )
   }
+  function pass() {
+    const later = afterPassing(stories, passed, next.id)
+    keepPassedStories(later)
+    setPassed(later)
+  }
   return (
     <div className="space-y-10">
       {practices}
@@ -69,7 +78,14 @@ export function NextReading({ summary }: { summary: Summary }) {
           </span>
           <ChevronRight aria-hidden className="size-5 shrink-0" />
         </Link>
-        <div className="mt-2">{pasteLink}</div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4">
+          {stories.length > 1 && (
+            <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" onClick={pass}>
+              換一篇
+            </Button>
+          )}
+          {pasteLink}
+        </div>
       </section>
     </div>
   )
