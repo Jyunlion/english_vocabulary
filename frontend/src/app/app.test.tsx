@@ -1031,14 +1031,27 @@ test('all recently learned words can be played in one go', async () => {
 
 test('the finish dates of other settings can be compared', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-10', newPerDay: 10, reviewsPerRound: 40, notIntroduced: 300, daysToFinish: 40 } }]
-  replies['GET /api/finish-options'] = [
+  replies['GET /api/finish-options?daysPerWeek=7'] = [
     { status: 200, body: { newPerDay: [{ count: 5, days: 1095 }, { count: 10, days: 40 }, { count: 20, days: 35 }], reviewsPerRound: [{ count: 40, days: 40 }] } },
   ]
+  replies['GET /api/finish-options?daysPerWeek=3'] = [{ status: 200, body: { newPerDay: [{ count: 10, days: 95 }], reviewsPerRound: [{ count: 40, days: 95 }] } }]
   open('/')
   await userEvent.click(await screen.findByText('比較不同個數多久學完'))
   expect(await screen.findByRole('row', { name: '5 個 三年以上 8 分鐘' })).toBeInTheDocument()
   expect(screen.getByRole('row', { name: /10 個 2026 年 4 月中旬/ })).toHaveAttribute('aria-current', 'true')
   expect(screen.getByText(/每天學更多新單字，學完的時間也差不多/)).toBeInTheDocument()
+  await userEvent.selectOptions(screen.getByLabelText('我打算'), '一週來 3 天')
+  expect(await screen.findByRole('row', { name: /10 個 2026 年 6 月中旬/ })).toBeInTheDocument()
+})
+
+test('a reminder can skip the days without time', async () => {
+  open('/')
+  expect(await screen.findByRole('link', { name: '加進行事曆' })).toHaveAttribute('href', '/api/reminder.ics?time=08:00')
+  await userEvent.click(screen.getByRole('checkbox', { name: '星期六' }))
+  await userEvent.click(screen.getByRole('checkbox', { name: '星期日' }))
+  expect(screen.getByRole('link', { name: '加進行事曆' })).toHaveAttribute('href', '/api/reminder.ics?time=08:00&days=MO,TU,WE,TH,FR')
+  await userEvent.click(screen.getByRole('link', { name: '加進行事曆' }))
+  expect(await screen.findByText(/每週一、二、三、四、五 08:00 手機會自己提醒/)).toBeInTheDocument()
 })
 
 test('another story can be suggested', async () => {

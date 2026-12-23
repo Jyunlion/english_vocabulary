@@ -43,7 +43,7 @@ type FinishOptions struct {
 	ReviewsPerRound []FinishOption `json:"reviewsPerRound"`
 }
 
-func (s *Service) FinishOptions(ctx context.Context) (FinishOptions, error) {
+func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int) (FinishOptions, error) {
 	p, err := s.plan(ctx, s.Today())
 	if err != nil {
 		return FinishOptions{}, err
@@ -52,6 +52,7 @@ func (s *Service) FinishOptions(ctx context.Context) (FinishOptions, error) {
 	if err != nil {
 		return FinishOptions{}, err
 	}
+	current.attendance = float64(daysPerWeek) / 7
 	options := FinishOptions{}
 	for _, count := range []int{5, 10, 15, 20, 30} {
 		other := current
