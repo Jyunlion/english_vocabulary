@@ -209,16 +209,25 @@ func recentAttendance(activeDays []time.Time, today time.Time) (attended, days i
 
 func mostForgotten(cards []card, today time.Time) []int {
 	type waiting struct {
-		index   int
-		overdue float64
+		index      int
+		isPromised bool
+		overdue    float64
 	}
 	var due []waiting
 	for i := range cards {
 		if !cards[i].DueOn.After(today) {
-			due = append(due, waiting{index: i, overdue: cards[i].overdue(today)})
+			due = append(due, waiting{index: i, isPromised: daysBetween(*cards[i].LastReviewedOn, cards[i].DueOn) <= promisedDays, overdue: cards[i].overdue(today)})
 		}
 	}
-	slices.SortFunc(due, func(a, b waiting) int { return cmp.Compare(b.overdue, a.overdue) })
+	slices.SortFunc(due, func(a, b waiting) int {
+		if a.isPromised != b.isPromised {
+			if a.isPromised {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Compare(b.overdue, a.overdue)
+	})
 	indexes := make([]int, len(due))
 	for i := range due {
 		indexes[i] = due[i].index

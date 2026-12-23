@@ -110,3 +110,22 @@ func TestHistoryCountsNewAndReviewedWordsByDay(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+func TestUpcomingReviewsAreSpreadOverRounds(t *testing.T) {
+	f := newFixture(t, 25)
+	if err := f.service.SetNewPerDay(context.Background(), 40); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.SetReviewsPerRound(context.Background(), 10); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range f.queue() {
+		f.introduce(item.Word.ID)
+	}
+	want := []int{10, 10, 5, 0, 0, 0, 0}
+	for i, day := range f.learned().Upcoming {
+		if day.Count != want[i] {
+			t.Errorf("%s: got %d, want %d", day.Date, day.Count, want[i])
+		}
+	}
+}

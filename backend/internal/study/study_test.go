@@ -748,3 +748,23 @@ func TestTheForecastDoesNotCountASecondRoundToday(t *testing.T) {
 		t.Fatalf("got %d days before and %+v after", before, after)
 	}
 }
+
+func TestForgottenWordsComeBackFirstTheNextDay(t *testing.T) {
+	f := newFixture(t, 30)
+	if err := f.service.SetNewPerDay(context.Background(), 40); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range f.queue() {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	f.now = f.now.AddDate(0, 0, 40)
+	forgotten := f.queue()[0].Word.ID
+	for range 3 {
+		f.review(forgotten, study.Forgot)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if first := f.queue()[0].Word.ID; first != forgotten {
+		t.Fatalf("got word %d first, want %d", first, forgotten)
+	}
+}

@@ -154,8 +154,26 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	if learned.FirmCount, err = s.store.firmCount(ctx); err != nil {
 		return Learned{}, err
 	}
-	learned.Upcoming, err = s.store.upcoming(ctx, s.Today(), upcomingDays)
-	return learned, err
+	if learned.Upcoming, err = s.store.upcoming(ctx, s.Today(), upcomingDays); err != nil {
+		return Learned{}, err
+	}
+	settings, err := s.store.settings(ctx)
+	if err != nil {
+		return Learned{}, err
+	}
+	learned.Upcoming = inRounds(learned.Upcoming, settings.reviewsPerRound)
+	return learned, nil
+}
+
+func inRounds(days []DueDay, reviewsPerRound int) []DueDay {
+	waiting := 0
+	spread := make([]DueDay, len(days))
+	for i, day := range days {
+		waiting += day.Count
+		spread[i] = DueDay{Date: day.Date, Count: min(waiting, reviewsPerRound)}
+		waiting -= spread[i].Count
+	}
+	return spread
 }
 
 func lookalikeWords(pairs [][2]int64, progress map[int64]WordProgress) []LookalikeWord {
