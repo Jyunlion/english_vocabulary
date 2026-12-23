@@ -6,17 +6,20 @@ import { Highlighted } from '@/components/word/highlighted'
 import { RelatedOrigin } from '@/components/word/related-prompt'
 import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
-import type { Option, Word } from '@/lib/book'
+import { BlankedSentence } from '@/components/word/sentence-prompt'
+import type { Example, Option, Word } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
 
 type Origin = NonNullable<Word['relatedTo']>
-type ChoiceCardProps = { word: StudiedWord; origin?: Origin; options: Option[]; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
+type ChoiceCardProps = { word: StudiedWord; origin?: Origin; sentence?: Word['newSentence']; options: Option[]; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
 
-export function ChoiceCard({ word, origin, options, chosen, onChosen, onAnswered }: ChoiceCardProps) {
+export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, onAnswered }: ChoiceCardProps) {
   const [shown] = useState(() => shuffled(options))
   const heading = useRef<HTMLHeadingElement>(null)
-  const asksTerm = origin !== undefined && origin.relation !== 'derivative'
+  const [showsTranslation, setShowsTranslation] = useState(false)
+  const relation = origin && origin.relation !== 'derivative' ? origin : null
+  const asksTerm = Boolean(sentence || relation)
   const isRight = chosen === word.headword
 
   useEffect(() => {
@@ -46,15 +49,23 @@ export function ChoiceCard({ word, origin, options, chosen, onChosen, onAnswered
     <>
       <div className="flex-1">
         <section className="bg-field px-5 py-8 sm:px-8">
-          {asksTerm && origin.example && (
+          {sentence && (
+            <div className="mb-6">
+              <BlankedSentence example={sentence} />
+              {showsTranslation && <p className="mt-3 text-lg">{sentence.translation}</p>}
+            </div>
+          )}
+          {relation?.example && (
             <p lang="en" className="mb-6 text-lg leading-relaxed">
-              <Highlighted example={origin.example} />
+              <Highlighted example={relation.example} />
             </p>
           )}
           <h1 ref={heading} tabIndex={-1} className="text-xl leading-snug font-bold outline-none">
-            {asksTerm ? (
+            {sentence ? (
+              '空格裡是哪一個單字？'
+            ) : relation ? (
               <>
-                和 <span lang="en">{origin.headword}</span> 意思最{origin.relation === 'synonym' ? '接近' : '相反'}的是哪一個？
+                和 <span lang="en">{relation.headword}</span> 意思最{relation.relation === 'synonym' ? '接近' : '相反'}的是哪一個？
               </>
             ) : (
               <>
@@ -65,12 +76,17 @@ export function ChoiceCard({ word, origin, options, chosen, onChosen, onAnswered
               </>
             )}
           </h1>
+          {sentence && !showsTranslation && !chosen && (
+            <Button variant="ghost" className="mt-2 -ml-4 h-11 text-base text-muted-foreground" onClick={() => setShowsTranslation(true)}>
+              看句子的中文
+            </Button>
+          )}
         </section>
         <ul className="grid gap-3 px-5 py-6 sm:px-8">
           {shown.map(({ term, meaning }) => (
             <li key={term}>
               {chosen ? (
-                <AnsweredOption term={term} meaning={meaning} isAnswer={term === word.headword} isChosen={term === chosen} />
+                <AnsweredOption term={term} meaning={sentence && term === word.headword ? word.senses.map((sense) => sense.meaning).join('；') : meaning} isAnswer={term === word.headword} isChosen={term === chosen} />
               ) : (
                 <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 text-left text-lg whitespace-normal" lang={asksTerm ? 'en' : undefined} onClick={() => onChosen(term)}>
                   {asksTerm ? term : meaning}
@@ -84,7 +100,7 @@ export function ChoiceCard({ word, origin, options, chosen, onChosen, onAnswered
             <p role="status" className="mb-3 text-xl font-bold">
               {isRight ? '答對了' : '答錯了，等一下再問一次'}
             </p>
-            {origin ? <RelatedOrigin term={word.headword} origin={origin} /> : <Explanation word={word} />}
+            {origin ? <RelatedOrigin term={word.headword} origin={origin} /> : <Explanation word={word} example={sentence ?? word.examples.at(0)} />}
           </div>
         )}
       </div>
@@ -99,9 +115,10 @@ export function ChoiceCard({ word, origin, options, chosen, onChosen, onAnswered
   )
 }
 
-function Explanation({ word: { parts, headword, examples, listedAffix } }: { word: StudiedWord }) {
+type ExplanationProps = { word: StudiedWord; example?: Pick<Example, 'text' | 'translation' | 'focus'> }
+
+function Explanation({ word: { parts, headword, listedAffix }, example }: ExplanationProps) {
   if (listedAffix) return <AffixExplanation affix={listedAffix} />
-  const example = examples.at(0)
   return (
     <div className="space-y-5 pt-2">
       <WordParts parts={parts} headword={headword} />

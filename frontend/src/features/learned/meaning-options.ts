@@ -17,6 +17,11 @@ export function withMeaningOptions(words: Candidate[], others: Candidate[] = [])
   })
 }
 
+export function fillIn({ headword, newSentence, options }: StudiedWord) {
+  const isBaseForm = newSentence?.focus?.[0]?.toLowerCase() === headword.toLowerCase()
+  return isBaseForm && options ? newSentence : null
+}
+
 export function withOtherOptions(word: Candidate, pool: Candidate[]): Candidate {
   if (word.relatedTo) return word
   const [renewed] = withMeaningOptions([{ ...word, options: undefined }], pool)

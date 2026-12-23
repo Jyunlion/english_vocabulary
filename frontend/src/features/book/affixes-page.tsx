@@ -70,7 +70,7 @@ export function AffixesPage() {
           </select>
         </div>
       )}
-      <Button variant="outline" aria-pressed={covered} className="mt-3 mb-8 h-12 text-base" onClick={() => change({ covered: !covered, revealed: [] })}>
+      <Button variant="outline" aria-pressed={covered} className="mt-3 mb-8 h-auto min-h-12 max-w-full py-2 text-base whitespace-normal" onClick={() => change({ covered: !covered, revealed: [] })}>
         {covered ? '顯示全部意思' : '遮住意思，自己想想看'}
       </Button>
       <QueryState query={affixes}>

@@ -17,7 +17,7 @@ import { createUUID } from '@/lib/uuid'
 import { affixQuestions, affixRound } from './affix-practice'
 import { ChoiceCard } from './choice-card'
 import { allLearned, chosenWords, relatedTermPath, useRelatedTerms, useLearned } from './api'
-import { withMeaningOptions, withOtherOptions } from './meaning-options'
+import { fillIn, withMeaningOptions, withOtherOptions } from './meaning-options'
 import { relatedTermsOf } from './related-terms'
 
 const preloadedWords = 4
@@ -277,7 +277,12 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
             )}
             {pending.some(({ options }) => options) && (
               <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'choice' })}>
-                四個選一個，像考試那樣
+                {pending.some(fillIn) ? '四個選一個，選意思' : '四個選一個，像考試那樣'}
+              </Button>
+            )}
+            {pending.some(fillIn) && (
+              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'fill-in' })}>
+                四個選一個，填進沒讀過的句子
               </Button>
             )}
             {pending.some(({ newSentence }) => newSentence) && (
@@ -298,15 +303,15 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
           <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3" onClick={changeClue}>
             換練法
           </Button>
-          {clue === 'choice' && current.options ? (
-            <ChoiceCard key={turn} word={current} origin={current.relatedTo} options={current.options} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+          {(clue === 'choice' || clue === 'fill-in') && current.options ? (
+            <ChoiceCard key={turn} word={current} origin={current.relatedTo} sentence={clue === 'fill-in' ? fillIn(current) : null} options={current.options} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : (
             <Card
               key={turn}
               item={{ mode: 'review', word: current }}
               choices={choices}
               startRevealed={restored}
-              clue={clue === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : clue === 'choice' ? 'word' : clue}
+              clue={clue === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : clue === 'choice' || clue === 'fill-in' ? 'word' : clue}
               onLearned={() => rate(current, false)}
               onRated={(rating) => rate(current, rating === 'forgot')}
             />
