@@ -4,19 +4,20 @@ import { ChevronLeft, Square, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
+import { GlossedText } from '@/components/word/glossed-text'
+import { WordGloss } from '@/components/word/word-gloss'
 import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
 import { api } from '@/lib/api'
 import { splitByFocus } from '@/lib/book'
+import { meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
 import { saveLater, useOutbox } from '@/lib/outbox'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { DeleteArticle } from './delete-article'
 import { fromStudy, fromToday, lookupText, useKeptLookups, useReadings, type Paragraph, type Reading, type ReadingTitle } from './api'
-import { GlossedText } from './glossed-text'
 import { savedPlace, savePlace } from './reading-place'
 import { nextStory, passedStories, suggestedStories } from './stories'
-import { WordGloss } from './word-gloss'
 import { WordLookup } from './word-lookup'
 
 const origins: Record<string, { to: string; label: string } | undefined> = {
@@ -51,7 +52,8 @@ export function ReadingPage() {
 }
 
 function Article({ reading }: { reading: Reading }) {
-  const { id, title, translation, page, extra, own, paragraphs, glosses = {} } = reading
+  const { id, title, translation, page, extra, own, paragraphs } = reading
+  const glosses = useGlosses()
   const hasBookWords = paragraphs.some(({ focus }) => focus && focus.length > 0)
   const hasGlosses = Object.keys(glosses).length > 0
   const origin = own ? '' : extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`
@@ -136,7 +138,7 @@ function Article({ reading }: { reading: Reading }) {
       <FinishReading reading={reading} />
       {own && <DeleteArticle id={id} />}
       {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
-      {plain && <WordGloss word={plain} meaning={glosses[plain.toLowerCase()]} onClose={() => setPlain(null)} />}
+      {plain && <WordGloss word={plain} meaning={meaningOf(glosses, plain) ?? ''} onClose={() => setPlain(null)} />}
     </article>
   )
 }
@@ -203,7 +205,7 @@ type ReadingParagraphProps = {
   own: boolean
   isReadAloud: boolean
   onReadAloud: () => void
-  glosses: Record<string, string>
+  glosses: Glosses
   onLookup: (text: string) => void
   onPlainLookup: (word: string) => void
 }

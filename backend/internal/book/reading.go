@@ -26,8 +26,7 @@ type ReadingTitle struct {
 
 type Reading struct {
 	ReadingTitle
-	Paragraphs []Paragraph       `json:"paragraphs"`
-	Glosses    map[string]string `json:"glosses"`
+	Paragraphs []Paragraph `json:"paragraphs"`
 }
 
 type ImportReading struct {
@@ -88,9 +87,6 @@ func (s *Store) Reading(ctx context.Context, id int64) (Reading, error) {
 		if err := s.markBookWords(ctx, reading.Paragraphs); err != nil {
 			return Reading{}, err
 		}
-	}
-	if reading.Glosses, err = s.glossesFor(ctx, reading.Paragraphs); err != nil {
-		return Reading{}, err
 	}
 	return reading, nil
 }

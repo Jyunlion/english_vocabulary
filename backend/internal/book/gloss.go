@@ -4,15 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
-	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 )
-
-var plainWord = regexp.MustCompile(`[A-Za-z]+`)
 
 type Gloss struct {
 	Word    string `json:"word"`
@@ -40,36 +35,28 @@ func importGlosses(ctx context.Context, tx pgx.Tx, glosses []Gloss) error {
 	return err
 }
 
-func (s *Store) glossesFor(ctx context.Context, paragraphs []Paragraph) (map[string]string, error) {
-	forms := map[string][]string{}
-	for _, paragraph := range paragraphs {
-		for _, word := range plainWord.FindAllString(withoutAddresses(paragraph.Text), -1) {
-			lower := strings.ToLower(word)
-			if _, seen := forms[lower]; !seen {
-				forms[lower] = lookupForms(lower)
-			}
-		}
-	}
-	rows, err := s.pool.Query(ctx, `SELECT word, meaning FROM glosses WHERE word = ANY ($1)`, slices.Concat(slices.Collect(maps.Values(forms))...))
+func (s *Store) Glosses(ctx context.Context) (map[string]string, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT DISTINCT ON (word) word, meaning FROM (
+			SELECT word, meaning, 0 AS source FROM glosses
+			UNION ALL
+			SELECT lower(headword), (
+				SELECT string_agg(sense->>'meaning', '；') FROM jsonb_path_query(detail, '$.senses[*]') sense), 1
+			FROM words
+			UNION ALL
+			SELECT lower(related->>'term'), related->>'meaning', 2
+			FROM words, jsonb_path_query(detail, '$.related[*]') related
+		) known WHERE meaning <> '' ORDER BY word, source`)
 	if err != nil {
-		return nil, fmt.Errorf("find glosses: %w", err)
+		return nil, fmt.Errorf("list glosses: %w", err)
 	}
-	known, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Gloss])
+	found, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Gloss])
 	if err != nil {
 		return nil, fmt.Errorf("read glosses: %w", err)
 	}
-	meanings := make(map[string]string, len(known))
-	for _, gloss := range known {
+	meanings := make(map[string]string, len(found))
+	for _, gloss := range found {
 		meanings[gloss.Word] = gloss.Meaning
 	}
-	found := map[string]string{}
-	for word, candidates := range forms {
-		for _, form := range candidates {
-			if meaning, isKnown := meanings[form]; isKnown {
-				found[word] = meaning
-				break
-			}
-		}
-	}
-	return found, nil
+	return meanings, nil
 }
