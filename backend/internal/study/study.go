@@ -81,6 +81,7 @@ type Summary struct {
 	ActiveLately       int      `json:"activeLately"`
 	LatelyDays         int      `json:"latelyDays"`
 	DaysToFinishAtPace int      `json:"daysToFinishAtPace"`
+	DaysToCatchUp      int      `json:"daysToCatchUp"`
 }
 
 type QueueItem struct {
@@ -343,7 +344,8 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	if err != nil {
 		return Summary{}, err
 	}
-	summary.DaysToFinish = projected.daysToFinish()
+	expected := projected.forecast()
+	summary.DaysToFinish, summary.DaysToCatchUp = expected.daysToFinish, expected.daysToCatchUp
 	summary.DaysToFinishAtPace = summary.DaysToFinish
 	summary.ActiveLately, summary.LatelyDays = recentAttendance(activeDays, p.today)
 	if summary.LatelyDays >= enoughPaceDays && summary.ActiveLately > 0 && summary.ActiveLately < summary.LatelyDays && summary.DaysToFinish < farthestProjectedDay {

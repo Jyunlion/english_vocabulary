@@ -37,6 +37,7 @@ export type Summary = {
   latelyDays: number
   daysToFinish: number
   daysToFinishAtPace: number
+  daysToCatchUp?: number
 }
 
 export function useSummary() {
@@ -74,9 +75,22 @@ export function describeWeek({ weekLearned = 0, weekFirm = 0 }: Summary) {
   return gains.length > 0 ? `最近 7 天${gains.join('，')}。` : null
 }
 
-export function describeBacklog({ extraWordsPaused }: Summary) {
-  const newWords = extraWordsPaused ? '等著複習的還很多，所以今天先不加學新單字。' : ''
-  return `今天最該複習的都做完了，可以休息了。其他的之後幾天會輪到，不用一次補完。${newWords}`
+export function describeBacklog(summary: Summary) {
+  const newWords = summary.extraWordsPaused ? '這段時間先不加學新單字。' : ''
+  return `今天最該複習的都做完了，可以休息了。${describeCatchingUp(summary)}${newWords}`
+}
+
+const longBacklogDays = 21
+const fewDays = 10
+const mostReviewsPerRound = 50
+
+export function describeCatchingUp({ date, daysToCatchUp, reviewsPerRound }: Summary) {
+  if (daysToCatchUp === undefined) return '其他的之後幾天會輪到，不用一次補完。'
+  const canDoMore = reviewsPerRound < mostReviewsPerRound
+  const advice = canDoMore ? '，想快一點可以把每輪複習調多' : ''
+  if (daysToCatchUp >= farthestProjectedDay) return `其他的之後會輪到；照現在的個數，等著複習的會一直有${advice}。`
+  const when = daysToCatchUp <= fewDays ? `大約 ${Math.max(daysToCatchUp, 1)} 天後` : `大約 ${partOfMonth(date, daysToCatchUp)}`
+  return `其他的之後會輪到，不用一次補完；每天做一輪的話，${when}補完${daysToCatchUp >= longBacklogDays ? advice : ''}。`
 }
 
 export function canLearnMore(summary: Summary) {
