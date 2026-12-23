@@ -38,7 +38,7 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
     restore.reset()
   }
 
-  const error = unreadable ? '這不是學習進度的備份檔。' : restore.error?.message
+  const error = unreadable ? '這不是學習進度的備份檔。單字檔和音檔請到上面按「選擇檔案」。' : restore.error?.message
   return (
     <section>
       <h2 className="text-xl font-bold">備份學習進度</h2>
