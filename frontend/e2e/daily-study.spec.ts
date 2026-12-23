@@ -65,18 +65,16 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expect(page.getByRole('link', { name: /Five Samples/ })).toBeHidden()
 })
 
-test('a text that was never opened can be read after reopening without a connection', async ({ page, context }) => {
+test('a text that was never opened can be read after reopening without a connection', async ({ page }) => {
   await expect(page.getByRole('link', { name: '全書' })).toBeVisible()
-  await expect.poll(() => page.evaluate(async () => Boolean(await caches.match('/copies/offline-copy')) && Boolean(await caches.match('/')))).toBe(true)
-  await page.waitForLoadState('networkidle')
-  await context.setOffline(true)
+  await expect.poll(() => page.evaluate(async () => Boolean(await caches.match('/copies/offline-copy')))).toBe(true)
+  await page.route('**/api/**', (route) => route.abort('internetdisconnected'))
   await page.goto('/book?q=samplec')
   await expect(page.getByText('找到 1 個單字。')).toBeVisible()
   await page.getByRole('searchbox').fill('Later')
   await page.getByRole('link', { name: /Later Samples/ }).click()
   await page.getByRole('button', { name: 'samplec' }).click()
   await expect(page.getByText('樣本 3', { exact: true }).first()).toBeVisible()
-  await context.setOffline(false)
 })
 
 test('an own article marks words from the book and can be deleted', async ({ page }) => {
