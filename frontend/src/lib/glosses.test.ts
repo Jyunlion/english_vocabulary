@@ -7,6 +7,11 @@ test('changed forms share the meaning of their word', () => {
   expect(['Harbors', 'carried', 'stopped', 'baking'].map((word) => meaningOf(glosses, word))).toEqual(['港口', '攜帶', '停止', '烘焙'])
 })
 
+test('compared and noun forms share the meaning of their word', () => {
+  const adjectives = { ugly: '醜的', kind: '親切的', big: '大的', late: '晚的' }
+  expect(['uglier', 'ugliest', 'ugliness', 'kindness', 'biggest', 'latest'].map((word) => meaningOf(adjectives, word))).toEqual(['醜的', '醜的', '醜的', '親切的', '大的', '晚的'])
+})
+
 test('unknown words have no meaning', () => {
   expect(meaningOf(glosses, 'lantern')).toBeNull()
   expect(meaningOf(glosses, 'constructor')).toBeNull()
