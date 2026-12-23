@@ -101,7 +101,7 @@ function ForgottenPractice({ summary }: { summary: Summary }) {
     <p className="mt-5">
       還有力氣的話，
       <Link to="/practice/forgotten" state={fromToday} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        練一練常忘記的 {summary.forgottenCount} 個
+        練一練忘過兩次以上的 {summary.forgottenCount} 個
       </Link>
     </p>
   )

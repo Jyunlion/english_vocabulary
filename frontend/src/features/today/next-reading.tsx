@@ -38,7 +38,7 @@ export function NextReading({ summary }: { summary: Summary }) {
                 <span lang={lang} className="block text-lg font-bold">
                   {title}
                 </span>
-                {left > 0 ? `接著練習，還剩 ${left} 個` : `做完了，還不熟的有 ${missed} 個${scheduled ? '，明天會先複習' : ''}`}
+                {left > 0 ? `接著練習，還剩 ${left} 個` : `這一輪做完了，其中還不熟的有 ${missed} 個${scheduled ? '，明天會先複習' : ''}`}
               </span>
               <ChevronRight aria-hidden className="size-5 shrink-0" />
             </Link>
