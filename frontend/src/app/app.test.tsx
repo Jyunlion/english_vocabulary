@@ -744,6 +744,27 @@ test('remembered related terms are saved and the others are asked again', async 
   )
 })
 
+test('a synonym can be picked out of four, and a wrong pick is asked again', async () => {
+  const related = [{ relation: 'synonym', term: 'top up', partOfSpeech: '', meaning: '加滿' }]
+  const choices = { 'top up': [{ term: 'cut down', meaning: '減少' }, { term: 'give in', meaning: '讓步' }, { term: 'look out', meaning: '小心' }] }
+  replies['GET /api/related-terms'] = [
+    { status: 200, body: { ...noRelatedTerms, waiting: 1, terms: ['top up'], words: [{ ...word, related, status: 'learning', known: false, dueInDays: 7 }], choices } },
+  ]
+  replies['DELETE /api/related-terms/top%20up'] = [{ status: 204 }]
+  open('/practice/related')
+  await userEvent.click(await screen.findByRole('button', { name: '四個選一個，像考試那樣' }))
+  expect(screen.getByRole('heading', { name: '和 refillable 意思最接近的是哪一個？' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'give in' }))
+  expect(screen.getByRole('status')).toHaveTextContent('答錯了')
+  expect(screen.getByLabelText('正確答案').parentElement).toHaveTextContent('top up')
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'top up' }))
+  expect(screen.getByRole('status')).toHaveTextContent('答對了')
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  await waitFor(() => expect(requests.filter(({ key }) => !key.startsWith('GET')).map(({ key }) => key)).toEqual(['DELETE /api/related-terms/top%20up']))
+})
+
 test('the book explains how all of its words are learned', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', wordCount: 1898, learnedCount: 0, firmCount: 0 }] } }]
   replies['GET /api/related-terms'] = [{ status: 200, body: { ...noRelatedTerms, size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 5 } }]

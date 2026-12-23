@@ -12,6 +12,7 @@ import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { api } from '@/lib/api'
 import { saveLater } from '@/lib/outbox'
+import { ChoiceCard } from './choice-card'
 import { chosenWords, relatedTermPath, useRelatedTerms, useLearned } from './api'
 import { relatedTermsOf } from './related-terms'
 
@@ -190,6 +191,11 @@ function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/
                 看例句，想單字
               </Button>
             )}
+            {pending.some(({ options }) => options) && (
+              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'choice' })}>
+                四個選一個，像考試那樣
+              </Button>
+            )}
             {pending.some(({ newSentence }) => newSentence) && (
               <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'new-sentence' })}>
                 看沒讀過的句子，想單字
@@ -208,15 +214,19 @@ function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/
           <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3" onClick={() => setPractice({ ...practice, clue: null })}>
             換練法
           </Button>
-          <Card
-            key={turn}
-            item={{ mode: 'review', word: current }}
-            choices={choices}
-            startRevealed={restored}
-            clue={clue === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : clue}
-            onLearned={() => show(answer(practice, false))}
-            onRated={(rating) => rate(current, rating === 'forgot')}
-          />
+          {clue === 'choice' && current.options && current.relatedTo ? (
+            <ChoiceCard key={turn} word={current} origin={current.relatedTo} options={current.options} onAnswered={(isRight) => rate(current, !isRight)} />
+          ) : (
+            <Card
+              key={turn}
+              item={{ mode: 'review', word: current }}
+              choices={choices}
+              startRevealed={restored}
+              clue={clue === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : clue === 'choice' ? 'word' : clue}
+              onLearned={() => show(answer(practice, false))}
+              onRated={(rating) => rate(current, rating === 'forgot')}
+            />
+          )}
         </>
       )}
       {!current && (

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
+import type { Option } from '@/lib/book'
 import { withCopy } from '@/lib/copies'
 import { isWaiting, savedFirst } from '@/lib/outbox'
 import { relatedTermsOf } from './related-terms'
@@ -34,18 +35,25 @@ type WaitingTerms = {
   waiting: number
   terms: string[]
   words: StudiedWord[]
+  choices?: Record<string, Option[]>
 }
 
 export function relatedTermPath(term: string) {
   return `/related-terms/${encodeURIComponent(term)}`
 }
 
+function withOptions(word: StudiedWord, wrong: Option[] | undefined): StudiedWord {
+  if (!wrong) return word
+  const meaning = [...new Set(word.senses.map((sense) => sense.meaning))].join('；')
+  return { ...word, options: [{ term: word.headword, meaning }, ...wrong] }
+}
+
 export function useRelatedTerms(enabled = true) {
   return useQuery({
     queryKey: ['related-terms'],
     queryFn: async () => {
-      const { terms, words, ...counts } = await withCopy<WaitingTerms>('/related-terms', { load: () => savedFirst(() => api<WaitingTerms>('/related-terms')) })
-      const related = relatedTermsOf(words).filter(({ headword }) => terms.includes(headword) && !isWaiting(relatedTermPath(headword)))
+      const { terms, words, choices = {}, ...counts } = await withCopy<WaitingTerms>('/related-terms', { load: () => savedFirst(() => api<WaitingTerms>('/related-terms')) })
+      const related = relatedTermsOf(words).filter(({ headword }) => terms.includes(headword) && !isWaiting(relatedTermPath(headword))).map((term) => withOptions(term, choices[term.headword]))
       return { ...counts, related }
     },
     enabled,
