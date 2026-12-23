@@ -28,6 +28,13 @@ const content = {
       extra: true,
       paragraphs: [{ text: 'I found samplea on the table.', translation: '我在桌上找到樣本。', focus: ['samplea'] }],
     },
+    {
+      title: 'Later Samples',
+      translation: '後面的樣本',
+      page: 9,
+      extra: true,
+      paragraphs: [{ text: 'I kept samplec in a box.', translation: '我把樣本放在盒子裡。', focus: ['samplec'] }],
+    },
   ],
 }
 

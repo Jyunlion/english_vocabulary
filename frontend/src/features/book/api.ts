@@ -1,6 +1,8 @@
-import { useEffect } from 'react'
-import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { withCopy, withFallback } from '@/lib/copies'
+import { isWaiting } from '@/lib/outbox'
+import { offlineReading, offlineReadingWords, offlineSearch } from './offline-copy'
 import type { Related, Section, Sense, Word, WordPart } from '@/lib/book'
 
 export type SectionProgress = Section & { wordCount: number; learnedCount: number; firmCount: number }
@@ -25,13 +27,11 @@ export type ListedAffix = {
   sample: { headword: string; parts: WordPart[]; senses: Sense[] }
 }
 
-const mostKeptLookups = 60
-const lookupsKeptMs = 60 * 60 * 1000
-
 export function searchQuery(text: string) {
   return queryOptions({
     queryKey: ['sections', 'search', text],
-    queryFn: () => api<SearchResults>(`/words?q=${encodeURIComponent(text)}`),
+    queryFn: () => withFallback(api<SearchResults>(`/words?q=${encodeURIComponent(text)}`), () => offlineSearch(text)),
+    networkMode: 'always',
   })
 }
 
@@ -39,35 +39,19 @@ export function lookupText(focus: string) {
   return focus.toLowerCase()
 }
 
-export function useKeptLookups(paragraphs: Paragraph[]) {
-  const queryClient = useQueryClient()
-  useEffect(() => {
-    let left = false
-    async function keepLookups() {
-      const texts = new Set(paragraphs.flatMap(({ focus }) => focus ?? []).map(lookupText))
-      for (const text of [...texts].slice(0, mostKeptLookups)) {
-        if (left) return
-        await queryClient.prefetchQuery({ ...searchQuery(text), staleTime: lookupsKeptMs, gcTime: lookupsKeptMs })
-      }
-    }
-    void keepLookups()
-    return () => {
-      left = true
-    }
-  }, [paragraphs, queryClient])
-}
-
 export function useSections() {
   return useQuery({
     queryKey: ['sections'],
-    queryFn: async () => (await api<{ sections: SectionProgress[] }>('/sections')).sections,
+    queryFn: async () => (await withCopy<{ sections: SectionProgress[] }>('/sections')).sections,
+    networkMode: 'always',
   })
 }
 
 export function useAffixes() {
   return useQuery({
     queryKey: ['affixes'],
-    queryFn: async () => (await api<{ affixes: ListedAffix[] }>('/affixes')).affixes,
+    queryFn: async () => (await withCopy<{ affixes: ListedAffix[] }>('/affixes')).affixes,
+    networkMode: 'always',
   })
 }
 
@@ -85,12 +69,38 @@ export const fromStudy = { from: 'study' }
 export function useReadings() {
   return useQuery({
     queryKey: ['readings'],
-    queryFn: async () => (await api<{ readings: ReadingTitle[] }>('/readings')).readings,
+    queryFn: async () => (await withCopy<{ readings: ReadingTitle[] }>('/readings')).readings.map(withWaitingFinish),
+    networkMode: 'always',
   })
 }
 
+export function useReading(id: string) {
+  return useQuery({
+    queryKey: ['readings', id],
+    queryFn: async () => withWaitingFinish(await withCopy<Reading>(`/readings/${id}`, { otherwise: () => offlineReading(id) })),
+    networkMode: 'always',
+  })
+}
+
+export function useReadingWords(id: string) {
+  return useQuery({
+    queryKey: ['readings', id, 'words'],
+    queryFn: async () => (await withCopy<{ words: StudiedWord[] }>(`/readings/${id}/words`, { otherwise: () => offlineReadingWords(id) })).words,
+    staleTime: Infinity,
+    networkMode: 'always',
+  })
+}
+
+export function finishPath(id: number) {
+  return `/readings/${id}/finished`
+}
+
+function withWaitingFinish<T extends ReadingTitle>(reading: T): T {
+  return isWaiting(finishPath(reading.id)) ? { ...reading, finished: true } : reading
+}
+
 export function useSection(id: string) {
-  return useQuery({ queryKey: ['sections', id], queryFn: () => api<SectionDetail>(`/sections/${id}`) })
+  return useQuery({ queryKey: ['sections', id], queryFn: () => withCopy<SectionDetail>(`/sections/${id}`), networkMode: 'always' })
 }
 
 export function learnedWords({ words }: SectionDetail) {

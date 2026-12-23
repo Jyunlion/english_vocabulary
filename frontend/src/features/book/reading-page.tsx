@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, Square, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import { GlossedText } from '@/components/word/glossed-text'
 import { WordGloss } from '@/components/word/word-gloss'
 import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
-import { api } from '@/lib/api'
 import { splitByFocus } from '@/lib/book'
 import { meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
 import { saveLater, useOutbox } from '@/lib/outbox'
@@ -16,7 +15,7 @@ import { translateURL } from '@/lib/translate'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { DeleteArticle } from './delete-article'
-import { fromStudy, fromToday, lookupText, useKeptLookups, useReadings, type Paragraph, type Reading, type ReadingTitle } from './api'
+import { fromStudy, fromToday, finishPath, lookupText, useReading, useReadings, type Paragraph, type Reading, type ReadingTitle } from './api'
 import { savedPlace, savePlace } from './reading-place'
 import { nextStory, passedStories, suggestedStories } from './stories'
 import { WordLookup } from './word-lookup'
@@ -30,13 +29,10 @@ const scrollSettledMs = 200
 const maxTranslatedLength = 4000
 
 export function ReadingPage() {
-  const { readingId } = useParams()
+  const { readingId = '' } = useParams()
   const { state } = useLocation() as { state: { from: string } | null }
   const back = (state && origins[state.from]) ?? { to: '/book', label: '全書' }
-  const reading = useQuery({
-    queryKey: ['readings', readingId],
-    queryFn: () => api<Reading>(`/readings/${readingId}`),
-  })
+  const reading = useReading(readingId)
   return (
     <>
       <Link to={back.to} className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
@@ -59,7 +55,6 @@ function Article({ reading }: { reading: Reading }) {
   const [place] = useState(() => savedPlace(id))
   const body = useRef<HTMLDivElement>(null)
   const { read, stop, reading: readingAloud, failed } = useReadAloud()
-  useKeptLookups(paragraphs)
   const texts = paragraphs.map(({ text }) => text)
 
   useEffect(() => {
@@ -149,7 +144,7 @@ function FinishReading({ reading }: { reading: Reading }) {
     queryClient.setQueryData<ReadingTitle[]>(['readings'], (titles) =>
       titles?.map((title) => (title.id === reading.id ? { ...title, finished: true } : title)),
     )
-    saveLater(`/readings/${reading.id}/finished`, 'PUT', undefined, () => queryClient.invalidateQueries({ queryKey: ['readings'] }))
+    saveLater(finishPath(reading.id), 'PUT', undefined, () => queryClient.invalidateQueries({ queryKey: ['readings'] }))
   }
 
   if (reading.finished) {

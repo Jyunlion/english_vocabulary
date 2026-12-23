@@ -31,6 +31,7 @@ export function OfflineRound({ session, waiting, isExtra }: OfflineRoundProps) {
           {waiting > 0 ? `現在連不上，${waiting} 筆紀錄先存在這台裝置，連上後會自動儲存。` : '現在連不上，紀錄都存好了。'}
         </p>
         <p className="mt-3">連上後這一頁會自動更新。</p>
+        <OfflineReading />
       </section>
     )
   }
@@ -42,6 +43,7 @@ export function OfflineRound({ session, waiting, isExtra }: OfflineRoundProps) {
         <Button asChild variant="outline" className="mt-7 h-14 w-full text-lg sm:w-56">
           <Link to="/study">再做一輪</Link>
         </Button>
+        <OfflineReading />
       </section>
     )
   }
@@ -53,5 +55,15 @@ export function OfflineRound({ session, waiting, isExtra }: OfflineRoundProps) {
         <Link to="/study">接著學</Link>
       </Button>
     </section>
+  )
+}
+
+function OfflineReading() {
+  return (
+    <p className="mt-5">
+      <Link to="/book" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        讀短文或查單字
+      </Link>
+    </p>
   )
 }

@@ -29,6 +29,10 @@ export function waitingBody<T>(path: string) {
   return read().findLast((entry) => entry.path === path)?.body as T | undefined
 }
 
+export function isWaiting(path: string) {
+  return read().some((entry) => entry.path === path)
+}
+
 export function sendWaiting(): Promise<void> {
   window.clearTimeout(retryTimer)
   sending ??= sendAll().finally(() => {
