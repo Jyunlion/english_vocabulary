@@ -27,9 +27,9 @@ export function WordLookup({ text, onClose }: { text: string; onClose: () => voi
           )
         }
       </QueryState>
-      {player.failed && (
+      {player.failure && (
         <p role="alert" className="pb-4 text-destructive">
-          這段發音播不出來，請再按一次。
+          {player.failure}
         </p>
       )}
     </LookupPanel>

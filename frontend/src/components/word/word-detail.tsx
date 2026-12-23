@@ -109,7 +109,7 @@ export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
       )}
       {!note && <WordNote note="" onSave={setNote} />}
       <WordFamilies word={word} />
-      {plain && <WordGloss word={plain} meaning={meaningOf(glosses, plain) ?? ''} onClose={() => setPlain(null)} />}
+      {plain && <WordGloss word={plain} meaning={meaningOf(glosses, plain)} onClose={() => setPlain(null)} />}
     </div>
   )
 }

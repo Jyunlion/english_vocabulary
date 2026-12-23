@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { isUnreachable } from '@/lib/api'
 import { loadRecording, markListening } from '@/lib/audio-cache'
 import type { Clip } from '@/lib/book'
 import { cutClip, joinClips, silence, type Recording } from '@/lib/recording'
 
 const pauseSeconds = 1.2
+const unreachableText = '現在連不上，這段發音還沒存在這台裝置。連上後再按一次就能聽。'
+const brokenText = '這段發音播不出來，請再按一次。'
 
 let sharedElement: HTMLAudioElement | null = null
 let isUnlocked = false
@@ -12,7 +15,7 @@ let latest: symbol | null = null
 export function useClipPlayer() {
   const mine = useRef<symbol | null>(null)
   const [playing, setPlaying] = useState<string | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
 
   const stop = useCallback(() => {
     if (mine.current && mine.current === latest) {
@@ -28,7 +31,7 @@ export function useClipPlayer() {
   const start = useCallback(
     async (track: number, key: string, cut: (recording: Recording) => Blob, startedByUser: boolean, onEnded?: () => void) => {
       stop()
-      setFailed(false)
+      setFailure(null)
       const playback = Symbol(track)
       mine.current = playback
       latest = playback
@@ -50,10 +53,10 @@ export function useClipPlayer() {
           onEnded?.()
         }
         await element.play()
-      } catch {
+      } catch (error) {
         if (replaced()) return
         stop()
-        setFailed(startedByUser)
+        if (startedByUser) setFailure(isUnreachable(error) ? unreachableText : brokenText)
       }
     },
     [stop],
@@ -70,7 +73,7 @@ export function useClipPlayer() {
     [start],
   )
 
-  return { play, playAll, stop, playing, failed }
+  return { play, playAll, stop, playing, failure }
 }
 
 export type ClipPlayer = ReturnType<typeof useClipPlayer>

@@ -28,7 +28,7 @@ export function App() {
   const [queryClient] = useState(
     () =>
       new QueryClient({
-        defaultOptions: { queries: { retry: (count, error) => !(error instanceof ApiError && error.status > 0) && count < 2 } },
+        defaultOptions: { queries: { retry: (count, error) => !(error instanceof ApiError && error.status > 0) && count < 2 }, mutations: { networkMode: 'always' } },
       }),
   )
   return (

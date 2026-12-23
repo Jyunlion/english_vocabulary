@@ -12,3 +12,8 @@ test('unknown words have no meaning', () => {
   expect(meaningOf(glosses, 'constructor')).toBeNull()
   expect(meaningOf(glosses, '')).toBeNull()
 })
+
+test('shortened forms share the meaning of their word', () => {
+  const short = { will: '會', do: '做', harbor: '港口' }
+  expect(["won't", 'don’t', "harbor's"].map((word) => meaningOf(short, word))).toEqual(['會', '做', '港口'])
+})

@@ -150,9 +150,9 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
         )}
       </div>
       <footer ref={footer} className="sticky bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-10 before:bg-linear-to-t before:from-background before:to-transparent px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
-        {player.failed && (
+        {player.failure && (
           <p role="alert" className="mb-3 text-destructive">
-            這段發音播不出來，請再按一次。
+            {player.failure}
           </p>
         )}
         {!revealed && (

@@ -20,7 +20,9 @@ export function WaitingRound({ session }: { session: Session }) {
   )
 }
 
-export function OfflineRound({ session, waiting }: { session: Session; waiting: number }) {
+type OfflineRoundProps = { session: Session; waiting: number; isExtra: boolean }
+
+export function OfflineRound({ session, waiting, isExtra }: OfflineRoundProps) {
   if (session.pending.length === 0) {
     return (
       <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
@@ -29,6 +31,17 @@ export function OfflineRound({ session, waiting }: { session: Session; waiting: 
           {waiting > 0 ? `現在連不上，${waiting} 筆紀錄先存在這台裝置，連上後會自動儲存。` : '現在連不上，紀錄都存好了。'}
         </p>
         <p className="mt-3">連上後這一頁會自動更新。</p>
+      </section>
+    )
+  }
+  if (isExtra) {
+    return (
+      <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
+        <h1 className="text-3xl leading-snug font-bold sm:text-4xl">今天的一輪做完了</h1>
+        <p className="mt-3 text-lg">可以休息了。現在連不上，想再學的話也可以，紀錄先存在這台裝置，連上後會自動儲存。</p>
+        <Button asChild variant="outline" className="mt-7 h-14 w-full text-lg sm:w-56">
+          <Link to="/study">再做一輪</Link>
+        </Button>
       </section>
     )
   }

@@ -1,3 +1,4 @@
+import { ApiError } from './api'
 import { decodeRecording, type Recording } from './recording'
 
 const maxTracks = 8
@@ -39,7 +40,9 @@ async function loadUpcoming() {
 }
 
 async function download(track: number) {
-  const response = await fetch(`/api/audio/${track}`)
+  const response = await fetch(`/api/audio/${track}`).catch(() => {
+    throw new ApiError(0, `audio track ${track}: unreachable`)
+  })
   if (!response.ok) throw new Error(`audio track ${track}: ${response.status}`)
   return decodeRecording(await response.arrayBuffer())
 }
