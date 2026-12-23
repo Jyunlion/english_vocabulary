@@ -14,6 +14,8 @@ const (
 	lastWords        = 100
 	firmStability    = 21
 	gainDays         = 7
+	monthlyGainDays  = 30
+	overcomeMisses   = 2
 	noNewWordsRounds = 5
 	fewestNewWords   = 3
 	missesPerDay     = 3

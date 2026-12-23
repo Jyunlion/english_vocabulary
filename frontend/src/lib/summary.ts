@@ -32,6 +32,9 @@ export type Summary = {
   firmCount: number
   weekLearned?: number
   weekFirm?: number
+  monthLearned?: number
+  monthFirm?: number
+  overcame?: { headword: string; times: number }[]
   forgottenCount: number
   activeLately: number
   latelyDays: number
@@ -70,9 +73,29 @@ export function describeJourney({ startedOn, activeDayCount, wordCount, firmCoun
   return `從 ${year} 年 ${month} 月 ${day} 日開始，來學了 ${activeDayCount} 天，${wordCount} 個單字都學過了${firm}。`
 }
 
-export function describeWeek({ weekLearned = 0, weekFirm = 0 }: Summary) {
-  const gains = [weekLearned > 0 && `新學 ${weekLearned} 個`, weekFirm > 0 && `記牢 ${weekFirm} 個，預計隔三個星期還想得起來`].filter(Boolean)
-  return gains.length > 0 ? `最近 7 天${gains.join('，')}。` : null
+function describeGains(days: number, learned: number, firm: number) {
+  const gains = [learned > 0 && `新學 ${learned} 個`, firm > 0 && `記牢 ${firm} 個，預計隔三個星期還想得起來`].filter(Boolean)
+  return gains.length > 0 ? `最近 ${days} 天${gains.join('，')}。` : null
+}
+
+export function describeWeek({ weekFirm = 0 }: Summary) {
+  return describeGains(7, 0, weekFirm)
+}
+
+const daysPerMonth = 30
+const dayMs = 24 * 60 * 60 * 1000
+
+export function describeRecentGains({ date, startedOn, weekLearned = 0, weekFirm = 0, monthLearned, monthFirm }: Summary) {
+  const hasMonth = Date.parse(date) - Date.parse(startedOn) >= daysPerMonth * dayMs
+  if (!hasMonth || monthLearned === undefined || monthFirm === undefined) return describeGains(7, weekLearned, weekFirm)
+  return describeGains(daysPerMonth, monthLearned, monthFirm)
+}
+
+const mostNamed = 3
+
+export function overcomeWords({ overcame = [] }: Summary) {
+  if (overcame.length === 0) return null
+  return { named: overcame.slice(0, mostNamed).map(({ headword }) => headword), others: Math.max(0, overcame.length - mostNamed) }
 }
 
 export function describeBacklog(summary: Summary) {
@@ -89,8 +112,8 @@ export function describeCatchingUp({ date, daysToCatchUp, reviewsPerRound }: Sum
   const canDoMore = reviewsPerRound < mostReviewsPerRound
   const advice = canDoMore ? '，想快一點可以把每輪複習調多' : ''
   if (daysToCatchUp >= farthestProjectedDay) return `其他的之後會輪到；照現在的個數，等著複習的會一直有${advice}。`
-  const when = daysToCatchUp <= 1 ? '明天就能' : daysToCatchUp <= fewDays ? `大約 ${daysToCatchUp} 天後` : `大約 ${partOfMonth(date, daysToCatchUp)}`
-  return `其他的之後會輪到，不用一次補完；每天做一輪的話，${when}補完${daysToCatchUp >= longBacklogDays ? advice : ''}。`
+  if (daysToCatchUp <= fewDays) return '其他的之後會輪到，不用一次補完，每天做一輪就跟得上。'
+  return `其他的之後會輪到，不用一次補完；每天做一輪的話，大約 ${partOfMonth(date, daysToCatchUp)}補完${daysToCatchUp >= longBacklogDays ? advice : ''}。`
 }
 
 export function canLearnMore(summary: Summary) {
