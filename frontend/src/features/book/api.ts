@@ -2,7 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { withCopy, withFallback } from '@/lib/copies'
 import { isWaiting } from '@/lib/outbox'
-import { offlineReading, offlineReadingWords, offlineSearch } from './offline-copy'
+import { offlineReading, offlineReadingWords, offlineSearch, offlineSection } from './offline-copy'
 import type { Related, Section, Sense, Word, WordPart } from '@/lib/book'
 
 export type SectionProgress = Section & { wordCount: number; learnedCount: number; firmCount: number }
@@ -100,7 +100,7 @@ function withWaitingFinish<T extends ReadingTitle>(reading: T): T {
 }
 
 export function useSection(id: string) {
-  return useQuery({ queryKey: ['sections', id], queryFn: () => withCopy<SectionDetail>(`/sections/${id}`), networkMode: 'always' })
+  return useQuery({ queryKey: ['sections', id], queryFn: () => withCopy<SectionDetail>(`/sections/${id}`, { otherwise: () => offlineSection(id) }), networkMode: 'always' })
 }
 
 export function learnedWords({ words }: SectionDetail) {

@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { withCopy } from '@/lib/copies'
 import { savedFirst } from '@/lib/outbox'
 import { cn } from '@/lib/utils'
 import { dayLabel } from './day-label'
@@ -18,7 +19,11 @@ type History = { today: string; days: StudiedDay[] }
 const weekdays = ['日', '一', '二', '三', '四', '五', '六']
 
 export function CalendarPage() {
-  const history = useQuery({ queryKey: ['learned', 'history'], queryFn: () => savedFirst(() => api<History>('/history')) })
+  const history = useQuery({
+    queryKey: ['learned', 'history'],
+    queryFn: () => withCopy<History>('/history', { load: () => savedFirst(() => api<History>('/history')) }),
+    networkMode: 'always',
+  })
   return (
     <>
       <Link to="/" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
