@@ -10,6 +10,10 @@ import { WordStanding } from './word-standing'
 
 type WordItemProps = { word: StudiedWord; affix?: string; note?: string; showsPage?: boolean; via?: Related | null; player: ReturnType<typeof useClipPlayer> }
 
+function isLetter(affix: string) {
+  return affix.length === 1
+}
+
 export function WordItem({ word, affix, note, showsPage, via, player }: WordItemProps) {
   return (
     <details className="group">
@@ -32,7 +36,7 @@ export function WordItem({ word, affix, note, showsPage, via, player }: WordItem
               {[...new Set(word.senses.map((sense) => sense.meaning))].join('；')}
             </span>
           </span>
-          {affix && (
+          {affix && !isLetter(affix) && (
             <span lang="en" className="shrink-0 text-muted-foreground">
               {affix}
             </span>

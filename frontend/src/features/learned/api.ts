@@ -1,7 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import type { StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
-import { savedFirst } from '@/lib/outbox'
+import { shortMeaning, type Option } from '@/lib/book'
+import { withCopy } from '@/lib/copies'
+import { isWaiting, savedFirst } from '@/lib/outbox'
+import { relatedTermsOf } from './related-terms'
 
 export type ForgottenWord = StudiedWord & { times: number }
 export type LookalikeWord = StudiedWord & { looksLike: string }
@@ -26,6 +29,46 @@ export function chosenWords({ days, oftenForgotten, forgottenLately, lookalikes 
   return days.find(({ date }) => date === chosen)?.words ?? []
 }
 
+export function allLearned({ days, oftenForgotten, forgottenLately, lookalikes }: Learned): StudiedWord[] {
+  return [...days.flatMap(({ words }) => words), ...(oftenForgotten ?? []), ...(forgottenLately ?? []), ...(lookalikes ?? [])]
+}
+
+type WaitingTerms = {
+  size: { headwords: number; derivatives: number; synonyms: number }
+  remembered: number
+  waiting: number
+  terms: string[]
+  words: StudiedWord[]
+  choices?: Record<string, Option[]>
+}
+
+export function relatedTermPath(term: string) {
+  return `/related-terms/${encodeURIComponent(term)}`
+}
+
+function withOptions(word: StudiedWord, wrong: Option[] | undefined): StudiedWord {
+  if (!wrong) return word
+  const explained = [{ term: word.headword, senses: word.senses }, ...wrong.map(({ term, meaning }) => ({ term, senses: [{ meaning }] }))]
+  return { ...word, options: explained.map(({ term, senses }) => ({ term, meaning: shortMeaning(senses) })) }
+}
+
+export function useRelatedTerms(enabled = true) {
+  return useQuery({
+    queryKey: ['related-terms'],
+    queryFn: async () => {
+      const { terms, words, choices = {}, ...counts } = await withCopy<WaitingTerms>('/related-terms', { load: () => savedFirst(() => api<WaitingTerms>('/related-terms')) })
+      const related = relatedTermsOf(words).filter(({ headword }) => terms.includes(headword) && !isWaiting(relatedTermPath(headword))).map((term) => withOptions(term, choices[term.headword]))
+      return { ...counts, related }
+    },
+    enabled,
+    networkMode: 'always',
+  })
+}
+
 export function useLearned() {
-  return useQuery({ queryKey: ['learned'], queryFn: () => savedFirst(() => api<Learned>('/learned')) })
+  return useQuery({
+    queryKey: ['learned'],
+    queryFn: () => withCopy<Learned>('/learned', { load: () => savedFirst(() => api<Learned>('/learned')) }),
+    networkMode: 'always',
+  })
 }

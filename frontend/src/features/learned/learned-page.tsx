@@ -3,9 +3,13 @@ import { ChevronDown, ChevronLeft } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
+import { useAffixes } from '@/features/book/api'
+import { useSavedWords, useSaveWord } from '@/features/book/saved-words'
 import { WordItem } from '@/features/book/word-item'
+import { relationLabel } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
-import { useLearned } from './api'
+import { useRelatedTerms, useLearned } from './api'
+import { affixRound, waitingAffixes } from './affix-practice'
 import { dayLabel } from './day-label'
 import { practiceLeft } from './kept-practice'
 import { canListen } from './clips'
@@ -24,7 +28,10 @@ export function LearnedPage() {
       <QueryState query={learned}>
         {({ today, days, oftenForgotten, lookalikes, recall, recallBefore, firmCount, upcoming }) =>
           days.length === 0 ? (
-            <p>還沒有學過的單字。</p>
+            <>
+              <p className="mb-6">還沒有學過的單字。</p>
+              <SavedWords />
+            </>
           ) : (
             <>
               <RecallShare recall={recall} recallBefore={recallBefore} firmCount={firmCount} />
@@ -53,6 +60,9 @@ export function LearnedPage() {
                     ))}
                   </Fold>
                 )}
+                <SavedWords />
+                <RelatedTerms />
+                <LearnedAffixes />
                 <UpcomingReviews upcoming={upcoming} today={today} />
                 {days.map(({ date, words }, index) => (
                   <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date} hasSound={canListen(words)}>
@@ -62,9 +72,9 @@ export function LearnedPage() {
                   </Fold>
                 ))}
                 <p className="mt-6 text-muted-foreground">只列出最近 7 個有學新單字的日子。更早的單字可以在「全書」找。</p>
-                {player.failed && (
+                {player.failure && (
                   <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
-                    這段發音播不出來，請再按一次。
+                    {player.failure}
                   </p>
                 )}
               </div>
@@ -76,9 +86,79 @@ export function LearnedPage() {
   )
 }
 
-type FoldProps = { title: string; count: number; startsOpen?: boolean; practice: string; hasSound: boolean; hint?: string; children: ReactNode[] }
+function SavedWords() {
+  const { data: words = [] } = useSavedWords()
+  const { remove } = useSaveWord()
+  if (words.length === 0) return null
+  const waiting = words.filter(({ isWaiting }) => isWaiting).length
+  return (
+    <Fold title="自己收的單字" count={words.length} practice="saved" practiceCount={waiting} hasSound={false} hint="讀文章時點一個字，按「收起來練」就會放在這裡。記得的過一個月再問一次。">
+      {words.map(({ id, term, meaning, sentence, isWaiting }) => (
+        <div key={id} className="flex items-start gap-3 py-3">
+          <p className="min-w-0 flex-1">
+            <span lang="en" className="mr-3 text-lg font-bold break-words">
+              {term}
+            </span>
+            {meaning}
+            {!isWaiting && <span className="ml-2 text-muted-foreground">記得</span>}
+            {sentence && (
+              <span lang="en" className="mt-1 block text-muted-foreground">
+                {sentence}
+              </span>
+            )}
+          </p>
+          <Button variant="ghost" className="-mr-2 h-11 shrink-0 text-base text-muted-foreground" aria-label={`不收 ${term}`} onClick={() => remove(term)}>
+            不收了
+          </Button>
+        </div>
+      ))}
+    </Fold>
+  )
+}
 
-function Fold({ title, count, startsOpen = false, practice, hasSound, hint, children }: FoldProps) {
+function RelatedTerms() {
+  const { data } = useRelatedTerms()
+  if (!data || data.related.length === 0) return null
+  const { related: words, waiting } = data
+  return (
+    <Fold title="衍生字和同義字" count={words.length} practice="related" hasSound={false} hint={`寫在學過的單字說明裡，還沒記得或該再問一次的${waiting > words.length ? `有 ${waiting} 個，先練這些` : '都在這裡'}。`}>
+      {words.map(({ id, headword, senses, relatedTo }) => (
+        <p key={id} className="py-3">
+          <span lang="en" className="mr-3 text-lg font-bold break-words">
+            {headword}
+          </span>
+          {senses.map(({ meaning }) => meaning).join('；')}
+          <span className="block text-muted-foreground">
+            {relatedTo && relationLabel[relatedTo.relation]} <span lang="en">{relatedTo?.headword}</span>
+          </span>
+        </p>
+      ))}
+    </Fold>
+  )
+}
+
+function LearnedAffixes() {
+  const { data = [] } = useAffixes()
+  const round = affixRound(data)
+  const waiting = waitingAffixes(data).length
+  if (round.length === 0) return null
+  return (
+    <Fold title="字首字根" count={round.length} practice="affixes" hasSound={false} hint={`學過的單字用到的，還沒記得或該再問一次的${waiting > round.length ? `有 ${waiting} 個，先練這些` : '都在這裡'}。`}>
+      {round.map(({ id, headword, senses }) => (
+        <p key={id} className="py-3">
+          <span lang="en" className="mr-3 text-lg font-bold">
+            {headword}
+          </span>
+          {senses.map(({ meaning }) => meaning).join('；')}
+        </p>
+      ))}
+    </Fold>
+  )
+}
+
+type FoldProps = { title: string; count: number; practiceCount?: number; startsOpen?: boolean; practice: string; hasSound: boolean; hint?: string; children: ReactNode[] }
+
+function Fold({ title, count, practiceCount = count, startsOpen = false, practice, hasSound, hint, children }: FoldProps) {
   const left = practiceLeft(practice)
   return (
     <details open={startsOpen} className="group/fold border-b">
@@ -88,9 +168,11 @@ function Fold({ title, count, startsOpen = false, practice, hasSound, hint, chil
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
       </summary>
       <div className="mb-4 ml-4 flex flex-wrap gap-3">
-        <Button asChild variant="outline" className="h-12 text-base">
-          <Link to={`/practice/${practice}`}>{left > 0 ? `接著練，還剩 ${left} 個` : `練習這 ${count} 個`}</Link>
-        </Button>
+        {practiceCount > 0 && (
+          <Button asChild variant="outline" className="h-12 text-base">
+            <Link to={`/practice/${practice}`}>{left > 0 ? `接著練，還剩 ${left} 個` : `練習這 ${practiceCount} 個`}</Link>
+          </Button>
+        )}
         {hasSound && (
           <Button asChild variant="outline" className="h-12 text-base">
             <Link to={`/listen/${practice}`}>連續播放</Link>

@@ -29,6 +29,11 @@ type Reading struct {
 	Paragraphs []Paragraph `json:"paragraphs"`
 }
 
+type ReadingWithWords struct {
+	Reading
+	WordIDs []int64 `json:"wordIds"`
+}
+
 type ImportReading struct {
 	Title       string      `json:"title"`
 	Translation string      `json:"translation"`
@@ -84,22 +89,31 @@ func (s *Store) Reading(ctx context.Context, id int64) (Reading, error) {
 		return Reading{}, fmt.Errorf("read reading %d: %w", id, err)
 	}
 	if reading.Own {
-		if err := s.markBookWords(ctx, reading.Paragraphs); err != nil {
+		headwords, err := s.headwords(ctx)
+		if err != nil {
 			return Reading{}, err
 		}
+		markBookWords(reading.Paragraphs, headwords)
 	}
 	return reading, nil
 }
 
-func (s *Store) FinishReading(ctx context.Context, id int64) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE readings SET finished_at = coalesce(finished_at, now()) WHERE id = $1`, id)
+func (s *Store) FinishReading(ctx context.Context, id int64) (isFirstTime bool, err error) {
+	tag, err := s.pool.Exec(ctx, `UPDATE readings SET finished_at = now() WHERE id = $1 AND finished_at IS NULL`, id)
 	if err != nil {
-		return fmt.Errorf("finish reading %d: %w", id, err)
+		return false, fmt.Errorf("finish reading %d: %w", id, err)
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
+	if tag.RowsAffected() > 0 {
+		return true, nil
 	}
-	return nil
+	var exists bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM readings WHERE id = $1)`, id).Scan(&exists); err != nil {
+		return false, fmt.Errorf("find reading %d: %w", id, err)
+	}
+	if !exists {
+		return false, ErrNotFound
+	}
+	return false, nil
 }
 
 func (s *Store) ReadingWordIDs(ctx context.Context, id int64) ([]int64, error) {
@@ -107,20 +121,34 @@ func (s *Store) ReadingWordIDs(ctx context.Context, id int64) ([]int64, error) {
 	if err != nil {
 		return nil, err
 	}
-	var forms []string
-	for _, paragraph := range reading.Paragraphs {
-		for _, focus := range paragraph.Focus {
-			forms = append(forms, lookupForms(focus)...)
-		}
+	headwords, err := s.headwords(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return headwords.wordIDs(reading), nil
+}
+
+func (s *Store) ReadingsWithWords(ctx context.Context) ([]ReadingWithWords, error) {
+	headwords, err := s.headwords(ctx)
+	if err != nil {
+		return nil, err
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT id FROM (
-			SELECT DISTINCT ON (lower(headword)) id, page
-			FROM words WHERE lower(headword) = ANY ($1)
-			ORDER BY lower(headword), page > $2, CASE WHEN $3 THEN page ELSE -page END
-		) matches ORDER BY page, id`, forms, reading.Page, reading.Own)
+		SELECT id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, paragraphs
+		FROM readings ORDER BY page, id`)
 	if err != nil {
-		return nil, fmt.Errorf("list words of reading %d: %w", id, err)
+		return nil, fmt.Errorf("list whole readings: %w", err)
 	}
-	return pgx.CollectRows(rows, pgx.RowTo[int64])
+	readings, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ReadingWithWords, error) {
+		var reading Reading
+		err := row.Scan(&reading.ID, &reading.Title, &reading.Translation, &reading.Page, &reading.Extra, &reading.Own, &reading.Finished, &reading.Paragraphs)
+		if reading.Own {
+			markBookWords(reading.Paragraphs, headwords)
+		}
+		return ReadingWithWords{Reading: reading, WordIDs: headwords.wordIDs(reading)}, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read whole readings: %w", err)
+	}
+	return readings, nil
 }

@@ -6,7 +6,7 @@ export type Introduction = { translation: string; wordCount: number }
 export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section; next: NextReview | null; introduction?: Introduction | null; learnedOnPage?: number; missedToday?: number; awaiting?: string }
 
 export type Queue = { date: string; items: QueueItem[]; learnedToday: number; recalledToday: number; spare: QueueItem[]; knownToday: number }
-export type Session = { pending: QueueItem[]; learned: number; recalled: number; spare: QueueItem[]; known: number }
+export type Session = { pending: QueueItem[]; learned: number; recalled: number; spare: QueueItem[]; known: number; repeated?: number }
 
 export function startSession({ items, learnedToday, recalledToday, spare, knownToday }: Queue): Session {
   return { pending: items, learned: learnedToday, recalled: recalledToday, spare, known: knownToday }
@@ -39,6 +39,7 @@ export function replacementFor(session: Session) {
 
 export function afterRating(session: Session, rating: Rating, reviewPath: string): Session {
   const [current, ...rest] = session.pending
+  if (current.learnedOnPage) return afterRating({ ...session, pending: [{ ...current, learnedOnPage: 0 }, ...rest], repeated: (session.repeated ?? 0) + 1 }, rating, reviewPath)
   if (rating === 'forgot' && isLastTry(current)) return { ...session, pending: rest }
   if (rating === 'forgot') return { ...session, pending: [...rest, { ...current, next: null, introduction: null, learnedOnPage: 0, missedToday: (current.missedToday ?? 0) + 1, awaiting: reviewPath }] }
   return { ...session, pending: rest, recalled: session.recalled + 1 }
@@ -67,6 +68,7 @@ export function undoStep(session: Session, step: Step): Session {
     pending: [item, ...session.pending.filter(({ word }) => word.id !== item.word.id)],
     learned: session.learned - (item.mode === 'learn' ? 1 : 0),
     recalled: session.recalled - (isRecalled ? 1 : 0),
+    ...(item.learnedOnPage && { repeated: (session.repeated ?? 0) - 1 }),
   }
 }
 

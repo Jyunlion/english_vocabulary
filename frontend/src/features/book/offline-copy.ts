@@ -1,0 +1,124 @@
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@/lib/api'
+import type { Related } from '@/lib/book'
+import { allowedTypos, typosBetween } from '@/lib/typos'
+import { copySavedOn, saveCopy, savedCopy } from '@/lib/copies'
+import { baseForms } from '@/lib/glosses'
+import { studyDay } from '@/lib/kept-today'
+import type { Reading, SearchResult, SearchResults, SectionDetail, SectionProgress } from './api'
+
+export type OfflineCopy = { words: SearchResult[]; readings: (Reading & { wordIds: number[] })[] }
+
+const path = '/offline-copy'
+const listPaths = ['/sections', '/affixes', '/learned', '/related-terms', '/history', '/saved-words']
+const mostResults = 30
+const mostSimilar = 5
+const sharedOpening = 3
+
+export function useOfflineCopy(isReady: boolean) {
+  useQuery({
+    queryKey: ['offline-copy', studyDay()],
+    queryFn: keepOfflineCopy,
+    enabled: isReady,
+    staleTime: Infinity,
+    retry: false,
+  })
+}
+
+async function keepOfflineCopy() {
+  const today = studyDay()
+  if ((await copySavedOn(path)) === today) return today
+  await Promise.all(listPaths.map(async (list) => saveCopy(list, await api(list))))
+  await saveCopy(path, await api<OfflineCopy>(path), today)
+  return today
+}
+
+export function renewOfflineCopy() {
+  return api<OfflineCopy>(path).then((copy) => saveCopy(path, copy, studyDay()))
+}
+
+export async function offlineReading(id: string) {
+  const copy = await savedCopy<OfflineCopy>(path)
+  return copy?.readings.find((reading) => String(reading.id) === id)
+}
+
+export async function offlineReadingWords(id: string) {
+  const copy = await savedCopy<OfflineCopy>(path)
+  const reading = copy?.readings.find((candidate) => String(candidate.id) === id)
+  if (!copy || !reading) return undefined
+  const words = new Map(copy.words.map((word) => [word.id, word]))
+  return { words: reading.wordIds.flatMap((wordId) => words.get(wordId) ?? []) }
+}
+
+export async function offlineSearch(text: string): Promise<SearchResults | undefined> {
+  const copy = await savedCopy<OfflineCopy>(path)
+  if (!copy) return undefined
+  const words = searchWords(copy.words, text)
+  if (words.length > 0) return { words, similar: false }
+  const similar = similarWords(copy.words, text)
+  return { words: similar, similar: similar.length > 0 }
+}
+
+export async function offlineSection(id: string): Promise<SectionDetail | undefined> {
+  const copy = await savedCopy<OfflineCopy>(path)
+  const listed = await savedCopy<{ sections: SectionProgress[] }>('/sections')
+  const section = listed?.sections.find((candidate) => String(candidate.id) === id)
+  return copy && section && { ...section, words: copy.words.filter(({ sectionId }) => sectionId === section.id) }
+}
+
+export function searchWords(words: SearchResult[], text: string) {
+  const typed = text.toLowerCase()
+  const forms = [typed, ...baseForms(typed)]
+  return words
+    .map((word) => ({ word, rank: rankOf(word, typed, forms) }))
+    .filter(({ rank }) => rank > 0)
+    .sort((a, b) => a.rank - b.rank || a.word.headword.localeCompare(b.word.headword, 'en') || a.word.id - b.word.id)
+    .slice(0, mostResults)
+    .map(({ word }) => ({ ...word, via: viaRelated(word, typed, forms) }))
+}
+
+export function similarWords(words: SearchResult[], text: string) {
+  const typed = text.toLowerCase()
+  const allowed = allowedTypos(typed)
+  return words
+    .map((word) => ({ word, typos: Math.min(...recognizableForms(word).map((form) => typosBetween(typed, form))) }))
+    .filter(({ typos }) => allowed > 0 && typos <= allowed)
+    .sort((a, b) => a.typos - b.typos || a.word.headword.localeCompare(b.word.headword, 'en') || a.word.id - b.word.id)
+    .slice(0, mostSimilar)
+    .map(({ word }) => word)
+}
+
+function recognizableForms({ headword, related }: SearchResult) {
+  const name = headword.toLowerCase()
+  const terms = (related ?? []).filter(({ relation }) => relation === 'derivative').map(({ term }) => term.toLowerCase())
+  return [name, ...terms.filter((term) => term.startsWith(name.slice(0, sharedOpening)))]
+}
+
+function rankOf({ headword, senses, related, note }: SearchResult, typed: string, forms: string[]) {
+  const name = headword.toLowerCase()
+  const terms = (related ?? []).map(({ term }) => term.toLowerCase())
+  const matches = [
+    name === typed,
+    forms.includes(name),
+    terms.some((term) => forms.includes(term)),
+    name.startsWith(typed),
+    name.includes(typed),
+    terms.some((term) => hasWordStarting(term, typed)),
+    [...senses, ...(related ?? [])].some(({ meaning }) => meaning.includes(typed)),
+    note.toLowerCase().includes(typed),
+  ]
+  return matches.indexOf(true) + 1
+}
+
+function viaRelated({ headword, related }: SearchResult, typed: string, forms: string[]): Related | null {
+  const name = headword.toLowerCase()
+  if (forms.includes(name)) return null
+  const exact = related?.find(({ term }) => forms.includes(term.toLowerCase()))
+  if (exact) return exact
+  if (name.includes(typed)) return null
+  return related?.find(({ term }) => hasWordStarting(term.toLowerCase(), typed)) ?? null
+}
+
+function hasWordStarting(term: string, typed: string) {
+  return ` ${term}`.includes(` ${typed}`)
+}

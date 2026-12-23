@@ -66,7 +66,7 @@ export function SectionListenPage() {
 function Playlist({ chosen, words, leaveTo = '/learned' }: { chosen: string; words: Word[]; leaveTo?: string }) {
   const audible = useMemo(() => words.filter(({ audio }) => audio), [words])
   const [position, setPosition] = useState(() => keptPosition(chosen, audible))
-  const { playAll, stop, playing, failed } = useClipPlayer()
+  const { playAll, stop, playing, failure } = useClipPlayer()
   const current = audible.at(position)
 
   const currentId = current?.id ?? null
@@ -114,9 +114,9 @@ function Playlist({ chosen, words, leaveTo = '/learned' }: { chosen: string; wor
         <>
           <Shown key={current.id} word={current} />
           <footer className="sticky bottom-0 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
-            {failed && (
+            {failure && (
               <p role="alert" className="mb-3 text-destructive">
-                這段發音播不出來，請再按一次。
+                {failure}
               </p>
             )}
             <div className="flex gap-2 sm:gap-3">

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { AffixDetail } from '@/components/word/affix-detail'
+import { RelatedDetail, RelatedPrompt } from '@/components/word/related-prompt'
 import { PartsPrompt } from '@/components/word/parts-prompt'
+import { SavedDetail } from '@/components/word/saved-detail'
 import { SoundPrompt } from '@/components/word/sound-prompt'
 import { Highlighted } from '@/components/word/highlighted'
 import { SentencePrompt } from '@/components/word/sentence-prompt'
@@ -11,6 +14,7 @@ import { WordParts } from '@/components/word/word-parts'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import type { Section } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
+import { cn } from '@/lib/utils'
 import { AffixIntroduction } from './affix-introduction'
 import type { QueueItem, Rating } from './session'
 
@@ -28,6 +32,7 @@ type CardProps = {
   startRevealed: boolean
   clue?: Clue
   withSentence?: boolean
+  onShowWord?: () => void
   onLearned: () => void
   onKnown?: () => void
   onRated: (rating: Rating) => void
@@ -37,7 +42,7 @@ function exampleWithFocus({ examples }: QueueItem['word']) {
   return examples.find(({ focus }) => focus && focus.length > 0) ?? null
 }
 
-export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, onLearned, onKnown, onRated }: CardProps) {
+export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, onShowWord, onLearned, onKnown, onRated }: CardProps) {
   const { word, section, mode, introduction, learnedOnPage } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const heading = useRef<HTMLHeadingElement>(null)
@@ -108,51 +113,65 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
 
   return (
     <>
-      <div className="flex-1">
-        {isIntroduced && section && introduction ? <AffixIntroduction section={section} introduction={introduction} /> : null}
-        {learnedOnPage ? <p className="px-5 pb-6 text-muted-foreground sm:px-8">這個單字你在書本第 {learnedOnPage} 頁學過，這裡又出現一次。</p> : null}
-        <section className="space-y-7 bg-field px-5 py-8 sm:px-8">
+      <div className={cn('flex-1', revealed && 'sideways:grid sideways:grid-cols-2 sideways:content-start')}>
+        {isIntroduced && section && introduction ? (
+          <div className="col-span-full">
+            <AffixIntroduction section={section} introduction={introduction} />
+          </div>
+        ) : null}
+        {learnedOnPage ? <p className="col-span-full px-5 pb-6 text-muted-foreground sm:px-8">這個單字你在書本第 {learnedOnPage} 頁學過，這裡又出現一次。</p> : null}
+        <section className="min-w-0 space-y-7 bg-field px-5 py-8 sideways:py-4 sm:px-8">
           {sentence && <SentencePrompt example={sentence} />}
-          {sound && <SoundPrompt player={player} track={word.track} clip={sound} />}
+          {sound && <SoundPrompt player={player} track={word.track} clip={sound} onShowWord={onShowWord} />}
           {hidesHeading && (
             <h1 ref={heading} tabIndex={-1} className="sr-only">
               想想是哪個單字
             </h1>
           )}
-          {asksParts && <PartsPrompt word={word} />}
+          {asksParts && (word.relatedTo ? <RelatedPrompt term={word.headword} origin={word.relatedTo} senses={word.senses} /> : <PartsPrompt word={word} />)}
           {!hidesHeading && (
             <>
-              <WordHeading ref={heading} word={word} player={player} />
+              <WordHeading ref={heading} word={word} player={player} offersAutoPlay />
               {revealed && <WordParts parts={word.parts} headword={word.headword} />}
               {context && (
                 <p lang="en" className="text-xl leading-relaxed">
                   <Highlighted example={context} />
                 </p>
               )}
-              {!revealed && !context && <div className="h-15 sm:h-16" />}
+              {!revealed && <p className={cn('text-xl font-bold', !context && 'min-h-15 sm:min-h-16')}>是什麼意思？</p>}
             </>
           )}
         </section>
         {revealed && (
-          <div className="space-y-7 px-5 py-7 sm:px-8">
-            <WordDetail word={word} player={player} meaningRef={meaning} newSentence={newSentence} />
+          <div className="min-w-0 space-y-7 px-5 py-7 sideways:py-4 sm:px-8">
+            {word.relatedTo ? (
+              <RelatedDetail term={word.headword} origin={word.relatedTo} senses={word.senses} />
+            ) : word.listedAffix ? (
+              <AffixDetail word={word} />
+            ) : word.isSaved ? (
+              <SavedDetail word={word} />
+            ) : (
+              <WordDetail word={word} player={player} meaningRef={meaning} newSentence={newSentence} />
+            )}
             {isIntroduced && <p>例句裡看不懂的字，點一下就看得到意思。</p>}
             {isIntroduced && <WordPartsGuide opens="first-time" />}
-            <p className="text-muted-foreground">
-              {section && (
-                <>
-                  <span lang="en">{section.affix}</span>，
-                </>
-              )}
-              書本第 {word.page} 頁
-            </p>
+            {!word.isSaved && !word.listedAffix && (
+              <p className="text-muted-foreground">
+                {section && (
+                  <>
+                    <span lang="en">{section.affix}</span>，
+                  </>
+                )}
+                書本第 {word.page} 頁
+              </p>
+            )}
           </div>
         )}
       </div>
       <footer ref={footer} className="sticky bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-10 before:bg-linear-to-t before:from-background before:to-transparent px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
-        {player.failed && (
+        {player.failure && (
           <p role="alert" className="mb-3 text-destructive">
-            這段發音播不出來，請再按一次。
+            {player.failure}
           </p>
         )}
         {!revealed && (

@@ -2,9 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
+import { useOfflineCopy } from '@/features/book/offline-copy'
 import { fetchSession, keptSession } from '@/features/study/kept-session'
 import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { isUnreachable } from '@/lib/api'
+import { useDeviceBackup } from '@/lib/device-backup'
 import { useOutbox } from '@/lib/outbox'
 import { inRound, keptSummary, useSummary, type Summary } from '@/lib/summary'
 import { useReconnect } from '@/lib/use-reconnect'
@@ -22,11 +24,13 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const hasRound = summary.isSuccess && inRound(summary.data) > 0
   useQuery({ queryKey: ['next-round', summary.dataUpdatedAt], queryFn: fetchSession, enabled: hasRound, retry: false, gcTime: 0 })
   useKeptTomorrow(summary)
+  useOfflineCopy(summary.isSuccess && summary.data.wordCount > 0)
+  useDeviceBackup(summary.isSuccess && summary.data.learnedCount > 0)
 
   const isOffline = stuck || summary.fetchStatus === 'paused' || isUnreachable(summary.failureReason)
   const session = isOffline ? keptSession() : null
   useReconnect(isOffline, () => void summary.refetch())
-  if (session) return <OfflineRound session={session} waiting={waiting} />
+  if (session) return <OfflineRound session={session} waiting={waiting} isExtra={(summary.data ?? keptSummary())?.roundFinished === true} />
   if (summary.isPending || (summary.isError && isUnreachable(summary.error))) {
     const last = lastKnown()
     if (last.round) return <WaitingRound session={last.round} />
@@ -45,8 +49,8 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
 function lastKnown() {
   const session = keptSession()
   const summary = keptSummary()
-  if (session && session.pending.length > 0) return { round: session }
-  return { summary: summary && (!session || inRound(summary) === 0) ? summary : null }
+  if (session && session.pending.length > 0 && !summary?.roundFinished) return { round: session }
+  return { summary: summary && (!session || summary.roundFinished || inRound(summary) === 0) ? summary : null }
 }
 
 function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => void }) {

@@ -1,13 +1,27 @@
 # 文件索引
 
-這裡列出專案的每份文件與用途。新增、改名或刪除文件時，AI 會同步更新這份索引。還沒出現的文件，會在第一次需要時由 AI 建立。
+新增、改名或刪除文件時，AI 會同步更新這份索引。
 
-| 文件 | 用途 |
-|------|------|
-| `docs/plans/` | 較大變更的實作計畫，每份標註狀態與對應的 PR |
-| `docs/design.md` | 使用體驗與視覺設計規範 |
-| `docs/architecture.md` | 資料夾結構、模組依賴、資料庫與 API 規範，以及架構決策紀錄 |
-| `docs/deploy.md` | 部署到 Google Cloud Run 的一次性設定、上線與維護步驟 |
-| `docs/autopilot.md` | 自主開發的需求清單、重大決策與執行紀錄 |
-| `docs/research-updates.md` | 每週排程上網研究後提出的產品建議 |
-| `docs/user-feedback.md` | 模擬使用者實際試用後的回饋，以及和產品負責人討論的結論 |
+**使用與維護**
+
+| 文件 | 什麼時候看 |
+|------|-----------|
+| [README](../README.md) | 在自己的電腦啟動、匯入內容、設定開發環境 |
+| [deploy.md](deploy.md) | 放到網路上、換密碼、備份、回到前一版、費用 |
+
+**產品與程式怎麼運作**
+
+| 文件 | 什麼時候看 |
+|------|-----------|
+| [design.md](design.md) | 每個畫面的行為規則與視覺設計 |
+| [architecture.md](architecture.md) | 資料夾、模組依賴、資料表、離線資料，以及技術決策的理由 |
+| [api.md](api.md) | 每個 API 路由的規則、匯入檔與備份檔的格式 |
+
+**紀錄**
+
+| 文件 | 什麼時候看 |
+|------|-----------|
+| [autopilot.md](autopilot.md) | 目前進度、需要你處理的事、產品決策、評估後不做的需求 |
+| [user-feedback.md](user-feedback.md) | 模擬使用者的回饋，以及不採納的理由 |
+| [research-updates.md](research-updates.md) | 每週上網研究後的產品建議 |
+| [plans/](plans/README.md) | 較大變更當時的實作計畫 |

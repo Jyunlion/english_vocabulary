@@ -711,7 +711,7 @@ func TestWordsSeenOnAnEarlierDayAreRecalledFirst(t *testing.T) {
 
 func TestFinishOptionsAgreeWithTheSummary(t *testing.T) {
 	f := newFixture(t, 200)
-	options, err := f.service.FinishOptions(context.Background())
+	options, err := f.service.FinishOptions(context.Background(), 7)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -724,5 +724,54 @@ func TestFinishOptionsAgreeWithTheSummary(t *testing.T) {
 	}
 	if len(options.ReviewsPerRound) != 4 || options.ReviewsPerRound[1].Days != days[10] {
 		t.Fatalf("got %+v", options.ReviewsPerRound)
+	}
+	partTime, err := f.service.FinishOptions(context.Background(), 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if partTime.ReviewsPerRound[1].Days < 2*days[10] {
+		t.Fatalf("got %+v with three days a week, %d with every day", partTime.ReviewsPerRound, days[10])
+	}
+}
+
+func TestTheForecastDoesNotCountASecondRoundToday(t *testing.T) {
+	f := newFixture(t, 40)
+	if err := f.service.SetNewPerDay(context.Background(), 40); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.SetReviewsPerRound(context.Background(), 10); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range f.queue() {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	f.now = f.now.AddDate(0, 0, 30)
+	before := f.summary().DaysToCatchUp
+	for _, item := range f.queue()[:10] {
+		f.review(item.Word.ID, study.Recalled)
+	}
+	if after := f.summary(); !after.RoundFinished || before < 3 || after.DaysToCatchUp != before {
+		t.Fatalf("got %d days before and %+v after", before, after)
+	}
+}
+
+func TestForgottenWordsComeBackFirstTheNextDay(t *testing.T) {
+	f := newFixture(t, 30)
+	if err := f.service.SetNewPerDay(context.Background(), 40); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range f.queue() {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	f.now = f.now.AddDate(0, 0, 40)
+	forgotten := f.queue()[0].Word.ID
+	for range 3 {
+		f.review(forgotten, study.Forgot)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if first := f.queue()[0].Word.ID; first != forgotten {
+		t.Fatalf("got word %d first, want %d", first, forgotten)
 	}
 }

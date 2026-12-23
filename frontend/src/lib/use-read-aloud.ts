@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { recordProblem } from '@/lib/problems'
 
 const readingRate = 0.9
 
@@ -32,9 +33,10 @@ export function useReadAloud() {
         utterance.onend = () => {
           if (latest.current === queue && utterance === queue.at(-1)) stop()
         }
-        utterance.onerror = () => {
+        utterance.onerror = ({ error }) => {
           if (latest.current !== queue) return
           stop()
+          recordProblem('短文念不出來', error)
           setFailed(true)
         }
         return utterance

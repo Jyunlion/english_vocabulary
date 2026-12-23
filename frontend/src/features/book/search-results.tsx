@@ -3,7 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
+import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordPartsGuide } from '@/components/word/word-parts-guide'
+import { meaningOf, useGlosses } from '@/lib/glosses'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { searchQuery, useAffixes, useReadings, useSections } from './api'
 import { groupKey, groupLink, matchingGroups, matchingSections } from './groups'
@@ -22,71 +24,78 @@ export function SearchResults({ text }: { text: string }) {
   const stories = storiesNamed(readings, settled)
   const player = useClipPlayer()
   const asksAboutParts = ['字首', '字根', '字尾'].includes(settled.trim())
+  const plainMeaning = meaningOf(useGlosses(), settled.trim())
   const results = useQuery(searchQuery(settled))
   return (
     <QueryState query={results}>
-      {({ words, similar }) => (
-        <>
-          {asksAboutParts && <WordPartsGuide opens="always" />}
-          {groups.length > 0 && (
-            <ul className="mb-8 border-t">
-              {groups.map((group) => (
-                <li key={groupKey(group)} className="border-b">
-                  <Link
-                    to={groupLink({ part: group.part, group: group.title })}
-                    className="flex min-h-14 items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  >
-                    <span className="flex-1">
-                      <span className="block text-lg font-bold">{group.title}</span>
-                      Part {group.part}，{group.sections.length} 組，{group.wordCount} 個單字
-                    </span>
-                    <ChevronRight aria-hidden className="size-5 shrink-0" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          {sections.length > 0 && (
-            <section className="mb-8">
-              <h2 className="mb-3 text-xl font-bold">字首、字根、字尾</h2>
-              <SectionLinks sections={sections} showsGroup />
-            </section>
-          )}
-          <p role="status">
-            {!asksAboutParts && words.length === 0 && sections.length + groups.length + stories.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或換個意思找。`}
-            {similar && `找不到「${settled}」，拼法接近的有：`}
-            {!similar && words.length > 0 && words.length < maxResults && `找到 ${words.length} 個單字。`}
-            {words.some(({ headword }, index) => words.findIndex((word) => word.headword === headword) < index) && '同一個單字在書裡不只出現一次時，每一處都列出來。'}
-            {words.length >= maxResults && `先列出 ${maxResults} 個，多打幾個字可以縮小範圍。`}
-          </p>
-          {words.length > 0 && (
-            <ul className="mt-4 border-t">
-              {words.map((word) => (
-                <li key={word.id} className="border-b">
-                  <WordItem word={word} affix={word.affix} showsPage={words.some(({ id, headword }) => id !== word.id && headword === word.headword)} via={word.via} player={player} />
-                </li>
-              ))}
-            </ul>
-          )}
-          {stories.length > 0 && (
-            <section className="mt-8">
-              <h2 className="mb-3 text-xl font-bold">短文</h2>
-              <ul className="border-t">
-                {stories.map((story) => (
-                  <li key={story.id} className="border-b">
-                    <ReadingLink reading={story} />
+      {({ words: found, similar }) => {
+        const isCommonWord = plainMeaning !== null && (similar || found.length === 0)
+        const words = isCommonWord ? [] : found
+        return (
+          <>
+            {asksAboutParts && <WordPartsGuide opens="always" />}
+            {groups.length > 0 && (
+              <ul className="mb-8 border-t">
+                {groups.map((group) => (
+                  <li key={groupKey(group)} className="border-b">
+                    <Link
+                      to={groupLink({ part: group.part, group: group.title })}
+                      className="flex min-h-14 items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    >
+                      <span className="flex-1">
+                        <span className="block text-lg font-bold">{group.title}</span>
+                        Part {group.part}，{group.sections.length} 組，{group.wordCount} 個單字
+                      </span>
+                      <ChevronRight aria-hidden className="size-5 shrink-0" />
+                    </Link>
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
-          {player.failed && (
-            <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
-              這段發音播不出來，請再按一次。
+            )}
+            {sections.length > 0 && (
+              <section className="mb-8">
+                <h2 className="mb-3 text-xl font-bold">字首、字根、字尾</h2>
+                <SectionLinks sections={sections} showsGroup />
+              </section>
+            )}
+            <p role="status">
+              {isCommonWord && `「${settled.trim()}」不是這本書的單字，一般的意思是：${plainMeaning}`}
+              {!asksAboutParts && !isCommonWord && words.length === 0 && sections.length + groups.length + stories.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或換個意思找。`}
+              {similar && !isCommonWord && `找不到「${settled}」，拼法接近的有：`}
+              {!similar && words.length > 0 && words.length < maxResults && `找到 ${words.length} 個單字。`}
+              {words.some(({ headword }, index) => words.findIndex((word) => word.headword === headword) < index) && '同一個單字在書裡不只出現一次時，每一處都列出來。'}
+              {words.length >= maxResults && `先列出 ${maxResults} 個，多打幾個字可以縮小範圍。`}
             </p>
-          )}
-        </>
-      )}
+            {isCommonWord && <ReadAloudButton key={settled} text={settled.trim()} label="聽這個字" />}
+            {words.length > 0 && (
+              <ul className="mt-4 border-t">
+                {words.map((word) => (
+                  <li key={word.id} className="border-b">
+                    <WordItem word={word} affix={word.affix} showsPage={words.some(({ id, headword }) => id !== word.id && headword === word.headword)} via={word.via} player={player} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {stories.length > 0 && (
+              <section className="mt-8">
+                <h2 className="mb-3 text-xl font-bold">短文</h2>
+                <ul className="border-t">
+                  {stories.map((story) => (
+                    <li key={story.id} className="border-b">
+                      <ReadingLink reading={story} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {player.failure && (
+              <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
+                {player.failure}
+              </p>
+            )}
+          </>
+        )
+      }}
     </QueryState>
   )
 }

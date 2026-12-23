@@ -43,7 +43,7 @@ type FinishOptions struct {
 	ReviewsPerRound []FinishOption `json:"reviewsPerRound"`
 }
 
-func (s *Service) FinishOptions(ctx context.Context) (FinishOptions, error) {
+func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int) (FinishOptions, error) {
 	p, err := s.plan(ctx, s.Today())
 	if err != nil {
 		return FinishOptions{}, err
@@ -52,6 +52,7 @@ func (s *Service) FinishOptions(ctx context.Context) (FinishOptions, error) {
 	if err != nil {
 		return FinishOptions{}, err
 	}
+	current.attendance = float64(daysPerWeek) / 7
 	options := FinishOptions{}
 	for _, count := range []int{5, 10, 15, 20, 30} {
 		other := current
@@ -67,7 +68,7 @@ func (s *Service) FinishOptions(ctx context.Context) (FinishOptions, error) {
 }
 
 func (s *Service) projection(ctx context.Context, p plan) (projection, error) {
-	projected := projection{today: p.today, settings: p.settings, reviewsNow: p.reviewsInRound(), newNow: len(p.newWords), attendance: 1}
+	projected := projection{today: p.today, settings: p.settings, reviewsNow: p.reviewsExpected(), newNow: len(p.newWords), attendance: 1}
 	var err error
 	if projected.cards, projected.unseen, projected.fresh, err = s.store.distinctCards(ctx); err != nil {
 		return projection{}, err
@@ -124,9 +125,22 @@ func (s *Store) memoryQuality(ctx context.Context, since time.Time) (float64, er
 	return min(max((remembered+assumedReviews)/(expected+assumedReviews), worstMemoryQuality), 1), nil
 }
 
+type forecast struct {
+	daysToFinish  int
+	daysToCatchUp int
+}
+
 func (p projection) daysToFinish() int {
 	if p.unseen == 0 || p.settings.newPerDay == 0 {
 		return 0
+	}
+	return p.forecast().daysToFinish
+}
+
+func (p projection) forecast() forecast {
+	projected := forecast{daysToFinish: farthestProjectedDay, daysToCatchUp: farthestProjectedDay}
+	if p.unseen == 0 || p.settings.newPerDay == 0 {
+		projected.daysToFinish = 0
 	}
 	cards := slices.Clone(p.cards)
 	for i := range cards {
@@ -134,7 +148,7 @@ func (p projection) daysToFinish() int {
 			cards[i] = cards[i].after(Recalled, p.today)
 		}
 	}
-	freshShare := float64(p.fresh) / float64(p.unseen)
+	freshShare := float64(p.fresh) / float64(max(p.unseen, 1))
 	forgetting, added, known, attended := 0.0, 0.0, 0.0, 1-p.attendance
 	for day := range farthestProjectedDay {
 		if attended += p.attendance; attended < 1 {
@@ -147,6 +161,9 @@ func (p projection) daysToFinish() int {
 		if day == 0 {
 			reviews, introduced = min(len(due), p.reviewsNow), p.newNow
 		}
+		if len(due) == reviews {
+			projected.daysToCatchUp = min(projected.daysToCatchUp, day)
+		}
 		for _, i := range due[:reviews] {
 			forgetting += 1 - p.memory*cards[i].recallChance(today)
 			if forgetting >= 1 {
@@ -158,7 +175,10 @@ func (p projection) daysToFinish() int {
 		introduced = min(int(math.Round(float64(introduced)/(1-p.knownShare))), p.unseen)
 		p.unseen -= introduced
 		if p.unseen == 0 {
-			return day
+			projected.daysToFinish = min(projected.daysToFinish, day)
+		}
+		if projected.daysToFinish < farthestProjectedDay && projected.daysToCatchUp < farthestProjectedDay {
+			return projected
 		}
 		for added += float64(introduced) * freshShare; added >= 1; added-- {
 			rating := Recalled
@@ -169,7 +189,7 @@ func (p projection) daysToFinish() int {
 			cards = append(cards, card{}.after(rating, today))
 		}
 	}
-	return farthestProjectedDay
+	return projected
 }
 
 func recentAttendance(activeDays []time.Time, today time.Time) (attended, days int) {
@@ -190,16 +210,25 @@ func recentAttendance(activeDays []time.Time, today time.Time) (attended, days i
 
 func mostForgotten(cards []card, today time.Time) []int {
 	type waiting struct {
-		index   int
-		overdue float64
+		index      int
+		isPromised bool
+		overdue    float64
 	}
 	var due []waiting
 	for i := range cards {
 		if !cards[i].DueOn.After(today) {
-			due = append(due, waiting{index: i, overdue: cards[i].overdue(today)})
+			due = append(due, waiting{index: i, isPromised: daysBetween(*cards[i].LastReviewedOn, cards[i].DueOn) <= promisedDays, overdue: cards[i].overdue(today)})
 		}
 	}
-	slices.SortFunc(due, func(a, b waiting) int { return cmp.Compare(b.overdue, a.overdue) })
+	slices.SortFunc(due, func(a, b waiting) int {
+		if a.isPromised != b.isPromised {
+			if a.isPromised {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Compare(b.overdue, a.overdue)
+	})
 	indexes := make([]int, len(due))
 	for i := range due {
 		indexes[i] = due[i].index

@@ -16,7 +16,7 @@ export function RecallShare({ recall, recallBefore, firmCount }: RecallShareProp
         複習 {recall.reviewed} 次，第一次就想起來 {recall.remembered} 次。{recallBefore.reviewed >= enoughReviews && compared(percent(recall), percent(recallBefore))}
         {recall.remembered / recall.reviewed < lowShare && '忘掉的會自動多複習幾次。'}
       </p>
-      {firmCount > 0 && <p className="mt-2">已經記牢 {firmCount} 個，隔三個星期以上還想得起來。</p>}
+      {firmCount > 0 && <p className="mt-2">已經記牢 {firmCount} 個，預計隔三個星期還想得起來。</p>}
     </section>
   )
 }
@@ -26,8 +26,8 @@ function percent({ reviewed, remembered }: Learned['recall']) {
 }
 
 function compared(now: number, before: number) {
-  if (now === before) return '和再前 30 天一樣。'
-  return `再前 30 天是 ${before}%，${now > before ? '進步了' : '少了'} ${Math.abs(now - before)}%。`
+  if (now < before) return ''
+  return now === before ? '和再前 30 天一樣。' : `再前 30 天是 ${before}%，進步了 ${now - before}%。`
 }
 
 export function UpcomingReviews({ upcoming, today }: Pick<Learned, 'upcoming' | 'today'>) {
@@ -49,7 +49,7 @@ export function UpcomingReviews({ upcoming, today }: Pick<Learned, 'upcoming' | 
           </li>
         ))}
       </ul>
-      <p className="mb-5 ml-4 text-muted-foreground">不含接下來新學的單字。</p>
+      <p className="mb-5 ml-4 text-muted-foreground">每天算一輪，做不完的往後排；不含接下來新學的單字。</p>
     </details>
   )
 }

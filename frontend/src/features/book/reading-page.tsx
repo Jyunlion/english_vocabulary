@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, Square, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
@@ -7,15 +7,16 @@ import { Button } from '@/components/ui/button'
 import { GlossedText } from '@/components/word/glossed-text'
 import { WordGloss } from '@/components/word/word-gloss'
 import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
-import { api } from '@/lib/api'
-import { splitByFocus } from '@/lib/book'
-import { meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
+import { splitByFocus, splitTrailingMarks } from '@/lib/book'
+import { baseForms, meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
 import { saveLater, useOutbox } from '@/lib/outbox'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
+import { translateURL } from '@/lib/translate'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
+import { sentenceWith } from './saved-words'
 import { DeleteArticle } from './delete-article'
-import { fromStudy, fromToday, lookupText, useKeptLookups, useReadings, type Paragraph, type Reading, type ReadingTitle } from './api'
+import { fromStudy, fromToday, finishPath, lookupText, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingTitle, type StudiedWord } from './api'
 import { savedPlace, savePlace } from './reading-place'
 import { nextStory, passedStories, suggestedStories } from './stories'
 import { WordLookup } from './word-lookup'
@@ -28,18 +29,11 @@ const topMargin = 80
 const scrollSettledMs = 200
 const maxTranslatedLength = 4000
 
-function translateURL(text: string) {
-  return `https://translate.google.com/?${new URLSearchParams({ sl: 'auto', tl: 'zh-TW', op: 'translate', text })}`
-}
-
 export function ReadingPage() {
-  const { readingId } = useParams()
+  const { readingId = '' } = useParams()
   const { state } = useLocation() as { state: { from: string } | null }
   const back = (state && origins[state.from]) ?? { to: '/book', label: '全書' }
-  const reading = useQuery({
-    queryKey: ['readings', readingId],
-    queryFn: () => api<Reading>(`/readings/${readingId}`),
-  })
+  const reading = useReading(readingId)
   return (
     <>
       <Link to={back.to} className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
@@ -54,15 +48,15 @@ export function ReadingPage() {
 function Article({ reading }: { reading: Reading }) {
   const { id, title, translation, page, extra, own, paragraphs } = reading
   const glosses = useGlosses()
+  const { learnedCount, notLearned } = useOwnArticleWords(reading)
   const hasBookWords = paragraphs.some(({ focus }) => focus && focus.length > 0)
   const hasGlosses = Object.keys(glosses).length > 0
   const origin = own ? '' : extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`
   const [lookup, setLookup] = useState<string | null>(null)
-  const [plain, setPlain] = useState<string | null>(null)
+  const [plain, setPlain] = useState<{ word: string; sentence: string } | null>(null)
   const [place] = useState(() => savedPlace(id))
   const body = useRef<HTMLDivElement>(null)
   const { read, stop, reading: readingAloud, failed } = useReadAloud()
-  useKeptLookups(paragraphs)
   const texts = paragraphs.map(({ text }) => text)
 
   useEffect(() => {
@@ -88,7 +82,8 @@ function Article({ reading }: { reading: Reading }) {
         {title}
       </h1>
       {translation && <p className="mt-2 text-lg">{translation}</p>}
-      <p className="mt-2 text-muted-foreground">{hasBookWords ? `${origin}點有底線的單字，可以看完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && '其他的字也可以點，看簡單的意思。'}</p>
+      <p className="mt-2 text-muted-foreground">{hasBookWords ? `${origin}點有底線的單字，可以看完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && (own ? '其他的字也可以點，常用的字會有簡單的意思。' : '其他的字也可以點，看簡單的意思。')}</p>
+      {learnedCount > 0 && <p className="mt-2 text-lg">這篇有 {learnedCount} 個你學過的單字{notLearned.size > 0 && '，虛線的還沒學到'}。</p>}
       {canReadAloud && (
         <Button
           variant="outline"
@@ -119,6 +114,7 @@ function Article({ reading }: { reading: Reading }) {
             key={index}
             paragraph={paragraph}
             own={own}
+            notLearned={notLearned}
             glosses={glosses}
             isReadAloud={readingAloud === index}
             onReadAloud={() => (readingAloud === index ? stop() : read(texts, index))}
@@ -130,29 +126,47 @@ function Article({ reading }: { reading: Reading }) {
             onPlainLookup={(word) => {
               stop()
               setLookup(null)
-              setPlain(word)
+              setPlain({ word, sentence: sentenceWith(paragraph.text, word) })
             }}
           />
         ))}
       </div>
-      <FinishReading reading={reading} />
+      <FinishReading
+        reading={reading}
+        onFinished={() => {
+          setLookup(null)
+          setPlain(null)
+        }}
+      />
       {own && <DeleteArticle id={id} />}
       {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
-      {plain && <WordGloss word={plain} meaning={meaningOf(glosses, plain) ?? ''} onClose={() => setPlain(null)} />}
+      {plain && <WordGloss word={plain.word} meaning={meaningOf(glosses, plain.word)} sentence={plain.sentence} onClose={() => setPlain(null)} />}
     </article>
   )
 }
 
-function FinishReading({ reading }: { reading: Reading }) {
+function headwordsOf(words: StudiedWord[]) {
+  return new Set(words.map(({ headword }) => headword.toLowerCase()))
+}
+
+function useOwnArticleWords({ id, own }: Reading) {
+  const { data: words = [] } = useReadingWords(String(id), own)
+  const learned = headwordsOf(words.filter(({ status }) => status !== 'new'))
+  const notLearned = words.filter(({ headword }) => !learned.has(headword.toLowerCase()))
+  return { learnedCount: learned.size, notLearned: headwordsOf(notLearned) }
+}
+
+function FinishReading({ reading, onFinished }: { reading: Reading; onFinished: () => void }) {
   const queryClient = useQueryClient()
   const { stuck } = useOutbox()
 
   function finish() {
+    onFinished()
     queryClient.setQueryData<Reading>(['readings', String(reading.id)], (current) => current && { ...current, finished: true })
     queryClient.setQueryData<ReadingTitle[]>(['readings'], (titles) =>
       titles?.map((title) => (title.id === reading.id ? { ...title, finished: true } : title)),
     )
-    saveLater(`/readings/${reading.id}/finished`, 'PUT', undefined, () => queryClient.invalidateQueries({ queryKey: ['readings'] }))
+    saveLater(finishPath(reading.id), 'PUT', undefined, () => queryClient.invalidateQueries({ queryKey: ['readings'] }))
   }
 
   if (reading.finished) {
@@ -200,9 +214,14 @@ function NextStory() {
   )
 }
 
+function isOneOf(headwords: Set<string>, text: string) {
+  return [text, ...baseForms(text)].some((form) => headwords.has(form))
+}
+
 type ReadingParagraphProps = {
   paragraph: Paragraph
   own: boolean
+  notLearned: Set<string>
   isReadAloud: boolean
   onReadAloud: () => void
   glosses: Glosses
@@ -210,23 +229,28 @@ type ReadingParagraphProps = {
   onPlainLookup: (word: string) => void
 }
 
-function ReadingParagraph({ paragraph, own, glosses, isReadAloud, onReadAloud, onLookup, onPlainLookup }: ReadingParagraphProps) {
+function ReadingParagraph({ paragraph, own, notLearned, glosses, isReadAloud, onReadAloud, onLookup, onPlainLookup }: ReadingParagraphProps) {
   const [translated, setTranslated] = useState(false)
   return (
     <section className="scroll-mt-4 pt-8">
       <p lang="en" className="text-lg leading-loose wrap-anywhere">
-        {splitByFocus(paragraph).map(({ text, isFocus }, index) =>
+        {splitByFocus(paragraph).map(({ text, isFocus }, index, pieces) =>
           isFocus ? (
-            <button
-              key={index}
-              type="button"
-              className="cursor-pointer rounded-sm font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              onClick={() => onLookup(lookupText(text))}
-            >
-              {text}
-            </button>
+            <span key={index} className="whitespace-nowrap">
+              <button
+                type="button"
+                className={cn(
+                  'cursor-pointer rounded-sm font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                  isOneOf(notLearned, lookupText(text)) && 'decoration-dashed',
+                )}
+                onClick={() => onLookup(lookupText(text))}
+              >
+                {text}
+              </button>
+              {splitTrailingMarks(pieces[index + 1]?.text ?? '').marks}
+            </span>
           ) : (
-            <GlossedText key={index} text={text} glosses={glosses} onLookup={onPlainLookup} />
+            <GlossedText key={index} text={index > 0 ? splitTrailingMarks(text).rest : text} glosses={glosses} onLookup={onPlainLookup} />
           ),
         )}
       </p>

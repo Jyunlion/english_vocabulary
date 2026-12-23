@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cameBackAfterBreak, finishAtRecentPace, finishEstimate, isSlowedByReviews, type Summary } from './summary'
+import { cameBackAfterBreak, describeCatchingUp, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, type Summary } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -34,4 +34,26 @@ test('the first round after a missed day explains why it is longer', () => {
   expect(cameBackAfterBreak({ ...missed, reviewedToday: 1 })).toBe(false)
   expect(cameBackAfterBreak({ ...missed, days: [{ date: '2026-12-21', active: true }, missed.days[1]] })).toBe(false)
   expect(cameBackAfterBreak({ ...missed, reviewsDue: 40 })).toBe(false)
+})
+
+test('a backlog says when it will be gone, and how to get there sooner', () => {
+  const backlog = { ...base, reviewsPerRound: 40 }
+  expect(describeCatchingUp(backlog)).toBe('其他的之後幾天會輪到，不用一次補完。')
+  for (const daysToCatchUp of [0, 3, 5]) expect(describeCatchingUp({ ...backlog, daysToCatchUp })).toBe('其他的之後會輪到，不用一次補完，每天做一輪就跟得上。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45 })).toBe('其他的之後會輪到，不用一次補完；每天做一輪的話，大約 2027 年 2 月上旬補完，想快一點可以把每輪複習調多。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45, reviewsPerRound: 50 })).toContain('上旬補完。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 1095 })).toContain('會一直有，想快一點可以把每輪複習調多。')
+})
+
+test('gains are told over a month once there is one', () => {
+  const gains = { ...base, date: '2026-12-22', weekLearned: 12, weekFirm: 4, monthLearned: 90, monthFirm: 60 }
+  expect(describeRecentGains({ ...gains, startedOn: '2026-12-01' })).toContain('最近 7 天新學 12 個，記牢 4 個')
+  expect(describeRecentGains({ ...gains, startedOn: '2026-10-01' })).toContain('最近 30 天新學 90 個，記牢 60 個')
+  expect(describeRecentGains({ ...gains, startedOn: '2026-10-01', monthFirm: 120 })).toContain('記牢 120 個（包含更早學的）')
+})
+
+test('words that used to be forgotten are named, the rest are counted', () => {
+  const overcame = ['aa', 'bb', 'cc', 'dd', 'ee'].map((headword) => ({ headword, times: 3 }))
+  expect(overcomeWords({ ...base, overcame })).toEqual({ named: ['aa', 'bb', 'cc'], others: 2 })
+  expect(overcomeWords({ ...base, overcame: [] })).toBeNull()
 })

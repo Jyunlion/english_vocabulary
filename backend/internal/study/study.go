@@ -13,6 +13,7 @@ import (
 )
 
 const (
+	promisedDays           = 1
 	pauseExtraWordsBeyond  = 100
 	recentDays             = 14
 	paceDays               = 56
@@ -48,39 +49,43 @@ type Day struct {
 }
 
 type Summary struct {
-	Date               string   `json:"date"`
-	ReviewsDue         int      `json:"reviewsDue"`
-	ReviewsInRound     int      `json:"reviewsInRound"`
-	RoundFinished      bool     `json:"roundFinished"`
-	NewInRound         int      `json:"newInRound"`
-	RepeatsInRound     int      `json:"repeatsInRound"`
-	ToRecall           int      `json:"toRecall"`
-	ExtraWordsPaused   bool     `json:"extraWordsPaused"`
-	NewGoal            int      `json:"newGoal"`
-	IntroducedToday    int      `json:"introducedToday"`
-	KnownToday         int      `json:"knownToday"`
-	ReviewedToday      int      `json:"reviewedToday"`
-	DueTomorrow        int      `json:"dueTomorrow"`
-	NewPerDay          int      `json:"newPerDay"`
-	ReviewsPerRound    int      `json:"reviewsPerRound"`
-	Streak             int      `json:"streak"`
-	Days               []Day    `json:"days"`
-	WordCount          int      `json:"wordCount"`
-	LearnedCount       int      `json:"learnedCount"`
-	NotIntroduced      int      `json:"notIntroduced"`
-	LearnedThroughPage int      `json:"learnedThroughPage"`
-	BackupOverdue      bool     `json:"backupOverdue"`
-	SectionsFinished   []string `json:"sectionsFinished"`
-	StartedOn          string   `json:"startedOn"`
-	ActiveDayCount     int      `json:"activeDayCount"`
-	FirmCount          int      `json:"firmCount"`
-	WeekLearned        int      `json:"weekLearned"`
-	WeekFirm           int      `json:"weekFirm"`
-	ForgottenCount     int      `json:"forgottenCount"`
-	DaysToFinish       int      `json:"daysToFinish"`
-	ActiveLately       int      `json:"activeLately"`
-	LatelyDays         int      `json:"latelyDays"`
-	DaysToFinishAtPace int      `json:"daysToFinishAtPace"`
+	Date               string     `json:"date"`
+	ReviewsDue         int        `json:"reviewsDue"`
+	ReviewsInRound     int        `json:"reviewsInRound"`
+	RoundFinished      bool       `json:"roundFinished"`
+	NewInRound         int        `json:"newInRound"`
+	RepeatsInRound     int        `json:"repeatsInRound"`
+	ToRecall           int        `json:"toRecall"`
+	ExtraWordsPaused   bool       `json:"extraWordsPaused"`
+	NewGoal            int        `json:"newGoal"`
+	IntroducedToday    int        `json:"introducedToday"`
+	KnownToday         int        `json:"knownToday"`
+	ReviewedToday      int        `json:"reviewedToday"`
+	DueTomorrow        int        `json:"dueTomorrow"`
+	NewPerDay          int        `json:"newPerDay"`
+	ReviewsPerRound    int        `json:"reviewsPerRound"`
+	Streak             int        `json:"streak"`
+	Days               []Day      `json:"days"`
+	WordCount          int        `json:"wordCount"`
+	LearnedCount       int        `json:"learnedCount"`
+	NotIntroduced      int        `json:"notIntroduced"`
+	LearnedThroughPage int        `json:"learnedThroughPage"`
+	BackupOverdue      bool       `json:"backupOverdue"`
+	SectionsFinished   []string   `json:"sectionsFinished"`
+	StartedOn          string     `json:"startedOn"`
+	ActiveDayCount     int        `json:"activeDayCount"`
+	FirmCount          int        `json:"firmCount"`
+	WeekLearned        int        `json:"weekLearned"`
+	WeekFirm           int        `json:"weekFirm"`
+	MonthLearned       int        `json:"monthLearned"`
+	MonthFirm          int        `json:"monthFirm"`
+	Overcame           []Overcome `json:"overcame"`
+	ForgottenCount     int        `json:"forgottenCount"`
+	DaysToFinish       int        `json:"daysToFinish"`
+	ActiveLately       int        `json:"activeLately"`
+	LatelyDays         int        `json:"latelyDays"`
+	DaysToFinishAtPace int        `json:"daysToFinishAtPace"`
+	DaysToCatchUp      int        `json:"daysToCatchUp"`
 }
 
 type QueueItem struct {
@@ -140,6 +145,11 @@ type SearchResult struct {
 type SearchResults struct {
 	Words   []SearchResult `json:"words"`
 	Similar bool           `json:"similar"`
+}
+
+type OfflineCopy struct {
+	Words    []SearchResult          `json:"words"`
+	Readings []book.ReadingWithWords `json:"readings"`
 }
 
 type plan struct {
@@ -224,6 +234,13 @@ func (p plan) reviewsFinished() bool {
 	return p.counts.reviewsDone > 0 && p.counts.reviewsDone%p.settings.reviewsPerRound == 0
 }
 
+func (p plan) reviewsExpected() int {
+	if p.reviewsFinished() {
+		return 0
+	}
+	return p.reviewsInRound()
+}
+
 func (p plan) reviewsInRound() int {
 	if p.reviewsFinished() && len(p.newWords)+len(p.toRecall) > 0 {
 		return 0
@@ -261,9 +278,18 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	if err != nil {
 		return Summary{}, err
 	}
-	activeDays, err := s.store.activeDays(ctx)
+	studyDays, err := s.store.studyDays(ctx)
 	if err != nil {
 		return Summary{}, err
+	}
+	activityDays, err := s.store.activityDays(ctx)
+	if err != nil {
+		return Summary{}, err
+	}
+	activeDays := slices.Concat(studyDays, activityDays)
+	active := make(map[time.Time]bool, len(activeDays))
+	for _, day := range activeDays {
+		active[day] = true
 	}
 	before, err := s.store.learnedBefore(ctx)
 	if err != nil {
@@ -291,14 +317,10 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		NewPerDay:        p.settings.newPerDay,
 		ReviewsPerRound:  p.settings.reviewsPerRound,
 		Streak:           streak(activeDays, p.today),
-		ActiveDayCount:   len(activeDays),
+		ActiveDayCount:   len(active),
 	}
-	if len(activeDays) > 0 {
-		summary.StartedOn = slices.MinFunc(activeDays, time.Time.Compare).Format(time.DateOnly)
-	}
-	active := make(map[time.Time]bool, len(activeDays))
-	for _, day := range activeDays {
-		active[day] = true
+	if len(studyDays) > 0 {
+		summary.StartedOn = slices.MinFunc(studyDays, time.Time.Compare).Format(time.DateOnly)
 	}
 	for offset := recentDays - 1; offset >= 0; offset-- {
 		day := p.today.AddDate(0, 0, -offset)
@@ -329,6 +351,12 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	if summary.WeekLearned, summary.WeekFirm, err = s.store.gainsSince(ctx, p.today.AddDate(0, 0, 1-gainDays)); err != nil {
 		return Summary{}, err
 	}
+	if summary.MonthLearned, summary.MonthFirm, err = s.store.gainsSince(ctx, p.today.AddDate(0, 0, 1-monthlyGainDays)); err != nil {
+		return Summary{}, err
+	}
+	if summary.Overcame, err = s.store.overcameOn(ctx, p.today); err != nil {
+		return Summary{}, err
+	}
 	often, err := s.store.oftenForgotten(ctx, oftenForgottenTimes, oftenForgottenLimit)
 	if err != nil {
 		return Summary{}, err
@@ -338,15 +366,16 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	if err != nil {
 		return Summary{}, err
 	}
-	summary.DaysToFinish = projected.daysToFinish()
+	expected := projected.forecast()
+	summary.DaysToFinish, summary.DaysToCatchUp = expected.daysToFinish, expected.daysToCatchUp
 	summary.DaysToFinishAtPace = summary.DaysToFinish
-	summary.ActiveLately, summary.LatelyDays = recentAttendance(activeDays, p.today)
+	summary.ActiveLately, summary.LatelyDays = recentAttendance(studyDays, p.today)
 	if summary.LatelyDays >= enoughPaceDays && summary.ActiveLately > 0 && summary.ActiveLately < summary.LatelyDays && summary.DaysToFinish < farthestProjectedDay {
 		projected.attendance = float64(summary.ActiveLately) / float64(summary.LatelyDays)
 		summary.DaysToFinishAtPace = projected.daysToFinish()
 	}
 	lastBackup, err := s.store.lastBackupOn(ctx)
-	summary.BackupOverdue = backupOverdue(lastBackup, activeDays, p.today)
+	summary.BackupOverdue = backupOverdue(lastBackup, studyDays, p.today)
 	return summary, err
 }
 
@@ -537,6 +566,23 @@ func (s *Service) Search(ctx context.Context, text string) (SearchResults, error
 	}
 	words, err := s.searchResults(ctx, text, ids)
 	return SearchResults{Words: words, Similar: similar}, err
+}
+
+func (s *Service) OfflineCopy(ctx context.Context) (OfflineCopy, error) {
+	sections, err := s.book.Sections(ctx)
+	if err != nil {
+		return OfflineCopy{}, err
+	}
+	ids := []int64{}
+	for _, section := range sections {
+		ids = append(ids, section.WordIDs...)
+	}
+	words, err := s.searchResults(ctx, "", ids)
+	if err != nil {
+		return OfflineCopy{}, err
+	}
+	readings, err := s.book.ReadingsWithWords(ctx)
+	return OfflineCopy{Words: words, Readings: readings}, err
 }
 
 func (s *Service) ReadingWords(ctx context.Context, readingID int64) ([]WordProgress, error) {

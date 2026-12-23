@@ -35,15 +35,18 @@ type WordKey struct {
 }
 
 type Backup struct {
-	Version         int             `json:"version"`
-	CreatedAt       time.Time       `json:"createdAt"`
-	NewPerDay       int             `json:"newPerDay"`
-	ReviewsPerRound int             `json:"reviewsPerRound"`
-	Cards           []BackupCard    `json:"cards"`
-	Readings        []BackupReading `json:"readings"`
-	Articles        []book.Article  `json:"articles"`
-	Notes           []BackupNote    `json:"notes"`
-	Pairs           []BackupPair    `json:"pairs"`
+	Version         int              `json:"version"`
+	CreatedAt       time.Time        `json:"createdAt"`
+	NewPerDay       int              `json:"newPerDay"`
+	ReviewsPerRound int              `json:"reviewsPerRound"`
+	Cards           []BackupCard     `json:"cards"`
+	Readings        []BackupReading  `json:"readings"`
+	Articles        []book.Article   `json:"articles"`
+	Notes           []BackupNote     `json:"notes"`
+	Pairs           []BackupPair     `json:"pairs"`
+	RememberedTerms []RememberedTerm `json:"rememberedTerms"`
+	Activities      []Activity       `json:"activities"`
+	SavedWords      []SavedWord      `json:"savedWords"`
 }
 
 type BackupReading struct {
@@ -109,6 +112,25 @@ func (b Backup) validate() error {
 			return ErrInvalidBackup
 		}
 	}
+	for _, term := range b.RememberedTerms {
+		if !term.valid() {
+			return ErrInvalidBackup
+		}
+	}
+	activities := map[uuid.UUID]bool{}
+	for _, activity := range b.Activities {
+		if !activity.valid() || activities[activity.ID] {
+			return ErrInvalidBackup
+		}
+		activities[activity.ID] = true
+	}
+	savedWords := map[string]bool{}
+	for _, word := range b.SavedWords {
+		if !word.valid() || word.SavedAt.IsZero() || savedWords[word.Term] {
+			return ErrInvalidBackup
+		}
+		savedWords[word.Term] = true
+	}
 	for _, article := range b.Articles {
 		if article.Validate() != nil {
 			return ErrInvalidBackup
@@ -118,12 +140,20 @@ func (b Backup) validate() error {
 }
 
 func (s *Service) Backup(ctx context.Context) (Backup, error) {
+	backup, err := s.AutomaticBackup(ctx)
+	if err != nil {
+		return Backup{}, err
+	}
+	return backup, s.store.setLastBackupOn(ctx, s.Today())
+}
+
+func (s *Service) AutomaticBackup(ctx context.Context) (Backup, error) {
 	backup, err := s.store.backup(ctx)
 	if err != nil {
 		return Backup{}, err
 	}
 	backup.Version, backup.CreatedAt = backupVersion, s.now().UTC()
-	return backup, s.store.setLastBackupOn(ctx, s.Today())
+	return backup, nil
 }
 
 func (s *Service) Restore(ctx context.Context, backup Backup) error {
@@ -203,7 +233,16 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		if backup.Notes, err = backupNotes(ctx, tx); err != nil {
 			return err
 		}
-		backup.Pairs, err = backupPairs(ctx, tx)
+		if backup.Pairs, err = backupPairs(ctx, tx); err != nil {
+			return err
+		}
+		if backup.RememberedTerms, err = backupTerms(ctx, tx); err != nil {
+			return err
+		}
+		if backup.Activities, err = backupActivities(ctx, tx); err != nil {
+			return err
+		}
+		backup.SavedWords, err = backupSavedWords(ctx, tx)
 		return err
 	})
 	if err != nil {
@@ -276,6 +315,15 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 			return err
 		}
 		if err := restorePairs(ctx, tx, backup.Pairs, wordIDs); err != nil {
+			return err
+		}
+		if err := restoreTerms(ctx, tx, backup.RememberedTerms); err != nil {
+			return err
+		}
+		if err := restoreActivities(ctx, tx, backup.Activities); err != nil {
+			return err
+		}
+		if err := restoreSavedWords(ctx, tx, backup.SavedWords); err != nil {
 			return err
 		}
 		if err := replaceArticles(ctx, tx, backup.Articles); err != nil {

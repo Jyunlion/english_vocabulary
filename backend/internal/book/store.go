@@ -48,6 +48,9 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 		if err := importGlosses(ctx, tx, file.Glosses); err != nil {
 			return fmt.Errorf("glosses: %w", err)
 		}
+		if err := recordImport(ctx, tx); err != nil {
+			return fmt.Errorf("record import: %w", err)
+		}
 		return nil
 	})
 }
@@ -136,6 +139,9 @@ func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 	if err := s.addNewSentences(ctx, words); err != nil {
 		return nil, err
 	}
+	if err := s.addRelatedMeanings(ctx, words); err != nil {
+		return nil, err
+	}
 	slices.SortFunc(words, func(a, b Word) int {
 		return slices.Index(ids, a.ID) - slices.Index(ids, b.ID)
 	})
@@ -159,7 +165,7 @@ func (s *Store) Search(ctx context.Context, text string, limit int) ([]int64, er
 				WHEN related && ($2 || $1) THEN 3
 				WHEN starts_with(headword, $1) THEN 4
 				WHEN strpos(headword, $1) > 0 THEN 5
-				WHEN EXISTS (SELECT 1 FROM unnest(related) term WHERE starts_with(term, $1)) THEN 6
+				WHEN EXISTS (SELECT 1 FROM unnest(related) term WHERE strpos(' ' || term, ' ' || $1) > 0) THEN 6
 				WHEN EXISTS (SELECT 1 FROM unnest(meanings) meaning WHERE strpos(meaning, $3) > 0) THEN 7
 				WHEN strpos(note, $1) > 0 THEN 8
 			END AS rank

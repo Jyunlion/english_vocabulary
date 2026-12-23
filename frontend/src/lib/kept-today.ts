@@ -1,3 +1,5 @@
+import { forgetCopies } from '@/lib/copies'
+
 const dayStartHour = 4
 
 type Kept<T> = { day: string; value: T }
@@ -24,7 +26,13 @@ export function forget(key: string) {
 }
 
 export function forgetKept() {
-  for (const key of ['summary', 'study-round', 'tomorrow-round', 'undo-steps', 'practices', 'listening', 'article-draft']) localStorage.removeItem(key)
+  localStorage.removeItem('article-draft')
+  forgetRounds()
+}
+
+export function forgetRounds() {
+  for (const key of ['summary', 'study-round', 'tomorrow-round', 'undo-steps', 'listening']) localStorage.removeItem(key)
+  void forgetCopies()
 }
 
 export function studyDay(now = new Date()) {

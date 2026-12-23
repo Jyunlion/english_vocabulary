@@ -5,6 +5,12 @@ export type Sense = { partOfSpeech: string; meaning: string }
 export type Related = Sense & { relation: 'derivative' | 'synonym' | 'antonym'; term: string }
 export type Example = { text: string; translation: string; focus: string[] | null; audio: Clip | null }
 
+export type AffixSample = { headword: string; parts: WordPart[]; senses: Sense[] }
+export type SameSpelling = { spelling: string; affix: string; meaning: string }
+export type AffixDetail = { variants: string[]; meaning: string; translation: string; sample: AffixSample }
+
+export type Option = { term: string; meaning: string }
+
 export type Marked = Pick<Example, 'text' | 'focus'>
 
 export type Word = {
@@ -23,6 +29,10 @@ export type Word = {
   senses: Sense[]
   related: Related[] | null
   examples: Example[]
+  relatedTo?: Pick<Word, 'headword' | 'senses'> & Pick<Related, 'relation'> & { example: Marked | null; parts: WordPart[] | null }
+  options?: Option[]
+  isSaved?: true
+  listedAffix?: AffixDetail & { sameSpelling: SameSpelling[] }
 }
 
 export const relationLabel: Record<Related['relation'], string> = {
@@ -46,6 +56,13 @@ export function affixColor(part: number) {
   return 'text-foreground'
 }
 
+const mostMeanings = 2
+
+export function shortMeaning(senses: Pick<Sense, 'meaning'>[]) {
+  const meanings = senses.flatMap(({ meaning }) => meaning.replace(/（書上[^）]*）/g, '').split('；'))
+  return [...new Set(meanings)].slice(0, mostMeanings).join('；')
+}
+
 export function groupRelated(related: Related[] | null) {
   const groups: { relation: Related['relation']; term: string; senses: Sense[] }[] = []
   for (const { relation, term, partOfSpeech, meaning } of related ?? []) {
@@ -63,6 +80,11 @@ export function splitByFocus({ text, focus }: Marked) {
     .split(pattern)
     .filter(Boolean)
     .map((piece) => ({ text: piece, isFocus: focus.includes(piece) }))
+}
+
+export function splitTrailingMarks(text: string) {
+  const marks = /^[^\p{L}\p{N}\s]*/u.exec(text)?.[0] ?? ''
+  return { marks, rest: text.slice(marks.length) }
 }
 
 function escapePattern(text: string) {

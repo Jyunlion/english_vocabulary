@@ -110,3 +110,44 @@ func TestHistoryCountsNewAndReviewedWordsByDay(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+func TestUpcomingReviewsAreSpreadOverRounds(t *testing.T) {
+	f := newFixture(t, 25)
+	if err := f.service.SetNewPerDay(context.Background(), 40); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.SetReviewsPerRound(context.Background(), 10); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range f.queue() {
+		f.introduce(item.Word.ID)
+	}
+	want := []int{10, 10, 5, 0, 0, 0, 0}
+	for i, day := range f.learned().Upcoming {
+		if day.Count != want[i] {
+			t.Errorf("%s: got %d, want %d", day.Date, day.Count, want[i])
+		}
+	}
+}
+
+func TestWordsThatUsedToBeForgottenAreNamedOnceRemembered(t *testing.T) {
+	f := newFixture(t, 2)
+	items := f.queue()
+	often, once := items[0].Word, items[1].Word
+	f.learn(often.ID)
+	f.learn(once.ID)
+	for range 2 {
+		f.now = f.now.AddDate(0, 0, 10)
+		f.review(often.ID, study.Forgot)
+		f.review(often.ID, study.Recalled)
+	}
+	if got := f.summary().Overcame; len(got) != 0 {
+		t.Fatalf("got %+v on a day it was forgotten", got)
+	}
+	f.now = f.now.AddDate(0, 0, 10)
+	f.review(often.ID, study.Recalled)
+	f.review(once.ID, study.Recalled)
+	if got := f.summary().Overcame; !slices.Equal(got, []study.Overcome{{Headword: often.Headword, Times: 2}}) {
+		t.Fatalf("got %+v", got)
+	}
+}

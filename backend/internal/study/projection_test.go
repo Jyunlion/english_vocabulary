@@ -88,3 +88,21 @@ func TestKnowingSomeOfTheWordsFinishesSooner(t *testing.T) {
 		t.Fatalf("got %d and %d days", none, third)
 	}
 }
+
+func TestTheBacklogIsClearedSoonerWithLongerRounds(t *testing.T) {
+	today := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	last := today.AddDate(0, 0, -20)
+	cards := make([]card, 200)
+	for i := range cards {
+		cards[i] = card{IntroducedOn: last, DueOn: today, Stability: 10, Difficulty: 5, LastReviewedOn: &last}
+	}
+	days := func(perRound, unseen int) int {
+		return projection{today: today, cards: cards, settings: settings{10, perRound}, memory: 1, attendance: 1, reviewsNow: perRound, unseen: unseen, fresh: unseen}.forecast().daysToCatchUp
+	}
+	if none := days(200, 100); none != 0 {
+		t.Fatalf("got %d days without a backlog", none)
+	}
+	if long, short, finished := days(50, 100), days(30, 100), days(30, 0); long == 0 || short <= long || finished == 0 || finished > short {
+		t.Fatalf("got %d, %d and %d days", long, short, finished)
+	}
+}

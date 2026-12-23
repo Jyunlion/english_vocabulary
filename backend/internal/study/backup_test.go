@@ -88,7 +88,7 @@ func (f *fixture) addReading() (*book.Store, int64) {
 func TestBackupKeepsFinishedReadings(t *testing.T) {
 	source, target := newFixture(t, 1), newFixture(t, 1)
 	sourceStore, id := source.addReading()
-	if err := sourceStore.FinishReading(context.Background(), id); err != nil {
+	if _, err := sourceStore.FinishReading(context.Background(), id); err != nil {
 		t.Fatal(err)
 	}
 	targetStore, id := target.addReading()
@@ -114,7 +114,7 @@ func TestBackupKeepsArticles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := store.FinishReading(ctx, first); err != nil {
+	if _, err := store.FinishReading(ctx, first); err != nil {
 		t.Fatal(err)
 	}
 	backup := f.backup()
@@ -200,6 +200,10 @@ func TestBackupIsOverdueThirtyDaysAfterTheLastOne(t *testing.T) {
 	f.now = f.now.AddDate(0, 0, 29)
 	expect(false)
 	f.now = f.now.AddDate(0, 0, 1)
+	expect(true)
+	if _, err := f.service.AutomaticBackup(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	expect(true)
 	f.backup()
 	expect(false)

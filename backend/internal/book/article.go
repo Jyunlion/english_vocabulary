@@ -145,38 +145,19 @@ func (s *Store) DeleteArticle(ctx context.Context, id int64) error {
 
 var usuallyOtherWords = []string{"found", "minute", "minutes"}
 
-func (s *Store) markBookWords(ctx context.Context, paragraphs []Paragraph) error {
-	var forms []string
-	for _, paragraph := range paragraphs {
-		for _, word := range englishWord.FindAllString(withoutAddresses(paragraph.Text), -1) {
-			forms = append(forms, lookupForms(word)...)
-		}
-	}
-	rows, err := s.pool.Query(ctx, `SELECT DISTINCT lower(headword) FROM words WHERE lower(headword) = ANY ($1)`, forms)
-	if err != nil {
-		return fmt.Errorf("find book words: %w", err)
-	}
-	headwords, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return fmt.Errorf("read book words: %w", err)
-	}
-	inBook := make(map[string]bool, len(headwords))
-	for _, headword := range headwords {
-		inBook[headword] = true
-	}
+func markBookWords(paragraphs []Paragraph, headwords headwordIndex) {
 	for i := range paragraphs {
 		focus := []string{}
 		for _, word := range englishWord.FindAllString(withoutAddresses(paragraphs[i].Text), -1) {
-			if slices.Contains(usuallyOtherWords, strings.ToLower(word)) {
+			if slices.Contains(usuallyOtherWords, strings.ToLower(word)) || slices.Contains(focus, word) {
 				continue
 			}
-			if !slices.Contains(focus, word) && slices.ContainsFunc(lookupForms(word), func(form string) bool { return inBook[form] }) {
+			if slices.ContainsFunc(lookupForms(word), headwords.has) {
 				focus = append(focus, word)
 			}
 		}
 		paragraphs[i].Focus = focus
 	}
-	return nil
 }
 
 func lookupForms(word string) []string {

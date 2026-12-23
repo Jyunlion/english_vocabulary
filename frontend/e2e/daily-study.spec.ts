@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { files } from './content'
+import { derivatives, files } from './content'
 
 const doubleTapMs = 450
 const oneDayMs = 24 * 60 * 60 * 1000
@@ -63,6 +63,38 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await page.getByRole('link', { name: '回今天' }).click()
   await expect(page.getByRole('heading', { name: '今天的份做完了' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Five Samples/ })).toBeHidden()
+})
+
+test('derivatives picked without a connection are remembered afterwards', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.getByRole('link', { name: `練這 ${derivatives.length} 個` }).click()
+  await page.getByRole('button', { name: '四個選一個，像考試那樣' }).click()
+  await context.setOffline(true)
+  for (let i = 0; i < derivatives.length; i++) {
+    const heading = await page.getByRole('heading', { level: 1 }).textContent()
+    const { meaning } = derivatives.find(({ term }) => heading?.includes(term))!
+    await page.getByRole('button', { name: meaning, exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText('答對了')
+    await expect(page.getByRole('button', { name: '聽發音' })).toBeInViewport()
+    await page.getByRole('button', { name: '下一個' }).click()
+  }
+  await expect(page.getByText(`${derivatives.length} 個都一次就記得。`)).toBeVisible()
+  await context.setOffline(false)
+  await page.getByRole('link', { name: '回到今天' }).click()
+  await expect(page.getByText(`記得 ${derivatives.length} 個。`)).toBeVisible({ timeout: 40_000 })
+  await expect(page.getByRole('link', { name: /練這/ })).toBeHidden()
+})
+
+test('a text that was never opened can be read after reopening without a connection', async ({ page }) => {
+  await expect(page.getByRole('link', { name: '全書' })).toBeVisible()
+  await expect.poll(() => page.evaluate(async () => Boolean(await caches.match('/copies/offline-copy')))).toBe(true)
+  await page.route('**/api/**', (route) => route.abort('internetdisconnected'))
+  await page.goto('/book?q=samplec')
+  await expect(page.getByText('找到 1 個單字。')).toBeVisible()
+  await page.getByRole('searchbox').fill('Later')
+  await page.getByRole('link', { name: /Later Samples/ }).click()
+  await page.getByRole('button', { name: 'samplec' }).click()
+  await expect(page.getByText('樣本 3', { exact: true }).first()).toBeVisible()
 })
 
 test('an own article marks words from the book and can be deleted', async ({ page }) => {

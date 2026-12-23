@@ -80,12 +80,12 @@ func (s *Store) knownWordIDs(ctx context.Context) (map[int64]bool, error) {
 func (s *Store) dueWordIDs(ctx context.Context, today time.Time) ([]int64, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT word_id FROM (
-			SELECT DISTINCT ON (lower(headword)) word_id, stability, last_reviewed_on,
+			SELECT DISTINCT ON (lower(headword)) word_id, stability, last_reviewed_on, due_on,
 				coalesce(wanted_on <= $1 AND last_reviewed_on < wanted_on, false) AS is_wanted
 			FROM cards JOIN words ON words.id = word_id WHERE due_on <= $1
 			ORDER BY lower(headword), last_reviewed_on NULLS LAST,
 				(SELECT max(reviewed_at) FROM reviews WHERE reviews.word_id = cards.word_id) NULLS FIRST, word_id) due
-		ORDER BY is_wanted DESC, ($1::date - last_reviewed_on) / greatest(stability, 0.1) DESC NULLS LAST, word_id`, today)
+		ORDER BY is_wanted DESC, due_on - last_reviewed_on <= $2 DESC NULLS LAST, ($1::date - last_reviewed_on) / greatest(stability, 0.1) DESC NULLS LAST, word_id`, today, promisedDays)
 	if err != nil {
 		return nil, fmt.Errorf("list due cards: %w", err)
 	}
@@ -131,11 +131,11 @@ func (s *Store) countsOn(ctx context.Context, day time.Time) (dayCounts, error) 
 	return counts, nil
 }
 
-func (s *Store) activeDays(ctx context.Context) ([]time.Time, error) {
+func (s *Store) studyDays(ctx context.Context) ([]time.Time, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT introduced_on FROM cards UNION SELECT reviewed_on FROM reviews`)
 	if err != nil {
-		return nil, fmt.Errorf("list active days: %w", err)
+		return nil, fmt.Errorf("list study days: %w", err)
 	}
 	return pgx.CollectRows(rows, pgx.RowTo[time.Time])
 }

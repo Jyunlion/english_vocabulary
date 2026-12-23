@@ -39,6 +39,8 @@
   }
 }
 
+@custom-variant sideways (@media (orientation: landscape) and (max-height: 31rem));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

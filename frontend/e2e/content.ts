@@ -3,6 +3,8 @@ const silentFrameCount = 80
 const silentFrameBytes = 417
 const silentFrameHeader = [0xff, 0xfb, 0x90, 0xc0]
 
+export const derivatives = ['蘋果', '桌子', '河流', '天空', '石頭'].map((meaning, index) => ({ term: `derived${String.fromCharCode(97 + index)}`, meaning }))
+
 const words = Array.from({ length: wordCount }, (_, index) => {
   const headword = `sample${String.fromCharCode(97 + index)}`
   return {
@@ -13,7 +15,7 @@ const words = Array.from({ length: wordCount }, (_, index) => {
     audio: { start: 0.2, end: 0.7 },
     parts: [{ form: headword, meaning: 'sample', kind: 'root' }],
     senses: [{ partOfSpeech: '名', meaning: `樣本 ${index + 1}` }],
-    related: [],
+    related: derivatives.slice(index, index + 1).map((derivative) => ({ relation: 'derivative', partOfSpeech: '名', ...derivative })),
     examples: [{ text: `This is ${headword}.`, translation: `這是樣本 ${index + 1}。`, focus: [headword], audio: { start: 1, end: 1.5 } }],
   }
 })
@@ -27,6 +29,13 @@ const content = {
       page: 5,
       extra: true,
       paragraphs: [{ text: 'I found samplea on the table.', translation: '我在桌上找到樣本。', focus: ['samplea'] }],
+    },
+    {
+      title: 'Later Samples',
+      translation: '後面的樣本',
+      page: 9,
+      extra: true,
+      paragraphs: [{ text: 'I kept samplec in a box.', translation: '我把樣本放在盒子裡。', focus: ['samplec'] }],
     },
   ],
 }

@@ -2,12 +2,13 @@ import { ChevronLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { canListen } from '@/features/learned/clips'
-import { practiceLeft, sectionPath } from '@/features/learned/kept-practice'
+import { relatedTermsOf } from '@/features/learned/related-terms'
+import { relatedTermsPath, practiceLeft, sectionPath } from '@/features/learned/kept-practice'
 import { QueryState } from '@/components/query-state'
 import { affixColor } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { cn } from '@/lib/utils'
-import { AffixSample } from './affix-sample'
+import { AffixSample } from '@/components/word/affix-sample'
 import { learnedWords, useAffixes, useSection, type SectionDetail } from './api'
 import { groupLink } from './groups'
 import { WordItem } from './word-item'
@@ -44,9 +45,9 @@ export function SectionPage() {
                 </li>
               ))}
             </ul>
-            {player.failed && (
+            {player.failure && (
               <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
-                這段發音播不出來，請再按一次。
+                {player.failure}
               </p>
             )}
           </>
@@ -60,6 +61,8 @@ function SectionPractice({ section }: { section: SectionDetail }) {
   const words = learnedWords(section)
   const path = sectionPath(section.id)
   const left = practiceLeft(path)
+  const related = relatedTermsOf(words)
+  const relatedLeft = practiceLeft(relatedTermsPath(section.id))
   if (words.length === 0) return null
   return (
     <div className="mt-6 flex flex-wrap gap-3">
@@ -69,6 +72,11 @@ function SectionPractice({ section }: { section: SectionDetail }) {
       {canListen(words) && (
         <Button asChild variant="outline" className="h-12 text-base">
           <Link to={`${path}/listen`}>連續播放</Link>
+        </Button>
+      )}
+      {related.length > 0 && (
+        <Button asChild variant="outline" className="h-12 text-base">
+          <Link to={`${relatedTermsPath(section.id)}/practice`}>{relatedLeft > 0 ? `接著練衍生字和同義字，還剩 ${relatedLeft} 個` : `練習衍生字和同義字 ${related.length} 個`}</Link>
         </Button>
       )}
     </div>

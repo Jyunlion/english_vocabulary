@@ -8,7 +8,7 @@ import { dayLabel } from '@/features/learned/day-label'
 import { practicesToday, readingPath } from '@/features/learned/kept-practice'
 import { type Summary } from '@/lib/summary'
 
-const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', recent: '最近學的', week: '最近 7 天忘過的' }
+const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', recent: '最近學的', week: '最近 7 天忘過的', related: '衍生字和同義字', saved: '自己收的', affixes: '字首字根' }
 
 export function NextReading({ summary }: { summary: Summary }) {
   const { data: readings } = useReadings()
@@ -23,7 +23,7 @@ export function NextReading({ summary }: { summary: Summary }) {
   const practiced = practicesToday().flatMap(({ chosen, title, ...counts }) => {
     const reading = readings?.find(({ id }) => readingPath(id) === chosen)
     if (reading) return { path: `${chosen}/practice`, title: reading.title, lang: 'en', ...counts }
-    if (title) return { path: `${chosen}/practice`, title, lang: 'en', ...counts }
+    if (title) return { path: `${chosen}/practice`, title, lang: chosen.endsWith('/related') ? undefined : 'en', ...counts }
     if (chosen.startsWith(readingPath(''))) return []
     return { path: `/practice/${chosen}`, title: listNames[chosen] ?? `${dayLabel(chosen, summary.date)}學的`, lang: undefined, ...counts }
   })
@@ -38,7 +38,7 @@ export function NextReading({ summary }: { summary: Summary }) {
                 <span lang={lang} className="block text-lg font-bold">
                   {title}
                 </span>
-                {left > 0 ? `接著練習，還剩 ${left} 個` : `做完了，還不熟的有 ${missed} 個${scheduled ? '，明天會先複習' : ''}`}
+                {left > 0 ? `接著練習，還剩 ${left} 個` : `這一輪做完了，其中還不熟的有 ${missed} 個${scheduled ? '，明天會先複習' : ''}`}
               </span>
               <ChevronRight aria-hidden className="size-5 shrink-0" />
             </Link>

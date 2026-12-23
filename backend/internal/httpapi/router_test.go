@@ -94,12 +94,13 @@ func (c *client) signIn() {
 
 func TestBookContentNeedsSignIn(t *testing.T) {
 	c := newClient(t)
-	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/queue/tomorrow", "/api/sections", "/api/sections/1", "/api/words?q=alpha", "/api/audio", "/api/audio/1", "/api/backup", "/api/readings", "/api/readings/1", "/api/readings/1/words", "/api/words/1/families"} {
+	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/queue/tomorrow", "/api/sections", "/api/sections/1", "/api/words?q=alpha", "/api/audio", "/api/audio/1", "/api/backup", "/api/readings", "/api/readings/1", "/api/readings/1/words", "/api/words/1/families", "/api/saved-words"} {
 		c.expect(http.StatusUnauthorized, "GET", path, "")
 	}
 	c.expect(http.StatusUnauthorized, "PUT", "/api/settings", `{"newPerDay":5}`)
 	c.expect(http.StatusUnauthorized, "PUT", "/api/audio/1", trackContent)
 	c.expect(http.StatusUnauthorized, "PUT", "/api/backup", "{}")
+	c.expect(http.StatusUnauthorized, "PUT", "/api/practice-answers/0191f8a4-0000-7000-8000-000000000001", "")
 	c.expect(http.StatusUnauthorized, "PUT", "/api/readings/1/finished", "")
 	c.expect(http.StatusUnauthorized, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
 	c.expect(http.StatusOK, "GET", "/api/health", "")
@@ -227,10 +228,38 @@ func TestSearch(t *testing.T) {
 	c.expect(http.StatusUnprocessableEntity, "GET", "/api/words?q=%00", "")
 }
 
+func TestPracticeAnswersCanBeSentTwiceAndUndone(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	path := "/api/practice-answers/0191f8a4-0000-7000-8000-000000000001"
+	for _, method := range []string{"PUT", "PUT", "DELETE", "DELETE"} {
+		c.expect(http.StatusNoContent, method, path, "")
+	}
+	c.expect(http.StatusBadRequest, "PUT", "/api/practice-answers/first", "")
+}
+
+func TestSavedWordsAreListedUntilRemoved(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	path := "/api/saved-words/top%20up"
+	c.expect(http.StatusUnprocessableEntity, "PUT", path, `{"meaning":" "}`)
+	c.expect(http.StatusNoContent, "PUT", path, `{"meaning":"加滿","sentence":"Top up the tank.","focus":"Top up"}`)
+	c.expect(http.StatusNoContent, "PUT", path+"/remembered", "")
+	if got := c.expect(http.StatusOK, "GET", "/api/saved-words", "").Body.String(); !strings.Contains(got, `"term":"top up"`) || !strings.Contains(got, `"isWaiting":false`) {
+		t.Fatalf("got %s", got)
+	}
+	c.expect(http.StatusNoContent, "DELETE", path+"/remembered", "")
+	c.expect(http.StatusNoContent, "DELETE", path, "")
+	if got := c.expect(http.StatusOK, "GET", "/api/saved-words", "").Body.String(); !strings.Contains(got, `"words":[]`) {
+		t.Fatalf("got %s", got)
+	}
+}
+
 func TestBackupRoundTrip(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
 	c.expect(http.StatusNoContent, "PUT", "/api/words/1/card", "")
+	c.expect(http.StatusOK, "GET", "/api/backup?automatic=true", "")
 	saved := c.expect(http.StatusOK, "GET", "/api/backup", "")
 	if disposition := saved.Header().Get("Content-Disposition"); !strings.HasPrefix(disposition, "attachment;") {
 		t.Fatalf("got %q", disposition)
@@ -278,6 +307,20 @@ func TestUploadAudio(t *testing.T) {
 	}
 	if len(list.Tracks) != 2 || list.Tracks[1].Track != 2 {
 		t.Fatalf("got %+v", list)
+	}
+}
+
+func TestLastImportSaysWhenContentChanged(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	started := time.Now().Add(-time.Minute)
+	c.expect(http.StatusOK, "POST", "/api/imports", `{"glosses": [{"word": "harbor", "meaning": "港口"}, {"word": "boat", "meaning": "船"}]}`)
+	var last book.LastImport
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/imports", "").Body.Bytes(), &last); err != nil {
+		t.Fatal(err)
+	}
+	if last.GlossCount != 2 || last.ImportedAt == nil || last.ImportedAt.Before(started) {
+		t.Fatalf("got %+v", last)
 	}
 }
 
@@ -394,6 +437,31 @@ func TestArticlesAreAddedAndDeleted(t *testing.T) {
 	c.expect(http.StatusNotFound, "DELETE", path, "")
 }
 
+func TestOfflineCopyHoldsWordsAndWholeReadings(t *testing.T) {
+	c := newClient(t)
+	c.expect(http.StatusUnauthorized, "GET", "/api/offline-copy", "")
+	c.signIn()
+	c.expect(http.StatusOK, "POST", "/api/imports", `{"readings":[{"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"paragraphs":[{"text":"A pen.","translation":"一枝筆。"}]}]}`)
+	c.expect(http.StatusCreated, "POST", "/api/readings", `{"title":"Mine","text":"Hello there."}`)
+	var offline struct {
+		Words    []struct{ Headword, Status string }
+		Readings []struct {
+			ID         int64
+			Paragraphs []struct{ Text string }
+			WordIDs    []int64
+		}
+	}
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/offline-copy", "").Body.Bytes(), &offline); err != nil {
+		t.Fatal(err)
+	}
+	if len(offline.Words) == 0 || offline.Words[0].Headword == "" || offline.Words[0].Status != "new" {
+		t.Fatalf("got words %+v", offline.Words)
+	}
+	if len(offline.Readings) != 2 || offline.Readings[1].Paragraphs[0].Text == "" || offline.Readings[1].WordIDs == nil {
+		t.Fatalf("got readings %+v", offline.Readings)
+	}
+}
+
 func TestNotesAreValidated(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
@@ -416,4 +484,39 @@ func TestReminderIsADailyCalendarEvent(t *testing.T) {
 			t.Errorf("missing %q in %s", want, response.Body)
 		}
 	}
+}
+
+func TestReminderCanSkipDays(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusBadRequest, "GET", "/api/reminder.ics?time=07:30&days=MO,XX", "")
+	calendar := c.expect(http.StatusOK, "GET", "/api/reminder.ics?time=07:30&days=TU,SA", "").Body.String()
+	if !strings.Contains(calendar, "\r\nRRULE:FREQ=WEEKLY;BYDAY=TU,SA\r\n") {
+		t.Fatalf("got %s", calendar)
+	}
+	_, after, _ := strings.Cut(calendar, "DTSTART:")
+	first, err := time.Parse("20060102", after[:8])
+	if err != nil || (first.Weekday() != time.Tuesday && first.Weekday() != time.Saturday) {
+		t.Fatalf("starts on %s, %v", first.Weekday(), err)
+	}
+}
+
+func TestFinishOptionsNeedAPossibleWeek(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusOK, "GET", "/api/finish-options?daysPerWeek=3", "")
+	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?daysPerWeek=0", "")
+	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?daysPerWeek=often", "")
+}
+
+func TestRelatedTermsAreRemembered(t *testing.T) {
+	c := newClient(t)
+	c.expect(http.StatusUnauthorized, "GET", "/api/related-terms", "")
+	c.signIn()
+	c.expect(http.StatusNoContent, "PUT", "/api/related-terms/locksmith", "")
+	c.expect(http.StatusNoContent, "DELETE", "/api/related-terms/locksmith", "")
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/related-terms/"+strings.Repeat("a", 101), "")
+	c.expect(http.StatusOK, "GET", "/api/related-terms", "")
+	c.expect(http.StatusNoContent, "PUT", "/api/affixes/re-/remembered", "")
+	c.expect(http.StatusNoContent, "DELETE", "/api/affixes/re-/remembered", "")
 }

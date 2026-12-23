@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QueryCache, QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { LoginPage } from '@/features/auth/login-page'
@@ -13,22 +13,30 @@ import { ImportPage } from '@/features/import/import-page'
 import { CalendarPage } from '@/features/learned/calendar-page'
 import { LearnedPage } from '@/features/learned/learned-page'
 import { ListenPage, SectionListenPage } from '@/features/learned/listen-page'
-import { PracticePage, ReadingPracticePage, SectionPracticePage } from '@/features/learned/practice-page'
+import { AffixPracticePage, RelatedTermsPage, PracticePage, ReadingPracticePage, SavedWordsPage, SectionRelatedTermsPage, SectionPracticePage } from '@/features/learned/practice-page'
 import { keptSession } from '@/features/study/kept-session'
 import { StudyPage } from '@/features/study/study-page'
 import { TodayPage } from '@/features/today/today-page'
 import { api, ApiError, signedOutEvent } from '@/lib/api'
 import { forgetKept } from '@/lib/kept-today'
 import { sendWaiting } from '@/lib/outbox'
+import { recordProblem } from '@/lib/problems'
 import { keptSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { LookupLayer } from './lookup-layer'
+
+const signedOutKey = 'signed-out'
 
 export function App() {
   const [queryClient] = useState(
     () =>
       new QueryClient({
-        defaultOptions: { queries: { retry: (count, error) => !(error instanceof ApiError && error.status > 0) && count < 2 } },
+        queryCache: new QueryCache({
+          onError: (error) => {
+            if (!(error instanceof ApiError)) recordProblem('資料讀不出來', error)
+          },
+        }),
+        defaultOptions: { queries: { retry: (count, error) => !(error instanceof ApiError && error.status > 0) && count < 2 }, mutations: { networkMode: 'always' } },
       }),
   )
   return (
@@ -44,11 +52,12 @@ export function App() {
 
 function Gate() {
   const queryClient = useQueryClient()
-  const session = useQuery({ queryKey: ['session'], queryFn: isSignedIn, initialData: wasSignedInToday, staleTime: Infinity, networkMode: 'always' })
+  const session = useQuery({ queryKey: ['session'], queryFn: isSignedIn, initialData: lastKnownSession, staleTime: Infinity, networkMode: 'always' })
 
   useEffect(() => {
     function signedOut() {
       forgetKept()
+      localStorage.setItem(signedOutKey, 'true')
       queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'session' })
       queryClient.setQueryData(['session'], false)
     }
@@ -60,6 +69,11 @@ function Gate() {
     if (session.data) void sendWaiting()
   }, [session.data])
 
+  function signedIn() {
+    localStorage.removeItem(signedOutKey)
+    queryClient.setQueryData(['session'], true)
+  }
+
   if (!session.isSuccess) {
     return (
       <main className="mx-auto max-w-2xl px-5 py-10">
@@ -67,13 +81,17 @@ function Gate() {
       </main>
     )
   }
-  if (!session.data) return <LoginPage onSignedIn={() => queryClient.setQueryData(['session'], true)} />
+  if (!session.data) return <LoginPage onSignedIn={signedIn} />
   return (
     <Routes>
       <Route path="/study" element={<StudyPage />} />
+      <Route path="/practice/related" element={<RelatedTermsPage />} />
+      <Route path="/practice/affixes" element={<AffixPracticePage />} />
+      <Route path="/practice/saved" element={<SavedWordsPage />} />
       <Route path="/practice/:words" element={<PracticePage />} />
       <Route path="/listen/:words" element={<ListenPage />} />
       <Route path="/book/:sectionId/practice" element={<SectionPracticePage />} />
+      <Route path="/book/:sectionId/related/practice" element={<SectionRelatedTermsPage />} />
       <Route path="/book/:sectionId/listen" element={<SectionListenPage />} />
       <Route path="/readings/:readingId/practice" element={<ReadingPracticePage />} />
       <Route element={<Shell />}>
@@ -129,7 +147,8 @@ function Shell() {
   )
 }
 
-function wasSignedInToday() {
+function lastKnownSession() {
+  if (localStorage.getItem(signedOutKey)) return false
   return keptSession() || keptSummary() ? true : undefined
 }
 

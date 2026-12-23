@@ -66,14 +66,65 @@ func (h studyHandler) search(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, results, err)
 }
 
+func (h studyHandler) offlineCopy(w http.ResponseWriter, r *http.Request) {
+	offline, err := h.study.OfflineCopy(r.Context())
+	respond(w, r, offline, err)
+}
+
 func (h studyHandler) finishOptions(w http.ResponseWriter, r *http.Request) {
-	options, err := h.study.FinishOptions(r.Context())
+	daysPerWeek := 7
+	if text := r.URL.Query().Get("daysPerWeek"); text != "" {
+		count, err := strconv.Atoi(text)
+		if err != nil || count < 1 || count > 7 {
+			writeProblem(w, http.StatusBadRequest, "一週的天數要是 1 到 7。")
+			return
+		}
+		daysPerWeek = count
+	}
+	options, err := h.study.FinishOptions(r.Context(), daysPerWeek)
 	respond(w, r, options, err)
 }
 
 func (h studyHandler) learned(w http.ResponseWriter, r *http.Request) {
 	learned, err := h.study.Learned(r.Context())
 	respond(w, r, learned, err)
+}
+
+func (h studyHandler) relatedTerms(w http.ResponseWriter, r *http.Request) {
+	terms, err := h.study.RelatedTerms(r.Context())
+	respond(w, r, terms, err)
+}
+
+func (h studyHandler) term(change func(ctx context.Context, term string) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if err := change(r.Context(), r.PathValue("term")); err != nil {
+			writeStudyError(w, r, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (h studyHandler) savedWords(w http.ResponseWriter, r *http.Request) {
+	words, err := h.study.SavedWords(r.Context())
+	respond(w, r, map[string]any{"words": words}, err)
+}
+
+func (h studyHandler) saveWord(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Meaning  string `json:"meaning"`
+		Sentence string `json:"sentence"`
+		Focus    string `json:"focus"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	word := study.SavedWord{Term: r.PathValue("term"), Meaning: body.Meaning, Sentence: body.Sentence, Focus: body.Focus}
+	if err := h.study.SaveWord(r.Context(), word); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h studyHandler) addExtraWords(w http.ResponseWriter, r *http.Request) {
@@ -272,6 +323,10 @@ func writeStudyError(w http.ResponseWriter, r *http.Request, err error) {
 		writeProblem(w, http.StatusNotFound, "找不到這個內容。")
 	case errors.Is(err, study.ErrNoteTooLong):
 		writeProblem(w, http.StatusUnprocessableEntity, "記法太長，請寫在 500 個字以內。")
+	case errors.Is(err, study.ErrInvalidSavedWord):
+		writeProblem(w, http.StatusUnprocessableEntity, "要有中文意思，而且不能超過 200 個字。")
+	case errors.Is(err, study.ErrInvalidTerm):
+		writeProblem(w, http.StatusUnprocessableEntity, "衍生字太長了。")
 	case errors.Is(err, study.ErrSameWord):
 		writeProblem(w, http.StatusUnprocessableEntity, "不能和自己配成一對。")
 	case errors.Is(err, study.ErrNotDue):
@@ -281,6 +336,33 @@ func writeStudyError(w http.ResponseWriter, r *http.Request, err error) {
 	default:
 		writeInternalError(w, r, err)
 	}
+}
+
+func (h studyHandler) practice(record func(context.Context, uuid.UUID) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := uuid.Parse(r.PathValue("id"))
+		if err != nil {
+			writeProblem(w, http.StatusBadRequest, "練習編號格式不正確。")
+			return
+		}
+		if err := record(r.Context(), id); err != nil {
+			writeInternalError(w, r, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (h studyHandler) finishReading(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.study.FinishReading(r.Context(), id); err != nil {
+		respond(w, r, nil, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func reviewPath(w http.ResponseWriter, r *http.Request) (int64, uuid.UUID, bool) {

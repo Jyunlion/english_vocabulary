@@ -25,6 +25,18 @@ export function saveLater<T>(path: string, method: Entry['method'], body?: unkno
   if (!state.stuck) void sendWaiting()
 }
 
+export function waitingBody<T>(path: string) {
+  return read().findLast((entry) => entry.path === path)?.body as T | undefined
+}
+
+export function isWaiting(path: string) {
+  return read().findLast((entry) => entry.path === path)?.method === 'PUT'
+}
+
+export function waitingUnder(path: string) {
+  return read().filter((entry) => entry.path.startsWith(`${path}/`))
+}
+
 export function sendWaiting(): Promise<void> {
   window.clearTimeout(retryTimer)
   sending ??= sendAll().finally(() => {
