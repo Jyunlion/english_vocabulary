@@ -1,7 +1,8 @@
 # 從網站匯入內容與加到主畫面
 
 - 狀態：完成
-- PR：`feat/browser-content-upload`
+- 日期：2026-12-22
+- PR：https://github.com/Jyunlion/english_vocabulary/pull/3
 
 ## 目標
 
