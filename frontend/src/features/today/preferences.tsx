@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { AutoPlayToggle } from '@/components/auto-play-toggle'
+import { ReviewSentencesToggle } from '@/components/review-sentences-toggle'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { DailyReminder } from './daily-reminder'
@@ -16,6 +17,7 @@ export function Preferences({ onSignedOut }: { onSignedOut: () => void }) {
     <section className="border-t pt-6">
       <div className="mb-4">
         <AutoPlayToggle />
+        <ReviewSentencesToggle />
       </div>
       <DailyReminder />
       <HomeScreenSteps />
