@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cameBackAfterBreak, finishAtRecentPace, finishEstimate, isSlowedByReviews, type Summary } from './summary'
+import { cameBackAfterBreak, describeCatchingUp, finishAtRecentPace, finishEstimate, isSlowedByReviews, type Summary } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -34,4 +34,13 @@ test('the first round after a missed day explains why it is longer', () => {
   expect(cameBackAfterBreak({ ...missed, reviewedToday: 1 })).toBe(false)
   expect(cameBackAfterBreak({ ...missed, days: [{ date: '2026-12-21', active: true }, missed.days[1]] })).toBe(false)
   expect(cameBackAfterBreak({ ...missed, reviewsDue: 40 })).toBe(false)
+})
+
+test('a backlog says when it will be gone, and how to get there sooner', () => {
+  const backlog = { ...base, reviewsPerRound: 40 }
+  expect(describeCatchingUp(backlog)).toBe('其他的之後幾天會輪到，不用一次補完。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 0 })).toContain('大約 1 天後補完。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45 })).toBe('其他的之後會輪到，不用一次補完；每天做一輪的話，大約 2027 年 2 月上旬補完，想快一點可以把每輪複習調多。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45, reviewsPerRound: 50 })).toContain('上旬補完。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 1095 })).toContain('會一直有，想快一點可以把每輪複習調多。')
 })

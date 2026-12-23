@@ -135,7 +135,7 @@ test('plain words in an example can be looked up while studying', async () => {
 test('a large backlog explains the round size', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 180, reviewsInRound: 30 } }]
   open('/')
-  expect(await screen.findByText('先複習最容易忘的，其他的之後幾天會輪到。')).toBeInTheDocument()
+  expect(await screen.findByText('先複習最容易忘的。其他的之後幾天會輪到，不用一次補完。')).toBeInTheDocument()
 })
 
 test('today shows what was gained in the last week', async () => {
@@ -180,7 +180,7 @@ test('reviews beyond the finished round wait until the new words are done', asyn
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 7, reviewsInRound: 0, newInRound: 8, reviewedToday: 30 } }]
   open('/')
   expect(await screen.findByRole('heading', { name: '學 8 個新單字' })).toBeInTheDocument()
-  expect(screen.getByText('複習今天做滿一輪了，其他的之後幾天會輪到。')).toBeInTheDocument()
+  expect(screen.getByText('複習今天做滿一輪了。其他的之後幾天會輪到，不用一次補完。')).toBeInTheDocument()
 })
 
 test('after a full round the start page says that resting is fine', async () => {

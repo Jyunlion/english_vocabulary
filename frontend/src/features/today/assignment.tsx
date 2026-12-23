@@ -5,7 +5,7 @@ import { fromToday } from '@/features/book/api'
 import { RelatedTermsLink } from '@/features/learned/related-terms-link'
 import { practiceLeft } from '@/features/learned/kept-practice'
 import { minutesFor } from '@/lib/pace'
-import { cameBackAfterBreak, canLearnMore, describeBacklog, inRound, isExtra, stepsInRound, type Summary } from '@/lib/summary'
+import { cameBackAfterBreak, canLearnMore, describeBacklog, describeCatchingUp, inRound, isExtra, stepsInRound, type Summary } from '@/lib/summary'
 
 export function Assignment({ summary }: { summary: Summary }) {
   const navigate = useNavigate()
@@ -68,9 +68,8 @@ export function Assignment({ summary }: { summary: Summary }) {
       <p className="mt-3 text-lg">共 {stepsInRound(summary)} 步，大約 {minutesFor(stepsInRound(summary))} 分鐘，隨時可以離開，下次接著學。</p>
       {summary.reviewsDue > summary.reviewsInRound && (
         <p className="mt-3">
-          {summary.reviewsInRound > 0
-            ? '先複習最容易忘的，其他的之後幾天會輪到。'
-            : '複習今天做滿一輪了，其他的之後幾天會輪到。'}
+          {summary.reviewsInRound > 0 ? '先複習最容易忘的。' : '複習今天做滿一輪了。'}
+          {describeCatchingUp(summary)}
         </p>
       )}
       {cameBackAfterBreak(summary) && <p className="mt-3">沒來那幾天的複習排在一起，所以比較多；做完就會慢慢回到平常的量。</p>}

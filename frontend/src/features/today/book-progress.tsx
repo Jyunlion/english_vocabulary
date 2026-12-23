@@ -41,7 +41,7 @@ export function BookProgress({ summary }: { summary: Summary }) {
       {finish && (
         <p className="mt-3">
           {recent && `最近 ${summary.latelyDays} 天來了 ${summary.activeLately} 天，照這樣${recent}。`}
-          每天都做完一輪的話，{finish}。{isSlowedByReviews(summary) && `複習累積時新單字會先變少${summary.reviewsPerRound < mostReviewsPerRound ? '；想早點學完，可以把每輪複習調多' : ''}。`}
+          每天都做完一輪的話，{finish}。{isSlowedByReviews(summary) && `日期已經算進複習累積時新單字會先變少${summary.reviewsPerRound < mostReviewsPerRound ? '；想早點學完，可以把每輪複習調多' : ''}。`}
         </p>
       )}
       <RoundSize summary={summary} />
