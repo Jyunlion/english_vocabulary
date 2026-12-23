@@ -311,6 +311,16 @@ test('a misspelled search offers words with a similar spelling', async () => {
   expect(screen.getByText('refillable', { selector: 'summary span' })).toBeInTheDocument()
 })
 
+test('searching for a common word outside the book shows what it means', async () => {
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [] } }]
+  replies['GET /api/glosses'] = [{ status: 200, body: { glosses: { lamp: '燈' } } }]
+  replies['GET /api/words?q=lamps'] = [{ status: 200, body: { words: [{ ...word, status: 'new', known: false, dueInDays: null, affix: 're-' }], similar: true } }]
+  open('/book?q=lamps')
+  expect(await screen.findByText('「lamps」不是這本書的單字，一般的意思是：燈')).toBeInTheDocument()
+  expect(screen.queryByText(/拼法接近/)).not.toBeInTheDocument()
+  expect(screen.queryByText('refillable')).not.toBeInTheDocument()
+})
+
 test('importing again shows what is there now and since when', async () => {
   replies['GET /api/audio'] = [{ status: 200, body: { tracks: [{ track: 1, hash: 'a' }] } }]
   replies['GET /api/imports'] = [
