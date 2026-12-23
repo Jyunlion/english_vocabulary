@@ -224,9 +224,13 @@
 | 200 | 學習體驗 | 功能 | 身為沒辦法每天來的人，我想知道一週來三天、五天各要多久學完，以便選做得到的量。驗收：比較表可以選一週來幾天 | 中 | 中 | 完成 | [PR 121](https://github.com/Jyunlion/english_vocabulary/pull/121) |
 | 201 | 學習體驗 | 功能 | 身為只有幾天有空的人，我想選提醒在星期幾，以便不會天天跳出來。驗收：行事曆檔只在選的日子提醒 | 中 | 低 | 完成 | [PR 121](https://github.com/Jyunlion/english_vocabulary/pull/121) |
 | 202 | 學習體驗 | 修正 | 昨天看過、今天才回想的新單字，做完的畫面要算進去。驗收：做完畫面和學過的總數對得上 | 低 | 低 | 取消：為了一行字要多記一種狀態，不划算 | |
-| 203 | 維運與品質 | 測試 | 第 26 輪使用者測試：第一次使用、不熟電腦的人，用 WebKit 從匯入到第一週 | 中 | 中 | 進行中 | |
-| 204 | 內容 | 校對 | 抽查延伸短文與新句子的中文翻譯是否自然 | 中 | 中 | 待開發 | |
+| 203 | 維運與品質 | 測試 | 第 26 輪使用者測試：第一次使用、不熟電腦的人，用 WebKit 從匯入到第一週 | 中 | 中 | 完成 | |
+| 204 | 內容 | 校對 | 抽查延伸短文與新句子的中文翻譯是否自然 | 中 | 中 | 完成：抽 14 段短文、60 句新句子，沒有發現錯誤；其餘未逐句看 | |
 | 205 | 維運與品質 | 效能 | 量測「今天」與單字卡在慢速網路下多久可以按 | 中 | 低 | 完成：400 kbps、延遲 400 ms 下，全新裝置 6.3 秒看到登入，再次打開 0.1 秒可按開始、0.8 秒看到單字，不用改 | |
+| 206 | 學習體驗 | 修正 | 身為第一次使用的人，我想在回想時看到要做什麼、按「忘了」時知道有按到，以便不會以為畫面壞了。驗收：單字下面寫「是什麼意思？」；忘了的單字寫明等一下會再問 | 高 | 低 | 完成 | [PR 122](https://github.com/Jyunlion/english_vocabulary/pull/122) |
+| 207 | 維運與品質 | 安全 | 掃描前後端相依套件的已知漏洞。驗收：`govulncheck` 與 `npm audit` 沒有高風險項目，或已更新 | 中 | 低 | 完成：`npm audit` 沒有漏洞；開發環境連不到 Go 漏洞資料庫，`govulncheck` 由上線 PR 的 CI 執行 | |
+| 208 | 學習體驗 | 無障礙 | 用 axe 檢查每一頁的標籤、對比與標題順序，淺色與深色都查。驗收：沒有嚴重項目 | 中 | 中 | 進行中 | |
+| 209 | 維運與品質 | 文件 | 縮短這份檔案的循環紀錄，接續時讀得快。驗收：重大決策與需求結論都還在 | 低 | 低 | 完成 | |
 
 ### #1 登入後從網站上傳單字檔與音檔
 - 使用者故事：身為擁有者，我想要直接在瀏覽器選檔案上傳，以便不用操作資料庫或指令。
@@ -270,130 +274,10 @@
 | 2026-12-23 | 衍生字做成想練才練，不排進每天的複習；同義字不出題 | 避免複習量變多；書上的同義字沒有中文意思 | [PR 109](https://github.com/Jyunlion/english_vocabulary/pull/109) |
 
 ## 循環紀錄
+2026-12-22 到 12-23 的第一次自主開發（PR 3 到 104）結果寫在上面的需求清單與最下面的執行摘要，逐筆紀錄見這份檔案的 git 歷史。
+
 | 日期 | 需求 | PR | 結果 |
 |------|------|----|------|
-| 2026-12-22 | #1、#2 上傳內容、加到主畫面 | [PR 3](https://github.com/Jyunlion/english_vocabulary/pull/3) | 已合併 |
-| 2026-12-22 | #3 部署流程 | [PR 4](https://github.com/Jyunlion/english_vocabulary/pull/4) | 已合併，等帳號建立後才能實際驗證 |
-| 2026-12-22 | #6 復原上一次評分 | [PR 5](https://github.com/Jyunlion/english_vocabulary/pull/5) | 已合併 |
-| 2026-12-22 | #9 進度備份與還原 | [PR 6](https://github.com/Jyunlion/english_vocabulary/pull/6) | 已合併 |
-| 2026-12-22 | #7 搜尋單字 | [PR 7](https://github.com/Jyunlion/english_vocabulary/pull/7) | 已合併 |
-| 2026-12-22 | #8 加學新單字 | [PR 8](https://github.com/Jyunlion/english_vocabulary/pull/8) | 已合併 |
-| 2026-12-22 | #10 第一輪模擬使用者測試 | [回饋](user-feedback.md) | 10 項問題，9 項修正、1 項部分修正 |
-| 2026-12-22 | #15 學習流程修正 | [PR 9](https://github.com/Jyunlion/english_vocabulary/pull/9) | 已合併 |
-| 2026-12-22 | #16 查閱與匯入改善 | [PR 10](https://github.com/Jyunlion/english_vocabulary/pull/10) | 已合併 |
-| 2026-12-22 | #11 上傳整包單字檔 | [PR 11](https://github.com/Jyunlion/english_vocabulary/pull/11) | 已合併 |
-| 2026-12-22 | #5 全書內容整理 | 不開 PR | 1,898 個單字，用正式的匯入流程完整匯入本機資料庫 |
-| 2026-12-22 | #12 拼錯時的搜尋建議 | [PR 12](https://github.com/Jyunlion/english_vocabulary/pull/12) | 已合併 |
-| 2026-12-22 | #17 評分按鈕寫出多久後再複習 | [PR 13](https://github.com/Jyunlion/english_vocabulary/pull/13) | 已合併 |
-| 2026-12-22 | #18 依每天的個數推算什麼時候學完 | [PR 14](https://github.com/Jyunlion/english_vocabulary/pull/14) | 已合併 |
-| 2026-12-22 | #19 看到答案時自動播放發音（預設關閉） | [PR 15](https://github.com/Jyunlion/english_vocabulary/pull/15) | 已合併 |
-| 2026-12-22 | #20 斷網時可以繼續學，連上後自動儲存 | [PR 16](https://github.com/Jyunlion/english_vocabulary/pull/16) | 已合併 |
-| 2026-12-22 | #21 壓縮文字內容，加快手機載入 | [PR 17](https://github.com/Jyunlion/english_vocabulary/pull/17) | 已合併 |
-| 2026-12-22 | #22 限制網頁只能載入本站內容 | [PR 18](https://github.com/Jyunlion/english_vocabulary/pull/18) | 已合併 |
-| 2026-12-22 | #23 中途離開或前一天沒做完時，份量不再變多（使用者測試第 2 輪） | [PR 19](https://github.com/Jyunlion/english_vocabulary/pull/19) | 已合併 |
-| 2026-12-22 | #24 搜尋結果誤導、備份說明不清楚（使用者測試第 2 輪） | [PR 20](https://github.com/Jyunlion/english_vocabulary/pull/20) | 已合併 |
-| 2026-12-22 | #25 依日期看學過與常忘記的單字（使用者測試第 2 輪） | [PR 21](https://github.com/Jyunlion/english_vocabulary/pull/21) | 已合併 |
-| 2026-12-22 | 第二輪模擬使用者測試 | [回饋](user-feedback.md) | 14 個問題，12 個採納、1 個部分採納、1 個不採納 |
-| 2026-12-22 | #26 只練習常忘記的單字 | [PR 22](https://github.com/Jyunlion/english_vocabulary/pull/22) | 已合併 |
-| 2026-12-22 | #27 先載入下一個單字的發音 | [PR 24](https://github.com/Jyunlion/english_vocabulary/pull/24) | 已合併 |
-| 2026-12-22 | #28 每天使用時自動延長登入期限 | [PR 23](https://github.com/Jyunlion/english_vocabulary/pull/23) | 已合併 |
-| 2026-12-22 | #32 看例句想單字、練習任何一天的單字 | [PR 25](https://github.com/Jyunlion/english_vocabulary/pull/25) | 已合併 |
-| 2026-12-22 | #31 登出其他裝置 | [PR 26](https://github.com/Jyunlion/english_vocabulary/pull/26) | 已合併 |
-| 2026-12-22 | #33 上線映像檔演練 | 不開 PR | 映像檔 31 MB（壓縮後）；限制 1 顆 CPU、512 MB 記憶體，匯入全書與 513 個音檔 17 秒（本機），記憶體約 14 MB，資料庫 281 MB；學完一天、備份、重新啟動都正常 |
-| 2026-12-22 | #29 閱讀短文、變化形搜尋 | [PR 27](https://github.com/Jyunlion/english_vocabulary/pull/27) | 已合併 |
-| 2026-12-22 | #30 第三輪模擬使用者測試 | [回饋](user-feedback.md) | 10 個問題，8 個採納、1 個部分採納、1 個暫緩 |
-| 2026-12-22 | #34 斷網或中斷後接著做 | [PR 28](https://github.com/Jyunlion/english_vocabulary/pull/28) | 已合併 |
-| 2026-12-22 | #35 短文裡直接查單字 | [PR 29](https://github.com/Jyunlion/english_vocabulary/pull/29) | 已合併 |
-| 2026-12-23 | #38 核對短文翻譯 | 不開 PR | 放大原書逐段比對，沒有發現錯字 |
-| 2026-12-23 | #39 WebKit 檢查與發音修正 | [PR 32](https://github.com/Jyunlion/english_vocabulary/pull/32) | 已合併 |
-| 2026-12-23 | #42 延伸短文 | [PR 33](https://github.com/Jyunlion/english_vocabulary/pull/33) | 已合併 |
-| 2026-12-23 | #43 延伸短文 22 篇 | 不開 PR | 逐一確認有底線的單字都查得到 |
-| 2026-12-23 | #41 備份提醒 | [PR 34](https://github.com/Jyunlion/english_vocabulary/pull/34) | 已合併 |
-| 2026-12-23 | #40 大字級版面 | [PR 35](https://github.com/Jyunlion/english_vocabulary/pull/35) | 已合併 |
-| 2026-12-23 | #46 第四輪使用者測試 | [PR 36](https://github.com/Jyunlion/english_vocabulary/pull/36) | 11 個問題，修正 8 個，1 個排進 #45，2 個不採納 |
-| 2026-12-23 | #45 短文朗讀 | [PR 37](https://github.com/Jyunlion/english_vocabulary/pull/37) | 已合併，還沒用真的手機聽過 |
-| 2026-12-23 | #47 短文單字練習 | [PR 38](https://github.com/Jyunlion/english_vocabulary/pull/38) | 已合併 |
-| 2026-12-23 | #48 每天提醒 | [PR 39](https://github.com/Jyunlion/english_vocabulary/pull/39) | 已合併，還沒用真的手機行事曆試過 |
-| 2026-12-23 | #49 瀏覽器測試 | [PR 40](https://github.com/Jyunlion/english_vocabulary/pull/40) | 已合併，兩種瀏覽器都通過，包含發音播到結束與斷網 |
-| 2026-12-23 | #50 同字根的單字 | [PR 41](https://github.com/Jyunlion/english_vocabulary/pull/41) | 已合併 |
-| 2026-12-23 | #51 大量紀錄的速度 | 不開 PR | 不需要修改 |
-| 2026-12-23 | #36 沒網路也能打開網站 | [PR 30](https://github.com/Jyunlion/english_vocabulary/pull/30) | 已合併 |
-| 2026-12-23 | #37 聽發音想單字 | [PR 31](https://github.com/Jyunlion/english_vocabulary/pull/31) | 已合併 |
-| 2026-12-23 | #52 第五輪使用者測試 | [回饋](user-feedback.md) | 13 個問題，12 個採納、1 個不採納 |
-| 2026-12-23 | #53 斷網修正 | [PR 42](https://github.com/Jyunlion/english_vocabulary/pull/42) | 已合併 |
-| 2026-12-23 | #54 先存好隔天的份 | [PR 43](https://github.com/Jyunlion/english_vocabulary/pull/43) | 已合併 |
-| 2026-12-23 | #13、#55 估計時間與查閱 | [PR 44](https://github.com/Jyunlion/english_vocabulary/pull/44) | 已合併 |
-| 2026-12-23 | #44 延伸短文第 43 到 53 篇 | 不開 PR | 逐一確認有底線的單字都查得到 |
-| 2026-12-23 | 學習方法與同類產品研究 | [PR 45](https://github.com/Jyunlion/english_vocabulary/pull/45) | 已合併，排出 #56 到 #58 |
-| 2026-12-23 | #56 自己的文章 | [PR 46](https://github.com/Jyunlion/english_vocabulary/pull/46) | 已合併 |
-| 2026-12-23 | #57 自己的記法 | [PR 47](https://github.com/Jyunlion/english_vocabulary/pull/47) | 已合併 |
-| 2026-12-23 | #58 記得的比例與接下來的複習量 | [PR 48](https://github.com/Jyunlion/english_vocabulary/pull/48) | 已合併 |
-| 2026-12-23 | #59 單字卡的短文句子 | [PR 49](https://github.com/Jyunlion/english_vocabulary/pull/49) | 已合併 |
-| 2026-12-23 | #61 延伸短文第 54 到 80 篇 | 不開 PR | 用到最後一個單字，有底線的單字都查得到，只有兩個字沒有對應的句子 |
-| 2026-12-23 | #60 第六輪使用者測試 | [回饋](user-feedback.md) | 15 個問題，14 個採納、1 個部分採納 |
-| 2026-12-23 | #62 瀏覽器測試環境 | [PR 50](https://github.com/Jyunlion/english_vocabulary/pull/50) | 已合併 |
-| 2026-12-23 | #63 保留寫到一半的內容 | [PR 51](https://github.com/Jyunlion/english_vocabulary/pull/51) | 已合併 |
-| 2026-12-23 | #64 離開後復原與搜尋記法 | [PR 52](https://github.com/Jyunlion/english_vocabulary/pull/52) | 已合併 |
-| 2026-12-23 | #65 逐頁核對全書 | 不開 PR | 找到漏掉的兩篇短文、字首字根表與 5 篇說明；索引列出的單字都在網站裡 |
-| 2026-12-23 | #66 字首字根一覽表 | [PR 53](https://github.com/Jyunlion/english_vocabulary/pull/53) | 已合併 |
-| 2026-12-23 | #67 書裡的說明 | [PR 54](https://github.com/Jyunlion/english_vocabulary/pull/54) | 已合併；整包單字檔匯入空的資料庫，內容都在 |
-| 2026-12-23 | #68 第七輪使用者測試 | [回饋](user-feedback.md) | 8 個問題都採納 |
-| 2026-12-23 | #69 中途離開不再多補複習 | [PR 55](https://github.com/Jyunlion/english_vocabulary/pull/55) | 已合併；同時把瀏覽器測試的時區改成台北 |
-| 2026-12-23 | #70 字首字根表與單字卡 | [PR 56](https://github.com/Jyunlion/english_vocabulary/pull/56) | 已合併 |
-| 2026-12-23 | #71 介紹新的字首字根 | [PR 57](https://github.com/Jyunlion/english_vocabulary/pull/57) | 已合併 |
-| 2026-12-23 | #73 匯入與備份還原演練 | 不開 PR | 空的資料庫匯入整包單字檔後還原備份：156 個單字的進度、578 筆複習、記法與文章都和原本相同；不含音檔時資料庫 16 MB。映像檔這次沒有重跑 |
-| 2026-12-23 | #72 連續播放 | [PR 58](https://github.com/Jyunlion/english_vocabulary/pull/58) | 已合併 |
-| 2026-12-23 | #74、#75 容易搞混的單字、無障礙檢查 | [PR 59](https://github.com/Jyunlion/english_vocabulary/pull/59) | 已合併；axe-core 沒有發現問題，修正一處大字級時按鈕超出畫面 |
-| 2026-12-23 | #76 常忘記的字首字根 | [PR 60](https://github.com/Jyunlion/english_vocabulary/pull/60) | 已合併 |
-| 2026-12-23 | #77 第八輪使用者測試 | [回饋](user-feedback.md) | 11 個問題都採納 |
-| 2026-12-23 | #79 往回退、連續播放記得位置 | [PR 61](https://github.com/Jyunlion/english_vocabulary/pull/61) | 已合併 |
-| 2026-12-23 | #80 構詞的中文意思 | [PR 62](https://github.com/Jyunlion/english_vocabulary/pull/62) | 已合併；整包單字檔重新匯入空的資料庫，1,898 個單字的構詞都有中文；同時修正 13 個單字的字根被標成字尾 |
-| 2026-12-23 | #83 學完整本書後的速度 | 不開 PR | 今天、學習、學過的單字、全書、搜尋都在 30 毫秒內回應，備份約 0.1 秒（本機，不含網路與雲端冷啟動） |
-| 2026-12-23 | #81、#82 學完整本書的畫面、看構詞想單字 | [PR 63](https://github.com/Jyunlion/english_vocabulary/pull/63) | 已合併 |
-| 2026-12-23 | #84、#85 容易搞混的單字、學完一組 | [PR 64](https://github.com/Jyunlion/english_vocabulary/pull/64) | 已合併 |
-| 2026-12-23 | #86 第九輪使用者測試 | [回饋](user-feedback.md) | 10 個問題採納 9 個，其中 1 個改排成新功能 |
-| 2026-12-23 | #87 練習各自保留進度 | [PR 65](https://github.com/Jyunlion/english_vocabulary/pull/65) | 已合併 |
-| 2026-12-23 | #88 搜尋與做完一輪的首頁 | [PR 66](https://github.com/Jyunlion/english_vocabulary/pull/66) | 已合併 |
-| 2026-12-23 | #89 自己配對會搞混的單字 | [PR 67](https://github.com/Jyunlion/english_vocabulary/pull/67) | 已合併；資料庫新增一張表 |
-| 2026-12-23 | #90 上線步驟演練 | 不開 PR | 把 156 個單字的進度備份後還原到另一個完整匯入的資料庫：排程逐筆相同，578 筆複習、2 則記法、1 組配對、5 篇讀完的短文都在。映像檔這次沒有重建，Dockerfile 沒有改過 |
-| 2026-12-23 | #91 每個月的學習紀錄 | [PR 68](https://github.com/Jyunlion/english_vocabulary/pull/68) | 已合併 |
-| 2026-12-23 | #92、#93 練習一組字首或字根、無障礙檢查 | [PR 69](https://github.com/Jyunlion/english_vocabulary/pull/69) | 已合併；9 個畫面用 axe-core 檢查，修正標題層級與一處左右捲動 |
-| 2026-12-23 | #94 引導加到主畫面 | [PR 70](https://github.com/Jyunlion/english_vocabulary/pull/70) | 已合併 |
-| 2026-12-23 | #95 先猜再學 | 不開 PR | 做到一半查了研究，沒有足夠依據，不做 |
-| 2026-12-23 | #96 首次載入時間 | 不開 PR | 量過，不用改 |
-| 2026-12-23 | #97 用沒讀過的句子練習 | [PR 71](https://github.com/Jyunlion/english_vocabulary/pull/71) | 已合併；單字檔.zip 已重包，內含 450 句 |
-| 2026-12-23 | #98 第 10 輪使用者測試 | [回饋](user-feedback.md) | 11 個問題，10 個採納 |
-| 2026-12-23 | #100 第 10 輪的修正 | [PR 72](https://github.com/Jyunlion/english_vocabulary/pull/72) | 已合併 |
-| 2026-12-23 | #99、#101 新句子補到全部單字 | 不開 PR | 1,704 句，單字檔.zip 已重包 |
-| 2026-12-23 | #102 演練匯入與還原 | 不開 PR | 空資料庫匯入後 1,898 個單字都有新句子；還原後複習日期、815 筆紀錄、記法與配對都一致 |
-| 2026-12-23 | #104、#105 從今天練常忘記的、聽新句子 | [PR 73](https://github.com/Jyunlion/english_vocabulary/pull/73) | 已合併 |
-| 2026-12-23 | #106 第 11 輪使用者測試 | [回饋](user-feedback.md) | 6 個問題，採納 4 個 |
-| 2026-12-23 | #107 學完日期照最近步調 | [PR 74](https://github.com/Jyunlion/english_vocabulary/pull/74) | 已合併 |
-| 2026-12-23 | #108 重複的單字接續進度 | [PR 75](https://github.com/Jyunlion/english_vocabulary/pull/75) | 已合併；同一個單字兩頁共用一份複習進度 |
-| 2026-12-23 | #110 模擬兩年的複習量 | 不開 PR | 每天做一輪 30 個複習、記得的機率照遺忘曲線。每天 10 個、天天來：約 330 天學完，其中 153 天沒有新單字 |
-| 2026-12-23 | #109 短文句子連同前一句、#111 新單字逐漸變少 | [PR 77](https://github.com/Jyunlion/english_vocabulary/pull/77)、[PR 76](https://github.com/Jyunlion/english_vocabulary/pull/76) | 已合併 |
-| 2026-12-23 | #113 檢查改過的畫面 | 不開 PR | 9 個畫面在 360 像素、320 像素加 150% 字級、深色模式都沒有無障礙問題或左右捲動；本機瀏覽器測試 4 個都通過 |
-| 2026-12-23 | #114 打字練習的研究 | 不開 PR | [13 個實驗的平均差異很小（d = 0.07）](https://pmc.ncbi.nlm.nih.gov/articles/PMC5478738)；[定義這類複雜內容打字才比較好，但每分鐘的效益較低](https://link.springer.com/article/10.1007/s10648-025-10040-4) |
-| 2026-12-23 | #115 換句子的研究 | 不開 PR | [分散在多篇短文裡記得比較多](https://pmc.ncbi.nlm.nih.gov/articles/PMC7435265)；[另一個實驗則是重讀同一篇比較好](https://www.cambridge.org/core/product/435E40BAF7EB0C2A65F778D19B3C0BC0/core-reader) |
-| 2026-12-23 | #112 學完日期把複習量算進去、#116 部署設定腳本 | [PR 78](https://github.com/Jyunlion/english_vocabulary/pull/78)、[PR 79](https://github.com/Jyunlion/english_vocabulary/pull/79) | 已合併；腳本還沒在真的 Google Cloud 上執行過 |
-| 2026-12-23 | #117 第 12 輪使用者測試 | [回饋](user-feedback.md) | 10 個問題，採納 8 個 |
-| 2026-12-23 | #118 校對新句子 | 不開 PR | 由另外兩個 AI 逐句讀完 1,704 句，改了 57 句，單字檔已重包 |
-| 2026-12-23 | #119 匯入的大小 | 不開 PR | 音檔共 262 MB、最大 0.9 MB，一次傳一個；最大的單字檔 7.5 MB。Cloud Run 一次上限 32 MB；連同資料庫約 280 MB |
-| 2026-12-23 | #120 說明字首字根、#121 忘三次改明天 | [PR 80](https://github.com/Jyunlion/english_vocabulary/pull/80)、[PR 81](https://github.com/Jyunlion/english_vocabulary/pull/81) | 已合併 |
-| 2026-12-23 | #122 每輪複習可以自己選、#125 打開時不等伺服器醒來 | [PR 82](https://github.com/Jyunlion/english_vocabulary/pull/82)、[PR 83](https://github.com/Jyunlion/english_vocabulary/pull/83) | 已合併 |
-| 2026-12-23 | #128 資料庫休眠後不再卡住、#126 第 13 輪使用者測試 | [PR 84](https://github.com/Jyunlion/english_vocabulary/pull/84) | 已合併 |
-| 2026-12-23 | #129 忘了的單字留在同一輪、每輪預設 40 個 | [PR 85](https://github.com/Jyunlion/english_vocabulary/pull/85) | 已合併 |
-| 2026-12-23 | #130 每輪複習移到學完日期旁邊、#127 最近 7 天的回顧、#133 算得更快 | [PR 86](https://github.com/Jyunlion/english_vocabulary/pull/86)、[PR 87](https://github.com/Jyunlion/english_vocabulary/pull/87) | 已合併 |
-| 2026-12-23 | #134 調整複習間隔、#132 檢查難字、#131 第 14 輪使用者測試 | [PR 88](https://github.com/Jyunlion/english_vocabulary/pull/88) | 已合併 |
-| 2026-12-23 | #135 第 14 輪測試的修正、#136 早就會了、#137 畫面檢查 | [PR 89](https://github.com/Jyunlion/english_vocabulary/pull/89)、[PR 90](https://github.com/Jyunlion/english_vocabulary/pull/90) | 已合併 |
-| 2026-12-23 | #138 今天頁拆檔、#142 音標比對、#143 重新演練上線 | [PR 91](https://github.com/Jyunlion/english_vocabulary/pull/91) | 已合併 |
-| 2026-12-23 | #141 比較不同個數多久學完、#144 第 15 輪使用者測試、#145 早就會的不佔新單字個數、#146 完整瀏覽器測試、#147 單字說明可以改狀態 | [PR 92](https://github.com/Jyunlion/english_vocabulary/pull/92)、[PR 93](https://github.com/Jyunlion/english_vocabulary/pull/93) | 已合併 |
-| 2026-12-23 | #148 換一篇、#149 與 #150 模擬、#151 畫面檢查、#152 第 16 輪使用者測試、#153 每天至少 3 個新單字、#154 推薦最近學完的短文 | [PR 94](https://github.com/Jyunlion/english_vocabulary/pull/94)、[PR 95](https://github.com/Jyunlion/english_vocabulary/pull/95)、[PR 96](https://github.com/Jyunlion/english_vocabulary/pull/96) | 已合併，另修正 3 篇短文 |
-| 2026-12-23 | #155 附句子複習、#156 自己文章的句子、#157 不熟的名單、#159 第 17 輪使用者測試、#160 明天複習說到做到、#161 累積的說明 | [PR 97](https://github.com/Jyunlion/english_vocabulary/pull/97)、[PR 98](https://github.com/Jyunlion/english_vocabulary/pull/98)、[PR 99](https://github.com/Jyunlion/english_vocabulary/pull/99) | 已合併 |
-| 2026-12-23 | #162 最近 7 天的成果、#164 速度檢查、#165 第 18 輪使用者測試、#166 短文的字都能點 | [PR 100](https://github.com/Jyunlion/english_vocabulary/pull/100)、[PR 101](https://github.com/Jyunlion/english_vocabulary/pull/101) | 已合併，單字檔多了 1,969 個常用字的意思 |
-| 2026-12-23 | #167 第一次使用看得懂、#168 例句的字都能點、#169 第 19 輪使用者測試；收尾 | [PR 102](https://github.com/Jyunlion/english_vocabulary/pull/102)、[PR 103](https://github.com/Jyunlion/english_vocabulary/pull/103) | 已合併，常用字的意思補到 3,832 個；測試結果列為待開發 |
-| 2026-12-23 | #123 校對延伸短文 | 不開 PR | 由另外兩個 AI 讀完 80 篇，改了 83 處，單字檔已重包並匯入空資料庫確認 |
-| 2026-12-23 | #124 離線與換新版本 | 不開 PR | 開著舊版時換上新版：原本的畫面照常能用，重新整理後是新版，快取只留新版 |
 | 2026-12-23 | 第二次自主開發：#170 到 #174 斷網時的問題、#175 第 20 輪使用者測試、#176 測試後的修正 | [PR 105](https://github.com/Jyunlion/english_vocabulary/pull/105)、[PR 106](https://github.com/Jyunlion/english_vocabulary/pull/106)、[PR 107](https://github.com/Jyunlion/english_vocabulary/pull/107) | 已合併，尚未上線 |
 | 2026-12-23 | #163 改寫短文、#177 常用字的意思補到 8,576 個、#178 練習衍生字 | [PR 108](https://github.com/Jyunlion/english_vocabulary/pull/108)、[PR 109](https://github.com/Jyunlion/english_vocabulary/pull/109) | 已合併，尚未上線；單字檔已重包，要重新匯入 |
 | 2026-12-23 | #179 匯入紀錄、#180 第 21 輪使用者測試、#181 記住記得的衍生字 | [PR 110](https://github.com/Jyunlion/english_vocabulary/pull/110)、[PR 111](https://github.com/Jyunlion/english_vocabulary/pull/111) | 已合併，尚未上線；單字檔重包（9,150 個常用字與片語），已在測試資料庫匯入 9,027 個的版本 |
@@ -404,6 +288,7 @@
 | 2026-12-23 | #196 提示自動播放、#197 隔幾天回來 | [PR 119](https://github.com/Jyunlion/english_vocabulary/pull/119) | 已合併，尚未上線 |
 | 2026-12-23 | #198 第 25 輪使用者測試、#199 測試後的修正 | [PR 120](https://github.com/Jyunlion/english_vocabulary/pull/120) | 已合併，尚未上線；複習先出說好隔天再來的，模擬學完最多晚約一週 |
 | 2026-12-23 | #200 一週來幾天、#201 提醒選星期幾 | [PR 121](https://github.com/Jyunlion/english_vocabulary/pull/121) | 已合併，尚未上線；取消 #202 |
+| 2026-12-23 | #203 第 26 輪使用者測試、#204 抽查翻譯、#205 慢速網路、#206 測試後的修正 | [PR 122](https://github.com/Jyunlion/english_vocabulary/pull/122) | 已合併，尚未上線 |
 
 ## 需要你處理
 - 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 、`perf/preload-pronunciation`、`feat/sentence-practice`、`feat/sign-out-everywhere`、`feat/book-readings`、`fix/resume-interrupted-rounds`、`fix/lookup-from-reading`、`feat/open-offline`、`feat/listening-practice`、`fix/first-pronunciation-play`、`feat/extra-readings`、`feat/backup-reminder`、`fix/large-text-layout`、`fix/user-test-round-four`、`feat/read-aloud`、`feat/practice-reading-words`、`feat/daily-reminder`、`test/browser-smoke`、`feat/word-family`、`fix/finish-round-offline`、`feat/keep-tomorrow-round`、`feat/connected-lookups`、`docs/research-vocabulary-learning`、`feat/own-articles`、`feat/word-notes`、`feat/recall-stats`、`feat/story-sentences`、`ci/browser-test-image` 與 `fix/keep-notes-and-articles`、`fix/easier-recovery`、`feat/affix-table`、`feat/book-guides`、`fix/round-refill`、`feat/affix-review`、`feat/affix-introduction`、`feat/listen-through`、`feat/lookalike-words`、`feat/forgotten-affixes`、`fix/undo-several-steps`、`feat/part-translations`、`feat/finish-book`、`feat/practice-lookalikes`、`fix/practice-progress`、`fix/clearer-search-and-rest`、`feat/own-word-pairs`、`feat/study-calendar`、`feat/practice-one-affix`、`feat/home-screen-hint`、`feat/practice-new-sentences`、`fix/clearer-practice-and-pairs`、`feat/practice-forgotten-from-today`、`fix/honest-finish-date`、`feat/repeated-words`、`feat/gentle-new-words`、`fix/story-sentence-context`、`feat/realistic-finish-date`、`feat/one-command-cloud-setup`、`feat/explain-word-parts`、`feat/stop-after-three-misses`、`feat/choose-review-round-size`、`feat/open-with-last-summary`、`fix/survive-sleeping-database`、`fix/missed-words-come-back`、`feat/round-size-by-finish-date`、`feat/last-seven-days`、`feat/finish-the-book-sooner`、`feat/last-words-of-the-book`、`feat/skip-words-already-known`、`refactor/split-today-page`、`feat/compare-finish-dates`、`feat/known-words-off-quota`、`feat/swap-suggested-story`、`feat/always-some-new-words`、`feat/stories-for-fresh-words`、`feat/review-in-sentences`、`feat/own-article-sentences`、`fix/keep-review-promise`、`feat/weekly-gains`、`feat/tap-any-story-word`、`fix/first-day-clarity`、`feat/tap-example-words`、`release/2026-12-23`（這個環境無法刪除遠端分支）
