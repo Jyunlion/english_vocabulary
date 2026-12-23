@@ -901,6 +901,33 @@ test('a synonym can be picked out of four, and a wrong pick is asked again', asy
   await waitFor(() => expect(changesSent()).toEqual(['DELETE /api/related-terms/top%20up']))
 })
 
+test('a sentence never read before is completed with one of four words', async () => {
+  const forgotten = [['refillable', '可重新裝填的'], ['lamp', '燈'], ['river', '河流'], ['chair', '椅子']].map(([headword, meaning], index) => ({
+    ...word,
+    id: 7 + index,
+    headword,
+    senses: [{ partOfSpeech: '名', meaning }],
+    newSentence: { text: `I like this ${headword}.`, translation: `我喜歡這個${meaning}。`, focus: [headword] },
+    status: 'learning',
+    known: false,
+    dueInDays: 7,
+    times: 2,
+  }))
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: forgotten } }]
+  open('/practice/forgotten')
+  await userEvent.click(await screen.findByRole('button', { name: '四個選一個，填進沒讀過的句子' }))
+  expect(screen.getByRole('heading', { name: '空格裡是哪一個單字？' })).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: '空格' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '看句子的中文' }))
+  const translation = screen.getByText(/我喜歡這個/).textContent
+  const answer = forgotten.find(({ newSentence }) => newSentence.translation === translation)!
+  await userEvent.click(screen.getByRole('button', { name: answer.headword }))
+  expect(screen.getByRole('status')).toHaveTextContent('答對了')
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(screen.queryByText(/我喜歡這個/)).not.toBeInTheDocument()
+  expect(screen.getByText('還剩 3 個')).toBeInTheDocument()
+})
+
 test('learned prefixes and roots are practised from the table until they are remembered', async () => {
   const listed = [['re-', '再'], ['lum', '光'], ['port', '帶'], ['sub-', '下面'], ['tele-', '遠']].map(([affix, translation], index) => ({
     affix,
