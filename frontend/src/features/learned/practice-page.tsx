@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Card, type Choice } from '@/features/study/card'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
-import { fromToday, learnedWords, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
-import { savedWordPath, useSavedWords, waitingWords } from '@/features/book/saved-words'
+import { fromToday, learnedWords, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
+import { savedIn, savedWordPath, useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { answer, relatedTermsPath, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
@@ -96,10 +96,13 @@ export function ReadingPracticePage() {
   const { readingId = '' } = useParams()
   const reading = readingPath(readingId)
   const words = useReadingWords(readingId)
+  const article = useReading(readingId)
+  const saved = useSavedWords()
+  const isReady = !article.isPending && saved.isFetchedAfterMount
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      {words.isSuccess ? (
-        <Round chosen={reading} words={words.data} leaveTo={reading} />
+      {words.isSuccess && isReady ? (
+        <Round chosen={reading} words={[...learnedFirst(words.data), ...waitingWords(savedIn(article.data, saved.data))]} leaveTo={reading} />
       ) : (
         <div className="px-5 py-6">
           <LeaveLink to={reading} />
@@ -110,6 +113,11 @@ export function ReadingPracticePage() {
       )}
     </main>
   )
+}
+
+function learnedFirst(words: StudiedWord[]) {
+  const learned = words.filter(({ status }) => status !== 'new')
+  return learned.length > 0 ? learned : words
 }
 
 export function SectionPracticePage() {
@@ -164,7 +172,8 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
   const { clue, total, pending, steps } = practice
   const current = pending.at(0)
   const areRelatedTerms = words.some(({ relatedTo }) => relatedTo)
-  const areSaved = words.some(({ isSaved }) => isSaved)
+  const areSaved = words.every(({ isSaved }) => isSaved)
+  const hasSaved = words.some(({ isSaved }) => isSaved)
 
   useEffect(() => {
     const upcoming = pending.slice(0, preloadedWords).filter(({ audio }) => audio)
@@ -185,7 +194,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
     setPicked(null)
     setTurn((previous) => previous + 1)
     if (next.pending.length === 0) void queryClient.invalidateQueries({ queryKey: ['learned'] })
-    if (next.pending.length === 0 && areSaved) void queryClient.invalidateQueries({ queryKey: ['saved-words'] })
+    if (next.pending.length === 0 && hasSaved) void queryClient.invalidateQueries({ queryKey: ['saved-words'] })
   }
 
   function rate(word: StudiedWord, forgot: boolean) {
@@ -280,7 +289,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
           total={total}
           missed={words.filter(({ id }) => practice.missed.includes(id))}
           leaveTo={leaveTo}
-          canSchedule={!areRelatedTerms && !areSaved}
+          canSchedule={words.length === 0 || (!areRelatedTerms && !areSaved)}
           isScheduled={practice.scheduled ?? false}
           onScheduled={() => markScheduled(chosen)}
           onRepeat={(missed) => show({ ...startPractice(missed, clue), title })}
@@ -294,8 +303,9 @@ type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; ca
 
 function Finished({ total, missed, leaveTo, canSchedule, isScheduled, onScheduled, onRepeat }: FinishedProps) {
   const queryClient = useQueryClient()
+  const missedInBook = missed.filter(({ isSaved }) => !isSaved)
   const review = useMutation({
-    mutationFn: () => api('/reviews/tomorrow', 'POST', { wordIds: missed.map(({ id }) => id) }),
+    mutationFn: () => api('/reviews/tomorrow', 'POST', { wordIds: missedInBook.map(({ id }) => id) }),
     onSuccess: () => {
       onScheduled()
       void queryClient.invalidateQueries({ queryKey: ['summary'] })
@@ -337,9 +347,9 @@ function Finished({ total, missed, leaveTo, canSchedule, isScheduled, onSchedule
             再練這 {missed.length} 個
           </Button>
         )}
-        {canSchedule && missed.length > 0 && !isAskedForTomorrow && (
+        {canSchedule && missedInBook.length > 0 && !isAskedForTomorrow && (
           <Button variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" disabled={review.isPending} onClick={() => review.mutate()}>
-            明天複習這 {missed.length} 個
+            明天複習這 {missedInBook.length} 個
           </Button>
         )}
         <Button asChild variant={missed.length > 0 ? 'outline' : 'default'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">

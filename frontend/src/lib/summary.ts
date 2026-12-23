@@ -74,7 +74,7 @@ export function describeJourney({ startedOn, activeDayCount, wordCount, firmCoun
 }
 
 function describeGains(days: number, learned: number, firm: number) {
-  const gains = [learned > 0 && `新學 ${learned} 個`, firm > 0 && `記牢 ${firm} 個，預計隔三個星期還想得起來`].filter(Boolean)
+  const gains = [learned > 0 && `新學 ${learned} 個`, firm > 0 && `記牢 ${firm} 個${learned > 0 && firm > learned ? '（包含更早學的）' : ''}，預計隔三個星期還想得起來`].filter(Boolean)
   return gains.length > 0 ? `最近 ${days} 天${gains.join('，')}。` : null
 }
 

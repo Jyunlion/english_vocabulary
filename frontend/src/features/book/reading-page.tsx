@@ -8,7 +8,7 @@ import { GlossedText } from '@/components/word/glossed-text'
 import { WordGloss } from '@/components/word/word-gloss'
 import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
 import { splitByFocus } from '@/lib/book'
-import { meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
+import { baseForms, meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
 import { saveLater, useOutbox } from '@/lib/outbox'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 import { translateURL } from '@/lib/translate'
@@ -16,7 +16,7 @@ import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { sentenceWith } from './saved-words'
 import { DeleteArticle } from './delete-article'
-import { fromStudy, fromToday, finishPath, lookupText, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingTitle } from './api'
+import { fromStudy, fromToday, finishPath, lookupText, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingTitle, type StudiedWord } from './api'
 import { savedPlace, savePlace } from './reading-place'
 import { nextStory, passedStories, suggestedStories } from './stories'
 import { WordLookup } from './word-lookup'
@@ -48,6 +48,7 @@ export function ReadingPage() {
 function Article({ reading }: { reading: Reading }) {
   const { id, title, translation, page, extra, own, paragraphs } = reading
   const glosses = useGlosses()
+  const { learnedCount, notLearned } = useOwnArticleWords(reading)
   const hasBookWords = paragraphs.some(({ focus }) => focus && focus.length > 0)
   const hasGlosses = Object.keys(glosses).length > 0
   const origin = own ? '' : extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`
@@ -82,7 +83,7 @@ function Article({ reading }: { reading: Reading }) {
       </h1>
       {translation && <p className="mt-2 text-lg">{translation}</p>}
       <p className="mt-2 text-muted-foreground">{hasBookWords ? `${origin}點有底線的單字，可以看完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && (own ? '其他的字也可以點，常用的字會有簡單的意思。' : '其他的字也可以點，看簡單的意思。')}</p>
-      {own && hasBookWords && <LearnedInArticle id={String(id)} />}
+      {learnedCount > 0 && <p className="mt-2 text-lg">這篇有 {learnedCount} 個你學過的單字{notLearned.size > 0 && '，虛線的還沒學到'}。</p>}
       {canReadAloud && (
         <Button
           variant="outline"
@@ -113,6 +114,7 @@ function Article({ reading }: { reading: Reading }) {
             key={index}
             paragraph={paragraph}
             own={own}
+            notLearned={notLearned}
             glosses={glosses}
             isReadAloud={readingAloud === index}
             onReadAloud={() => (readingAloud === index ? stop() : read(texts, index))}
@@ -143,11 +145,15 @@ function Article({ reading }: { reading: Reading }) {
   )
 }
 
-function LearnedInArticle({ id }: { id: string }) {
-  const { data: words = [] } = useReadingWords(id)
-  const learned = new Set(words.filter(({ status }) => status !== 'new').map(({ headword }) => headword.toLowerCase()))
-  if (learned.size === 0) return null
-  return <p className="mt-2 text-lg">這篇有 {learned.size} 個你學過的單字。</p>
+function headwordsOf(words: StudiedWord[]) {
+  return new Set(words.map(({ headword }) => headword.toLowerCase()))
+}
+
+function useOwnArticleWords({ id, own }: Reading) {
+  const { data: words = [] } = useReadingWords(String(id), own)
+  const learned = headwordsOf(words.filter(({ status }) => status !== 'new'))
+  const notLearned = words.filter(({ headword }) => !learned.has(headword.toLowerCase()))
+  return { learnedCount: learned.size, notLearned: headwordsOf(notLearned) }
 }
 
 function FinishReading({ reading, onFinished }: { reading: Reading; onFinished: () => void }) {
@@ -208,9 +214,14 @@ function NextStory() {
   )
 }
 
+function isOneOf(headwords: Set<string>, text: string) {
+  return [text, ...baseForms(text)].some((form) => headwords.has(form))
+}
+
 type ReadingParagraphProps = {
   paragraph: Paragraph
   own: boolean
+  notLearned: Set<string>
   isReadAloud: boolean
   onReadAloud: () => void
   glosses: Glosses
@@ -218,7 +229,7 @@ type ReadingParagraphProps = {
   onPlainLookup: (word: string) => void
 }
 
-function ReadingParagraph({ paragraph, own, glosses, isReadAloud, onReadAloud, onLookup, onPlainLookup }: ReadingParagraphProps) {
+function ReadingParagraph({ paragraph, own, notLearned, glosses, isReadAloud, onReadAloud, onLookup, onPlainLookup }: ReadingParagraphProps) {
   const [translated, setTranslated] = useState(false)
   return (
     <section className="scroll-mt-4 pt-8">
@@ -228,7 +239,10 @@ function ReadingParagraph({ paragraph, own, glosses, isReadAloud, onReadAloud, o
             <button
               key={index}
               type="button"
-              className="cursor-pointer rounded-sm font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className={cn(
+                'cursor-pointer rounded-sm font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                isOneOf(notLearned, lookupText(text)) && 'decoration-dashed',
+              )}
               onClick={() => onLookup(lookupText(text))}
             >
               {text}

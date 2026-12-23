@@ -20,11 +20,13 @@ function wrongOptionsFor(word: Candidate, pool: Candidate[]): Option[] {
   const partsOfSpeech = new Set(word.senses.map(({ partOfSpeech }) => partOfSpeech))
   const lookalikes = new Set(word.looksLike?.split('、'))
   const ranked = shuffled(pool).toSorted((a, b) => rank(a) - rank(b))
+  const sameTerm = [word, ...pool.filter(({ headword }) => isSameTerm(headword, word.headword))]
   const chosen: Option[] = []
   for (const candidate of ranked) {
     if (chosen.length === wrongOptions) break
     const option = optionOf(candidate)
-    if (sharesMeaning(option.meaning, [word, ...pool.filter(({ headword }) => isSameTerm(headword, word.headword))])) continue
+    const isAlsoRight = lookalikes.has(candidate.headword) ? saysTheSame : sharesMeaning
+    if (isAlsoRight(option.meaning, sameTerm)) continue
     if (chosen.some(({ term, meaning }) => isSameTerm(term, option.term) || meaning === option.meaning)) continue
     chosen.push(option)
   }
@@ -39,6 +41,15 @@ function wrongOptionsFor(word: Candidate, pool: Candidate[]): Option[] {
 function sharesMeaning(meaning: string, words: Candidate[]) {
   const known = new Set(words.flatMap(({ senses }) => senses.flatMap((sense) => meaningLetters(sense.meaning))))
   return meaningLetters(meaning).some((letter) => known.has(letter))
+}
+
+function saysTheSame(meaning: string, words: Candidate[]) {
+  const known = words.flatMap(({ senses }) => senses.flatMap((sense) => plainMeanings(sense.meaning)))
+  return plainMeanings(meaning).some((plain) => known.some((other) => other.includes(plain) || plain.includes(other)))
+}
+
+function plainMeanings(meaning: string) {
+  return meaning.split(/[；，、]/).map((part) => meaningLetters(part).join('')).filter(Boolean)
 }
 
 function meaningLetters(meaning: string) {

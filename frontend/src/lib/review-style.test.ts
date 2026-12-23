@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest'
-import { hasChosenReviewStyle, promptFor, reviewStyle, setReviewStyle } from './review-style'
+import { hasChosenReviewStyle, isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle, setReviewStyle } from './review-style'
 
 afterEach(() => localStorage.clear())
 
@@ -16,11 +16,11 @@ test('the choice made before there were three of them is kept', () => {
 })
 
 test('mixed reviews ask in turn, and differently on the next day', () => {
-  const prompts = [1, 2, 3].map((id) => promptFor({ word: { id, audio }, next: familiar }, 'mixed', '2026-03-10'))
+  const prompts = [1, 2, 3].map((id) => promptFor({ word: { id, audio }, next: familiar }, 'mixed', { day: '2026-03-10' }))
   expect(new Set(prompts)).toEqual(new Set(['word', 'sentence', 'sound']))
   const [first] = prompts
-  expect(promptFor({ word: { id: 1, audio }, next: familiar }, 'mixed', '2026-03-10')).toBe(first)
-  expect(promptFor({ word: { id: 1, audio }, next: familiar }, 'mixed', '2026-03-11')).not.toBe(first)
+  expect(promptFor({ word: { id: 1, audio }, next: familiar }, 'mixed', { day: '2026-03-10' })).toBe(first)
+  expect(promptFor({ word: { id: 1, audio }, next: familiar }, 'mixed', { day: '2026-03-11' })).not.toBe(first)
 })
 
 test('a word that is still new is asked as it was learned', () => {
@@ -32,4 +32,12 @@ test('a word that is still new is asked as it was learned', () => {
 
 test('a word without a recording is never asked by its sound', () => {
   for (const id of [1, 2, 3]) expect(promptFor({ word: { id, audio: null }, next: familiar }, 'mixed')).not.toBe('sound')
+})
+
+test('a quiet day has no sound prompts until the way of asking is chosen again', () => {
+  keepTodayQuiet()
+  expect(isTodayQuiet()).toBe(true)
+  for (const id of [1, 2, 3]) expect(promptFor({ word: { id, audio }, next: familiar }, 'mixed', { isQuiet: true })).not.toBe('sound')
+  setReviewStyle('mixed')
+  expect(isTodayQuiet()).toBe(false)
 })

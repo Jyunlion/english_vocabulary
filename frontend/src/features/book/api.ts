@@ -82,8 +82,9 @@ export function useReading(id: string) {
   })
 }
 
-export function useReadingWords(id: string) {
+export function useReadingWords(id: string, isWanted = true) {
   return useQuery({
+    enabled: isWanted,
     queryKey: ['readings', id, 'words'],
     queryFn: async () => (await withCopy<{ words: StudiedWord[] }>(`/readings/${id}/words`, { otherwise: () => offlineReadingWords(id) })).words,
     staleTime: Infinity,
