@@ -184,7 +184,7 @@
 | 160 | 每日學習 | 錯誤 | 按「明天複習這幾個」後，累積再多隔天都排在最前面；前幾天看過沒回想的新單字先回想（使用者測試第 17 輪） | 高 | 中 | 完成 | [PR 99](https://github.com/Jyunlion/english_vocabulary/pull/99) |
 | 161 | 學習體驗 | 改善 | 累積的說明不寫總數和還要幾輪；排進明天的名單當天找得回來；比較表說明該調哪一個（使用者測試第 17 輪） | 高 | 低 | 完成 | [PR 99](https://github.com/Jyunlion/english_vocabulary/pull/99) |
 | 162 | 學習體驗 | 功能 | 「今天」和完成畫面寫出最近 7 天新學和記牢幾個（使用者測試第 17 輪） | 中 | 低 | 完成 | [PR 100](https://github.com/Jyunlion/english_vocabulary/pull/100) |
-| 163 | 學習體驗 | 內容 | 重讀較硬的延伸短文，改掉硬湊單字的句子。驗收：每個單字仍至少出現在一篇，重包單字檔 | 中 | 中 | 待開發 | |
+| 163 | 學習體驗 | 內容 | 重讀較硬的延伸短文，改掉硬湊單字的句子。驗收：每個單字仍至少出現在一篇，重包單字檔 | 中 | 中 | 完成，改寫 26 段最擠的，單字一個不少 | 不開 PR |
 | 164 | 維運與品質 | 改善 | 三年份資料下，「今天」和開始學習的回應時間。驗收：本機都在 0.3 秒內 | 中 | 低 | 完成，不用改：複習 2 萬次後，「今天」0.09 秒、開始學習 0.06 秒 | 不開 PR |
 | 165 | 學習體驗 | 測試 | 第 18 輪使用者測試：第一次使用的人，從登入到學完第三天 | 中 | 中 | 完成 | [回饋](user-feedback.md) |
 | 166 | 學習體驗 | 功能 | 短文裡沒有底線的字也能點開看簡單的意思（使用者測試第 18 輪） | 高 | 中 | 完成 | [PR 101](https://github.com/Jyunlion/english_vocabulary/pull/101) |
@@ -198,9 +198,9 @@
 | 174 | 學習體驗 | 功能 | 斷網時能搜尋和看學過的單字（使用者測試第 19 輪） | 低 | 中 | 完成 | [PR 106](https://github.com/Jyunlion/english_vocabulary/pull/106)、[PR 107](https://github.com/Jyunlion/english_vocabulary/pull/107) |
 | 175 | 學習體驗 | 測試 | 第 20 輪使用者測試：通勤的業務，複測斷網時的修正 | 中 | 中 | 完成 | [回饋](user-feedback.md) |
 | 176 | 手機與上線 | 修正 | 斷網時也能打開學過的單字、章節、字首字根表與學習紀錄，練習進度登出後還在，拼錯也查得到（使用者測試第 20 輪） | 高 | 中 | 完成 | [PR 107](https://github.com/Jyunlion/english_vocabulary/pull/107) |
-| 177 | 書的內容 | 內容 | 自己文章裡中等難度的字也要有意思：再補約 4,700 個，比較級與 -ness 名詞沿用原字（使用者測試第 20 輪） | 高 | 高 | 進行中 | [PR 108](https://github.com/Jyunlion/english_vocabulary/pull/108) |
-| 178 | 學習體驗 | 功能 | 身為擔心漏掉書裡三千多個字的人，我想練習單字卡上的衍生字與同義字。驗收：從「學過的單字」開始；看中文想單字；只出學過的單字附的；不影響複習安排 | 高 | 中 | 待開發 | |
-| 179 | 維運與品質 | 改善 | 匯入頁寫出目前內容的個數與上次匯入的日期，看得出要不要重新匯入。驗收：匯入新版後數字與日期會變 | 中 | 低 | 待開發 | |
+| 177 | 書的內容 | 內容 | 自己文章裡中等難度的字也要有意思：再補約 4,700 個，比較級與 -ness 名詞沿用原字（使用者測試第 20 輪） | 高 | 高 | 完成 | [PR 108](https://github.com/Jyunlion/english_vocabulary/pull/108) |
+| 178 | 學習體驗 | 功能 | 身為擔心漏掉書裡三千多個字的人，我想練習單字卡上的衍生字與同義字。驗收：從「學過的單字」開始；看中文想單字；只出學過的單字附的；不影響複習安排 | 高 | 中 | 完成 | [PR 109](https://github.com/Jyunlion/english_vocabulary/pull/109) |
+| 179 | 維運與品質 | 改善 | 匯入頁寫出目前內容的個數與上次匯入的日期，看得出要不要重新匯入。驗收：匯入新版後數字與日期會變 | 中 | 低 | 進行中 | [PR 110](https://github.com/Jyunlion/english_vocabulary/pull/110) |
 | 180 | 手機與上線 | 測試 | 第 21 輪使用者測試：正式上線後第一週、每天用手機的人 | 中 | 中 | 待開發 | |
 
 ### #1 登入後從網站上傳單字檔與音檔
@@ -242,6 +242,7 @@
 | 2026-12-23 | 「今天」不寫累積總數，改寫最近 7 天記牢幾個 | 每天做完數字卻不變，是測試裡最可能放棄的原因 | [PR 99](https://github.com/Jyunlion/english_vocabulary/pull/99)、[PR 100](https://github.com/Jyunlion/english_vocabulary/pull/100) |
 | 2026-12-23 | 常用字的意思自己寫，不接外部字典 | 不用付費，斷網也能查；代價是只有常用意思，還沒有真人校對 | [PR 101](https://github.com/Jyunlion/english_vocabulary/pull/101)、[PR 103](https://github.com/Jyunlion/english_vocabulary/pull/103) |
 | 2026-12-23 | 每天存一次整份離線內容，約 0.6 MB | 斷網時所有短文、章節和學過的單字都能看；每個月約 18 MB，在免費流量內 | [PR 106](https://github.com/Jyunlion/english_vocabulary/pull/106) |
+| 2026-12-23 | 衍生字做成想練才練，不排進每天的複習；同義字不出題 | 避免複習量變多；書上的同義字沒有中文意思 | [PR 109](https://github.com/Jyunlion/english_vocabulary/pull/109) |
 
 ## 循環紀錄
 | 日期 | 需求 | PR | 結果 |
@@ -369,6 +370,7 @@
 | 2026-12-23 | #123 校對延伸短文 | 不開 PR | 由另外兩個 AI 讀完 80 篇，改了 83 處，單字檔已重包並匯入空資料庫確認 |
 | 2026-12-23 | #124 離線與換新版本 | 不開 PR | 開著舊版時換上新版：原本的畫面照常能用，重新整理後是新版，快取只留新版 |
 | 2026-12-23 | 第二次自主開發：#170 到 #174 斷網時的問題、#175 第 20 輪使用者測試、#176 測試後的修正 | [PR 105](https://github.com/Jyunlion/english_vocabulary/pull/105)、[PR 106](https://github.com/Jyunlion/english_vocabulary/pull/106)、[PR 107](https://github.com/Jyunlion/english_vocabulary/pull/107) | 已合併，尚未上線 |
+| 2026-12-23 | #163 改寫短文、#177 常用字的意思補到 8,576 個、#178 練習衍生字 | [PR 108](https://github.com/Jyunlion/english_vocabulary/pull/108)、[PR 109](https://github.com/Jyunlion/english_vocabulary/pull/109) | 已合併，尚未上線；單字檔已重包，要重新匯入 |
 
 ## 需要你處理
 - 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 、`perf/preload-pronunciation`、`feat/sentence-practice`、`feat/sign-out-everywhere`、`feat/book-readings`、`fix/resume-interrupted-rounds`、`fix/lookup-from-reading`、`feat/open-offline`、`feat/listening-practice`、`fix/first-pronunciation-play`、`feat/extra-readings`、`feat/backup-reminder`、`fix/large-text-layout`、`fix/user-test-round-four`、`feat/read-aloud`、`feat/practice-reading-words`、`feat/daily-reminder`、`test/browser-smoke`、`feat/word-family`、`fix/finish-round-offline`、`feat/keep-tomorrow-round`、`feat/connected-lookups`、`docs/research-vocabulary-learning`、`feat/own-articles`、`feat/word-notes`、`feat/recall-stats`、`feat/story-sentences`、`ci/browser-test-image` 與 `fix/keep-notes-and-articles`、`fix/easier-recovery`、`feat/affix-table`、`feat/book-guides`、`fix/round-refill`、`feat/affix-review`、`feat/affix-introduction`、`feat/listen-through`、`feat/lookalike-words`、`feat/forgotten-affixes`、`fix/undo-several-steps`、`feat/part-translations`、`feat/finish-book`、`feat/practice-lookalikes`、`fix/practice-progress`、`fix/clearer-search-and-rest`、`feat/own-word-pairs`、`feat/study-calendar`、`feat/practice-one-affix`、`feat/home-screen-hint`、`feat/practice-new-sentences`、`fix/clearer-practice-and-pairs`、`feat/practice-forgotten-from-today`、`fix/honest-finish-date`、`feat/repeated-words`、`feat/gentle-new-words`、`fix/story-sentence-context`、`feat/realistic-finish-date`、`feat/one-command-cloud-setup`、`feat/explain-word-parts`、`feat/stop-after-three-misses`、`feat/choose-review-round-size`、`feat/open-with-last-summary`、`fix/survive-sleeping-database`、`fix/missed-words-come-back`、`feat/round-size-by-finish-date`、`feat/last-seven-days`、`feat/finish-the-book-sooner`、`feat/last-words-of-the-book`、`feat/skip-words-already-known`、`refactor/split-today-page`、`feat/compare-finish-dates`、`feat/known-words-off-quota`、`feat/swap-suggested-story`、`feat/always-some-new-words`、`feat/stories-for-fresh-words`、`feat/review-in-sentences`、`feat/own-article-sentences`、`fix/keep-review-promise`、`feat/weekly-gains`、`feat/tap-any-story-word`、`fix/first-day-clarity`、`feat/tap-example-words`、`release/2026-12-23`（這個環境無法刪除遠端分支）

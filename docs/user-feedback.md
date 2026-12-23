@@ -26,7 +26,7 @@
 | # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
 |---|------|------|---------|--------|------|----------|
 | 1 | 錯誤 | 短文 | 「點 didn't 只說『做』，意思相反」 | 嚴重 | 採納 | [PR 107](https://github.com/Jyunlion/english_vocabulary/pull/107) |
-| 2 | 卡住 | 自己的文章 | 「不懂的字都說沒有收錄」 | 嚴重 | 採納 | #177 |
+| 2 | 卡住 | 自己的文章 | 「不懂的字都說沒有收錄」 | 嚴重 | 採納 | [PR 108](https://github.com/Jyunlion/english_vocabulary/pull/108) |
 | 3 | 錯誤 | 練習 | 「登出再登入，練到一半的不見了」 | 嚴重 | 採納 | [PR 107](https://github.com/Jyunlion/english_vocabulary/pull/107) |
 | 4 | 卡住 | 學過的單字、章節、字首字根表、學習紀錄 | 「隧道裡打不開」 | 嚴重 | 採納 | [PR 107](https://github.com/Jyunlion/english_vocabulary/pull/107) |
 | 5 | 想要 | 搜尋 | 「斷網時拼錯一個字母就找不到」 | 輕微 | 採納 | [PR 107](https://github.com/Jyunlion/english_vocabulary/pull/107) |
