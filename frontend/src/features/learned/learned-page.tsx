@@ -3,6 +3,7 @@ import { ChevronDown, ChevronLeft } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
+import { useSavedWords, useSaveWord } from '@/features/book/saved-words'
 import { WordItem } from '@/features/book/word-item'
 import { relationLabel } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
@@ -25,7 +26,10 @@ export function LearnedPage() {
       <QueryState query={learned}>
         {({ today, days, oftenForgotten, lookalikes, recall, recallBefore, firmCount, upcoming }) =>
           days.length === 0 ? (
-            <p>還沒有學過的單字。</p>
+            <>
+              <p className="mb-6">還沒有學過的單字。</p>
+              <SavedWords />
+            </>
           ) : (
             <>
               <RecallShare recall={recall} recallBefore={recallBefore} firmCount={firmCount} />
@@ -54,6 +58,7 @@ export function LearnedPage() {
                     ))}
                   </Fold>
                 )}
+                <SavedWords />
                 <RelatedTerms />
                 <UpcomingReviews upcoming={upcoming} today={today} />
                 {days.map(({ date, words }, index) => (
@@ -78,6 +83,36 @@ export function LearnedPage() {
   )
 }
 
+function SavedWords() {
+  const { data: words = [] } = useSavedWords()
+  const { remove } = useSaveWord()
+  if (words.length === 0) return null
+  const waiting = words.filter(({ isWaiting }) => isWaiting).length
+  return (
+    <Fold title="自己收的單字" count={words.length} practice="saved" practiceCount={waiting} hasSound={false} hint="讀文章時點一個字，按「收起來練」就會放在這裡。記得的過一個月再問一次。">
+      {words.map(({ id, term, meaning, sentence, isWaiting }) => (
+        <div key={id} className="flex items-start gap-3 py-3">
+          <p className="min-w-0 flex-1">
+            <span lang="en" className="mr-3 text-lg font-bold break-words">
+              {term}
+            </span>
+            {meaning}
+            {!isWaiting && <span className="ml-2 text-muted-foreground">記得</span>}
+            {sentence && (
+              <span lang="en" className="mt-1 block text-muted-foreground">
+                {sentence}
+              </span>
+            )}
+          </p>
+          <Button variant="ghost" className="-mr-2 h-11 shrink-0 text-base text-muted-foreground" aria-label={`不收 ${term}`} onClick={() => remove(term)}>
+            不收了
+          </Button>
+        </div>
+      ))}
+    </Fold>
+  )
+}
+
 function RelatedTerms() {
   const { data } = useRelatedTerms()
   if (!data || data.related.length === 0) return null
@@ -99,9 +134,9 @@ function RelatedTerms() {
   )
 }
 
-type FoldProps = { title: string; count: number; startsOpen?: boolean; practice: string; hasSound: boolean; hint?: string; children: ReactNode[] }
+type FoldProps = { title: string; count: number; practiceCount?: number; startsOpen?: boolean; practice: string; hasSound: boolean; hint?: string; children: ReactNode[] }
 
-function Fold({ title, count, startsOpen = false, practice, hasSound, hint, children }: FoldProps) {
+function Fold({ title, count, practiceCount = count, startsOpen = false, practice, hasSound, hint, children }: FoldProps) {
   const left = practiceLeft(practice)
   return (
     <details open={startsOpen} className="group/fold border-b">
@@ -111,9 +146,11 @@ function Fold({ title, count, startsOpen = false, practice, hasSound, hint, chil
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
       </summary>
       <div className="mb-4 ml-4 flex flex-wrap gap-3">
-        <Button asChild variant="outline" className="h-12 text-base">
-          <Link to={`/practice/${practice}`}>{left > 0 ? `接著練，還剩 ${left} 個` : `練習這 ${count} 個`}</Link>
-        </Button>
+        {practiceCount > 0 && (
+          <Button asChild variant="outline" className="h-12 text-base">
+            <Link to={`/practice/${practice}`}>{left > 0 ? `接著練，還剩 ${left} 個` : `練習這 ${practiceCount} 個`}</Link>
+          </Button>
+        )}
         {hasSound && (
           <Button asChild variant="outline" className="h-12 text-base">
             <Link to={`/listen/${practice}`}>連續播放</Link>

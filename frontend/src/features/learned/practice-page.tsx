@@ -7,6 +7,7 @@ import { Card, type Choice } from '@/features/study/card'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { fromToday, learnedWords, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
+import { savedWordPath, useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { answer, relatedTermsPath, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
@@ -24,6 +25,11 @@ const choices: Choice[] = [
   { value: 'forgot', label: '還不熟', shortcut: '1', hint: '等一下再來' },
   { value: 'recalled', label: '記得', shortcut: '2', hint: '這次不再出現' },
 ]
+
+function rememberedPath({ relatedTo, isSaved, headword }: StudiedWord) {
+  if (relatedTo) return relatedTermPath(headword)
+  return isSaved ? `${savedWordPath(headword)}/remembered` : null
+}
 
 function answerPath(id: string) {
   return `/practice-answers/${id}`
@@ -60,6 +66,25 @@ export function RelatedTermsPage() {
           <LeaveLink to="/learned" />
           <div className="mt-6">
             <QueryState query={terms}>{() => null}</QueryState>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
+export function SavedWordsPage() {
+  const saved = useSavedWords()
+  const learned = useLearned()
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      {saved.isSuccess && saved.isFetchedAfterMount && !learned.isPending ? (
+        <Round chosen="saved" words={waitingWords(saved.data)} others={learned.data && allLearned(learned.data)} />
+      ) : (
+        <div className="px-5 py-6">
+          <LeaveLink to="/learned" />
+          <div className="mt-6">
+            <QueryState query={saved}>{() => null}</QueryState>
           </div>
         </div>
       )}
@@ -139,6 +164,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
   const { clue, total, pending, steps } = practice
   const current = pending.at(0)
   const areRelatedTerms = words.some(({ relatedTo }) => relatedTo)
+  const areSaved = words.some(({ isSaved }) => isSaved)
 
   useEffect(() => {
     const upcoming = pending.slice(0, preloadedWords).filter(({ audio }) => audio)
@@ -159,11 +185,13 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
     setPicked(null)
     setTurn((previous) => previous + 1)
     if (next.pending.length === 0) void queryClient.invalidateQueries({ queryKey: ['learned'] })
+    if (next.pending.length === 0 && areSaved) void queryClient.invalidateQueries({ queryKey: ['saved-words'] })
   }
 
   function rate(word: StudiedWord, forgot: boolean) {
-    if (word.relatedTo && forgot) saveLater(relatedTermPath(word.headword), 'DELETE')
-    if (word.relatedTo && !forgot && !practice.missed.includes(word.id)) saveLater(relatedTermPath(word.headword), 'PUT')
+    const remembered = rememberedPath(word)
+    if (remembered && forgot) saveLater(remembered, 'DELETE')
+    if (remembered && !forgot && !practice.missed.includes(word.id)) saveLater(remembered, 'PUT')
     const answerId = createUUID()
     saveLater(answerPath(answerId), 'PUT')
     show(answer(practice, forgot, answerId))
@@ -178,7 +206,8 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
     if (picked) return setPicked(null)
     const step = steps.at(-1)
     const word = words.find(({ id }) => id === step?.wordId)
-    if (word?.relatedTo && !step?.forgot && !step?.wasMissed) saveLater(relatedTermPath(word.headword), 'DELETE')
+    const remembered = word && rememberedPath(word)
+    if (remembered && !step?.forgot && !step?.wasMissed) saveLater(remembered, 'DELETE')
     if (step?.answerId) saveLater(answerPath(step.answerId), 'DELETE')
     show(undoAnswer(practice, words), true)
   }
@@ -201,9 +230,9 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
               看英文，想意思
             </Button>
             <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'parts' })}>
-              {areRelatedTerms ? '看中文和相關的單字，想這個字' : '看中文和構詞，想單字'}
+              {areRelatedTerms ? '看中文和相關的單字，想這個字' : areSaved ? '看中文，想單字' : '看中文和構詞，想單字'}
             </Button>
-            {!areRelatedTerms && (
+            {!areRelatedTerms && pending.some(({ examples }) => examples.length > 0) && (
               <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'sentence' })}>
                 看例句，想單字
               </Button>
@@ -251,7 +280,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
           total={total}
           missed={words.filter(({ id }) => practice.missed.includes(id))}
           leaveTo={leaveTo}
-          canSchedule={!areRelatedTerms}
+          canSchedule={!areRelatedTerms && !areSaved}
           isScheduled={practice.scheduled ?? false}
           onScheduled={() => markScheduled(chosen)}
           onRepeat={(missed) => show({ ...startPractice(missed, clue), title })}

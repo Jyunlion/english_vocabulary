@@ -8,7 +8,7 @@ import { dayLabel } from '@/features/learned/day-label'
 import { practicesToday, readingPath } from '@/features/learned/kept-practice'
 import { type Summary } from '@/lib/summary'
 
-const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', recent: '最近學的', week: '最近 7 天忘過的', related: '衍生字和同義字' }
+const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', recent: '最近學的', week: '最近 7 天忘過的', related: '衍生字和同義字', saved: '自己收的' }
 
 export function NextReading({ summary }: { summary: Summary }) {
   const { data: readings } = useReadings()

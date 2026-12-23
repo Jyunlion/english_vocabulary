@@ -15,7 +15,7 @@ export function PartsPrompt({ word: { headword, parts, senses } }: { word: Word 
         </ol>
       )}
       <p className="mt-6">
-        把這些意思拼成一個單字，開頭是{' '}
+        {parts && parts.length > 0 ? '把這些意思拼成一個單字' : '是哪個單字'}，開頭是{' '}
         <strong lang="en" className="text-xl">
           {headword[0]}
         </strong>

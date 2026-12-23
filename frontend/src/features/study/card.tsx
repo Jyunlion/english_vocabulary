@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { RelatedDetail, RelatedPrompt } from '@/components/word/related-prompt'
 import { PartsPrompt } from '@/components/word/parts-prompt'
+import { SavedDetail } from '@/components/word/saved-detail'
 import { SoundPrompt } from '@/components/word/sound-prompt'
 import { Highlighted } from '@/components/word/highlighted'
 import { SentencePrompt } from '@/components/word/sentence-prompt'
@@ -144,19 +145,23 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           <div className="min-w-0 space-y-7 px-5 py-7 sideways:py-4 sm:px-8">
             {word.relatedTo ? (
               <RelatedDetail term={word.headword} origin={word.relatedTo} senses={word.senses} />
+            ) : word.isSaved ? (
+              <SavedDetail word={word} />
             ) : (
               <WordDetail word={word} player={player} meaningRef={meaning} newSentence={newSentence} />
             )}
             {isIntroduced && <p>例句裡看不懂的字，點一下就看得到意思。</p>}
             {isIntroduced && <WordPartsGuide opens="first-time" />}
-            <p className="text-muted-foreground">
-              {section && (
-                <>
-                  <span lang="en">{section.affix}</span>，
-                </>
-              )}
-              書本第 {word.page} 頁
-            </p>
+            {!word.isSaved && (
+              <p className="text-muted-foreground">
+                {section && (
+                  <>
+                    <span lang="en">{section.affix}</span>，
+                  </>
+                )}
+                書本第 {word.page} 頁
+              </p>
+            )}
           </div>
         )}
       </div>

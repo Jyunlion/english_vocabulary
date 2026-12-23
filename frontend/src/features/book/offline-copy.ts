@@ -10,7 +10,7 @@ import type { Reading, SearchResult, SearchResults, SectionDetail, SectionProgre
 export type OfflineCopy = { words: SearchResult[]; readings: (Reading & { wordIds: number[] })[] }
 
 const path = '/offline-copy'
-const listPaths = ['/sections', '/affixes', '/learned', '/related-terms', '/history']
+const listPaths = ['/sections', '/affixes', '/learned', '/related-terms', '/history', '/saved-words']
 const mostResults = 30
 const mostSimilar = 5
 const sharedOpening = 3

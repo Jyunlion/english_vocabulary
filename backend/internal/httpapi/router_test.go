@@ -94,7 +94,7 @@ func (c *client) signIn() {
 
 func TestBookContentNeedsSignIn(t *testing.T) {
 	c := newClient(t)
-	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/queue/tomorrow", "/api/sections", "/api/sections/1", "/api/words?q=alpha", "/api/audio", "/api/audio/1", "/api/backup", "/api/readings", "/api/readings/1", "/api/readings/1/words", "/api/words/1/families"} {
+	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/queue/tomorrow", "/api/sections", "/api/sections/1", "/api/words?q=alpha", "/api/audio", "/api/audio/1", "/api/backup", "/api/readings", "/api/readings/1", "/api/readings/1/words", "/api/words/1/families", "/api/saved-words"} {
 		c.expect(http.StatusUnauthorized, "GET", path, "")
 	}
 	c.expect(http.StatusUnauthorized, "PUT", "/api/settings", `{"newPerDay":5}`)
@@ -236,6 +236,23 @@ func TestPracticeAnswersCanBeSentTwiceAndUndone(t *testing.T) {
 		c.expect(http.StatusNoContent, method, path, "")
 	}
 	c.expect(http.StatusBadRequest, "PUT", "/api/practice-answers/first", "")
+}
+
+func TestSavedWordsAreListedUntilRemoved(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	path := "/api/saved-words/top%20up"
+	c.expect(http.StatusUnprocessableEntity, "PUT", path, `{"meaning":" "}`)
+	c.expect(http.StatusNoContent, "PUT", path, `{"meaning":"加滿","sentence":"Top up the tank.","focus":"Top up"}`)
+	c.expect(http.StatusNoContent, "PUT", path+"/remembered", "")
+	if got := c.expect(http.StatusOK, "GET", "/api/saved-words", "").Body.String(); !strings.Contains(got, `"term":"top up"`) || !strings.Contains(got, `"isWaiting":false`) {
+		t.Fatalf("got %s", got)
+	}
+	c.expect(http.StatusNoContent, "DELETE", path+"/remembered", "")
+	c.expect(http.StatusNoContent, "DELETE", path, "")
+	if got := c.expect(http.StatusOK, "GET", "/api/saved-words", "").Body.String(); !strings.Contains(got, `"words":[]`) {
+		t.Fatalf("got %s", got)
+	}
 }
 
 func TestBackupRoundTrip(t *testing.T) {
