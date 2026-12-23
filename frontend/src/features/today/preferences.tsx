@@ -5,11 +5,18 @@ import { AutoPlayToggle } from '@/components/auto-play-toggle'
 import { ReviewSentencesToggle } from '@/components/review-sentences-toggle'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { forgetDeviceBackup } from '@/lib/device-backup'
 import { DailyReminder } from './daily-reminder'
 import { HomeScreenSteps } from './home-screen-hint'
 
 export function Preferences({ onSignedOut }: { onSignedOut: () => void }) {
-  const signOut = useMutation({ mutationFn: () => api('/session', 'DELETE'), onSuccess: onSignedOut })
+  const signOut = useMutation({
+    mutationFn: () => api('/session', 'DELETE'),
+    onSuccess: () => {
+      void forgetDeviceBackup()
+      onSignedOut()
+    },
+  })
   const [askingOthers, setAskingOthers] = useState(false)
   const signOutOthers = useMutation({ mutationFn: () => api('/sessions/others', 'DELETE'), onSettled: () => setAskingOthers(false) })
   const error = signOut.error ?? signOutOthers.error

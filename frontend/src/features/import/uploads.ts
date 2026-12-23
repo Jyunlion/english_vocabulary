@@ -1,5 +1,5 @@
 import { api, ApiError } from '@/lib/api'
-import { readBackup } from './backup-file'
+import { readBackup } from '@/lib/backup-file'
 
 export type Upload = { file: File; kind: 'words' } | { file: File; kind: 'audio'; track: number }
 export type Outcome = { status: 'saved'; wordCount: number; readingCount: number; affixCount: number; guideCount: number; sentenceCount: number; glossCount: number } | { status: 'unchanged' } | { status: 'failed'; message: string }

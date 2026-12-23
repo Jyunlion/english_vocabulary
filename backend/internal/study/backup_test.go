@@ -201,6 +201,10 @@ func TestBackupIsOverdueThirtyDaysAfterTheLastOne(t *testing.T) {
 	expect(false)
 	f.now = f.now.AddDate(0, 0, 1)
 	expect(true)
+	if _, err := f.service.AutomaticBackup(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	expect(true)
 	f.backup()
 	expect(false)
 	f.now = f.now.AddDate(0, 0, 30)

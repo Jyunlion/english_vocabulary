@@ -110,7 +110,7 @@ erDiagram
 - `GET /api/queue` 的 `spare` 是備用的新單字，按「早就會了」時前端直接拿來補，沒有網路也能補。
 - `POST /api/extra-words {count}` 讓今天可以多學 1 到 30 個新單字，只對當天有效；還沒學新的之前重複呼叫不會再增加。
 - `GET /api/reminder.ics?time=HH:MM` 回傳每天重複的行事曆事件，加上 `days=MO,TU` 時只在那幾天；時間不帶時區，以手機所在地為準。
-- `GET /api/backup` 下載學習進度，`PUT /api/backup` 用備份取代全部進度。備份用章節與單字辨識，讀過的短文用標題辨識，不含內容與音檔；有單字還沒匯入或內容不正確時整份不還原。下載與還原都會記下日期；距離上次（沒有的話從第一天算起）滿 30 天時，`GET /api/summary` 的 `backupOverdue` 為 true。
+- `GET /api/backup` 下載學習進度，`PUT /api/backup` 用備份取代全部進度。備份用章節與單字辨識，讀過的短文用標題辨識，不含內容與音檔；有單字還沒匯入或內容不正確時整份不還原。下載與還原都會記下日期；距離上次（沒有的話從第一天算起）滿 30 天時，`GET /api/summary` 的 `backupOverdue` 為 true。加上 `?automatic=true` 時不記日期，給裝置每週自動留一份用；那一份放在瀏覽器的 `device-backup` 快取，登入過期時保留，自己按「登出」才刪掉，學過的單字比原本那份少時不覆蓋。
 - 除了 `GET /api/health` 與 `POST`、`DELETE /api/session`，所有 API 都要登入，音檔也是。登入期限 90 天，剩不到 60 天時打開網站會自動延長；`DELETE /api/sessions/others` 讓其他裝置全部登出。
 
 ## 設定、錯誤與日誌

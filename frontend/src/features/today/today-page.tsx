@@ -6,6 +6,7 @@ import { useOfflineCopy } from '@/features/book/offline-copy'
 import { fetchSession, keptSession } from '@/features/study/kept-session'
 import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { isUnreachable } from '@/lib/api'
+import { useDeviceBackup } from '@/lib/device-backup'
 import { useOutbox } from '@/lib/outbox'
 import { inRound, keptSummary, useSummary, type Summary } from '@/lib/summary'
 import { useReconnect } from '@/lib/use-reconnect'
@@ -24,6 +25,7 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   useQuery({ queryKey: ['next-round', summary.dataUpdatedAt], queryFn: fetchSession, enabled: hasRound, retry: false, gcTime: 0 })
   useKeptTomorrow(summary)
   useOfflineCopy(summary.isSuccess && summary.data.wordCount > 0)
+  useDeviceBackup(summary.isSuccess && summary.data.learnedCount > 0)
 
   const isOffline = stuck || summary.fetchStatus === 'paused' || isUnreachable(summary.failureReason)
   const session = isOffline ? keptSession() : null
