@@ -284,7 +284,7 @@ func TestUnknownWord(t *testing.T) {
 	}
 }
 
-func TestBacklogIsSplitIntoRoundsAndPausesNewWords(t *testing.T) {
+func TestBacklogIsSplitIntoRoundsWithAFewNewWords(t *testing.T) {
 	f := newFixture(t, 260)
 	_, err := f.pool.Exec(context.Background(), `
 		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
@@ -293,15 +293,15 @@ func TestBacklogIsSplitIntoRoundsAndPausesNewWords(t *testing.T) {
 		t.Fatal(err)
 	}
 	summary := f.summary()
-	if !summary.NewWordsPaused || summary.ReviewsDue != 151 || summary.ReviewsInRound != 30 || summary.NewInRound != 0 {
+	if !summary.ExtraWordsPaused || summary.ReviewsDue != 151 || summary.ReviewsInRound != 30 || summary.NewInRound != 3 {
 		t.Fatalf("got %+v", summary)
 	}
 	items := f.queue()
-	if len(items) != 30 || items[0].Word.Headword != "word000" {
+	if len(items) != 33 || items[0].Word.Headword != "word000" {
 		t.Fatalf("got %d items, first %s", len(items), items[0].Word.Headword)
 	}
 	f.review(items[0].Word.ID, study.Recalled)
-	if summary := f.summary(); !summary.NewWordsPaused || summary.NewInRound != 0 || summary.ReviewsInRound != 29 {
+	if summary := f.summary(); !summary.ExtraWordsPaused || summary.NewInRound != 3 || summary.ReviewsInRound != 29 {
 		t.Fatalf("got %+v", summary)
 	}
 }
@@ -528,7 +528,7 @@ func TestNewWordsShrinkWithTheBacklogTheDayStartedWith(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if summary := f.summary(); summary.NewGoal != 5 || summary.NewInRound != 5 || summary.NewWordsPaused {
+	if summary := f.summary(); summary.NewGoal != 5 || summary.NewInRound != 5 || summary.ExtraWordsPaused {
 		t.Fatalf("got %+v", summary)
 	}
 	for _, item := range f.queue()[:30] {

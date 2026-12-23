@@ -11,7 +11,7 @@ export type Summary = {
   newInRound: number
   repeatsInRound: number
   toRecall: number
-  newWordsPaused: boolean
+  extraWordsPaused: boolean
   newGoal: number
   introducedToday: number
   knownToday: number
@@ -72,7 +72,7 @@ export function describeBacklog({ reviewsDue, reviewsPerRound }: Summary) {
 }
 
 export function canLearnMore(summary: Summary) {
-  return (inRound(summary) === 0 || summary.roundFinished) && !summary.newWordsPaused && summary.notIntroduced > 0
+  return (inRound(summary) === 0 || summary.roundFinished) && !summary.extraWordsPaused && summary.notIntroduced > 0
 }
 
 const farthestProjectedDay = 1095
