@@ -50,6 +50,13 @@ export function affixColor(part: number) {
   return 'text-foreground'
 }
 
+const mostMeanings = 2
+
+export function shortMeaning(senses: Pick<Sense, 'meaning'>[]) {
+  const meanings = senses.flatMap(({ meaning }) => meaning.replace(/（書上[^）]*）/g, '').split('；'))
+  return [...new Set(meanings)].slice(0, mostMeanings).join('；')
+}
+
 export function groupRelated(related: Related[] | null) {
   const groups: { relation: Related['relation']; term: string; senses: Sense[] }[] = []
   for (const { relation, term, partOfSpeech, meaning } of related ?? []) {

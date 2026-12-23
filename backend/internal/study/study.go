@@ -230,6 +230,13 @@ func (p plan) reviewsFinished() bool {
 	return p.counts.reviewsDone > 0 && p.counts.reviewsDone%p.settings.reviewsPerRound == 0
 }
 
+func (p plan) reviewsExpected() int {
+	if p.reviewsFinished() {
+		return 0
+	}
+	return p.reviewsInRound()
+}
+
 func (p plan) reviewsInRound() int {
 	if p.reviewsFinished() && len(p.newWords)+len(p.toRecall) > 0 {
 		return 0

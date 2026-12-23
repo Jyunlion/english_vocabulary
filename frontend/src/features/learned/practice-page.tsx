@@ -128,6 +128,7 @@ function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/
   const [practice, setPractice] = useState<Practice>(() => ({ ...resumePractice(chosen, startingWords, state?.showsFinished), title }))
   const [turn, setTurn] = useState(0)
   const [restored, setRestored] = useState(false)
+  const [picked, setPicked] = useState<string | null>(null)
   const [words] = useState(startingWords)
   const { clue, total, pending, steps } = practice
   const current = pending.at(0)
@@ -149,6 +150,7 @@ function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/
   function show(next: Practice, isRestored = false) {
     update(next)
     setRestored(isRestored)
+    setPicked(null)
     setTurn((previous) => previous + 1)
     if (next.pending.length === 0) void queryClient.invalidateQueries({ queryKey: ['learned'] })
   }
@@ -159,7 +161,13 @@ function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/
     show(answer(practice, forgot))
   }
 
+  function changeClue() {
+    setPicked(null)
+    setPractice({ ...practice, clue: null })
+  }
+
   function undo() {
+    if (picked) return setPicked(null)
     const step = steps.at(-1)
     const word = words.find(({ id }) => id === step?.wordId)
     if (word?.relatedTo && !step?.forgot && !step?.wasMissed) saveLater(relatedTermPath(word.headword), 'DELETE')
@@ -174,7 +182,7 @@ function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/
         done={total - pending.length}
         total={total}
         remaining={current ? `還剩 ${pending.length} 個` : null}
-        onUndo={clue && steps.length > 0 ? undo : null}
+        onUndo={clue && (picked || steps.length > 0) ? undo : null}
       />
       {current && !clue && (
         <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
@@ -211,11 +219,11 @@ function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/
       )}
       {current && clue && (
         <>
-          <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3" onClick={() => setPractice({ ...practice, clue: null })}>
+          <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3" onClick={changeClue}>
             換練法
           </Button>
           {clue === 'choice' && current.options && current.relatedTo ? (
-            <ChoiceCard key={turn} word={current} origin={current.relatedTo} options={current.options} onAnswered={(isRight) => rate(current, !isRight)} />
+            <ChoiceCard key={turn} word={current} origin={current.relatedTo} options={current.options} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : (
             <Card
               key={turn}

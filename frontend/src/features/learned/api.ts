@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
-import type { Option } from '@/lib/book'
+import { shortMeaning, type Option } from '@/lib/book'
 import { withCopy } from '@/lib/copies'
 import { isWaiting, savedFirst } from '@/lib/outbox'
 import { relatedTermsOf } from './related-terms'
@@ -44,8 +44,8 @@ export function relatedTermPath(term: string) {
 
 function withOptions(word: StudiedWord, wrong: Option[] | undefined): StudiedWord {
   if (!wrong) return word
-  const meaning = [...new Set(word.senses.map((sense) => sense.meaning))].join('；')
-  return { ...word, options: [{ term: word.headword, meaning }, ...wrong] }
+  const explained = [{ term: word.headword, senses: word.senses }, ...wrong.map(({ term, meaning }) => ({ term, senses: [{ meaning }] }))]
+  return { ...word, options: explained.map(({ term, senses }) => ({ term, meaning: shortMeaning(senses) })) }
 }
 
 export function useRelatedTerms(enabled = true) {

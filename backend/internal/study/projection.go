@@ -67,7 +67,7 @@ func (s *Service) FinishOptions(ctx context.Context) (FinishOptions, error) {
 }
 
 func (s *Service) projection(ctx context.Context, p plan) (projection, error) {
-	projected := projection{today: p.today, settings: p.settings, reviewsNow: p.reviewsInRound(), newNow: len(p.newWords), attendance: 1}
+	projected := projection{today: p.today, settings: p.settings, reviewsNow: p.reviewsExpected(), newNow: len(p.newWords), attendance: 1}
 	var err error
 	if projected.cards, projected.unseen, projected.fresh, err = s.store.distinctCards(ctx); err != nil {
 		return projection{}, err

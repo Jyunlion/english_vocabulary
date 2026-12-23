@@ -32,7 +32,7 @@ export function BookProgress({ summary }: { summary: Summary }) {
   return (
     <section>
       <h2 className="text-xl font-bold">
-        學過 {summary.learnedCount} 個，已匯入 {summary.wordCount} 個
+        學過 {summary.learnedCount} 個，書裡共 {summary.wordCount} 個
       </h2>
       <progress className="book-progress mt-3" aria-label="全書進度" max={summary.wordCount} value={summary.learnedCount} />
       <RelatedProgress />
@@ -61,6 +61,7 @@ function RelatedProgress() {
   return (
     <p className="mt-3">
       單字附的衍生字和同義字有 {total} 個，記得 {data.remembered} 個。
+      {data.remembered + data.waiting === 0 && '學過單字後就能練。'}
     </p>
   )
 }
