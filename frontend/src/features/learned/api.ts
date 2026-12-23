@@ -3,6 +3,7 @@ import type { StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
 import { withCopy } from '@/lib/copies'
 import { savedFirst } from '@/lib/outbox'
+import { derivativesOf } from './derivatives'
 
 export type ForgottenWord = StudiedWord & { times: number }
 export type LookalikeWord = StudiedWord & { looksLike: string }
@@ -23,8 +24,13 @@ export function chosenWords({ days, oftenForgotten, forgottenLately, lookalikes 
   if (chosen === 'forgotten') return oftenForgotten
   if (chosen === 'week') return forgottenLately
   if (chosen === 'lookalikes') return lookalikes
+  if (chosen === 'derivatives') return recentDerivatives({ days })
   if (chosen === 'recent') return days.flatMap(({ words }) => words)
   return days.find(({ date }) => date === chosen)?.words ?? []
+}
+
+export function recentDerivatives({ days }: Pick<Learned, 'days'>) {
+  return derivativesOf(days.flatMap(({ words }) => words))
 }
 
 export function useLearned() {

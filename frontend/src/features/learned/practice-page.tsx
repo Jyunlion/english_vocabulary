@@ -6,12 +6,13 @@ import { Button } from '@/components/ui/button'
 import { Card, type Choice } from '@/features/study/card'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
-import { fromToday, learnedWords, useReadingWords, useSection, type StudiedWord } from '@/features/book/api'
-import { answer, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
+import { fromToday, learnedWords, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
+import { answer, derivativesPath, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { api } from '@/lib/api'
 import { chosenWords, useLearned } from './api'
+import { derivativesOf } from './derivatives'
 
 const preloadedWords = 4
 
@@ -62,12 +63,30 @@ export function ReadingPracticePage() {
 
 export function SectionPracticePage() {
   const { sectionId = '' } = useParams()
+  return <SectionRound sectionId={sectionId} chosen={sectionPath(sectionId)} wordsOf={learnedWords} titleOf={({ affix }) => affix} />
+}
+
+export function SectionDerivativesPage() {
+  const { sectionId = '' } = useParams()
+  return (
+    <SectionRound
+      sectionId={sectionId}
+      chosen={derivativesPath(sectionId)}
+      wordsOf={(section) => derivativesOf(learnedWords(section))}
+      titleOf={({ affix }) => `${affix} 的衍生字`}
+    />
+  )
+}
+
+type SectionRoundProps = { sectionId: string; chosen: string; wordsOf: (section: SectionDetail) => StudiedWord[]; titleOf: (section: SectionDetail) => string }
+
+function SectionRound({ sectionId, chosen, wordsOf, titleOf }: SectionRoundProps) {
   const path = sectionPath(sectionId)
   const section = useSection(sectionId)
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       {section.isSuccess ? (
-        <Round chosen={path} title={section.data.affix} words={learnedWords(section.data)} leaveTo={path} />
+        <Round chosen={chosen} title={titleOf(section.data)} words={wordsOf(section.data)} leaveTo={path} />
       ) : (
         <div className="px-5 py-6">
           <LeaveLink to={path} />
@@ -91,6 +110,7 @@ function Round({ chosen, title, words, leaveTo: usualLeaveTo = '/learned' }: Rou
   const [restored, setRestored] = useState(false)
   const { clue, total, pending, steps } = practice
   const current = pending.at(0)
+  const areDerivatives = words.some(({ derivedFrom }) => derivedFrom)
 
   useEffect(() => {
     const upcoming = pending.slice(0, preloadedWords).filter(({ audio }) => audio)
@@ -130,11 +150,13 @@ function Round({ chosen, title, words, leaveTo: usualLeaveTo = '/learned' }: Rou
               看英文，想意思
             </Button>
             <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'parts' })}>
-              看中文和構詞，想單字
+              {areDerivatives ? '看中文和原本的單字，想衍生字' : '看中文和構詞，想單字'}
             </Button>
-            <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'sentence' })}>
-              看例句，想單字
-            </Button>
+            {!areDerivatives && (
+              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'sentence' })}>
+                看例句，想單字
+              </Button>
+            )}
             {pending.some(({ newSentence }) => newSentence) && (
               <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'new-sentence' })}>
                 看沒讀過的句子，想單字
@@ -169,6 +191,7 @@ function Round({ chosen, title, words, leaveTo: usualLeaveTo = '/learned' }: Rou
           total={total}
           missed={words.filter(({ id }) => practice.missed.includes(id))}
           leaveTo={leaveTo}
+          canSchedule={!areDerivatives}
           isScheduled={practice.scheduled ?? false}
           onScheduled={() => markScheduled(chosen)}
           onRepeat={(missed) => show({ ...startPractice(missed, clue), title })}
@@ -178,9 +201,9 @@ function Round({ chosen, title, words, leaveTo: usualLeaveTo = '/learned' }: Rou
   )
 }
 
-type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
+type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; canSchedule: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
 
-function Finished({ total, missed, leaveTo, isScheduled, onScheduled, onRepeat }: FinishedProps) {
+function Finished({ total, missed, leaveTo, canSchedule, isScheduled, onScheduled, onRepeat }: FinishedProps) {
   const queryClient = useQueryClient()
   const review = useMutation({
     mutationFn: () => api('/reviews/tomorrow', 'POST', { wordIds: missed.map(({ id }) => id) }),
@@ -212,7 +235,7 @@ function Finished({ total, missed, leaveTo, isScheduled, onScheduled, onRepeat }
         </ul>
       )}
       <p role="status" className="mt-3">
-        {isAskedForTomorrow ? '好，明天會先複習這幾個。' : '練習不影響原本的複習安排，該複習時還是會出現。'}
+        {isAskedForTomorrow ? '好，明天會先複習這幾個。' : canSchedule ? '練習不影響原本的複習安排，該複習時還是會出現。' : '衍生字不排進每天的複習，想練時再來。'}
       </p>
       {review.error && (
         <p role="alert" className="mt-3 text-destructive">
@@ -225,7 +248,7 @@ function Finished({ total, missed, leaveTo, isScheduled, onScheduled, onRepeat }
             再練這 {missed.length} 個
           </Button>
         )}
-        {missed.length > 0 && !isAskedForTomorrow && (
+        {canSchedule && missed.length > 0 && !isAskedForTomorrow && (
           <Button variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" disabled={review.isPending} onClick={() => review.mutate()}>
             明天複習這 {missed.length} 個
           </Button>

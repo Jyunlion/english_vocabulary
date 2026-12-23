@@ -23,6 +23,7 @@ export type Word = {
   senses: Sense[]
   related: Related[] | null
   examples: Example[]
+  derivedFrom?: Pick<Word, 'headword' | 'senses'>
 }
 
 export const relationLabel: Record<Related['relation'], string> = {

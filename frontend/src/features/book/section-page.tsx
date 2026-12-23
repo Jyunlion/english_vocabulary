@@ -2,7 +2,8 @@ import { ChevronLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { canListen } from '@/features/learned/clips'
-import { practiceLeft, sectionPath } from '@/features/learned/kept-practice'
+import { derivativesOf } from '@/features/learned/derivatives'
+import { derivativesPath, practiceLeft, sectionPath } from '@/features/learned/kept-practice'
 import { QueryState } from '@/components/query-state'
 import { affixColor } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
@@ -60,6 +61,8 @@ function SectionPractice({ section }: { section: SectionDetail }) {
   const words = learnedWords(section)
   const path = sectionPath(section.id)
   const left = practiceLeft(path)
+  const derivatives = derivativesOf(words)
+  const derivativesLeft = practiceLeft(derivativesPath(section.id))
   if (words.length === 0) return null
   return (
     <div className="mt-6 flex flex-wrap gap-3">
@@ -69,6 +72,11 @@ function SectionPractice({ section }: { section: SectionDetail }) {
       {canListen(words) && (
         <Button asChild variant="outline" className="h-12 text-base">
           <Link to={`${path}/listen`}>連續播放</Link>
+        </Button>
+      )}
+      {derivatives.length > 0 && (
+        <Button asChild variant="outline" className="h-12 text-base">
+          <Link to={`${derivativesPath(section.id)}/practice`}>{derivativesLeft > 0 ? `接著練衍生字，還剩 ${derivativesLeft} 個` : `練習衍生字 ${derivatives.length} 個`}</Link>
         </Button>
       )}
     </div>

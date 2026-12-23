@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { DerivativeDetail, DerivativePrompt } from '@/components/word/derivative-prompt'
 import { PartsPrompt } from '@/components/word/parts-prompt'
 import { SoundPrompt } from '@/components/word/sound-prompt'
 import { Highlighted } from '@/components/word/highlighted'
@@ -119,7 +120,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
               想想是哪個單字
             </h1>
           )}
-          {asksParts && <PartsPrompt word={word} />}
+          {asksParts && (word.derivedFrom ? <DerivativePrompt origin={word.derivedFrom} senses={word.senses} /> : <PartsPrompt word={word} />)}
           {!hidesHeading && (
             <>
               <WordHeading ref={heading} word={word} player={player} />
@@ -135,7 +136,11 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
         </section>
         {revealed && (
           <div className="space-y-7 px-5 py-7 sm:px-8">
-            <WordDetail word={word} player={player} meaningRef={meaning} newSentence={newSentence} />
+            {word.derivedFrom ? (
+              <DerivativeDetail origin={word.derivedFrom} senses={word.senses} />
+            ) : (
+              <WordDetail word={word} player={player} meaningRef={meaning} newSentence={newSentence} />
+            )}
             {isIntroduced && <p>例句裡看不懂的字，點一下就看得到意思。</p>}
             {isIntroduced && <WordPartsGuide opens="first-time" />}
             <p className="text-muted-foreground">
