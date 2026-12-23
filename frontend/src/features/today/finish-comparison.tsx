@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils'
 type Option = { count: number; days: number }
 type FinishOptions = { newPerDay: Option[]; reviewsPerRound: Option[] }
 
+const noticeableDays = 21
+
 export function FinishComparison({ summary }: { summary: Summary }) {
   const { date, newPerDay, reviewsPerRound } = summary
   const [isOpen, setIsOpen] = useState(false)
@@ -30,6 +32,9 @@ export function FinishComparison({ summary }: { summary: Summary }) {
             {(data) => (
               <>
                 <Comparison title="每天新單字" options={data.newPerDay} chosen={newPerDay} date={date} minutes={(count) => minutesFor(reviewsPerRound + count * 2)} />
+                {addingWordsHardlyHelps(data.newPerDay, newPerDay) && (
+                  <p>每天學更多新單字，學完的時間也差不多，因為複習變多時，新單字會先減少。想早點學完，可以調多每輪複習。</p>
+                )}
                 {newPerDay > 0 && (
                   <Comparison title="每輪複習" options={data.reviewsPerRound} chosen={reviewsPerRound} date={date} minutes={(count) => minutesFor(count + newPerDay * 2)} />
                 )}
@@ -41,6 +46,12 @@ export function FinishComparison({ summary }: { summary: Summary }) {
       )}
     </details>
   )
+}
+
+function addingWordsHardlyHelps(options: Option[], chosen: number) {
+  const more = options.filter(({ count }) => count >= chosen)
+  const now = more.find(({ count }) => count === chosen)
+  return now !== undefined && more.length > 1 && more.every(({ days }) => days > now.days - noticeableDays)
 }
 
 type ComparisonProps = { title: string; options: Option[]; chosen: number; date: string; minutes: (count: number) => number }

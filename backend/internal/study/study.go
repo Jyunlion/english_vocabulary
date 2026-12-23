@@ -229,6 +229,17 @@ func (p plan) reviewsInRound() int {
 	return min(len(p.reviews), p.settings.reviewsPerRound-p.counts.reviewsDone%p.settings.reviewsPerRound)
 }
 
+func (p plan) recallsByDay() (seenEarlier, seenToday []int64) {
+	for _, id := range p.toRecall {
+		if p.cards[id].IntroducedOn.Before(p.today) {
+			seenEarlier = append(seenEarlier, id)
+		} else {
+			seenToday = append(seenToday, id)
+		}
+	}
+	return seenEarlier, seenToday
+}
+
 func (p plan) roundReviews() []int64 {
 	var missed, waiting []int64
 	for _, id := range p.reviews {
@@ -363,7 +374,8 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 		return Queue{}, err
 	}
 	reviews := p.roundReviews()
-	ids := append(append(append([]int64{}, reviews...), p.newWords...), p.toRecall...)
+	seenEarlier, seenToday := p.recallsByDay()
+	ids := slices.Concat(seenEarlier, reviews, p.newWords, seenToday)
 	inRound := len(ids)
 	ids = append(ids, p.spare...)
 	words, err := s.book.Words(ctx, ids)

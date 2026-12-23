@@ -65,13 +65,13 @@ export function Assignment({ summary }: { summary: Summary }) {
       {summary.reviewsDue > summary.reviewsInRound && (
         <p className="mt-3">
           {summary.reviewsInRound > 0
-            ? `總共累積了 ${summary.reviewsDue} 個，一輪先做 ${summary.reviewsInRound} 個。`
-            : `另外累積的 ${summary.reviewsDue} 個複習，留到下一輪再做。`}
+            ? '先複習最容易忘的，其他的之後幾天會輪到。'
+            : '複習今天做滿一輪了，其他的之後幾天會輪到。'}
         </p>
       )}
       {cameBackAfterBreak(summary) && <p className="mt-3">沒來那幾天的複習排在一起，所以比較多；做完就會慢慢回到平常的量。</p>}
       {summary.newInRound > 0 && summary.newGoal < summary.newPerDay && (
-        <p className="mt-3">累積的複習比較多，今天的新單字從 {summary.newPerDay} 個減為 {summary.newGoal} 個。</p>
+        <p className="mt-3">等著複習的比較多，今天的新單字從 {summary.newPerDay} 個減為 {summary.newGoal} 個。</p>
       )}
       {summary.reviewedToday > 0 && <p className="mt-3">今天已經回想 {summary.reviewedToday} 個。</p>}
       {summary.newInRound > 0 && <p className="mt-3">新單字先看一遍，最後再回想一遍。</p>}

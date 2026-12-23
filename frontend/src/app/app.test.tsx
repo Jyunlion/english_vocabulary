@@ -119,13 +119,13 @@ test('signing in shows why a password was refused, then opens today', async () =
 test('a large backlog explains the round size', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 180, reviewsInRound: 30 } }]
   open('/')
-  expect(await screen.findByText(/總共累積了 180 個，一輪先做 30 個。/)).toBeInTheDocument()
+  expect(await screen.findByText('先複習最容易忘的，其他的之後幾天會輪到。')).toBeInTheDocument()
 })
 
 test('a growing backlog explains why there are fewer new words', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, newPerDay: 10, reviewsDue: 90, reviewsInRound: 30, newInRound: 5, newGoal: 5 } }]
   open('/')
-  expect(await screen.findByText('累積的複習比較多，今天的新單字從 10 個減為 5 個。')).toBeInTheDocument()
+  expect(await screen.findByText('等著複習的比較多，今天的新單字從 10 個減為 5 個。')).toBeInTheDocument()
 })
 
 test('a new word that is already known skips the recall', async () => {
@@ -158,7 +158,7 @@ test('reviews beyond the finished round wait until the new words are done', asyn
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 7, reviewsInRound: 0, newInRound: 8, reviewedToday: 30 } }]
   open('/')
   expect(await screen.findByRole('heading', { name: '學 8 個新單字' })).toBeInTheDocument()
-  expect(screen.getByText('另外累積的 7 個複習，留到下一輪再做。')).toBeInTheDocument()
+  expect(screen.getByText('複習今天做滿一輪了，其他的之後幾天會輪到。')).toBeInTheDocument()
 })
 
 test('after a full round the start page says that resting is fine', async () => {
@@ -254,7 +254,7 @@ test('the last words can be learned at once, even with reviews waiting', async (
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 70, reviewsInRound: 40, reviewsPerRound: 40, roundFinished: true, newInRound: 0, toRecall: 0, reviewedToday: 40, notIntroduced: 26 } }]
   replies['POST /api/extra-words'] = [{ status: 204 }]
   open('/')
-  expect(await screen.findByText(/再做 2 輪就全部追上/)).toBeInTheDocument()
+  expect(await screen.findByText(/不用一次補完/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '把剩下的 26 個學完' }))
   expect(await screen.findByRole('button', { name: '看答案' })).toBeInTheDocument()
   expect(requests.find(({ key }) => key === 'POST /api/extra-words')?.body).toEqual({ count: 26 })
@@ -482,7 +482,7 @@ test('practicing forgotten words repeats the unsure ones and saves nothing', asy
   await userEvent.click(screen.getByRole('link', { name: '回到今天' }))
   await userEvent.click(await screen.findByRole('link', { name: '常忘記的做完了，還不熟的有 1 個' }))
   await userEvent.click(await screen.findByRole('button', { name: '明天複習這 1 個' }))
-  expect(await screen.findByText('好，這幾個最晚明天就會複習到。')).toBeInTheDocument()
+  expect(await screen.findByText('好，明天會先複習這幾個。')).toBeInTheDocument()
   expect(requests.at(-1)?.body).toEqual({ wordIds: [word.id] })
 })
 
@@ -866,12 +866,13 @@ test('all recently learned words can be played in one go', async () => {
 test('the finish dates of other settings can be compared', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-10', newPerDay: 10, reviewsPerRound: 40, notIntroduced: 300, daysToFinish: 40 } }]
   replies['GET /api/finish-options'] = [
-    { status: 200, body: { newPerDay: [{ count: 5, days: 1095 }, { count: 10, days: 40 }], reviewsPerRound: [{ count: 40, days: 40 }] } },
+    { status: 200, body: { newPerDay: [{ count: 5, days: 1095 }, { count: 10, days: 40 }, { count: 20, days: 35 }], reviewsPerRound: [{ count: 40, days: 40 }] } },
   ]
   open('/')
   await userEvent.click(await screen.findByText('比較不同個數多久學完'))
   expect(await screen.findByRole('row', { name: '5 個 三年以上 8 分鐘' })).toBeInTheDocument()
   expect(screen.getByRole('row', { name: /10 個 2026 年 4 月中旬/ })).toHaveAttribute('aria-current', 'true')
+  expect(screen.getByText(/每天學更多新單字，學完的時間也差不多/)).toBeInTheDocument()
 })
 
 test('another story can be suggested', async () => {

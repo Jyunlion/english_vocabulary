@@ -4,7 +4,7 @@ import { keep, kept } from '@/lib/kept-today'
 
 type Step = { wordId: number; forgot: boolean; wasMissed: boolean }
 
-export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[]; missed: number[]; steps: Step[]; title?: string }
+export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[]; missed: number[]; steps: Step[]; title?: string; scheduled?: boolean }
 type Stored = Omit<Practice, 'clue' | 'pending'> & { clue: Clue; pending: number[] }
 type AllStored = Record<string, Stored>
 
@@ -32,8 +32,9 @@ export function keepPractice(chosen: string, { clue, pending, ...practice }: Pra
   keep(storageKey, isWorthKeeping ? { ...others, [chosen]: current } : others)
 }
 
-export function dropPractice(chosen: string) {
-  keep(storageKey, Object.fromEntries(Object.entries(stored()).filter(([key]) => key !== chosen)))
+export function markScheduled(chosen: string) {
+  const practices = stored()
+  if (practices[chosen]) keep(storageKey, { ...practices, [chosen]: { ...practices[chosen], scheduled: true } })
 }
 
 function isFinished(practice?: Stored) {
@@ -45,7 +46,7 @@ export function practiceLeft(chosen: string) {
 }
 
 export function practicesToday() {
-  return Object.entries(stored()).map(([chosen, { pending, missed, title }]) => ({ chosen, left: pending.length, missed: missed.length, title }))
+  return Object.entries(stored()).map(([chosen, { pending, missed, title, scheduled = false }]) => ({ chosen, left: pending.length, missed: missed.length, title, scheduled }))
 }
 
 export function startPractice(words: StudiedWord[], clue: Clue | null = null): Practice {

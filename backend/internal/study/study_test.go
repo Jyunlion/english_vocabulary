@@ -658,6 +658,57 @@ func TestMissedPracticeWordsCanBeReviewedTomorrow(t *testing.T) {
 	}
 }
 
+func TestWordsAskedForTomorrowComeBeforeTheBacklog(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 40)
+	if err := f.service.SetReviewsPerRound(ctx, 20); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.SetNewPerDay(ctx, 30); err != nil {
+		t.Fatal(err)
+	}
+	var ids []int64
+	for _, item := range f.queue() {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+		ids = append(ids, item.Word.ID)
+	}
+	f.now = f.now.AddDate(0, 0, 10)
+	last := f.queue()[19].Word.ID
+	wanted := []int64{ids[len(ids)-1], ids[len(ids)-2]}
+	if slices.Contains(wanted, last) || slices.ContainsFunc(f.queue(), func(item study.QueueItem) bool { return slices.Contains(wanted, item.Word.ID) }) {
+		t.Fatal("the asked words should start outside the round")
+	}
+	if err := f.service.ReviewByTomorrow(ctx, wanted); err != nil {
+		t.Fatal(err)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	for _, item := range f.queue()[:2] {
+		if !slices.Contains(wanted, item.Word.ID) {
+			t.Fatalf("got word %d first, want one of %v", item.Word.ID, wanted)
+		}
+		f.review(item.Word.ID, study.Forgot)
+	}
+	if first := f.queue()[0].Word.ID; slices.Contains(wanted, first) {
+		t.Fatalf("got word %d first again after it was answered", first)
+	}
+}
+
+func TestWordsSeenOnAnEarlierDayAreRecalledFirst(t *testing.T) {
+	f := newFixture(t, 12)
+	opening := f.queue()
+	f.introduce(opening[0].Word.ID)
+	f.review(opening[0].Word.ID, study.Recalled)
+	f.introduce(opening[1].Word.ID)
+	if left := f.queue(); left[len(left)-1].Word.ID != opening[1].Word.ID {
+		t.Fatal("a word seen today should be recalled last")
+	}
+	f.now = f.now.AddDate(0, 0, 10)
+	if next := f.queue(); next[0].Word.ID != opening[1].Word.ID || next[1].Word.ID != opening[0].Word.ID {
+		t.Fatalf("got words %d and %d first", next[0].Word.ID, next[1].Word.ID)
+	}
+}
+
 func TestFinishOptionsAgreeWithTheSummary(t *testing.T) {
 	f := newFixture(t, 200)
 	options, err := f.service.FinishOptions(context.Background())
