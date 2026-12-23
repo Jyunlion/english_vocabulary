@@ -13,6 +13,7 @@ import (
 )
 
 const (
+	promisedDays           = 1
 	pauseExtraWordsBeyond  = 100
 	recentDays             = 14
 	paceDays               = 56

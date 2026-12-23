@@ -89,7 +89,7 @@ export function describeCatchingUp({ date, daysToCatchUp, reviewsPerRound }: Sum
   const canDoMore = reviewsPerRound < mostReviewsPerRound
   const advice = canDoMore ? '，想快一點可以把每輪複習調多' : ''
   if (daysToCatchUp >= farthestProjectedDay) return `其他的之後會輪到；照現在的個數，等著複習的會一直有${advice}。`
-  const when = daysToCatchUp <= fewDays ? `大約 ${Math.max(daysToCatchUp, 1)} 天後` : `大約 ${partOfMonth(date, daysToCatchUp)}`
+  const when = daysToCatchUp <= 1 ? '明天就能' : daysToCatchUp <= fewDays ? `大約 ${daysToCatchUp} 天後` : `大約 ${partOfMonth(date, daysToCatchUp)}`
   return `其他的之後會輪到，不用一次補完；每天做一輪的話，${when}補完${daysToCatchUp >= longBacklogDays ? advice : ''}。`
 }
 

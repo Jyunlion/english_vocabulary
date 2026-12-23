@@ -39,7 +39,7 @@ test('the first round after a missed day explains why it is longer', () => {
 test('a backlog says when it will be gone, and how to get there sooner', () => {
   const backlog = { ...base, reviewsPerRound: 40 }
   expect(describeCatchingUp(backlog)).toBe('其他的之後幾天會輪到，不用一次補完。')
-  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 0 })).toContain('大約 1 天後補完。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 0 })).toContain('明天就能補完。')
   expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45 })).toBe('其他的之後會輪到，不用一次補完；每天做一輪的話，大約 2027 年 2 月上旬補完，想快一點可以把每輪複習調多。')
   expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45, reviewsPerRound: 50 })).toContain('上旬補完。')
   expect(describeCatchingUp({ ...backlog, daysToCatchUp: 1095 })).toContain('會一直有，想快一點可以把每輪複習調多。')
