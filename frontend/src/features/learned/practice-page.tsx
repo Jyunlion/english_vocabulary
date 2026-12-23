@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Card, type Choice } from '@/features/study/card'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { learnedWords, useSection, type StudiedWord } from '@/features/book/api'
-import { answer, keepPractice, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
+import { answer, dropPractice, finishedPractice, keepPractice, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { api } from '@/lib/api'
@@ -88,7 +88,8 @@ type RoundProps = { chosen: string; title?: string; words: StudiedWord[]; leaveT
 
 function Round({ chosen, title, words, leaveTo = '/learned' }: RoundProps) {
   const queryClient = useQueryClient()
-  const [practice, setPractice] = useState<Practice>(() => ({ ...resumePractice(chosen, words), title }))
+  const { state } = useLocation()
+  const [practice, setPractice] = useState<Practice>(() => ({ ...resumePractice(chosen, words, state === finishedPractice), title }))
   const [turn, setTurn] = useState(0)
   const [restored, setRestored] = useState(false)
   const { clue, total, pending, steps } = practice
@@ -171,6 +172,7 @@ function Round({ chosen, title, words, leaveTo = '/learned' }: RoundProps) {
           total={total}
           missed={words.filter(({ id }) => practice.missed.includes(id))}
           leaveTo={leaveTo}
+          onScheduled={() => dropPractice(chosen)}
           onRepeat={(missed) => show({ ...startPractice(missed, clue), title })}
         />
       )}
@@ -178,13 +180,14 @@ function Round({ chosen, title, words, leaveTo = '/learned' }: RoundProps) {
   )
 }
 
-type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; onRepeat: (missed: StudiedWord[]) => void }
+type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
 
-function Finished({ total, missed, leaveTo, onRepeat }: FinishedProps) {
+function Finished({ total, missed, leaveTo, onScheduled, onRepeat }: FinishedProps) {
   const queryClient = useQueryClient()
   const review = useMutation({
     mutationFn: () => api('/reviews/tomorrow', 'POST', { wordIds: missed.map(({ id }) => id) }),
     onSuccess: () => {
+      onScheduled()
       void queryClient.invalidateQueries({ queryKey: ['summary'] })
       void queryClient.invalidateQueries({ queryKey: ['sections'] })
     },

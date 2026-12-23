@@ -15,6 +15,7 @@ type Props = { word: Word; player: ClipPlayer; meaningRef?: Ref<HTMLUListElement
 export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
   const [note, setNote] = useWordNote(word)
   const { pathname } = useLocation()
+  const ownSentences = word.ownSentences?.filter(({ readingId }) => pathname !== `/readings/${readingId}`)
   const related = groupRelated(word.related)
   return (
     <div className="space-y-7">
@@ -69,6 +70,20 @@ export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
             </details>
           </li>
         )}
+        {ownSentences?.map((sentence) => (
+          <li key={sentence.readingId}>
+            <p lang="en" className="text-lg leading-relaxed">
+              <Highlighted example={sentence} />
+            </p>
+            <Link
+              to={`/readings/${sentence.readingId}`}
+              state={pathname === '/study' ? fromStudy : null}
+              className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              你貼的文章：{sentence.title}
+            </Link>
+          </li>
+        ))}
       </ul>
       {related.length > 0 && (
         <ul className="space-y-1">

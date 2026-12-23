@@ -127,6 +127,9 @@ func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 	if err := s.addStorySentences(ctx, words); err != nil {
 		return nil, err
 	}
+	if err := s.addOwnSentences(ctx, words); err != nil {
+		return nil, err
+	}
 	if err := s.addNewSentences(ctx, words); err != nil {
 		return nil, err
 	}

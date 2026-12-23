@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { fromToday, useReadings } from '@/features/book/api'
 import { afterPassing, keepPassedStories, nextStory, passedStories, suggestedStories } from '@/features/book/stories'
 import { dayLabel } from '@/features/learned/day-label'
-import { readingPath, unfinishedPractices } from '@/features/learned/kept-practice'
+import { finishedPractice, practicesToday, readingPath } from '@/features/learned/kept-practice'
 import { type Summary } from '@/lib/summary'
 
 const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', recent: '最近學的', week: '最近 7 天忘過的' }
@@ -20,25 +20,25 @@ export function NextReading({ summary }: { summary: Summary }) {
       <Link to="/articles/new">貼上自己找的英文文章</Link>
     </Button>
   )
-  const unfinished = unfinishedPractices().flatMap(({ chosen, left, title }) => {
+  const practiced = practicesToday().flatMap(({ chosen, title, ...counts }) => {
     const reading = readings?.find(({ id }) => readingPath(id) === chosen)
-    if (reading) return { path: `${chosen}/practice`, title: reading.title, lang: 'en', left }
-    if (title) return { path: `${chosen}/practice`, title, lang: 'en', left }
+    if (reading) return { path: `${chosen}/practice`, title: reading.title, lang: 'en', ...counts }
+    if (title) return { path: `${chosen}/practice`, title, lang: 'en', ...counts }
     if (chosen.startsWith(readingPath(''))) return []
-    return { path: `/practice/${chosen}`, title: listNames[chosen] ?? `${dayLabel(chosen, summary.date)}學的`, lang: undefined, left }
+    return { path: `/practice/${chosen}`, title: listNames[chosen] ?? `${dayLabel(chosen, summary.date)}學的`, lang: undefined, ...counts }
   })
-  const practices = unfinished.length > 0 && (
+  const practices = practiced.length > 0 && (
     <section>
-      <h2 className="text-xl font-bold">練習還沒做完</h2>
+      <h2 className="text-xl font-bold">今天的練習</h2>
       <ul className="mt-3 border-t">
-        {unfinished.map(({ path, title, lang, left }) => (
+        {practiced.map(({ path, title, lang, left, missed }) => (
           <li key={path} className="border-b">
-            <Link to={path} className="flex min-h-11 items-center gap-3 py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <Link to={path} state={left === 0 ? finishedPractice : null} className="flex min-h-11 items-center gap-3 py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
               <span className="flex-1">
                 <span lang={lang} className="block text-lg font-bold">
                   {title}
                 </span>
-                接著練習，還剩 {left} 個
+                {left > 0 ? `接著練習，還剩 ${left} 個` : `做完了，還不熟的有 ${missed} 個`}
               </span>
               <ChevronRight aria-hidden className="size-5 shrink-0" />
             </Link>
