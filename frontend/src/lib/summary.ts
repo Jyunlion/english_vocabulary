@@ -30,6 +30,8 @@ export type Summary = {
   startedOn: string
   activeDayCount: number
   firmCount: number
+  weekLearned?: number
+  weekFirm?: number
   forgottenCount: number
   activeLately: number
   latelyDays: number
@@ -65,6 +67,11 @@ export function describeJourney({ startedOn, activeDayCount, wordCount, firmCoun
   const [year, month, day] = startedOn.split('-').map(Number)
   const firm = firmCount > 0 ? `，其中 ${firmCount} 個已經記牢，隔三個星期以上還想得起來` : ''
   return `從 ${year} 年 ${month} 月 ${day} 日開始，來學了 ${activeDayCount} 天，${wordCount} 個單字都學過了${firm}。`
+}
+
+export function describeWeek({ weekLearned = 0, weekFirm = 0 }: Summary) {
+  const gains = [weekLearned > 0 && `新學 ${weekLearned} 個`, weekFirm > 0 && `記牢 ${weekFirm} 個，隔三個星期以上還想得起來`].filter(Boolean)
+  return gains.length > 0 ? `最近 7 天${gains.join('，')}。` : null
 }
 
 export function describeBacklog({ extraWordsPaused }: Summary) {

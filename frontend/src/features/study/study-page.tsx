@@ -10,7 +10,7 @@ import { hasChosenAutoPlay, isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater, useOutbox } from '@/lib/outbox'
 import { recordStep } from '@/lib/pace'
 import { reviewsWithSentences } from '@/lib/review-sentences'
-import { canLearnMore, describeBacklog, describeJourney, hasFinishedBook, inRound, useSummary } from '@/lib/summary'
+import { canLearnMore, describeBacklog, describeJourney, describeWeek, hasFinishedBook, inRound, useSummary } from '@/lib/summary'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
 import { keepSession, keepSteps, keptSteps, loadSession } from './kept-session'
@@ -190,16 +190,24 @@ function Finished({ hasSound, learned, recalled, known, onNextRound }: FinishedP
 
   const upToDate = waiting === 0 && summary.isSuccess && summary.fetchStatus === 'idle' ? summary.data : null
   const isOffline = stuck || summary.isError || summary.fetchStatus === 'paused'
+  const week = upToDate && describeWeek({ ...upToDate, weekLearned: 0 })
   const remaining = upToDate ? inRound(upToDate) : 0
   const [offersAutoPlay] = useState(() => hasSound && !hasChosenAutoPlay())
   const finishedBook = learned + known > 0 && upToDate && hasFinishedBook(upToDate) ? upToDate : null
   const results = [learned > 0 && `學了 ${learned} 個新單字`, recalled > 0 && `想起 ${recalled} 個單字`, known > 0 && `${learned + recalled > 0 ? '另外' : '有'} ${known} 個早就會了`].filter(Boolean)
+  const canRest = remaining === 0 || upToDate?.roundFinished === true
+  const nextRound = remaining > 0 && (
+    <Button variant={canRest ? 'outline' : 'default'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" onClick={onNextRound}>
+      再做一輪
+    </Button>
+  )
   return (
     <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
       <h1 className="text-3xl font-bold">{finishedBook ? '整本書學完了' : isOffline || remaining > 0 ? '這一輪做完了' : '今天的份做完了'}</h1>
       {finishedBook && <p className="mt-3 text-lg">{describeJourney(finishedBook)}</p>}
       {finishedBook && <p className="mt-3 text-lg">接下來不用再學新的，每天打開做完複習就好{finishedBook.dueTomorrow > 0 && `，明天是 ${finishedBook.dueTomorrow} 個`}。還沒記牢的會比較常出現。</p>}
       {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
+      {week && !finishedBook && <p className="mt-3 text-lg">{week}</p>}
       {upToDate && !finishedBook && upToDate.sectionsFinished.length > 0 && (
         <p className="mt-3 text-lg">
           <strong lang="en">{upToDate.sectionsFinished.join(', ')}</strong> 的單字都學過了。
@@ -214,14 +222,11 @@ function Finished({ hasSound, learned, recalled, known, onNextRound }: FinishedP
         </div>
       )}
       <div className="mt-7 flex flex-wrap gap-3">
-        {remaining > 0 && (
-          <Button className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" onClick={onNextRound}>
-            再做一輪
-          </Button>
-        )}
-        <Button asChild variant={remaining > 0 ? 'outline' : 'default'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
+        {!canRest && nextRound}
+        <Button asChild variant={canRest ? 'default' : 'outline'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
           <Link to="/">回到今天</Link>
         </Button>
+        {canRest && nextRound}
         {finishedBook && (
           <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
             <Link to="/learned">看記得多少</Link>

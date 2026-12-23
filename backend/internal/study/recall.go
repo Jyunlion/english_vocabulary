@@ -44,6 +44,19 @@ func (s *Store) firmCount(ctx context.Context) (int, error) {
 	return count, nil
 }
 
+func (s *Store) gainsSince(ctx context.Context, since time.Time) (learned, firm int, err error) {
+	err = s.pool.QueryRow(ctx, `
+		SELECT count(*) FILTER (WHERE introduced_on >= $1 AND last_reviewed_on IS NOT NULL),
+		       count(*) FILTER (WHERE stability >= $2 AND (
+		           SELECT coalesce(prior_stability, 0) < $2 FROM reviews
+		           WHERE reviews.word_id = cards.word_id AND reviewed_on >= $1 ORDER BY reviewed_at LIMIT 1))
+		FROM cards`, since, firmStability).Scan(&learned, &firm)
+	if err != nil {
+		return 0, 0, fmt.Errorf("count recent gains: %w", err)
+	}
+	return learned, firm, nil
+}
+
 func (s *Store) upcoming(ctx context.Context, today time.Time, days int) ([]DueDay, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT to_char($1::date + day, 'YYYY-MM-DD'), (

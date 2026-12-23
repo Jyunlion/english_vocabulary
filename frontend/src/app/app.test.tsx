@@ -122,6 +122,12 @@ test('a large backlog explains the round size', async () => {
   expect(await screen.findByText('先複習最容易忘的，其他的之後幾天會輪到。')).toBeInTheDocument()
 })
 
+test('today shows what was gained in the last week', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, weekLearned: 12, weekFirm: 4 } }]
+  open('/')
+  expect(await screen.findByText('最近 7 天新學 12 個，記牢 4 個，隔三個星期以上還想得起來。')).toBeInTheDocument()
+})
+
 test('a growing backlog explains why there are fewer new words', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, newPerDay: 10, reviewsDue: 90, reviewsInRound: 30, newInRound: 5, newGoal: 5 } }]
   open('/')
