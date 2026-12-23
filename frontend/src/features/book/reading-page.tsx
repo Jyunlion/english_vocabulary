@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, Square, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
@@ -13,8 +13,10 @@ import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { DeleteArticle } from './delete-article'
 import { fromStudy, fromToday, lookupText, useKeptLookups, useReadings, type Paragraph, type Reading, type ReadingTitle } from './api'
+import { GlossedText } from './glossed-text'
 import { savedPlace, savePlace } from './reading-place'
 import { nextStory, passedStories, suggestedStories } from './stories'
+import { WordGloss } from './word-gloss'
 import { WordLookup } from './word-lookup'
 
 const origins: Record<string, { to: string; label: string } | undefined> = {
@@ -49,10 +51,12 @@ export function ReadingPage() {
 }
 
 function Article({ reading }: { reading: Reading }) {
-  const { id, title, translation, page, extra, own, paragraphs } = reading
+  const { id, title, translation, page, extra, own, paragraphs, glosses = {} } = reading
   const hasBookWords = paragraphs.some(({ focus }) => focus && focus.length > 0)
+  const hasGlosses = Object.keys(glosses).length > 0
   const origin = own ? '' : extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`
   const [lookup, setLookup] = useState<string | null>(null)
+  const [plain, setPlain] = useState<string | null>(null)
   const [place] = useState(() => savedPlace(id))
   const body = useRef<HTMLDivElement>(null)
   const { read, stop, reading: readingAloud, failed } = useReadAloud()
@@ -77,12 +81,12 @@ function Article({ reading }: { reading: Reading }) {
   }, [id])
 
   return (
-    <article className={cn(lookup && 'pb-[55dvh]')}>
+    <article className={cn((lookup || plain) && 'pb-[55dvh]')}>
       <h1 lang="en" className="text-3xl font-bold text-balance wrap-anywhere">
         {title}
       </h1>
       {translation && <p className="mt-2 text-lg">{translation}</p>}
-      <p className="mt-2 text-muted-foreground">{hasBookWords ? `${origin}點有底線的單字，可以查意思。` : '這篇沒有用到書裡的單字，所以沒有底線。'}</p>
+      <p className="mt-2 text-muted-foreground">{hasBookWords ? `${origin}點有底線的單字，可以看完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && '其他的字也可以點，看簡單的意思。'}</p>
       {canReadAloud && (
         <Button
           variant="outline"
@@ -113,11 +117,18 @@ function Article({ reading }: { reading: Reading }) {
             key={index}
             paragraph={paragraph}
             own={own}
+            glosses={glosses}
             isReadAloud={readingAloud === index}
             onReadAloud={() => (readingAloud === index ? stop() : read(texts, index))}
             onLookup={(text) => {
               stop()
+              setPlain(null)
               setLookup(text)
+            }}
+            onPlainLookup={(word) => {
+              stop()
+              setLookup(null)
+              setPlain(word)
             }}
           />
         ))}
@@ -125,6 +136,7 @@ function Article({ reading }: { reading: Reading }) {
       <FinishReading reading={reading} />
       {own && <DeleteArticle id={id} />}
       {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
+      {plain && <WordGloss word={plain} meaning={glosses[plain.toLowerCase()]} onClose={() => setPlain(null)} />}
     </article>
   )
 }
@@ -191,10 +203,12 @@ type ReadingParagraphProps = {
   own: boolean
   isReadAloud: boolean
   onReadAloud: () => void
+  glosses: Record<string, string>
   onLookup: (text: string) => void
+  onPlainLookup: (word: string) => void
 }
 
-function ReadingParagraph({ paragraph, own, isReadAloud, onReadAloud, onLookup }: ReadingParagraphProps) {
+function ReadingParagraph({ paragraph, own, glosses, isReadAloud, onReadAloud, onLookup, onPlainLookup }: ReadingParagraphProps) {
   const [translated, setTranslated] = useState(false)
   return (
     <section className="scroll-mt-4 pt-8">
@@ -210,7 +224,7 @@ function ReadingParagraph({ paragraph, own, isReadAloud, onReadAloud, onLookup }
               {text}
             </button>
           ) : (
-            <Fragment key={index}>{text}</Fragment>
+            <GlossedText key={index} text={text} glosses={glosses} onLookup={onPlainLookup} />
           ),
         )}
       </p>

@@ -286,7 +286,7 @@ func TestUploadWordsKeepsOtherFilesAndProgress(t *testing.T) {
 	c.signIn()
 	c.expect(http.StatusNoContent, "PUT", "/api/words/1/card", "")
 	response := c.expect(http.StatusOK, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
-	if got := strings.TrimSpace(response.Body.String()); got != `{"affixCount":0,"guideCount":0,"readingCount":0,"sentenceCount":0,"wordCount":1}` {
+	if got := strings.TrimSpace(response.Body.String()); got != `{"affixCount":0,"glossCount":0,"guideCount":0,"readingCount":0,"sentenceCount":0,"wordCount":1}` {
 		t.Fatalf("got %s", got)
 	}
 	var summary study.Summary

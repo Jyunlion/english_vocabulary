@@ -518,6 +518,7 @@ test('a reading looks up its words in place and shows a translation on request',
         extra: false,
         finished: false,
         paragraphs: [{ text: 'Pen affairs affect a refillable pen.', translation: '筆的事。', focus: ['refillable', 'affair'] }],
+        glosses: { pen: '筆' },
       },
     },
   ]
@@ -530,6 +531,9 @@ test('a reading looks up its words in place and shows a translation on request',
   expect(await screen.findByText(/可補充的/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '關閉' }))
   expect(screen.queryByText(/可補充的/)).not.toBeInTheDocument()
+  await userEvent.click(screen.getByText('Pen'))
+  expect(screen.getByRole('region', { name: '查「Pen」' })).toHaveTextContent('筆')
+  await userEvent.click(screen.getByRole('button', { name: '關閉' }))
   expect(screen.queryByRole('button', { name: 'affair' })).not.toBeInTheDocument()
   expect(screen.queryByText('筆的事。')).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '看翻譯' }))
