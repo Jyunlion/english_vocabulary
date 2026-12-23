@@ -30,7 +30,7 @@ export function waitingBody<T>(path: string) {
 }
 
 export function isWaiting(path: string) {
-  return read().some((entry) => entry.path === path)
+  return read().findLast((entry) => entry.path === path)?.method === 'PUT'
 }
 
 export function sendWaiting(): Promise<void> {

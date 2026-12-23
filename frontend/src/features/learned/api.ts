@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
 import { withCopy } from '@/lib/copies'
-import { savedFirst } from '@/lib/outbox'
+import { isWaiting, savedFirst } from '@/lib/outbox'
 import { derivativesOf } from './derivatives'
 
 export type ForgottenWord = StudiedWord & { times: number }
@@ -24,13 +24,33 @@ export function chosenWords({ days, oftenForgotten, forgottenLately, lookalikes 
   if (chosen === 'forgotten') return oftenForgotten
   if (chosen === 'week') return forgottenLately
   if (chosen === 'lookalikes') return lookalikes
-  if (chosen === 'derivatives') return recentDerivatives({ days })
   if (chosen === 'recent') return days.flatMap(({ words }) => words)
   return days.find(({ date }) => date === chosen)?.words ?? []
 }
 
-export function recentDerivatives({ days }: Pick<Learned, 'days'>) {
-  return derivativesOf(days.flatMap(({ words }) => words))
+type WaitingDerivatives = {
+  size: { headwords: number; derivatives: number; synonyms: number }
+  remembered: number
+  waiting: number
+  terms: string[]
+  words: StudiedWord[]
+}
+
+export function derivativePath(term: string) {
+  return `/derivatives/${encodeURIComponent(term)}`
+}
+
+export function useDerivatives(enabled = true) {
+  return useQuery({
+    queryKey: ['derivatives'],
+    queryFn: async () => {
+      const { terms, words, ...counts } = await withCopy<WaitingDerivatives>('/derivatives', { load: () => savedFirst(() => api<WaitingDerivatives>('/derivatives')) })
+      const derivatives = derivativesOf(words).filter(({ headword }) => terms.includes(headword) && !isWaiting(derivativePath(headword)))
+      return { ...counts, derivatives }
+    },
+    enabled,
+    networkMode: 'always',
+  })
 }
 
 export function useLearned() {

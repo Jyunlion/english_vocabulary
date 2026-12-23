@@ -16,7 +16,7 @@ export function RecallShare({ recall, recallBefore, firmCount }: RecallShareProp
         複習 {recall.reviewed} 次，第一次就想起來 {recall.remembered} 次。{recallBefore.reviewed >= enoughReviews && compared(percent(recall), percent(recallBefore))}
         {recall.remembered / recall.reviewed < lowShare && '忘掉的會自動多複習幾次。'}
       </p>
-      {firmCount > 0 && <p className="mt-2">已經記牢 {firmCount} 個，隔三個星期以上還想得起來。</p>}
+      {firmCount > 0 && <p className="mt-2">已經記牢 {firmCount} 個，預計隔三個星期還想得起來。</p>}
     </section>
   )
 }

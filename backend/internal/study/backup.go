@@ -35,15 +35,16 @@ type WordKey struct {
 }
 
 type Backup struct {
-	Version         int             `json:"version"`
-	CreatedAt       time.Time       `json:"createdAt"`
-	NewPerDay       int             `json:"newPerDay"`
-	ReviewsPerRound int             `json:"reviewsPerRound"`
-	Cards           []BackupCard    `json:"cards"`
-	Readings        []BackupReading `json:"readings"`
-	Articles        []book.Article  `json:"articles"`
-	Notes           []BackupNote    `json:"notes"`
-	Pairs           []BackupPair    `json:"pairs"`
+	Version         int                `json:"version"`
+	CreatedAt       time.Time          `json:"createdAt"`
+	NewPerDay       int                `json:"newPerDay"`
+	ReviewsPerRound int                `json:"reviewsPerRound"`
+	Cards           []BackupCard       `json:"cards"`
+	Readings        []BackupReading    `json:"readings"`
+	Articles        []book.Article     `json:"articles"`
+	Notes           []BackupNote       `json:"notes"`
+	Pairs           []BackupPair       `json:"pairs"`
+	Derivatives     []BackupDerivative `json:"derivatives"`
 }
 
 type BackupReading struct {
@@ -106,6 +107,11 @@ func (b Backup) validate() error {
 	}
 	for _, pair := range b.Pairs {
 		if pair.First == pair.Second {
+			return ErrInvalidBackup
+		}
+	}
+	for _, derivative := range b.Derivatives {
+		if !derivative.valid() {
 			return ErrInvalidBackup
 		}
 	}
@@ -203,7 +209,10 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		if backup.Notes, err = backupNotes(ctx, tx); err != nil {
 			return err
 		}
-		backup.Pairs, err = backupPairs(ctx, tx)
+		if backup.Pairs, err = backupPairs(ctx, tx); err != nil {
+			return err
+		}
+		backup.Derivatives, err = backupDerivatives(ctx, tx)
 		return err
 	})
 	if err != nil {
@@ -276,6 +285,9 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 			return err
 		}
 		if err := restorePairs(ctx, tx, backup.Pairs, wordIDs); err != nil {
+			return err
+		}
+		if err := restoreDerivatives(ctx, tx, backup.Derivatives); err != nil {
 			return err
 		}
 		if err := replaceArticles(ctx, tx, backup.Articles); err != nil {

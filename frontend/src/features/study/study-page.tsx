@@ -11,6 +11,7 @@ import { saveLater, useOutbox } from '@/lib/outbox'
 import { recordStep } from '@/lib/pace'
 import { reviewsWithSentences } from '@/lib/review-sentences'
 import { canLearnMore, describeBacklog, describeJourney, describeWeek, hasFinishedBook, inRound, useSummary } from '@/lib/summary'
+import { DerivativesLink } from '@/features/learned/derivatives-link'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
 import { keepSession, keepSteps, keptSteps, loadSession } from './kept-session'
@@ -221,6 +222,7 @@ function Finished({ hasSound, learned, recalled, known, onNextRound }: FinishedP
           <AutoPlayToggle />
         </div>
       )}
+      {canRest && <DerivativesLink />}
       <div className="mt-7 flex flex-wrap gap-3">
         {!canRest && nextRound}
         <Button asChild variant={canRest ? 'default' : 'outline'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">

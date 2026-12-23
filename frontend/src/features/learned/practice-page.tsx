@@ -11,7 +11,8 @@ import { answer, derivativesPath, keepPractice, markScheduled, readingPath, resu
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { api } from '@/lib/api'
-import { chosenWords, useLearned } from './api'
+import { saveLater } from '@/lib/outbox'
+import { chosenWords, derivativePath, useDerivatives, useLearned } from './api'
 import { derivativesOf } from './derivatives'
 
 const preloadedWords = 4
@@ -34,6 +35,24 @@ export function PracticePage() {
           <LeaveLink to={leaveTo} />
           <div className="mt-6">
             <QueryState query={learned}>{() => null}</QueryState>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
+export function DerivativesPage() {
+  const derivatives = useDerivatives()
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      {derivatives.isSuccess && derivatives.isFetchedAfterMount ? (
+        <Round chosen="derivatives" words={derivatives.data.derivatives} />
+      ) : (
+        <div className="px-5 py-6">
+          <LeaveLink to="/learned" />
+          <div className="mt-6">
+            <QueryState query={derivatives}>{() => null}</QueryState>
           </div>
         </div>
       )}
@@ -101,13 +120,14 @@ function SectionRound({ sectionId, chosen, wordsOf, titleOf }: SectionRoundProps
 
 type RoundProps = { chosen: string; title?: string; words: StudiedWord[]; leaveTo?: string }
 
-function Round({ chosen, title, words, leaveTo: usualLeaveTo = '/learned' }: RoundProps) {
+function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/learned' }: RoundProps) {
   const queryClient = useQueryClient()
   const state = useLocation().state as { from?: string; showsFinished?: boolean } | null
   const leaveTo = state?.from === fromToday.from ? '/' : usualLeaveTo
-  const [practice, setPractice] = useState<Practice>(() => ({ ...resumePractice(chosen, words, state?.showsFinished), title }))
+  const [practice, setPractice] = useState<Practice>(() => ({ ...resumePractice(chosen, startingWords, state?.showsFinished), title }))
   const [turn, setTurn] = useState(0)
   const [restored, setRestored] = useState(false)
+  const [words] = useState(startingWords)
   const { clue, total, pending, steps } = practice
   const current = pending.at(0)
   const areDerivatives = words.some(({ derivedFrom }) => derivedFrom)
@@ -132,6 +152,19 @@ function Round({ chosen, title, words, leaveTo: usualLeaveTo = '/learned' }: Rou
     if (next.pending.length === 0) void queryClient.invalidateQueries({ queryKey: ['learned'] })
   }
 
+  function rate(word: StudiedWord, forgot: boolean) {
+    if (word.derivedFrom && forgot) saveLater(derivativePath(word.headword), 'DELETE')
+    if (word.derivedFrom && !forgot && !practice.missed.includes(word.id)) saveLater(derivativePath(word.headword), 'PUT')
+    show(answer(practice, forgot))
+  }
+
+  function undo() {
+    const step = steps.at(-1)
+    const word = words.find(({ id }) => id === step?.wordId)
+    if (word?.derivedFrom && !step?.forgot && !step?.wasMissed) saveLater(derivativePath(word.headword), 'DELETE')
+    show(undoAnswer(practice, words), true)
+  }
+
   return (
     <>
       <RoundHeader
@@ -140,7 +173,7 @@ function Round({ chosen, title, words, leaveTo: usualLeaveTo = '/learned' }: Rou
         done={total - pending.length}
         total={total}
         remaining={current ? `還剩 ${pending.length} 個` : null}
-        onUndo={clue && steps.length > 0 ? () => show(undoAnswer(practice, words), true) : null}
+        onUndo={clue && steps.length > 0 ? undo : null}
       />
       {current && !clue && (
         <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
@@ -182,7 +215,7 @@ function Round({ chosen, title, words, leaveTo: usualLeaveTo = '/learned' }: Rou
             startRevealed={restored}
             clue={clue === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : clue}
             onLearned={() => show(answer(practice, false))}
-            onRated={(rating) => show(answer(practice, rating === 'forgot'))}
+            onRated={(rating) => rate(current, rating === 'forgot')}
           />
         </>
       )}
@@ -235,7 +268,7 @@ function Finished({ total, missed, leaveTo, canSchedule, isScheduled, onSchedule
         </ul>
       )}
       <p role="status" className="mt-3">
-        {isAskedForTomorrow ? '好，明天會先複習這幾個。' : canSchedule ? '練習不影響原本的複習安排，該複習時還是會出現。' : '衍生字不排進每天的複習，想練時再來。'}
+        {isAskedForTomorrow ? '好，明天會先複習這幾個。' : canSchedule ? '練習不影響原本的複習安排，該複習時還是會出現。' : '一次就記得的不會再問，還不熟的下次練衍生字時會再出現。'}
       </p>
       {review.error && (
         <p role="alert" className="mt-3 text-destructive">

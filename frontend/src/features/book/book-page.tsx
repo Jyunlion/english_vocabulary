@@ -5,6 +5,7 @@ import { QueryState } from '@/components/query-state'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useSections } from './api'
+import { BookSize } from './book-size'
 import { currentGroup, groupKey, groupSections, type Group } from './groups'
 import { ReadingLists } from './reading-list'
 import { SearchResults } from './search-results'
@@ -61,7 +62,10 @@ function GroupList() {
             </Link>
           </p>
         ) : (
-          <Groups groups={groupSections(data)} />
+          <>
+            <BookSize wordCount={data.reduce((sum, { wordCount }) => sum + wordCount, 0)} />
+            <Groups groups={groupSections(data)} />
+          </>
         )
       }
     </QueryState>

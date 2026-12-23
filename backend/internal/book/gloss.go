@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -56,7 +57,18 @@ func (s *Store) Glosses(ctx context.Context) (map[string]string, error) {
 	}
 	meanings := make(map[string]string, len(found))
 	for _, gloss := range found {
-		meanings[gloss.Word] = gloss.Meaning
+		meanings[gloss.Word] = withoutRepeats(gloss.Meaning)
 	}
 	return meanings, nil
+}
+
+func withoutRepeats(meaning string) string {
+	const separator = "；"
+	parts := []string{}
+	for part := range strings.SplitSeq(meaning, separator) {
+		if !slices.Contains(parts, part) {
+			parts = append(parts, part)
+		}
+	}
+	return strings.Join(parts, separator)
 }

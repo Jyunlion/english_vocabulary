@@ -3,10 +3,9 @@ import { ChevronDown, ChevronLeft } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
-import type { StudiedWord } from '@/features/book/api'
 import { WordItem } from '@/features/book/word-item'
 import { useClipPlayer } from '@/lib/use-clip-player'
-import { recentDerivatives, useLearned } from './api'
+import { useDerivatives, useLearned } from './api'
 import { dayLabel } from './day-label'
 import { practiceLeft } from './kept-practice'
 import { canListen } from './clips'
@@ -54,7 +53,7 @@ export function LearnedPage() {
                     ))}
                   </Fold>
                 )}
-                <Derivatives words={recentDerivatives({ days })} />
+                <Derivatives />
                 <UpcomingReviews upcoming={upcoming} today={today} />
                 {days.map(({ date, words }, index) => (
                   <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date} hasSound={canListen(words)}>
@@ -78,10 +77,12 @@ export function LearnedPage() {
   )
 }
 
-function Derivatives({ words }: { words: StudiedWord[] }) {
-  if (words.length === 0) return null
+function Derivatives() {
+  const { data } = useDerivatives()
+  if (!data || data.derivatives.length === 0) return null
+  const { derivatives: words, waiting } = data
   return (
-    <Fold title="衍生字" count={words.length} practice="derivatives" hasSound={false} hint="最近學的單字附的變化形。更早的，在每個字首或字根的頁面練。">
+    <Fold title="衍生字" count={words.length} practice="derivatives" hasSound={false} hint={`學過的單字附的變化形，還沒記得的${waiting > words.length ? `有 ${waiting} 個，先練單字最近才學的這些` : '都在這裡'}。`}>
       {words.map(({ id, headword, senses, derivedFrom }) => (
         <p key={id} className="py-3">
           <span lang="en" className="mr-3 text-lg font-bold break-words">
