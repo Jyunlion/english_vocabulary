@@ -57,6 +57,25 @@ func (s *Store) gainsSince(ctx context.Context, since time.Time) (learned, firm 
 	return learned, firm, nil
 }
 
+type Overcome struct {
+	Headword string `json:"headword"`
+	Times    int    `json:"times"`
+}
+
+func (s *Store) overcameOn(ctx context.Context, day time.Time) ([]Overcome, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT min(headword), count(DISTINCT reviewed_on) FILTER (WHERE rating = 'forgot' AND prior_last_reviewed_on < reviewed_on)
+		FROM reviews JOIN words ON words.id = word_id
+		WHERE word_id IN (SELECT word_id FROM reviews WHERE reviewed_on = $1 GROUP BY word_id HAVING bool_and(rating <> 'forgot'))
+		GROUP BY lower(headword)
+		HAVING count(DISTINCT reviewed_on) FILTER (WHERE rating = 'forgot' AND prior_last_reviewed_on < reviewed_on) >= $2
+		ORDER BY 2 DESC, 1`, day, overcomeMisses)
+	if err != nil {
+		return nil, fmt.Errorf("list overcome words: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Overcome])
+}
+
 func (s *Store) upcoming(ctx context.Context, today time.Time, days int) ([]DueDay, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT to_char($1::date + day, 'YYYY-MM-DD'), (

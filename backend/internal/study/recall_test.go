@@ -129,3 +129,25 @@ func TestUpcomingReviewsAreSpreadOverRounds(t *testing.T) {
 		}
 	}
 }
+
+func TestWordsThatUsedToBeForgottenAreNamedOnceRemembered(t *testing.T) {
+	f := newFixture(t, 2)
+	items := f.queue()
+	often, once := items[0].Word, items[1].Word
+	f.learn(often.ID)
+	f.learn(once.ID)
+	for range 2 {
+		f.now = f.now.AddDate(0, 0, 10)
+		f.review(often.ID, study.Forgot)
+		f.review(often.ID, study.Recalled)
+	}
+	if got := f.summary().Overcame; len(got) != 0 {
+		t.Fatalf("got %+v on a day it was forgotten", got)
+	}
+	f.now = f.now.AddDate(0, 0, 10)
+	f.review(often.ID, study.Recalled)
+	f.review(once.ID, study.Recalled)
+	if got := f.summary().Overcame; !slices.Equal(got, []study.Overcome{{Headword: often.Headword, Times: 2}}) {
+		t.Fatalf("got %+v", got)
+	}
+}

@@ -13,7 +13,7 @@ import { api } from '@/lib/api'
 import { recordStep } from '@/lib/pace'
 import { hasChosenReviewStyle, promptFor, reviewStyle } from '@/lib/review-style'
 import { useReturnAfterLongAway } from '@/lib/use-return'
-import { canLearnMore, describeBacklog, describeJourney, describeWeek, hasFinishedBook, inRound, useSummary } from '@/lib/summary'
+import { canLearnMore, describeBacklog, describeJourney, describeWeek, hasFinishedBook, inRound, overcomeWords, useSummary } from '@/lib/summary'
 import { RelatedTermsLink } from '@/features/learned/related-terms-link'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
@@ -215,7 +215,8 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
 
   const upToDate = waiting === 0 && summary.isSuccess && summary.fetchStatus === 'idle' ? summary.data : null
   const isOffline = stuck || summary.isError || summary.fetchStatus === 'paused'
-  const week = upToDate && describeWeek({ ...upToDate, weekLearned: 0 })
+  const week = upToDate && describeWeek(upToDate)
+  const overcome = upToDate && overcomeWords(upToDate)
   const remaining = upToDate ? inRound(upToDate) : 0
   const [offersAutoPlay] = useState(() => hasSound && !hasChosenAutoPlay())
   const [offersStyle] = useState(() => !hasChosenReviewStyle())
@@ -234,7 +235,14 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
       {finishedBook && <p className="mt-3 text-lg">接下來不用再學新的，每天打開做完複習就好{finishedBook.dueTomorrow > 0 && `，明天是 ${finishedBook.dueTomorrow} 個`}。還沒記牢的會比較常出現。</p>}
       {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
       {repeated > 0 && <p className="mt-3 text-lg">想起的單字裡，有 {repeated} 個在書裡又出現一次，也算進學過的個數。</p>}
-      {week && !finishedBook && <p className="mt-3 text-lg">{week}</p>}
+      {overcome && (
+        <p className="mt-3 text-lg">
+          以前常忘的{' '}
+          <strong lang="en">{overcome.named.join(', ')}</strong>
+          {overcome.others > 0 && ` 和另外 ${overcome.others} 個`}，今天想起來了。
+        </p>
+      )}
+      {week && !overcome && !finishedBook && <p className="mt-3 text-lg">{week}</p>}
       {upToDate && !finishedBook && upToDate.sectionsFinished.length > 0 && (
         <p className="mt-3 text-lg">
           <strong lang="en">{upToDate.sectionsFinished.join(', ')}</strong> 的單字都學過了。
