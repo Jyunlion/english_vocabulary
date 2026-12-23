@@ -1,3 +1,5 @@
+import { recordProblem } from '@/lib/problems'
+
 export class ApiError extends Error {
   readonly status: number
 
@@ -30,6 +32,7 @@ export async function api<T = void>(path: string, method = 'GET', body?: unknown
     if (response.status === 401 && path !== '/session') {
       window.dispatchEvent(new Event(signedOutEvent))
     }
+    if (response.status !== 401) recordProblem(`${method} ${path} 回應 ${response.status}`, detail)
     throw new ApiError(response.status, detail)
   }
   return (response.status === 204 ? undefined : await response.json()) as T

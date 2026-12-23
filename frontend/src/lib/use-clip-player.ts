@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { isUnreachable } from '@/lib/api'
 import { loadRecording, markListening } from '@/lib/audio-cache'
 import type { Clip } from '@/lib/book'
+import { recordProblem } from '@/lib/problems'
 import { cutClip, joinClips, silence, type Recording } from '@/lib/recording'
 
 const pauseSeconds = 1.2
@@ -58,6 +59,7 @@ export function useClipPlayer() {
       } catch (error) {
         if (replaced()) return
         stop()
+        if (!isUnreachable(error)) recordProblem(startedByUser ? '發音播不出來' : '發音沒有自動播放', error)
         if (startedByUser) setFailure(isUnreachable(error) ? unreachableText : brokenText)
       }
     },
