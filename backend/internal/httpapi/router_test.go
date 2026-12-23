@@ -457,6 +457,29 @@ func TestReminderIsADailyCalendarEvent(t *testing.T) {
 	}
 }
 
+func TestReminderCanSkipDays(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusBadRequest, "GET", "/api/reminder.ics?time=07:30&days=MO,XX", "")
+	calendar := c.expect(http.StatusOK, "GET", "/api/reminder.ics?time=07:30&days=TU,SA", "").Body.String()
+	if !strings.Contains(calendar, "\r\nRRULE:FREQ=WEEKLY;BYDAY=TU,SA\r\n") {
+		t.Fatalf("got %s", calendar)
+	}
+	_, after, _ := strings.Cut(calendar, "DTSTART:")
+	first, err := time.Parse("20060102", after[:8])
+	if err != nil || (first.Weekday() != time.Tuesday && first.Weekday() != time.Saturday) {
+		t.Fatalf("starts on %s, %v", first.Weekday(), err)
+	}
+}
+
+func TestFinishOptionsNeedAPossibleWeek(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusOK, "GET", "/api/finish-options?daysPerWeek=3", "")
+	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?daysPerWeek=0", "")
+	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?daysPerWeek=often", "")
+}
+
 func TestRelatedTermsAreRemembered(t *testing.T) {
 	c := newClient(t)
 	c.expect(http.StatusUnauthorized, "GET", "/api/related-terms", "")

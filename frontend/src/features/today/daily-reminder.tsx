@@ -4,33 +4,61 @@ import { Label } from '@/components/ui/label'
 import { isApplePhone } from '@/lib/home-screen'
 
 const usualTime = '08:00'
-const storageKey = 'reminder-time'
+const timeKey = 'reminder-time'
+const daysKey = 'reminder-days'
+const week = [
+  { name: '一', code: 'MO' },
+  { name: '二', code: 'TU' },
+  { name: '三', code: 'WE' },
+  { name: '四', code: 'TH' },
+  { name: '五', code: 'FR' },
+  { name: '六', code: 'SA' },
+  { name: '日', code: 'SU' },
+]
+const everyDay = week.map(({ code }) => code)
 
-function rememberedTime() {
+type Reminder = { time: string; days: string[] }
+
+function rememberedReminder(): Reminder | null {
   try {
-    return localStorage.getItem(storageKey)
+    const time = localStorage.getItem(timeKey)
+    return time ? { time, days: localStorage.getItem(daysKey)?.split(',') ?? everyDay } : null
   } catch {
     return null
   }
 }
 
-function rememberTime(time: string) {
+function rememberReminder({ time, days }: Reminder) {
   try {
-    localStorage.setItem(storageKey, time)
+    localStorage.setItem(timeKey, time)
+    localStorage.setItem(daysKey, days.join(','))
   } catch {
     return
   }
 }
 
+function describe({ time, days }: Reminder) {
+  if (days.length === week.length) return `每天 ${time}`
+  return `每週${week.flatMap(({ name, code }) => (days.includes(code) ? [name] : [])).join('、')} ${time}`
+}
+
 export function DailyReminder() {
-  const [previous] = useState(rememberedTime)
-  const [time, setTime] = useState(previous ?? usualTime)
-  const [added, setAdded] = useState(false)
+  const [previous] = useState(rememberedReminder)
+  const [time, setTime] = useState(previous?.time ?? usualTime)
+  const [days, setDays] = useState(previous?.days ?? everyDay)
+  const [added, setAdded] = useState<Reminder | null>(null)
+  const isEveryDay = days.length === week.length
+
+  function toggle(code: string) {
+    const next = everyDay.filter((day) => (day === code) !== days.includes(day))
+    if (next.length > 0) setDays(next)
+  }
+
   return (
     <div className="mb-4">
       <div className="flex flex-wrap items-center gap-3">
         <Label htmlFor="reminder-time" className="text-base font-normal">
-          每天提醒我
+          提醒我
         </Label>
         <input
           id="reminder-time"
@@ -41,20 +69,30 @@ export function DailyReminder() {
           onChange={(event) => setTime(event.target.value || usualTime)}
         />
         <Button asChild variant="outline" className="h-11 text-base">
-          <a href={`/api/reminder.ics?time=${time}`} 
+          <a
+            href={`/api/reminder.ics?time=${time}${isEveryDay ? '' : `&days=${days.join(',')}`}`}
             onClick={() => {
-              rememberTime(time)
-              setAdded(true)
+              rememberReminder({ time, days })
+              setAdded({ time, days })
             }}
           >
             加進行事曆
           </a>
         </Button>
       </div>
-      {!added && previous && <p className="mt-3">這台裝置加過每天 {previous} 的提醒，要改時間或取消，在行事曆裡改。</p>}
+      <fieldset className="mt-3 flex flex-wrap gap-1">
+        <legend className="sr-only">星期幾提醒</legend>
+        {week.map(({ name, code }) => (
+          <label key={code} className="relative flex size-11 items-center justify-center border has-checked:bg-primary has-checked:font-bold has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
+            <input type="checkbox" aria-label={`星期${name}`} className="absolute inset-0 opacity-0" checked={days.includes(code)} onChange={() => toggle(code)} />
+            {name}
+          </label>
+        ))}
+      </fieldset>
+      {!added && previous && <p className="mt-3">這台裝置加過{describe(previous)} 的提醒，要改時間或取消，在行事曆裡改。</p>}
       {added && (
         <p role="status" className="mt-3">
-          {isApplePhone() ? '畫面跳出行事曆後，按「加入」就好。' : '手機會下載一個檔案。從畫面最上面往下滑，點剛下載的 vocabulary-reminder，用行事曆打開，再按儲存。'}加好之後，每天 {time} 手機會自己提醒。要改時間或取消，在行事曆裡改。
+          {isApplePhone() ? '畫面跳出行事曆後，按「加入」就好。' : '手機會下載一個檔案。從畫面最上面往下滑，點剛下載的 vocabulary-reminder，用行事曆打開，再按儲存。'}加好之後，{describe(added)} 手機會自己提醒。要改時間或取消，在行事曆裡改。
         </p>
       )}
     </div>

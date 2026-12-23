@@ -3,11 +3,14 @@ package httpapi
 import (
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 )
 
 const calendarTime = "20060102T150405"
+
+var calendarDays = []string{"SU", "MO", "TU", "WE", "TH", "FR", "SA"}
 
 func (h studyHandler) reminder(w http.ResponseWriter, r *http.Request) {
 	at, err := time.Parse("15:04", r.URL.Query().Get("time"))
@@ -15,7 +18,19 @@ func (h studyHandler) reminder(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusBadRequest, "提醒時間不正確。")
 		return
 	}
-	start := h.study.Today().Add(time.Duration(at.Hour())*time.Hour + time.Duration(at.Minute())*time.Minute)
+	today, repeats := h.study.Today(), "FREQ=DAILY"
+	if text := r.URL.Query().Get("days"); text != "" {
+		days := strings.Split(text, ",")
+		if slices.ContainsFunc(days, func(day string) bool { return !slices.Contains(calendarDays, day) }) {
+			writeProblem(w, http.StatusBadRequest, "提醒的日子不正確。")
+			return
+		}
+		repeats = "FREQ=WEEKLY;BYDAY=" + strings.Join(days, ",")
+		for !slices.Contains(days, calendarDays[today.Weekday()]) {
+			today = today.AddDate(0, 0, 1)
+		}
+	}
+	start := today.Add(time.Duration(at.Hour())*time.Hour + time.Duration(at.Minute())*time.Minute)
 	scheme := "http"
 	if h.secure {
 		scheme = "https"
@@ -29,7 +44,7 @@ func (h studyHandler) reminder(w http.ResponseWriter, r *http.Request) {
 		"DTSTAMP:" + time.Now().UTC().Format(calendarTime) + "Z",
 		"DTSTART:" + start.Format(calendarTime),
 		"DURATION:PT15M",
-		"RRULE:FREQ=DAILY",
+		"RRULE:" + repeats,
 		"TRANSP:TRANSPARENT",
 		"SUMMARY:學今天的單字",
 		"URL:" + scheme + "://" + r.Host + "/",

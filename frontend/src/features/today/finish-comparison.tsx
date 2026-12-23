@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronDown } from 'lucide-react'
 import { QueryState } from '@/components/query-state'
+import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
 import { finishDate, type Summary } from '@/lib/summary'
@@ -11,14 +12,18 @@ type Option = { count: number; days: number }
 type FinishOptions = { newPerDay: Option[]; reviewsPerRound: Option[] }
 
 const noticeableDays = 21
+const everyDay = 7
+const weeks = [everyDay, 5, 3, 2]
 
 export function FinishComparison({ summary }: { summary: Summary }) {
   const { date, newPerDay, reviewsPerRound } = summary
   const [isOpen, setIsOpen] = useState(false)
+  const [daysPerWeek, setDaysPerWeek] = useState(everyDay)
   const options = useQuery({
-    queryKey: ['summary', 'finish-options', newPerDay, reviewsPerRound],
-    queryFn: () => api<FinishOptions>('/finish-options'),
+    queryKey: ['summary', 'finish-options', newPerDay, reviewsPerRound, daysPerWeek],
+    queryFn: () => api<FinishOptions>(`/finish-options?daysPerWeek=${daysPerWeek}`),
     enabled: isOpen,
+    placeholderData: keepPreviousData,
   })
   return (
     <details className="group/fold mt-3 border-y" onToggle={(event) => setIsOpen(event.currentTarget.open)}>
@@ -28,6 +33,23 @@ export function FinishComparison({ summary }: { summary: Summary }) {
       </summary>
       {isOpen && (
         <div className="space-y-6 pt-2 pb-5">
+          <div className="flex items-center gap-3">
+            <Label htmlFor="days-per-week" className="text-base font-normal">
+              我打算
+            </Label>
+            <select
+              id="days-per-week"
+              className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              value={daysPerWeek}
+              onChange={(event) => setDaysPerWeek(Number(event.target.value))}
+            >
+              {weeks.map((count) => (
+                <option key={count} value={count}>
+                  {count === everyDay ? '每天來' : `一週來 ${count} 天`}
+                </option>
+              ))}
+            </select>
+          </div>
           <QueryState query={options}>
             {(data) => (
               <>
@@ -41,7 +63,7 @@ export function FinishComparison({ summary }: { summary: Summary }) {
               </>
             )}
           </QueryState>
-          <p className="text-muted-foreground">以每天都做完一輪推算，分鐘是做滿一輪的時間。</p>
+          <p className="text-muted-foreground">以來的日子都做完一輪推算，分鐘是做滿一輪的時間。</p>
         </div>
       )}
     </details>
