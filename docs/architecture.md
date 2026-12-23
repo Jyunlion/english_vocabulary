@@ -93,7 +93,8 @@ erDiagram
 - `PUT /api/settings` 一次改一項：`newPerDay`（0 到 50）或 `reviewsPerRound`（10 到 100，預設 40）。備份檔沒有 `reviewsPerRound` 時還原成 40。
 - `GET /api/learned` 的 `forgottenLately`（最多 20 個）和 `sectionsLately` 算最近 7 天；第一次學的當天按忘了不算。
 - `GET /api/finish-options` 推算改用其他個數時還要幾天學完，`daysPerWeek`（1 到 7，預設 7）是一週來幾天；要算九次，所以展開時才讀取，不放進 `summary`。
-- `GET /api/history` 列出每個有學習的日子，各學了幾個新單字、複習了幾個以前學過的單字；由 `cards` 與 `reviews` 算出，不另外存。
+- `GET /api/history` 列出每個有學習的日子，各學了幾個新單字、複習了幾個以前學過的單字、練習幾題、讀完幾篇短文；前兩項由 `cards` 與 `reviews` 算出，後兩項來自 `activities`。
+- `PUT`、`DELETE /api/practice-answers/{id}` 記下或收回練習的一題，編號由前端產生，重送結果相同。第一次讀完短文時也在 `activities` 加一筆，刪掉自己貼的文章後仍保留。備份的 `activities` 帶著它們，舊備份沒有這一欄時保留現有的。
 - `word_pairs` 存自己配成一對、會搞混的單字，小的 id 放前面，同一對只存一筆。`PUT`、`DELETE /api/words/{id}/pairs/{otherID}` 加入或拿掉，重送結果相同。備份的 `pairs` 帶著它，舊備份沒有這一欄時保留現有的。
 - 匯入檔的 `sentences` 是練習用的新句子，每個單字最多一句，用單字對應，不設外鍵，和單字匯入的先後無關；整份取代。單字資料的 `newSentence` 會帶出來，沒有就是 null。
 - `GET /api/offline-copy` 一次給全部單字（含學習狀態）與短文（含每篇用到的單字編號），約 580 KB（壓縮後，2026-12-23 用全書內容量過）。瀏覽器每天存一份在 Cache Storage 的 `content-copies`，匯入後重存，登出時刪除；其他頁面讀過的回應也存在那裡。連不上時才用，見 `frontend/src/lib/copies.ts`。

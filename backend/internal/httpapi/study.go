@@ -314,6 +314,33 @@ func writeStudyError(w http.ResponseWriter, r *http.Request, err error) {
 	}
 }
 
+func (h studyHandler) practice(record func(context.Context, uuid.UUID) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := uuid.Parse(r.PathValue("id"))
+		if err != nil {
+			writeProblem(w, http.StatusBadRequest, "練習編號格式不正確。")
+			return
+		}
+		if err := record(r.Context(), id); err != nil {
+			writeInternalError(w, r, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (h studyHandler) finishReading(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.study.FinishReading(r.Context(), id); err != nil {
+		respond(w, r, nil, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func reviewPath(w http.ResponseWriter, r *http.Request) (int64, uuid.UUID, bool) {
 	id, ok := pathID(w, r)
 	if !ok {

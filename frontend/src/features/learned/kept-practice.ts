@@ -3,7 +3,7 @@ import type { Clue as CardClue } from '@/features/study/card'
 import { keep, kept } from '@/lib/kept-today'
 
 export type Clue = CardClue | 'choice'
-type Step = { wordId: number; forgot: boolean; wasMissed: boolean }
+type Step = { wordId: number; forgot: boolean; wasMissed: boolean; answerId?: string }
 
 export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[]; missed: number[]; steps: Step[]; title?: string; scheduled?: boolean }
 type Stored = Omit<Practice, 'clue' | 'pending'> & { clue: Clue; pending: number[] }
@@ -65,14 +65,14 @@ export function resumePractice(chosen: string, words: StudiedWord[], showsFinish
   return { ...startPractice(words), ...practice, pending }
 }
 
-export function answer(practice: Practice, forgot: boolean): Practice {
+export function answer(practice: Practice, forgot: boolean, answerId?: string): Practice {
   const [current, ...rest] = practice.pending
   const wasMissed = practice.missed.includes(current.id)
   return {
     ...practice,
     pending: forgot ? [...rest, current] : rest,
     missed: forgot && !wasMissed ? [...practice.missed, current.id] : practice.missed,
-    steps: [...practice.steps, { wordId: current.id, forgot, wasMissed }].slice(-mostSteps),
+    steps: [...practice.steps, { wordId: current.id, forgot, wasMissed, answerId }].slice(-mostSteps),
   }
 }
 

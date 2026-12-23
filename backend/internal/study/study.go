@@ -275,9 +275,18 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	if err != nil {
 		return Summary{}, err
 	}
-	activeDays, err := s.store.activeDays(ctx)
+	studyDays, err := s.store.studyDays(ctx)
 	if err != nil {
 		return Summary{}, err
+	}
+	activityDays, err := s.store.activityDays(ctx)
+	if err != nil {
+		return Summary{}, err
+	}
+	activeDays := slices.Concat(studyDays, activityDays)
+	active := make(map[time.Time]bool, len(activeDays))
+	for _, day := range activeDays {
+		active[day] = true
 	}
 	before, err := s.store.learnedBefore(ctx)
 	if err != nil {
@@ -305,14 +314,10 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		NewPerDay:        p.settings.newPerDay,
 		ReviewsPerRound:  p.settings.reviewsPerRound,
 		Streak:           streak(activeDays, p.today),
-		ActiveDayCount:   len(activeDays),
+		ActiveDayCount:   len(active),
 	}
-	if len(activeDays) > 0 {
-		summary.StartedOn = slices.MinFunc(activeDays, time.Time.Compare).Format(time.DateOnly)
-	}
-	active := make(map[time.Time]bool, len(activeDays))
-	for _, day := range activeDays {
-		active[day] = true
+	if len(studyDays) > 0 {
+		summary.StartedOn = slices.MinFunc(studyDays, time.Time.Compare).Format(time.DateOnly)
 	}
 	for offset := recentDays - 1; offset >= 0; offset-- {
 		day := p.today.AddDate(0, 0, -offset)
@@ -355,13 +360,13 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	expected := projected.forecast()
 	summary.DaysToFinish, summary.DaysToCatchUp = expected.daysToFinish, expected.daysToCatchUp
 	summary.DaysToFinishAtPace = summary.DaysToFinish
-	summary.ActiveLately, summary.LatelyDays = recentAttendance(activeDays, p.today)
+	summary.ActiveLately, summary.LatelyDays = recentAttendance(studyDays, p.today)
 	if summary.LatelyDays >= enoughPaceDays && summary.ActiveLately > 0 && summary.ActiveLately < summary.LatelyDays && summary.DaysToFinish < farthestProjectedDay {
 		projected.attendance = float64(summary.ActiveLately) / float64(summary.LatelyDays)
 		summary.DaysToFinishAtPace = projected.daysToFinish()
 	}
 	lastBackup, err := s.store.lastBackupOn(ctx)
-	summary.BackupOverdue = backupOverdue(lastBackup, activeDays, p.today)
+	summary.BackupOverdue = backupOverdue(lastBackup, studyDays, p.today)
 	return summary, err
 }
 

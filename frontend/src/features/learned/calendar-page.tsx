@@ -13,7 +13,7 @@ import { practiceLeft } from './kept-practice'
 import { useLearned } from './api'
 import { daysOf, monthOf, monthTitle, neighborMonth } from './months'
 
-type StudiedDay = { date: string; learned: number; reviewed: number }
+type StudiedDay = { date: string; learned: number; reviewed: number; practiced?: number; read?: number }
 type History = { today: string; days: StudiedDay[] }
 
 const weekdays = ['日', '一', '二', '三', '四', '五', '六']
@@ -146,8 +146,14 @@ function Calendar({ today, days }: History) {
   )
 }
 
-function describe({ learned, reviewed }: StudiedDay) {
-  return [learned > 0 && `學了 ${learned} 個新單字`, reviewed > 0 && `複習 ${reviewed} 個`].filter(Boolean).join('，') || '有來學習'
+function describe({ learned, reviewed, practiced = 0, read = 0 }: StudiedDay) {
+  const parts = [
+    learned > 0 && `學了 ${learned} 個新單字`,
+    reviewed > 0 && `複習 ${reviewed} 個`,
+    practiced > 0 && `練習 ${practiced} 題`,
+    read > 0 && `讀完 ${read} 篇短文`,
+  ]
+  return parts.filter(Boolean).join('，') || '有來學習'
 }
 
 function describeMonth(days: StudiedDay[]) {

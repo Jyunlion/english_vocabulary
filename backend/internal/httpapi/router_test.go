@@ -100,6 +100,7 @@ func TestBookContentNeedsSignIn(t *testing.T) {
 	c.expect(http.StatusUnauthorized, "PUT", "/api/settings", `{"newPerDay":5}`)
 	c.expect(http.StatusUnauthorized, "PUT", "/api/audio/1", trackContent)
 	c.expect(http.StatusUnauthorized, "PUT", "/api/backup", "{}")
+	c.expect(http.StatusUnauthorized, "PUT", "/api/practice-answers/0191f8a4-0000-7000-8000-000000000001", "")
 	c.expect(http.StatusUnauthorized, "PUT", "/api/readings/1/finished", "")
 	c.expect(http.StatusUnauthorized, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
 	c.expect(http.StatusOK, "GET", "/api/health", "")
@@ -225,6 +226,16 @@ func TestSearch(t *testing.T) {
 	c.expect(http.StatusUnprocessableEntity, "GET", "/api/words?q=+", "")
 	c.expect(http.StatusUnprocessableEntity, "GET", "/api/words?q="+strings.Repeat("a", 51), "")
 	c.expect(http.StatusUnprocessableEntity, "GET", "/api/words?q=%00", "")
+}
+
+func TestPracticeAnswersCanBeSentTwiceAndUndone(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	path := "/api/practice-answers/0191f8a4-0000-7000-8000-000000000001"
+	for _, method := range []string{"PUT", "PUT", "DELETE", "DELETE"} {
+		c.expect(http.StatusNoContent, method, path, "")
+	}
+	c.expect(http.StatusBadRequest, "PUT", "/api/practice-answers/first", "")
 }
 
 func TestBackupRoundTrip(t *testing.T) {
