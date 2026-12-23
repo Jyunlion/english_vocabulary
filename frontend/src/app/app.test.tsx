@@ -731,7 +731,7 @@ test('a phone is told how to keep the site on its home screen until that is turn
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)', addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   open('/')
   expect(await screen.findByRole('heading', { name: '放到手機主畫面，每天點一下就開' })).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '不用再提醒' }))
+  await userEvent.click(screen.getByRole('button', { name: '不用了，收起來' }))
   expect(screen.queryByRole('heading', { name: '放到手機主畫面，每天點一下就開' })).not.toBeInTheDocument()
   expect(screen.getByText('怎麼放到手機主畫面')).toBeInTheDocument()
 })

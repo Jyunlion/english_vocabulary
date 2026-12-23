@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Card, type Choice } from '@/features/study/card'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
-import { learnedWords, useSection, type StudiedWord } from '@/features/book/api'
-import { answer, finishedPractice, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
+import { fromToday, learnedWords, useSection, type StudiedWord } from '@/features/book/api'
+import { answer, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { api } from '@/lib/api'
@@ -86,10 +86,11 @@ export function SectionPracticePage() {
 
 type RoundProps = { chosen: string; title?: string; words: StudiedWord[]; leaveTo?: string }
 
-function Round({ chosen, title, words, leaveTo = '/learned' }: RoundProps) {
+function Round({ chosen, title, words, leaveTo: usualLeaveTo = '/learned' }: RoundProps) {
   const queryClient = useQueryClient()
-  const { state } = useLocation()
-  const [practice, setPractice] = useState<Practice>(() => ({ ...resumePractice(chosen, words, state === finishedPractice), title }))
+  const state = useLocation().state as { from?: string; showsFinished?: boolean } | null
+  const leaveTo = state?.from === fromToday.from ? '/' : usualLeaveTo
+  const [practice, setPractice] = useState<Practice>(() => ({ ...resumePractice(chosen, words, state?.showsFinished), title }))
   const [turn, setTurn] = useState(0)
   const [restored, setRestored] = useState(false)
   const { clue, total, pending, steps } = practice
@@ -236,9 +237,11 @@ function Finished({ total, missed, leaveTo, isScheduled, onScheduled, onRepeat }
         <Button asChild variant={missed.length > 0 ? 'outline' : 'default'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
           <Link to="/">回到今天</Link>
         </Button>
-        <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
-          <Link to={leaveTo}>{leaveTo === '/learned' ? '練別組' : leaveTo === '/calendar' ? '回到學習紀錄' : leaveTo.startsWith(readingPath('')) ? '回到短文' : '回到這一組'}</Link>
-        </Button>
+        {leaveTo !== '/' && (
+          <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
+            <Link to={leaveTo}>{leaveTo === '/learned' ? '練別組' : leaveTo === '/calendar' ? '回到學習紀錄' : leaveTo.startsWith(readingPath('')) ? '回到短文' : '回到這一組'}</Link>
+          </Button>
+        )}
       </div>
     </section>
   )

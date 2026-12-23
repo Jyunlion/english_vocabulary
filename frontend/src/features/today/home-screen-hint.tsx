@@ -23,7 +23,7 @@ export function HomeScreenHint() {
           </Button>
         )}
         <Button variant={prompt ? 'ghost' : 'outline'} className="h-12 text-base" onClick={dismissHomeScreenHint}>
-          不用再提醒
+          不用了，收起來
         </Button>
       </div>
     </section>
