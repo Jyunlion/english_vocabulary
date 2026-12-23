@@ -100,7 +100,7 @@ export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
               {senses.map((sense, index) => (
                 <span key={index} className="mr-3">
                   <PartOfSpeech value={sense.partOfSpeech} />
-                  {sense.meaning}
+                  {sense.meaning || meaningOf(glosses, term)}
                 </span>
               ))}
             </li>

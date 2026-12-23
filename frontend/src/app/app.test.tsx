@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitForElementToBeRemoved } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, waitForElementToBeRemoved } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
@@ -67,6 +67,7 @@ const summary: Summary = {
   daysToFinishAtPace: 0,
 }
 
+const noDerivatives = { size: { headwords: 1, derivatives: 0, synonyms: 0 }, remembered: 0, waiting: 0, terms: [], words: [] }
 const reviewed = { status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }
 
 let replies: Record<string, Reply[]>
@@ -80,6 +81,7 @@ beforeEach(() => {
     'GET /api/readings': [{ status: 200, body: { readings: [] } }],
     'GET /api/glosses': [{ status: 200, body: { glosses: { pen: '筆' } } }],
     'GET /api/guides': [{ status: 200, body: { guides: [] } }],
+    'GET /api/derivatives': [{ status: 200, body: noDerivatives }],
     'GET /api/affixes': [{ status: 200, body: { affixes: [] } }],
     'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }],
   }
@@ -139,7 +141,7 @@ test('a large backlog explains the round size', async () => {
 test('today shows what was gained in the last week', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, weekLearned: 12, weekFirm: 4 } }]
   open('/')
-  expect(await screen.findByText('最近 7 天新學 12 個，記牢 4 個，隔三個星期以上還想得起來。')).toBeInTheDocument()
+  expect(await screen.findByText('最近 7 天新學 12 個，記牢 4 個，預計隔三個星期還想得起來。')).toBeInTheDocument()
 })
 
 test('a growing backlog explains why there are fewer new words', async () => {
@@ -683,6 +685,7 @@ test('the learned words of one prefix can be practised together', async () => {
 })
 
 test('the derivatives of learned words can be practised from the word they come from', async () => {
+  replies['DELETE /api/derivatives/refillability'] = [{ status: 204 }]
   const related = [{ relation: 'derivative', term: 'refillability', partOfSpeech: '名', meaning: '可補充的特性' }]
   replies['GET /api/sections/1'] = [
     { status: 200, body: { id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', words: [{ ...word, related, status: 'learning', known: false, dueInDays: 7 }] } },
@@ -702,10 +705,53 @@ test('the derivatives of learned words can be practised from the word they come 
   await userEvent.keyboard(' 2')
   expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /明天複習/ })).not.toBeInTheDocument()
-  expect(requests.filter(({ key }) => !key.startsWith('GET'))).toEqual([])
+  await waitFor(() => expect(requests.filter(({ key }) => !key.startsWith('GET')).map(({ key }) => key)).toEqual(['DELETE /api/derivatives/refillability']))
   cleanup()
   open('/')
   expect(await screen.findByRole('link', { name: /re- 的衍生字/ })).toHaveAttribute('href', '/book/1/derivatives/practice')
+})
+
+test('remembered derivatives are saved and the others are asked again', async () => {
+  const related = ['refillability', 'refiller'].map((term) => ({ relation: 'derivative', term, partOfSpeech: '名', meaning: `${term} 的意思` }))
+  const body = { size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 5, waiting: 2, terms: ['refillability', 'refiller'], words: [{ ...word, related, status: 'learning', known: false, dueInDays: 7 }] }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 } }]
+  replies['GET /api/derivatives'] = [{ status: 200, body }]
+  for (const term of body.terms) {
+    replies[`PUT /api/derivatives/${term}`] = [{ status: 204 }]
+    replies[`DELETE /api/derivatives/${term}`] = [{ status: 204 }]
+  }
+  open('/')
+  await userEvent.click(await screen.findByRole('link', { name: '練還沒記得的 2 個' }))
+  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
+  const asked = screen.getByRole('heading', { level: 1 }).textContent
+  const other = body.terms.find((term) => term !== asked)
+  await userEvent.keyboard(' 1')
+  await screen.findByRole('heading', { name: other })
+  await userEvent.keyboard(' 2')
+  await screen.findByRole('heading', { name: asked! })
+  await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
+  await userEvent.keyboard('2')
+  await screen.findByRole('heading', { name: asked! })
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  await waitFor(() =>
+    expect(requests.filter(({ key }) => !key.startsWith('GET')).map(({ key }) => key)).toEqual([
+      `DELETE /api/derivatives/${asked}`,
+      `PUT /api/derivatives/${other}`,
+      `DELETE /api/derivatives/${other}`,
+      `PUT /api/derivatives/${other}`,
+    ]),
+  )
+})
+
+test('the book explains how all of its words are learned', async () => {
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', wordCount: 1898, learnedCount: 0, firmCount: 0 }] } }]
+  replies['GET /api/derivatives'] = [{ status: 200, body: { ...noDerivatives, size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 5 } }]
+  open('/book')
+  await userEvent.click(await screen.findByText('書裡的 3,181 個字怎麼學'))
+  expect(screen.getByText('主要單字 1,704 個')).toBeInTheDocument()
+  expect(screen.getByText(/進度算 1,898 個/)).toBeInTheDocument()
+  expect(screen.getByText(/已經記得 5 個/)).toBeInTheDocument()
 })
 
 test('practice continues where it stopped', async () => {
@@ -800,7 +846,7 @@ test('finishing the whole book is told on the start page', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 20, notIntroduced: 0 } }]
   open('/')
   expect(await screen.findByRole('heading', { name: '整本書學完了' })).toBeInTheDocument()
-  expect(screen.getByText('從 2026 年 1 月 5 日開始，來學了 40 天，20 個單字都學過了，其中 12 個已經記牢，隔三個星期以上還想得起來。')).toBeInTheDocument()
+  expect(screen.getByText('從 2026 年 1 月 5 日開始，來學了 40 天，20 個單字都學過了，其中 12 個已經記牢，預計隔三個星期還想得起來。')).toBeInTheDocument()
 })
 
 test('a word can be recalled from the meanings of its parts', async () => {

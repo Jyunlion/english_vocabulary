@@ -19,6 +19,10 @@ const inflections: [ending: string, bases: string[]][] = [
   ['iness', ['y']],
   ['ness', ['']],
 ]
+const derivedForms: [ending: string, kind: string][] = [
+  ['ly', '副詞'],
+  ['ness', '名詞'],
+]
 const irregularNegatives: Record<string, string> = { wo: 'will', ca: 'can', sha: 'shall' }
 const contractedEndings: Record<string, string[]> = { m: ['am'], re: ['are'], ve: ['have'], ll: ['will'], d: ['would', 'had'] }
 const subjects = ['it', 'he', 'she', 'that', 'this', 'there', 'here', 'what', 'who', 'where', 'how']
@@ -46,7 +50,9 @@ export function meaningOf(glosses: Glosses, text: string) {
   if (contraction) return contraction
   const base = word.replace(/'.*/, '')
   const form = [base, ...baseForms(base)].find((candidate) => Object.hasOwn(glosses, candidate))
-  return form === undefined ? null : glosses[form]
+  if (form === undefined) return null
+  const kind = form === base ? undefined : derivedForms.find(([ending]) => base.endsWith(ending))?.[1]
+  return kind ? `${form} 的${kind}：${glosses[form]}` : glosses[form]
 }
 
 function contractionOf(word: string) {

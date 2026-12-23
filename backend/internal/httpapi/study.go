@@ -81,6 +81,21 @@ func (h studyHandler) learned(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, learned, err)
 }
 
+func (h studyHandler) derivatives(w http.ResponseWriter, r *http.Request) {
+	derivatives, err := h.study.Derivatives(r.Context())
+	respond(w, r, derivatives, err)
+}
+
+func (h studyHandler) derivative(change func(ctx context.Context, term string) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if err := change(r.Context(), r.PathValue("term")); err != nil {
+			writeStudyError(w, r, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
 func (h studyHandler) addExtraWords(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Count int `json:"count"`
@@ -277,6 +292,8 @@ func writeStudyError(w http.ResponseWriter, r *http.Request, err error) {
 		writeProblem(w, http.StatusNotFound, "找不到這個內容。")
 	case errors.Is(err, study.ErrNoteTooLong):
 		writeProblem(w, http.StatusUnprocessableEntity, "記法太長，請寫在 500 個字以內。")
+	case errors.Is(err, study.ErrInvalidTerm):
+		writeProblem(w, http.StatusUnprocessableEntity, "衍生字太長了。")
 	case errors.Is(err, study.ErrSameWord):
 		writeProblem(w, http.StatusUnprocessableEntity, "不能和自己配成一對。")
 	case errors.Is(err, study.ErrNotDue):
