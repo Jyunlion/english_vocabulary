@@ -19,6 +19,10 @@ export function sectionPath(id: number | string) {
   return `/book/${id}`
 }
 
+export function derivativesPath(id: number | string) {
+  return `${sectionPath(id)}/derivatives`
+}
+
 function stored() {
   return kept<AllStored>(storageKey) ?? {}
 }

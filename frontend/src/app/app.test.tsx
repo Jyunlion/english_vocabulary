@@ -667,6 +667,32 @@ test('the learned words of one prefix can be practised together', async () => {
   expect(await screen.findByRole('link', { name: /re-.*還剩 1 個/ })).toHaveAttribute('href', '/book/1/practice')
 })
 
+test('the derivatives of learned words can be practised from the word they come from', async () => {
+  const related = [{ relation: 'derivative', term: 'refillability', partOfSpeech: '名', meaning: '可補充的特性' }]
+  replies['GET /api/sections/1'] = [
+    { status: 200, body: { id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', words: [{ ...word, related, status: 'learning', known: false, dueInDays: 7 }] } },
+  ]
+  open('/book/1')
+  await userEvent.click(await screen.findByRole('link', { name: '練習衍生字 1 個' }))
+  expect(await screen.findByRole('heading', { name: '要怎麼練習？' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '看例句，想單字' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '看中文和原本的單字，想衍生字' }))
+  expect(screen.getByText('可補充的特性')).toBeInTheDocument()
+  expect(screen.getByText('refillable')).toBeInTheDocument()
+  expect(document.body).not.toHaveTextContent('refillability')
+  await userEvent.keyboard(' ')
+  expect(screen.getByRole('heading', { name: 'refillability' })).toBeInTheDocument()
+  await userEvent.keyboard('1')
+  await screen.findByText('可補充的特性')
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /明天複習/ })).not.toBeInTheDocument()
+  expect(requests.filter(({ key }) => !key.startsWith('GET'))).toEqual([])
+  cleanup()
+  open('/')
+  expect(await screen.findByRole('link', { name: /re- 的衍生字/ })).toHaveAttribute('href', '/book/1/derivatives/practice')
+})
+
 test('practice continues where it stopped', async () => {
   const other = { ...word, id: 8, headword: 'reusable' }
   replies['GET /api/learned'] = [
