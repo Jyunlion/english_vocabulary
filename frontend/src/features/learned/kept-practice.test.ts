@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
-import { answer, keepPractice, practiceLeft, resumePractice, startPractice, undoAnswer, unfinishedPractices } from './kept-practice'
+import { answer, dropPractice, keepPractice, practiceLeft, resumePractice, practicesToday, startPractice, undoAnswer } from './kept-practice'
 
 const words = [1, 2, 3].map((id) => ({ id })) as StudiedWord[]
 
@@ -11,21 +11,21 @@ test('each practice keeps its own progress', () => {
   keepPractice('lookalikes', answer(startPractice(words, 'word'), true))
   expect(practiceLeft('forgotten')).toBe(2)
   expect(resumePractice('forgotten', words)).toMatchObject({ clue: 'sentence', total: 3 })
-  expect(unfinishedPractices()).toEqual([
-    { chosen: 'forgotten', left: 2 },
-    { chosen: 'lookalikes', left: 3 },
+  expect(practicesToday()).toEqual([
+    { chosen: 'forgotten', left: 2, missed: 0 },
+    { chosen: 'lookalikes', left: 3, missed: 1 },
   ])
   keepPractice('forgotten', { ...startPractice(words, 'word'), pending: [] })
-  expect(unfinishedPractices()).toEqual([{ chosen: 'lookalikes', left: 3 }])
+  expect(practicesToday()).toEqual([{ chosen: 'lookalikes', left: 3, missed: 1 }])
 })
 
 test('a practice that was only looked at is not kept', () => {
   const opening = startPractice(words, 'word')
   keepPractice('forgotten', opening)
-  expect(unfinishedPractices()).toEqual([])
+  expect(practicesToday()).toEqual([])
   keepPractice('forgotten', answer(opening, true))
   keepPractice('forgotten', opening)
-  expect(unfinishedPractices()).toEqual([])
+  expect(practicesToday()).toEqual([])
 })
 
 test('answers can be undone after coming back', () => {
@@ -37,4 +37,18 @@ test('answers can be undone after coming back', () => {
   const undone = undoAnswer(resumed, words)
   expect(undone).toEqual(missed)
   expect(undoAnswer(undone, words)).toEqual(opening)
+})
+
+test('the words missed in a finished practice stay until they are scheduled', () => {
+  const [first] = words
+  const finished = answer(answer(startPractice([first], 'word'), true), false)
+  keepPractice('forgotten', finished)
+  expect(practicesToday()).toEqual([{ chosen: 'forgotten', left: 0, missed: 1 }])
+  expect(resumePractice('forgotten', words, true)).toMatchObject({ pending: [], missed: [first.id] })
+  const again = resumePractice('forgotten', words)
+  expect(again).toMatchObject({ clue: null, missed: [] })
+  keepPractice('forgotten', { ...again, clue: 'word' })
+  expect(practicesToday()).toHaveLength(1)
+  dropPractice('forgotten')
+  expect(practicesToday()).toEqual([])
 })

@@ -8,6 +8,7 @@ export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[
 type Stored = Omit<Practice, 'clue' | 'pending'> & { clue: Clue; pending: number[] }
 type AllStored = Record<string, Stored>
 
+export const finishedPractice = 'finished-practice'
 const storageKey = 'practices'
 const mostSteps = 10
 
@@ -24,28 +25,38 @@ function stored() {
 }
 
 export function keepPractice(chosen: string, { clue, pending, ...practice }: Practice) {
-  if (!clue) return
+  if (!clue || (practice.steps.length === 0 && isFinished(stored()[chosen]))) return
   const others = Object.fromEntries(Object.entries(stored()).filter(([key]) => key !== chosen))
   const current = { ...practice, clue, pending: pending.map(({ id }) => id) }
-  keep(storageKey, pending.length > 0 && practice.steps.length > 0 ? { ...others, [chosen]: current } : others)
+  const isWorthKeeping = practice.steps.length > 0 && (pending.length > 0 || practice.missed.length > 0)
+  keep(storageKey, isWorthKeeping ? { ...others, [chosen]: current } : others)
+}
+
+export function dropPractice(chosen: string) {
+  keep(storageKey, Object.fromEntries(Object.entries(stored()).filter(([key]) => key !== chosen)))
+}
+
+function isFinished(practice?: Stored) {
+  return practice?.pending.length === 0
 }
 
 export function practiceLeft(chosen: string) {
   return stored()[chosen]?.pending.length ?? 0
 }
 
-export function unfinishedPractices() {
-  return Object.entries(stored()).map(([chosen, { pending, title }]) => ({ chosen, left: pending.length, title }))
+export function practicesToday() {
+  return Object.entries(stored()).map(([chosen, { pending, missed, title }]) => ({ chosen, left: pending.length, missed: missed.length, title }))
 }
 
 export function startPractice(words: StudiedWord[], clue: Clue | null = null): Practice {
   return { clue, total: words.length, pending: shuffled(words), missed: [], steps: [] }
 }
 
-export function resumePractice(chosen: string, words: StudiedWord[]): Practice {
+export function resumePractice(chosen: string, words: StudiedWord[], showsFinished = false): Practice {
   const { pending: ids = [], ...practice } = stored()[chosen] ?? {}
   const pending = ids.flatMap((id) => words.find((word) => word.id === id) ?? [])
-  if (pending.length === 0 || !practice.clue) return startPractice(words)
+  const isWanted = pending.length > 0 || (showsFinished && isFinished(stored()[chosen]))
+  if (!isWanted || !practice.clue) return startPractice(words)
   return { ...startPractice(words), ...practice, pending }
 }
 

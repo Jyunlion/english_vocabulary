@@ -14,6 +14,7 @@ export type Word = {
   page: number
   track: number
   note: string
+  ownSentences?: { readingId: number; title: string; text: string; focus: string[] }[]
   story: { readingId: number; title: string; text: string; focus: string[]; paragraphTranslation: string } | null
   newSentence?: Pick<Example, 'text' | 'translation' | 'focus'> | null
   pronunciations: string[]
