@@ -18,6 +18,8 @@ const (
 	maxTermLength = 100
 )
 
+var daysUntilAskedAgain = []int{30, 120}
+
 var ErrInvalidTerm = errors.New("term is empty or too long")
 
 type RelatedTerms struct {
@@ -28,13 +30,18 @@ type RelatedTerms struct {
 	Words      []WordProgress `json:"words"`
 }
 
-type BackupTerm struct {
+type RememberedTerm struct {
 	Term         string    `json:"term"`
 	RememberedAt time.Time `json:"rememberedAt"`
+	Times        int       `json:"times"`
 }
 
-func (t BackupTerm) valid() bool {
-	return validTerm(t.Term) && !t.RememberedAt.IsZero()
+func (t RememberedTerm) valid() bool {
+	return validTerm(t.Term) && !t.RememberedAt.IsZero() && t.Times >= 0
+}
+
+func (t RememberedTerm) isAskedAgain(now time.Time) bool {
+	return t.Times <= len(daysUntilAskedAgain) && !now.Before(t.RememberedAt.AddDate(0, 0, daysUntilAskedAgain[max(t.Times, 1)-1]))
 }
 
 func validTerm(term string) bool {
@@ -59,20 +66,25 @@ func (s *Service) RelatedTerms(ctx context.Context) (RelatedTerms, error) {
 		return RelatedTerms{}, err
 	}
 	related := RelatedTerms{Size: size, Terms: []string{}, Words: []WordProgress{}}
-	waiting := []book.RelatedTerm{}
+	again, waiting := []book.RelatedTerm{}, []book.RelatedTerm{}
 	seen := map[string]bool{}
 	for _, term := range byLatestWord(all, cards) {
 		if seen[term.Term] {
 			continue
 		}
 		seen[term.Term] = true
-		switch {
-		case remembered[term.Term]:
+		known, isRemembered := remembered[term.Term]
+		if isRemembered {
 			related.Remembered++
-		case status(cards, term.WordID) != "new":
+		}
+		switch {
+		case isRemembered && known.isAskedAgain(s.now()):
+			again = append(again, term)
+		case !isRemembered && status(cards, term.WordID) != "new":
 			waiting = append(waiting, term)
 		}
 	}
+	waiting = slices.Concat(again, waiting)
 	related.Waiting = len(waiting)
 	ids := []int64{}
 	for _, term := range waiting[:min(len(waiting), termsPerRound)] {
@@ -112,7 +124,18 @@ func (s *Service) RememberTerm(ctx context.Context, term string) error {
 	if !validTerm(term) {
 		return ErrInvalidTerm
 	}
-	if _, err := s.store.pool.Exec(ctx, `INSERT INTO remembered_terms (term) VALUES ($1) ON CONFLICT DO NOTHING`, term); err != nil {
+	remembered, err := s.store.rememberedTerms(ctx)
+	if err != nil {
+		return err
+	}
+	known, isRemembered := remembered[term]
+	if isRemembered && !known.isAskedAgain(s.now()) {
+		return nil
+	}
+	_, err = s.store.pool.Exec(ctx, `
+		INSERT INTO remembered_terms (term, remembered_at, times) VALUES ($1, $2, $3)
+		ON CONFLICT (term) DO UPDATE SET remembered_at = excluded.remembered_at, times = excluded.times`, term, s.now(), known.Times+1)
+	if err != nil {
 		return fmt.Errorf("remember term %q: %w", term, err)
 	}
 	return nil
@@ -125,31 +148,31 @@ func (s *Service) ForgetTerm(ctx context.Context, term string) error {
 	return nil
 }
 
-func (s *Store) rememberedTerms(ctx context.Context) (map[string]bool, error) {
-	rows, err := s.pool.Query(ctx, `SELECT term FROM remembered_terms`)
+func (s *Store) rememberedTerms(ctx context.Context) (map[string]RememberedTerm, error) {
+	rows, err := s.pool.Query(ctx, `SELECT term, remembered_at, times FROM remembered_terms`)
 	if err != nil {
 		return nil, fmt.Errorf("list remembered terms: %w", err)
 	}
-	terms, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	terms, err := pgx.CollectRows(rows, pgx.RowToStructByPos[RememberedTerm])
 	if err != nil {
 		return nil, fmt.Errorf("list remembered terms: %w", err)
 	}
-	remembered := make(map[string]bool, len(terms))
+	remembered := make(map[string]RememberedTerm, len(terms))
 	for _, term := range terms {
-		remembered[term] = true
+		remembered[term.Term] = term
 	}
 	return remembered, nil
 }
 
-func backupTerms(ctx context.Context, tx pgx.Tx) ([]BackupTerm, error) {
-	rows, err := tx.Query(ctx, `SELECT term, remembered_at FROM remembered_terms ORDER BY remembered_at, term`)
+func backupTerms(ctx context.Context, tx pgx.Tx) ([]RememberedTerm, error) {
+	rows, err := tx.Query(ctx, `SELECT term, remembered_at, times FROM remembered_terms ORDER BY remembered_at, term`)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[BackupTerm])
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[RememberedTerm])
 }
 
-func restoreTerms(ctx context.Context, tx pgx.Tx, terms []BackupTerm) error {
+func restoreTerms(ctx context.Context, tx pgx.Tx, terms []RememberedTerm) error {
 	if terms == nil {
 		return nil
 	}
@@ -158,7 +181,7 @@ func restoreTerms(ctx context.Context, tx pgx.Tx, terms []BackupTerm) error {
 	}
 	for _, term := range terms {
 		_, err := tx.Exec(ctx, `
-			INSERT INTO remembered_terms (term, remembered_at) VALUES ($1, $2) ON CONFLICT DO NOTHING`, term.Term, term.RememberedAt)
+			INSERT INTO remembered_terms (term, remembered_at, times) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, term.Term, term.RememberedAt, max(term.Times, 1))
 		if err != nil {
 			return err
 		}

@@ -165,7 +165,7 @@ func (s *Store) Search(ctx context.Context, text string, limit int) ([]int64, er
 				WHEN related && ($2 || $1) THEN 3
 				WHEN starts_with(headword, $1) THEN 4
 				WHEN strpos(headword, $1) > 0 THEN 5
-				WHEN EXISTS (SELECT 1 FROM unnest(related) term WHERE starts_with(term, $1)) THEN 6
+				WHEN EXISTS (SELECT 1 FROM unnest(related) term WHERE strpos(' ' || term, ' ' || $1) > 0) THEN 6
 				WHEN EXISTS (SELECT 1 FROM unnest(meanings) meaning WHERE strpos(meaning, $3) > 0) THEN 7
 				WHEN strpos(note, $1) > 0 THEN 8
 			END AS rank

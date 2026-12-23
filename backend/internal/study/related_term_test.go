@@ -108,8 +108,28 @@ func TestBackupKeepsRememberedTerms(t *testing.T) {
 	if got := f.relatedTerms(); got.Remembered != 1 {
 		t.Fatalf("got %+v", got)
 	}
-	backup.RememberedTerms = []study.BackupTerm{{Term: "wordy"}}
+	backup.RememberedTerms = []study.RememberedTerm{{Term: "wordy"}}
 	if err := f.service.Restore(ctx, backup); !errors.Is(err, study.ErrInvalidBackup) {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestRememberedTermsAreAskedAgainLater(t *testing.T) {
+	f := newRelatedFixture(t)
+	f.learn(f.queue()[0].Word.ID)
+	f.remember("wordy")
+	f.remember("Term")
+	for _, step := range []struct {
+		days    int
+		waiting int
+	}{{29, 0}, {1, 2}, {0, 1}, {119, 1}, {1, 2}, {0, 1}, {1000, 1}} {
+		f.now = f.now.AddDate(0, 0, step.days)
+		if step.days == 0 {
+			f.remember("wordy")
+			f.remember("wordy")
+		}
+		if got := f.relatedTerms(); got.Waiting != step.waiting || got.Remembered != 2 {
+			t.Fatalf("after %d days: got %+v", step.days, got)
+		}
 	}
 }

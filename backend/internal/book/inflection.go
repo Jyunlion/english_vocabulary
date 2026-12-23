@@ -37,7 +37,7 @@ func (w Word) RelatedMatch(text string) *Related {
 		return nil
 	}
 	for _, related := range w.Related {
-		if strings.HasPrefix(strings.ToLower(related.Term), typed) {
+		if strings.Contains(" "+strings.ToLower(related.Term), " "+typed) {
 			return &related
 		}
 	}

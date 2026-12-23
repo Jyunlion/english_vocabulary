@@ -169,15 +169,15 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           onRated={(rating) => rated(current, rating)}
         />
       ) : (
-        <Finished hasSound={opening.pending.some(({ word }) => word.audio)} learned={session.learned} recalled={session.recalled} known={session.known} onNextRound={onNextRound} />
+        <Finished hasSound={opening.pending.some(({ word }) => word.audio)} learned={session.learned} recalled={session.recalled} known={session.known} repeated={session.repeated ?? 0} onNextRound={onNextRound} />
       )}
     </main>
   )
 }
 
-type FinishedProps = { hasSound: boolean; learned: number; recalled: number; known: number; onNextRound: () => void }
+type FinishedProps = { hasSound: boolean; learned: number; recalled: number; known: number; repeated: number; onNextRound: () => void }
 
-function Finished({ hasSound, learned, recalled, known, onNextRound }: FinishedProps) {
+function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }: FinishedProps) {
   const queryClient = useQueryClient()
   const summary = useSummary()
   const { waiting, stuck } = useOutbox()
@@ -208,6 +208,7 @@ function Finished({ hasSound, learned, recalled, known, onNextRound }: FinishedP
       {finishedBook && <p className="mt-3 text-lg">{describeJourney(finishedBook)}</p>}
       {finishedBook && <p className="mt-3 text-lg">接下來不用再學新的，每天打開做完複習就好{finishedBook.dueTomorrow > 0 && `，明天是 ${finishedBook.dueTomorrow} 個`}。還沒記牢的會比較常出現。</p>}
       {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
+      {repeated > 0 && <p className="mt-3 text-lg">想起的單字裡，有 {repeated} 個在書裡又出現一次，也算進學過的個數。</p>}
       {week && !finishedBook && <p className="mt-3 text-lg">{week}</p>}
       {upToDate && !finishedBook && upToDate.sectionsFinished.length > 0 && (
         <p className="mt-3 text-lg">

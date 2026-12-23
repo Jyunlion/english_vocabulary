@@ -38,8 +38,8 @@ func TestInflectedFormsFindTheirWord(t *testing.T) {
 }
 
 func TestRelatedMatchNamesTheTermThatWasFound(t *testing.T) {
-	word := book.Word{Headword: "unfilled", Detail: book.Detail{Related: []book.Related{{Relation: "derivative", Term: "fill"}, {Relation: "synonym", Term: "vacant"}}}}
-	for typed, want := range map[string]string{"filled": "fill", "Vacant": "vacant", "vac": "vacant", "unfilled": "", "unf": "", "空": ""} {
+	word := book.Word{Headword: "unfilled", Detail: book.Detail{Related: []book.Related{{Relation: "derivative", Term: "fill"}, {Relation: "synonym", Term: "vacant"}, {Relation: "synonym", Term: "not full"}}}}
+	for typed, want := range map[string]string{"filled": "fill", "Vacant": "vacant", "vac": "vacant", "full": "not full", "ull": "", "unfilled": "", "unf": "", "空": ""} {
 		got := ""
 		if related := word.RelatedMatch(typed); related != nil {
 			got = related.Term

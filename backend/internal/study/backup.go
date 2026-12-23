@@ -35,16 +35,16 @@ type WordKey struct {
 }
 
 type Backup struct {
-	Version         int             `json:"version"`
-	CreatedAt       time.Time       `json:"createdAt"`
-	NewPerDay       int             `json:"newPerDay"`
-	ReviewsPerRound int             `json:"reviewsPerRound"`
-	Cards           []BackupCard    `json:"cards"`
-	Readings        []BackupReading `json:"readings"`
-	Articles        []book.Article  `json:"articles"`
-	Notes           []BackupNote    `json:"notes"`
-	Pairs           []BackupPair    `json:"pairs"`
-	RememberedTerms []BackupTerm    `json:"rememberedTerms"`
+	Version         int              `json:"version"`
+	CreatedAt       time.Time        `json:"createdAt"`
+	NewPerDay       int              `json:"newPerDay"`
+	ReviewsPerRound int              `json:"reviewsPerRound"`
+	Cards           []BackupCard     `json:"cards"`
+	Readings        []BackupReading  `json:"readings"`
+	Articles        []book.Article   `json:"articles"`
+	Notes           []BackupNote     `json:"notes"`
+	Pairs           []BackupPair     `json:"pairs"`
+	RememberedTerms []RememberedTerm `json:"rememberedTerms"`
 }
 
 type BackupReading struct {
