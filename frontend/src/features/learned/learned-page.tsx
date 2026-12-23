@@ -3,11 +3,13 @@ import { ChevronDown, ChevronLeft } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
+import { useAffixes } from '@/features/book/api'
 import { useSavedWords, useSaveWord } from '@/features/book/saved-words'
 import { WordItem } from '@/features/book/word-item'
 import { relationLabel } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { useRelatedTerms, useLearned } from './api'
+import { affixRound, waitingAffixes } from './affix-practice'
 import { dayLabel } from './day-label'
 import { practiceLeft } from './kept-practice'
 import { canListen } from './clips'
@@ -60,6 +62,7 @@ export function LearnedPage() {
                 )}
                 <SavedWords />
                 <RelatedTerms />
+                <LearnedAffixes />
                 <UpcomingReviews upcoming={upcoming} today={today} />
                 {days.map(({ date, words }, index) => (
                   <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date} hasSound={canListen(words)}>
@@ -128,6 +131,25 @@ function RelatedTerms() {
           <span className="block text-muted-foreground">
             {relatedTo && relationLabel[relatedTo.relation]} <span lang="en">{relatedTo?.headword}</span>
           </span>
+        </p>
+      ))}
+    </Fold>
+  )
+}
+
+function LearnedAffixes() {
+  const { data = [] } = useAffixes()
+  const round = affixRound(data)
+  const waiting = waitingAffixes(data).length
+  if (round.length === 0) return null
+  return (
+    <Fold title="字首字根" count={round.length} practice="affixes" hasSound={false} hint={`學過的單字用到的，還沒記得或該再問一次的${waiting > round.length ? `有 ${waiting} 個，先練這些` : '都在這裡'}。`}>
+      {round.map(({ id, headword, senses }) => (
+        <p key={id} className="py-3">
+          <span lang="en" className="mr-3 text-lg font-bold">
+            {headword}
+          </span>
+          {senses.map(({ meaning }) => meaning).join('；')}
         </p>
       ))}
     </Fold>

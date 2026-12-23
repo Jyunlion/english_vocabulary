@@ -36,6 +36,19 @@ export function keepPractice(chosen: string, { clue, pending, ...practice }: Pra
   keep(storageKey, isWorthKeeping ? { ...others, [chosen]: current } : others)
 }
 
+export function dropGoneWords(chosen: string, words: StudiedWord[]) {
+  const { [chosen]: practice, ...others } = stored()
+  if (!practice) return
+  const isHere = (id: number) => words.some((word) => word.id === id)
+  const pending = practice.pending.filter(isHere)
+  const isGone = practice.pending.length > 0 && pending.length === 0
+  keep(storageKey, isGone ? others : { ...others, [chosen]: { ...practice, pending, missed: practice.missed.filter(isHere) } })
+}
+
+export function wasPractised(chosen: string) {
+  return stored()[chosen] !== undefined
+}
+
 export function markScheduled(chosen: string) {
   const practices = stored()
   if (practices[chosen]) keep(storageKey, { ...practices, [chosen]: { ...practices[chosen], scheduled: true } })

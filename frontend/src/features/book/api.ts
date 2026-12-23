@@ -18,7 +18,6 @@ export type GuideTitle = { id: number; title: string }
 export type Guide = GuideTitle & { summary: string[]; pages: { number: number; width: number; height: number }[] }
 export type ListedAffix = AffixDetail & {
   affix: string
-  translation: string
   sectionId: number | null
   learned: boolean
   timesForgotten: number

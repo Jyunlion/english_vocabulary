@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
-import { withMeaningOptions } from './meaning-options'
+import { withMeaningOptions, withOtherOptions } from './meaning-options'
 
 function word(id: number, headword: string, meaning: string, partOfSpeech = '名', looksLike?: string) {
   return { id, headword, senses: [{ partOfSpeech, meaning }], looksLike } as StudiedWord & { looksLike?: string }
@@ -36,4 +36,16 @@ test('a meaning that would also be right is never a wrong one', () => {
 
 test('too few words to choose from leaves the question out', () => {
   expect(termsFor([word(1, 'pen', '筆')], pool.slice(0, 2))).toBeUndefined()
+})
+
+test('two wrong ones do not mean nearly the same, unless there is nothing else', () => {
+  const alike = [word(6, 'mark', '記號'), word(7, 'sign', '刺；記號')]
+  for (let times = 0; times < 20; times += 1) expect(termsFor([word(1, 'pen', '筆')], [...pool, ...alike])).not.toEqual(expect.arrayContaining(['mark', 'sign']))
+  expect(termsFor([word(1, 'pen', '筆')], [pool[0], ...alike])).toHaveLength(4)
+})
+
+test('a question asked again gets wrong ones chosen anew', () => {
+  const [asked] = withMeaningOptions([word(1, 'pen', '筆')], pool.slice(0, 3))
+  expect(withOtherOptions(asked, [pool[3], ...pool.slice(0, 2)]).options!.map(({ term }) => term).toSorted()).toEqual(['lamp', 'pen', 'river', 'spoon'])
+  expect(withOtherOptions(asked, [])).toBe(asked)
 })

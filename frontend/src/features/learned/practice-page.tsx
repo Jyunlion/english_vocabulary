@@ -8,7 +8,7 @@ import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { fromToday, learnedWords, rememberedAffixPath, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
 import { savedIn, savedWordPath, useSavedWords, waitingWords } from '@/features/book/saved-words'
-import { answer, relatedTermsPath, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
+import { answer, dropGoneWords, relatedTermsPath, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { api } from '@/lib/api'
@@ -17,7 +17,7 @@ import { createUUID } from '@/lib/uuid'
 import { affixQuestions, affixRound } from './affix-practice'
 import { ChoiceCard } from './choice-card'
 import { allLearned, chosenWords, relatedTermPath, useRelatedTerms, useLearned } from './api'
-import { withMeaningOptions } from './meaning-options'
+import { withMeaningOptions, withOtherOptions } from './meaning-options'
 import { relatedTermsOf } from './related-terms'
 
 const preloadedWords = 4
@@ -204,6 +204,8 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
     )
   }, [pending, clue])
 
+  useEffect(() => dropGoneWords(chosen, words), [chosen, words])
+
   function update(next: Practice) {
     setPractice(next)
     keepPractice(chosen, next)
@@ -225,7 +227,10 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
     if (remembered && !forgot && !practice.missed.includes(word.id)) saveLater(remembered, 'PUT')
     const answerId = createUUID()
     saveLater(answerPath(answerId), 'PUT')
-    show(answer(practice, forgot, answerId))
+    const next = answer(practice, forgot, answerId)
+    if (!forgot) return show(next)
+    const askedAgain = withOtherOptions(word, [...words, ...others])
+    show({ ...next, pending: next.pending.map((pending) => (pending.id === word.id ? askedAgain : pending)) })
   }
 
   function changeClue() {

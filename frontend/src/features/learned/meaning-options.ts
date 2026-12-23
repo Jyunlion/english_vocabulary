@@ -1,5 +1,6 @@
 import type { StudiedWord } from '@/features/book/api'
 import { shortMeaning, type Option } from '@/lib/book'
+import { meansAlike } from './affix-likeness'
 import { shuffled } from './kept-practice'
 
 type Candidate = StudiedWord & { looksLike?: string }
@@ -16,21 +17,32 @@ export function withMeaningOptions(words: Candidate[], others: Candidate[] = [])
   })
 }
 
+export function withOtherOptions(word: Candidate, pool: Candidate[]): Candidate {
+  if (word.relatedTo) return word
+  const [renewed] = withMeaningOptions([{ ...word, options: undefined }], pool)
+  return renewed.options ? renewed : word
+}
+
 function wrongOptionsFor(word: Candidate, pool: Candidate[]): Option[] {
   const partsOfSpeech = new Set(word.senses.map(({ partOfSpeech }) => partOfSpeech))
   const lookalikes = new Set(word.looksLike?.split('、'))
   const ranked = shuffled(pool).toSorted((a, b) => rank(a) - rank(b))
   const sameTerm = [word, ...pool.filter(({ headword }) => isSameTerm(headword, word.headword))]
-  const chosen: Option[] = []
-  for (const candidate of ranked) {
-    if (chosen.length === wrongOptions) break
-    const option = optionOf(candidate)
+  const wrong = ranked.filter((candidate) => {
+    if (word.listedAffix && candidate.listedAffix) return candidate.headword !== word.headword && !meansAlike(word.listedAffix, candidate.listedAffix)
     const isAlsoRight = lookalikes.has(candidate.headword) ? saysTheSame : sharesMeaning
-    if (isAlsoRight(option.meaning, sameTerm)) continue
-    if (chosen.some(({ term, meaning }) => isSameTerm(term, option.term) || meaning === option.meaning)) continue
-    chosen.push(option)
+    return !isAlsoRight(optionOf(candidate).meaning, sameTerm)
+  })
+  const chosen: Candidate[] = []
+  for (const allowsAlike of [false, true]) {
+    for (const candidate of wrong) {
+      if (chosen.length === wrongOptions) break
+      const { term, meaning } = optionOf(candidate)
+      const isRepeated = chosen.some((other) => isSameTerm(other.headword, term) || optionOf(other).meaning === meaning)
+      if (!isRepeated && (allowsAlike || !sharesMeaning(meaning, chosen))) chosen.push(candidate)
+    }
   }
-  return chosen
+  return chosen.map(optionOf)
 
   function rank({ headword, senses }: Candidate) {
     if (lookalikes.has(headword)) return 0

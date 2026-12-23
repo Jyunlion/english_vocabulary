@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
-import { answer, keepPractice, markScheduled, practiceLeft, resumePractice, practicesToday, startPractice, undoAnswer } from './kept-practice'
+import { answer, dropGoneWords, keepPractice, markScheduled, practiceLeft, resumePractice, practicesToday, startPractice, undoAnswer } from './kept-practice'
 
 const words = [1, 2, 3].map((id) => ({ id })) as StudiedWord[]
 
@@ -52,4 +52,13 @@ test('the words missed in a finished practice stay for the day', () => {
   markScheduled('forgotten')
   expect(practicesToday()).toEqual([{ chosen: 'forgotten', left: 0, missed: 1, scheduled: true }])
   expect(resumePractice('forgotten', words, true).scheduled).toBe(true)
+})
+
+test('words that left the list are no longer counted as left', () => {
+  const missed = answer(startPractice(words, 'word'), true)
+  keepPractice('recent', missed)
+  dropGoneWords('recent', words.filter(({ id }) => id !== missed.pending[0].id))
+  expect(practiceLeft('recent')).toBe(2)
+  dropGoneWords('recent', [])
+  expect(practicesToday()).toEqual([])
 })

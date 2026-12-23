@@ -1,4 +1,5 @@
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
+import { WordParts } from '@/components/word/word-parts'
 import { shortMeaning, type Sense, type Word } from '@/lib/book'
 
 type Origin = NonNullable<Word['relatedTo']>
@@ -40,7 +41,8 @@ export function RelatedDetail({ term, origin, senses }: Props) {
         <p lang="en" className="mt-1 text-xl font-bold">
           {origin.headword}
         </p>
-        <Senses senses={origin.senses} className="mt-1 text-lg" />
+        <Senses senses={origin.senses} className="mt-1 mb-4 text-lg" />
+        <WordParts parts={origin.parts} headword={origin.headword} />
       </div>
     </div>
   )
@@ -56,6 +58,11 @@ export function RelatedOrigin({ term, origin }: Omit<Props, 'senses'>) {
         </strong>
         {shortMeaning(origin.senses)}
       </p>
+      {origin.parts && (
+        <div className="mt-3">
+          <WordParts parts={origin.parts} headword={origin.headword} />
+        </div>
+      )}
       <ReadAloudButton text={term} label="聽發音" />
     </div>
   )
