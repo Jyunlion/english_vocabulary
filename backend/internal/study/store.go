@@ -40,6 +40,7 @@ type dayCounts struct {
 	carriedOver int
 	reviewsDone int
 	repeats     int
+	known       int
 }
 
 func (s *Store) cards(ctx context.Context) (map[int64]card, error) {
@@ -57,6 +58,23 @@ func (s *Store) cards(ctx context.Context) (map[int64]card, error) {
 		cards[c.WordID] = c
 	}
 	return cards, nil
+}
+
+func (s *Store) knownWordIDs(ctx context.Context) (map[int64]bool, error) {
+	rows, err := s.pool.Query(ctx, `SELECT word_id FROM cards WHERE already_known`)
+	if err != nil {
+		return nil, fmt.Errorf("list known words: %w", err)
+	}
+	known := map[int64]bool{}
+	var id int64
+	_, err = pgx.ForEachRow(rows, []any{&id}, func() error {
+		known[id] = true
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read known words: %w", err)
+	}
+	return known, nil
 }
 
 func (s *Store) dueWordIDs(ctx context.Context, today time.Time) ([]int64, error) {
@@ -103,8 +121,9 @@ func (s *Store) countsOn(ctx context.Context, day time.Time) (dayCounts, error) 
 		       (SELECT count(*) FROM cards WHERE last_reviewed_on = $1 AND due_on > $1 AND introduced_on < $1 AND EXISTS (
 		           SELECT 1 FROM reviews
 		           WHERE reviews.word_id = cards.word_id AND reviewed_on = $1 AND prior_last_reviewed_on < $1)),
-		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND `+bornFromReview+`)`, day,
-	).Scan(&counts.introduced, &counts.reviewed, &counts.recalled, &counts.carriedOver, &counts.reviewsDone, &counts.repeats)
+		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND `+bornFromReview+`),
+		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND already_known)`, day,
+	).Scan(&counts.introduced, &counts.reviewed, &counts.recalled, &counts.carriedOver, &counts.reviewsDone, &counts.repeats, &counts.known)
 	if err != nil {
 		return counts, fmt.Errorf("count day: %w", err)
 	}
@@ -169,7 +188,7 @@ func (s *Store) addExtraWords(ctx context.Context, today time.Time, step, goal i
 		UPDATE study_settings SET
 			extra_words_on = $1::date,
 			extra_words = $2::int + greatest(0,
-				(SELECT count(*) FROM cards WHERE introduced_on = $1::date) + `+countCarriedOver+` - $3::int)`, today, step, goal)
+				(SELECT count(*) FROM cards WHERE introduced_on = $1::date AND NOT already_known) + `+countCarriedOver+` - $3::int)`, today, step, goal)
 	if err != nil {
 		return fmt.Errorf("add extra words: %w", err)
 	}
@@ -190,7 +209,7 @@ func (s *Store) introduce(ctx context.Context, wordID int64, today time.Time) er
 	return nil
 }
 
-func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, rating Rating, today time.Time) (card, error) {
+func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, rating Rating, known bool, today time.Time) (card, error) {
 	var reviewed card
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		current, repeats, err := cardForReview(ctx, tx, wordID, today)
@@ -221,6 +240,11 @@ func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, ra
 		}
 		if err := saveMemory(ctx, tx, reviewed); err != nil {
 			return err
+		}
+		if known && current.LastReviewedOn == nil {
+			if _, err := tx.Exec(ctx, `UPDATE cards SET already_known = true WHERE word_id = $1`, wordID); err != nil {
+				return err
+			}
 		}
 		_, err = tx.Exec(ctx, `
 			INSERT INTO reviews (id, word_id, rating, reviewed_on,
@@ -265,13 +289,34 @@ func (s *Store) undoReview(ctx context.Context, wordID int64, reviewID uuid.UUID
 	return nil
 }
 
-func (s *Store) bringForward(ctx context.Context, wordIDs []int64, day time.Time) error {
-	_, err := s.pool.Exec(ctx, `
-		UPDATE cards SET due_on = $2 FROM words
-		WHERE words.id = word_id AND due_on > $2
-			AND lower(headword) IN (SELECT lower(headword) FROM words WHERE id = ANY($1))`, wordIDs, day)
+func (s *Store) markUnsure(ctx context.Context, wordIDs []int64, today time.Time) error {
+	tomorrow := today.AddDate(0, 0, 1)
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `
+			SELECT word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on
+			FROM cards WHERE due_on > $2 AND NOT (due_on = $3 AND last_reviewed_on = $2) AND word_id IN (
+				SELECT same.id FROM words same JOIN words word ON lower(same.headword) = lower(word.headword) WHERE word.id = ANY($1))
+			ORDER BY word_id FOR UPDATE`, wordIDs, today, tomorrow)
+		if err != nil {
+			return err
+		}
+		cards, err := pgx.CollectRows(rows, pgx.RowToStructByPos[card])
+		if err != nil {
+			return err
+		}
+		for _, c := range cards {
+			unsure := c.after(Forgot, today)
+			_, err := tx.Exec(ctx, `
+				UPDATE cards SET due_on = $2, stability = $3, difficulty = $4, last_reviewed_on = $5, already_known = false
+				WHERE word_id = $1`, c.WordID, tomorrow, unsure.Stability, unsure.Difficulty, today)
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 	if err != nil {
-		return fmt.Errorf("bring reviews forward: %w", err)
+		return fmt.Errorf("mark words unsure: %w", err)
 	}
 	return nil
 }

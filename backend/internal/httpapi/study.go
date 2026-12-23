@@ -139,6 +139,18 @@ func (h studyHandler) review(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, reviewed, err)
 }
 
+func (h studyHandler) markKnown(w http.ResponseWriter, r *http.Request) {
+	id, reviewID, ok := reviewPath(w, r)
+	if !ok {
+		return
+	}
+	if err := h.study.MarkKnown(r.Context(), id, reviewID); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (h studyHandler) undoReview(w http.ResponseWriter, r *http.Request) {
 	id, reviewID, ok := reviewPath(w, r)
 	if !ok {

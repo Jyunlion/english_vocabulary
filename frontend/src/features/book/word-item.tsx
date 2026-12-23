@@ -4,9 +4,9 @@ import { WordDetail } from '@/components/word/word-detail'
 import { WordParts } from '@/components/word/word-parts'
 import { relationLabel, type Related } from '@/lib/book'
 import type { useClipPlayer } from '@/lib/use-clip-player'
-import type { StudiedWord, WordStatus } from './api'
-
-const statusLabel: Record<WordStatus, string> = { new: '還沒學', learning: '學習中', firm: '記牢了' }
+import type { StudiedWord } from './api'
+import { standingLabel } from './standing'
+import { WordStanding } from './word-standing'
 
 type WordItemProps = { word: StudiedWord; affix?: string; note?: string; showsPage?: boolean; via?: Related | null; player: ReturnType<typeof useClipPlayer> }
 
@@ -37,7 +37,7 @@ export function WordItem({ word, affix, note, showsPage, via, player }: WordItem
               {affix}
             </span>
           )}
-          <span className="shrink-0">{showsPage && `第 ${word.page} 頁，`}{note ?? statusLabel[word.status]}</span>
+          <span className="shrink-0">{showsPage && `第 ${word.page} 頁，`}{note ?? standingLabel(word)}</span>
         </span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
       </summary>
@@ -52,6 +52,7 @@ export function WordItem({ word, affix, note, showsPage, via, player }: WordItem
           </div>
         )}
         <WordDetail word={word} player={player} />
+        <WordStanding word={word} />
       </div>
     </details>
   )

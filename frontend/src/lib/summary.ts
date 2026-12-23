@@ -14,6 +14,7 @@ export type Summary = {
   newWordsPaused: boolean
   newGoal: number
   introducedToday: number
+  knownToday: number
   reviewedToday: number
   dueTomorrow: number
   newPerDay: number
@@ -113,8 +114,8 @@ function partOfMonth(date: string, daysLater: number) {
   return `${finish.getUTCFullYear()} 年 ${finish.getUTCMonth() + 1} 月${third}`
 }
 
-export function isExtra({ newInRound, introducedToday, newGoal, reviewsInRound, toRecall }: Summary) {
-  return newInRound > 0 && introducedToday >= Math.max(newGoal, 1) && reviewsInRound + toRecall === 0
+export function isExtra({ newInRound, introducedToday, knownToday, newGoal, reviewsInRound, toRecall }: Summary) {
+  return newInRound > 0 && introducedToday - knownToday >= Math.max(newGoal, 1) && reviewsInRound + toRecall === 0
 }
 
 export function stepsInRound({ reviewsInRound, newInRound, repeatsInRound, toRecall }: Summary) {

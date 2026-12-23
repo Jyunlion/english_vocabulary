@@ -14,7 +14,7 @@ export function WaitingRound({ session }: { session: Session }) {
       <h1 className="text-3xl leading-snug font-bold sm:text-4xl">{parts.filter(Boolean).join('，')}</h1>
       <p className="mt-3 text-lg">共 {steps} 步，大約 {minutesFor(steps)} 分鐘，隨時可以離開，下次接著學。</p>
       <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
-        <Link to="/study">{session.learned + session.recalled > 0 ? '繼續' : '開始'}</Link>
+        <Link to="/study">{session.learned + session.recalled + session.known > 0 ? '繼續' : '開始'}</Link>
       </Button>
     </section>
   )

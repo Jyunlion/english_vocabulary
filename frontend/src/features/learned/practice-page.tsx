@@ -186,6 +186,7 @@ function Finished({ total, missed, leaveTo, onRepeat }: FinishedProps) {
     mutationFn: () => api('/reviews/tomorrow', 'POST', { wordIds: missed.map(({ id }) => id) }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['summary'] })
+      void queryClient.invalidateQueries({ queryKey: ['sections'] })
     },
   })
   return (

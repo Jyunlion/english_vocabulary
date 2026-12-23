@@ -16,6 +16,7 @@ const (
 	farthestProjectedDay = 1095
 	memoryQualityDays    = 90
 	assumedReviews       = 100.0
+	assumedNewWords      = 30.0
 	worstMemoryQuality   = 0.7
 )
 
@@ -29,6 +30,7 @@ type projection struct {
 	newNow     int
 	unseen     int
 	fresh      int
+	knownShare float64
 }
 
 type FinishOption struct {
@@ -70,6 +72,11 @@ func (s *Service) projection(ctx context.Context, p plan) (projection, error) {
 	if projected.cards, projected.unseen, projected.fresh, err = s.store.distinctCards(ctx); err != nil {
 		return projection{}, err
 	}
+	known, err := s.store.knownWordIDs(ctx)
+	if err != nil {
+		return projection{}, err
+	}
+	projected.knownShare = float64(len(known)) / (float64(len(p.cards)) + assumedNewWords)
 	projected.memory, err = s.store.memoryQuality(ctx, p.today.AddDate(0, 0, -memoryQualityDays))
 	return projected, err
 }
@@ -128,7 +135,7 @@ func (p projection) daysToFinish() int {
 		}
 	}
 	freshShare := float64(p.fresh) / float64(p.unseen)
-	forgetting, added, attended := 0.0, 0.0, 1-p.attendance
+	forgetting, added, known, attended := 0.0, 0.0, 0.0, 1-p.attendance
 	for day := range farthestProjectedDay {
 		if attended += p.attendance; attended < 1 {
 			continue
@@ -148,13 +155,18 @@ func (p projection) daysToFinish() int {
 			}
 			cards[i] = cards[i].after(Recalled, today)
 		}
-		introduced = min(introduced, p.unseen)
+		introduced = min(int(math.Round(float64(introduced)/(1-p.knownShare))), p.unseen)
 		p.unseen -= introduced
 		if p.unseen == 0 {
 			return day
 		}
 		for added += float64(introduced) * freshShare; added >= 1; added-- {
-			cards = append(cards, card{}.after(Recalled, today))
+			rating := Recalled
+			if known += p.knownShare; known >= 1 {
+				known--
+				rating = Easy
+			}
+			cards = append(cards, card{}.after(rating, today))
 		}
 	}
 	return farthestProjectedDay

@@ -22,6 +22,7 @@ import {
   afterRating,
   answered,
   progress,
+  replacementFor,
   isLastTry,
   returnsIn,
   stepsLeft,
@@ -117,10 +118,10 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
 
   function known(item: QueueItem) {
     recordStep((performance.now() - shownAt.current) / 1000)
-    const reviewPath = reviewPathOf(item)
-    saveLater(`/words/${item.word.id}/card`, 'PUT')
-    saveLater(reviewPath, 'PUT', { rating: 'easy' })
-    advance(afterKnown(session), addStep(steps, { item, rating: 'easy', reviewPath }))
+    const reviewId = createUUID()
+    saveLater(`/words/${item.word.id}/known/${reviewId}`, 'PUT')
+    const step: Step = { item, rating: 'easy', reviewPath: `/words/${item.word.id}/reviews/${reviewId}`, replacedBy: replacementFor(session) }
+    advance(afterKnown(session), addStep(steps, step))
   }
 
   function rated(item: QueueItem, rating: Rating) {
@@ -164,15 +165,15 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           onRated={(rating) => rated(current, rating)}
         />
       ) : (
-        <Finished hasSound={opening.pending.some(({ word }) => word.audio)} learned={session.learned} recalled={session.recalled} onNextRound={onNextRound} />
+        <Finished hasSound={opening.pending.some(({ word }) => word.audio)} learned={session.learned} recalled={session.recalled} known={session.known} onNextRound={onNextRound} />
       )}
     </main>
   )
 }
 
-type FinishedProps = { hasSound: boolean; learned: number; recalled: number; onNextRound: () => void }
+type FinishedProps = { hasSound: boolean; learned: number; recalled: number; known: number; onNextRound: () => void }
 
-function Finished({ hasSound, learned, recalled, onNextRound }: FinishedProps) {
+function Finished({ hasSound, learned, recalled, known, onNextRound }: FinishedProps) {
   const queryClient = useQueryClient()
   const summary = useSummary()
   const { waiting, stuck } = useOutbox()
@@ -188,8 +189,8 @@ function Finished({ hasSound, learned, recalled, onNextRound }: FinishedProps) {
   const isOffline = stuck || summary.isError || summary.fetchStatus === 'paused'
   const remaining = upToDate ? inRound(upToDate) : 0
   const [offersAutoPlay] = useState(() => hasSound && !hasChosenAutoPlay())
-  const finishedBook = learned > 0 && upToDate && hasFinishedBook(upToDate) ? upToDate : null
-  const results = [learned > 0 && `學了 ${learned} 個新單字`, recalled > 0 && `想起 ${recalled} 個單字`].filter(Boolean)
+  const finishedBook = learned + known > 0 && upToDate && hasFinishedBook(upToDate) ? upToDate : null
+  const results = [learned > 0 && `學了 ${learned} 個新單字`, recalled > 0 && `想起 ${recalled} 個單字`, known > 0 && `${learned + recalled > 0 ? '另外' : '有'} ${known} 個早就會了`].filter(Boolean)
   return (
     <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
       <h1 className="text-3xl font-bold">{finishedBook ? '整本書學完了' : isOffline || remaining > 0 ? '這一輪做完了' : '今天的份做完了'}</h1>
