@@ -1,7 +1,8 @@
 import type { StudiedWord } from '@/features/book/api'
-import type { Clue } from '@/features/study/card'
+import type { Clue as CardClue } from '@/features/study/card'
 import { keep, kept } from '@/lib/kept-today'
 
+export type Clue = CardClue | 'choice'
 type Step = { wordId: number; forgot: boolean; wasMissed: boolean }
 
 export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[]; missed: number[]; steps: Step[]; title?: string; scheduled?: boolean }
@@ -88,7 +89,7 @@ export function undoAnswer(practice: Practice, words: StudiedWord[]): Practice {
   }
 }
 
-function shuffled<T>(items: T[]) {
+export function shuffled<T>(items: T[]) {
   return items
     .map((item) => ({ item, order: Math.random() }))
     .sort((a, b) => a.order - b.order)
