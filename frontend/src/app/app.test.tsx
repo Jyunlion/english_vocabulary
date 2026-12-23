@@ -466,6 +466,28 @@ test('the pronunciation plays with the answer once auto play is turned on', asyn
   expect(await screen.findByText('這段發音播不出來，請再按一次。')).toBeInTheDocument()
 })
 
+test('playing a word for the first time offers to play the next ones by itself', async () => {
+  vi.stubGlobal(
+    'Audio',
+    class {
+      src = ''
+      addEventListener() {}
+      pause() {}
+      play = () => Promise.resolve()
+    },
+  )
+  const spoken = { ...word, audio: { start: 1.5, end: 2.5 } }
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'learn', word: spoken, section, next: null }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
+  open('/study')
+  await userEvent.click(await screen.findByRole('button', { name: '播放發音' }))
+  await userEvent.click(screen.getByRole('checkbox', { name: '看到答案時自動播放發音' }))
+  expect(localStorage.getItem('auto-play-pronunciation')).toBe('on')
+  cleanup()
+  open('/study')
+  await userEvent.click(await screen.findByRole('button', { name: '播放發音' }))
+  expect(screen.queryByRole('checkbox', { name: '看到答案時自動播放發音' })).not.toBeInTheDocument()
+})
+
 test('extra words left for later do not undo a finished day', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 5, introducedToday: 10, reviewedToday: 10 } }]
   open('/')
