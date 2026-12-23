@@ -12,6 +12,7 @@ import { WordParts } from '@/components/word/word-parts'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import type { Section } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
+import { cn } from '@/lib/utils'
 import { AffixIntroduction } from './affix-introduction'
 import type { QueueItem, Rating } from './session'
 
@@ -109,10 +110,14 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
 
   return (
     <>
-      <div className="flex-1">
-        {isIntroduced && section && introduction ? <AffixIntroduction section={section} introduction={introduction} /> : null}
-        {learnedOnPage ? <p className="px-5 pb-6 text-muted-foreground sm:px-8">這個單字你在書本第 {learnedOnPage} 頁學過，這裡又出現一次。</p> : null}
-        <section className="space-y-7 bg-field px-5 py-8 sm:px-8">
+      <div className={cn('flex-1', revealed && 'sideways:grid sideways:grid-cols-2 sideways:content-start')}>
+        {isIntroduced && section && introduction ? (
+          <div className="col-span-full">
+            <AffixIntroduction section={section} introduction={introduction} />
+          </div>
+        ) : null}
+        {learnedOnPage ? <p className="col-span-full px-5 pb-6 text-muted-foreground sm:px-8">這個單字你在書本第 {learnedOnPage} 頁學過，這裡又出現一次。</p> : null}
+        <section className="min-w-0 space-y-7 bg-field px-5 py-8 sideways:py-4 sm:px-8">
           {sentence && <SentencePrompt example={sentence} />}
           {sound && <SoundPrompt player={player} track={word.track} clip={sound} />}
           {hidesHeading && (
@@ -135,7 +140,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           )}
         </section>
         {revealed && (
-          <div className="space-y-7 px-5 py-7 sm:px-8">
+          <div className="min-w-0 space-y-7 px-5 py-7 sideways:py-4 sm:px-8">
             {word.relatedTo ? (
               <RelatedDetail term={word.headword} origin={word.relatedTo} senses={word.senses} />
             ) : (
