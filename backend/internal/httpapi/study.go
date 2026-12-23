@@ -95,7 +95,7 @@ func (h studyHandler) relatedTerms(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, terms, err)
 }
 
-func (h studyHandler) relatedTerm(change func(ctx context.Context, term string) error) http.HandlerFunc {
+func (h studyHandler) term(change func(ctx context.Context, term string) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if err := change(r.Context(), r.PathValue("term")); err != nil {
 			writeStudyError(w, r, err)
@@ -103,6 +103,28 @@ func (h studyHandler) relatedTerm(change func(ctx context.Context, term string) 
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}
+}
+
+func (h studyHandler) savedWords(w http.ResponseWriter, r *http.Request) {
+	words, err := h.study.SavedWords(r.Context())
+	respond(w, r, map[string]any{"words": words}, err)
+}
+
+func (h studyHandler) saveWord(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Meaning  string `json:"meaning"`
+		Sentence string `json:"sentence"`
+		Focus    string `json:"focus"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	word := study.SavedWord{Term: r.PathValue("term"), Meaning: body.Meaning, Sentence: body.Sentence, Focus: body.Focus}
+	if err := h.study.SaveWord(r.Context(), word); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h studyHandler) addExtraWords(w http.ResponseWriter, r *http.Request) {
@@ -301,6 +323,8 @@ func writeStudyError(w http.ResponseWriter, r *http.Request, err error) {
 		writeProblem(w, http.StatusNotFound, "找不到這個內容。")
 	case errors.Is(err, study.ErrNoteTooLong):
 		writeProblem(w, http.StatusUnprocessableEntity, "記法太長，請寫在 500 個字以內。")
+	case errors.Is(err, study.ErrInvalidSavedWord):
+		writeProblem(w, http.StatusUnprocessableEntity, "要有中文意思，而且不能超過 200 個字。")
 	case errors.Is(err, study.ErrInvalidTerm):
 		writeProblem(w, http.StatusUnprocessableEntity, "衍生字太長了。")
 	case errors.Is(err, study.ErrSameWord):

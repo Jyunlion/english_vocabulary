@@ -27,6 +27,7 @@ export type Word = {
   examples: Example[]
   relatedTo?: Pick<Word, 'headword' | 'senses'> & Pick<Related, 'relation'> & { example: Marked | null }
   options?: Option[]
+  isSaved?: true
 }
 
 export const relationLabel: Record<Related['relation'], string> = {

@@ -14,8 +14,9 @@ import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 import { translateURL } from '@/lib/translate'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
+import { sentenceWith } from './saved-words'
 import { DeleteArticle } from './delete-article'
-import { fromStudy, fromToday, finishPath, lookupText, useReading, useReadings, type Paragraph, type Reading, type ReadingTitle } from './api'
+import { fromStudy, fromToday, finishPath, lookupText, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingTitle } from './api'
 import { savedPlace, savePlace } from './reading-place'
 import { nextStory, passedStories, suggestedStories } from './stories'
 import { WordLookup } from './word-lookup'
@@ -51,7 +52,7 @@ function Article({ reading }: { reading: Reading }) {
   const hasGlosses = Object.keys(glosses).length > 0
   const origin = own ? '' : extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`
   const [lookup, setLookup] = useState<string | null>(null)
-  const [plain, setPlain] = useState<string | null>(null)
+  const [plain, setPlain] = useState<{ word: string; sentence: string } | null>(null)
   const [place] = useState(() => savedPlace(id))
   const body = useRef<HTMLDivElement>(null)
   const { read, stop, reading: readingAloud, failed } = useReadAloud()
@@ -81,6 +82,7 @@ function Article({ reading }: { reading: Reading }) {
       </h1>
       {translation && <p className="mt-2 text-lg">{translation}</p>}
       <p className="mt-2 text-muted-foreground">{hasBookWords ? `${origin}點有底線的單字，可以看完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && (own ? '其他的字也可以點，常用的字會有簡單的意思。' : '其他的字也可以點，看簡單的意思。')}</p>
+      {own && hasBookWords && <LearnedInArticle id={String(id)} />}
       {canReadAloud && (
         <Button
           variant="outline"
@@ -122,7 +124,7 @@ function Article({ reading }: { reading: Reading }) {
             onPlainLookup={(word) => {
               stop()
               setLookup(null)
-              setPlain(word)
+              setPlain({ word, sentence: sentenceWith(paragraph.text, word) })
             }}
           />
         ))}
@@ -136,9 +138,16 @@ function Article({ reading }: { reading: Reading }) {
       />
       {own && <DeleteArticle id={id} />}
       {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
-      {plain && <WordGloss word={plain} meaning={meaningOf(glosses, plain)} onClose={() => setPlain(null)} />}
+      {plain && <WordGloss word={plain.word} meaning={meaningOf(glosses, plain.word)} sentence={plain.sentence} onClose={() => setPlain(null)} />}
     </article>
   )
+}
+
+function LearnedInArticle({ id }: { id: string }) {
+  const { data: words = [] } = useReadingWords(id)
+  const learned = new Set(words.filter(({ status }) => status !== 'new').map(({ headword }) => headword.toLowerCase()))
+  if (learned.size === 0) return null
+  return <p className="mt-2 text-lg">這篇有 {learned.size} 個你學過的單字。</p>
 }
 
 function FinishReading({ reading, onFinished }: { reading: Reading; onFinished: () => void }) {

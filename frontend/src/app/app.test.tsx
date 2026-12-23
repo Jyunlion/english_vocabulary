@@ -84,6 +84,7 @@ beforeEach(() => {
     'GET /api/summary': [{ status: 200, body: summary }],
     'GET /api/readings': [{ status: 200, body: { readings: [] } }],
     'GET /api/glosses': [{ status: 200, body: { glosses: { pen: '筆' } } }],
+    'GET /api/saved-words': [{ status: 200, body: { words: [] } }],
     'GET /api/guides': [{ status: 200, body: { guides: [] } }],
     'GET /api/related-terms': [{ status: 200, body: noRelatedTerms }],
     'GET /api/affixes': [{ status: 200, body: { affixes: [] } }],
@@ -896,6 +897,33 @@ test('often forgotten words can be picked out of four meanings', async () => {
   await userEvent.click(screen.getByRole('button', { name: answer.senses[0].meaning }))
   expect(screen.getByRole('status')).toHaveTextContent('答對了')
   expect(screen.getByRole('list', { name: '構詞' })).toBeInTheDocument()
+})
+
+test('a plain word in a pasted article can be kept and practised', async () => {
+  const article = { id: 9, title: 'News', translation: '', page: 0, extra: true, own: true, finished: false, paragraphs: [{ text: 'It was late. My pen is refillable.', translation: '', focus: ['refillable'] }] }
+  replies['GET /api/readings/9'] = [{ status: 200, body: article }]
+  replies['GET /api/readings/9/words'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', known: false, dueInDays: 3 }] } }]
+  replies['PUT /api/saved-words/pen'] = [{ status: 204 }]
+  replies['PUT /api/saved-words/pen/remembered'] = [{ status: 204 }]
+  const saved = { id: 1, term: 'pen', meaning: '筆', sentence: 'My pen is refillable.', focus: 'pen', isWaiting: true }
+  replies['GET /api/saved-words'] = [{ status: 200, body: { words: [] } }, { status: 200, body: { words: [saved] } }]
+  open('/readings/9')
+  expect(await screen.findByText('這篇有 1 個你學過的單字。')).toBeInTheDocument()
+  await userEvent.click(await screen.findByText('pen'))
+  await userEvent.click(await screen.findByRole('button', { name: '收起來練' }))
+  expect(screen.getByText(/收好了/)).toBeInTheDocument()
+  await waitFor(() => expect(requests.find(({ key }) => key === 'PUT /api/saved-words/pen')?.body).toEqual({ meaning: '筆', sentence: 'My pen is refillable.', focus: 'pen' }))
+  cleanup()
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
+  open('/learned')
+  await userEvent.click(await screen.findByText('自己收的單字'))
+  await userEvent.click(screen.getByRole('link', { name: '練習這 1 個' }))
+  await userEvent.click(await screen.findByRole('button', { name: '看中文，想單字' }))
+  await userEvent.keyboard(' ')
+  expect(screen.getByText('在文章裡讀到的')).toBeInTheDocument()
+  await userEvent.keyboard('2')
+  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  await waitFor(() => expect(changesSent()).toContain('PUT /api/saved-words/pen/remembered'))
 })
 
 test('the book explains how all of its words are learned', async () => {

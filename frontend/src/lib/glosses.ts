@@ -49,10 +49,19 @@ export function meaningOf(glosses: Glosses, text: string) {
   const contraction = contractionOf(word)
   if (contraction) return contraction
   const base = word.replace(/'.*/, '')
-  const form = [base, ...baseForms(base)].find((candidate) => Object.hasOwn(glosses, candidate))
+  const form = explainedForm(glosses, base)
   if (form === undefined) return null
   const kind = form === base ? undefined : derivedForms.find(([ending]) => base.endsWith(ending))?.[1]
   return kind ? `${form} 的${kind}：${glosses[form]}` : glosses[form]
+}
+
+function explainedForm(glosses: Glosses, word: string) {
+  return [word, ...baseForms(word)].find((candidate) => Object.hasOwn(glosses, candidate))
+}
+
+export function dictionaryForm(glosses: Glosses, text: string) {
+  const word = text.toLowerCase().replace(/[’'].*/, '')
+  return explainedForm(glosses, word) ?? word
 }
 
 function contractionOf(word: string) {
