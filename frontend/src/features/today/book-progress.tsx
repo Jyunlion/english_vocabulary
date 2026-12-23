@@ -93,7 +93,7 @@ function RoundSize({ summary }: { summary: Summary }) {
         )}
         <CountSelect id="reviews-per-round" label="每輪複習" value={reviewsPerRound} choices={reviewsPerRoundChoices} onChange={(count) => save.mutate({ reviewsPerRound: count })} />
       </div>
-      <p className="mt-3 text-muted-foreground">做滿一輪大約 {minutesFor(reviewsPerRound + newWords * 2)} 分鐘。</p>
+      <p className="mt-3 text-muted-foreground">複習排滿時，一輪大約 {minutesFor(reviewsPerRound + newWords * 2)} 分鐘。</p>
       {summary.notIntroduced > 0 && <FinishComparison summary={summary} />}
       {save.error && (
         <p role="alert" className="mt-3 text-destructive">

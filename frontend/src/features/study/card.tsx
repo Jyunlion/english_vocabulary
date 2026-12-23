@@ -6,6 +6,7 @@ import { Highlighted } from '@/components/word/highlighted'
 import { SentencePrompt } from '@/components/word/sentence-prompt'
 import { WordDetail } from '@/components/word/word-detail'
 import { WordHeading } from '@/components/word/word-heading'
+import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { WordParts } from '@/components/word/word-parts'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import type { Section } from '@/lib/book'
@@ -51,6 +52,8 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
 
   const asksParts = clue === 'parts' && !revealed
   const hidesHeading = Boolean(asksParts || sentence || sound)
+
+  const isIntroduced = (mode === 'learn' || Boolean(learnedOnPage)) && Boolean(introduction)
 
   const shownAt = useRef(0)
   useEffect(() => {
@@ -106,7 +109,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
   return (
     <>
       <div className="flex-1">
-        {(mode === 'learn' || learnedOnPage) && section && introduction ? <AffixIntroduction section={section} introduction={introduction} /> : null}
+        {isIntroduced && section && introduction ? <AffixIntroduction section={section} introduction={introduction} /> : null}
         {learnedOnPage ? <p className="px-5 pb-6 text-muted-foreground sm:px-8">這個單字你在書本第 {learnedOnPage} 頁學過，這裡又出現一次。</p> : null}
         <section className="space-y-7 bg-field px-5 py-8 sm:px-8">
           {sentence && <SentencePrompt example={sentence} />}
@@ -133,6 +136,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
         {revealed && (
           <div className="space-y-7 px-5 py-7 sm:px-8">
             <WordDetail word={word} player={player} meaningRef={meaning} newSentence={newSentence} />
+            {isIntroduced && <WordPartsGuide opens="first-time" />}
             <p className="text-muted-foreground">
               {section && (
                 <>

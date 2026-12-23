@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { Button } from '@/components/ui/button'
+import { fromToday } from '@/features/book/api'
 import { practiceLeft } from '@/features/learned/kept-practice'
 import { minutesFor } from '@/lib/pace'
 import { cameBackAfterBreak, canLearnMore, describeBacklog, inRound, isExtra, stepsInRound, type Summary } from '@/lib/summary'
@@ -87,7 +88,7 @@ function ForgottenPractice({ summary }: { summary: Summary }) {
   return (
     <p className="mt-5">
       還有力氣的話，
-      <Link to="/practice/forgotten" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <Link to="/practice/forgotten" state={fromToday} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
         練一練常忘記的 {summary.forgottenCount} 個
       </Link>
     </p>

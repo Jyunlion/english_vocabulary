@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { fromToday, useReadings } from '@/features/book/api'
 import { afterPassing, keepPassedStories, nextStory, passedStories, suggestedStories } from '@/features/book/stories'
 import { dayLabel } from '@/features/learned/day-label'
-import { finishedPractice, practicesToday, readingPath } from '@/features/learned/kept-practice'
+import { practicesToday, readingPath } from '@/features/learned/kept-practice'
 import { type Summary } from '@/lib/summary'
 
 const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', recent: '最近學的', week: '最近 7 天忘過的' }
@@ -33,7 +33,7 @@ export function NextReading({ summary }: { summary: Summary }) {
       <ul className="mt-3 border-t">
         {practiced.map(({ path, title, lang, left, missed, scheduled }) => (
           <li key={path} className="border-b">
-            <Link to={path} state={left === 0 ? finishedPractice : null} className="flex min-h-11 items-center gap-3 py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <Link to={path} state={{ ...fromToday, showsFinished: left === 0 }} className="flex min-h-11 items-center gap-3 py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
               <span className="flex-1">
                 <span lang={lang} className="block text-lg font-bold">
                   {title}

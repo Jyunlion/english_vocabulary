@@ -8,7 +8,6 @@ export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[
 type Stored = Omit<Practice, 'clue' | 'pending'> & { clue: Clue; pending: number[] }
 type AllStored = Record<string, Stored>
 
-export const finishedPractice = 'finished-practice'
 const storageKey = 'practices'
 const mostSteps = 10
 

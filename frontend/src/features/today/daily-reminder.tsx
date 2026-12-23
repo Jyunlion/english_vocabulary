@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { isApplePhone } from '@/lib/home-screen'
 
 const usualTime = '08:00'
 const storageKey = 'reminder-time'
@@ -53,7 +54,7 @@ export function DailyReminder() {
       {!added && previous && <p className="mt-3">這台裝置加過每天 {previous} 的提醒，要改時間或取消，在行事曆裡改。</p>}
       {added && (
         <p role="status" className="mt-3">
-          手機會問要不要加進行事曆；如果只下載了檔案，打開它就能加入。要改時間或取消，在行事曆裡改。
+          {isApplePhone() ? '畫面跳出行事曆後，按「加入」就好。' : '手機會下載一個檔案。從畫面最上面往下滑，點剛下載的 vocabulary-reminder，用行事曆打開，再按儲存。'}加好之後，每天 {time} 手機會自己提醒。要改時間或取消，在行事曆裡改。
         </p>
       )}
     </div>
