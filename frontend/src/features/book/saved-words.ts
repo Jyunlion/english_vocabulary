@@ -3,7 +3,7 @@ import type { Reading, StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
 import { withCopy } from '@/lib/copies'
 import { sentences } from '@/lib/use-read-aloud'
-import { saveLater, savedFirst } from '@/lib/outbox'
+import { saveLater, savedFirst, waitingUnder } from '@/lib/outbox'
 
 export type SavedWord = { id: number; term: string; meaning: string; sentence: string; focus: string; isWaiting: boolean }
 
@@ -19,9 +19,21 @@ export function savedWordPath(term: string) {
 export function useSavedWords() {
   return useQuery({
     queryKey,
-    queryFn: async () => (await withCopy<{ words: SavedWord[] }>(path, { load: () => savedFirst(() => api<{ words: SavedWord[] }>(path)) })).words,
+    queryFn: async () => withWaitingChanges((await withCopy<{ words: SavedWord[] }>(path, { load: () => savedFirst(() => api<{ words: SavedWord[] }>(path)) })).words),
     networkMode: 'always',
   })
+}
+
+export function withWaitingChanges(saved: SavedWord[]) {
+  return waitingUnder(path).reduce((words, { path: changed, method, body }, index) => {
+    const [encoded, remembered] = changed.slice(path.length + 1).split('/')
+    const term = decodeURIComponent(encoded)
+    if (remembered) return words.map((word) => (word.term === term ? { ...word, isWaiting: method === 'DELETE' } : word))
+    const others = words.filter((word) => word.term !== term)
+    if (method === 'DELETE') return others
+    const details = body as Pick<SavedWord, 'meaning' | 'sentence' | 'focus'>
+    return [{ id: -(index + 1), term, isWaiting: true, ...details }, ...others]
+  }, saved)
 }
 
 export function useSaveWord() {
