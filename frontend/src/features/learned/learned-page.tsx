@@ -62,9 +62,9 @@ export function LearnedPage() {
                   </Fold>
                 ))}
                 <p className="mt-6 text-muted-foreground">只列出最近 7 個有學新單字的日子。更早的單字可以在「全書」找。</p>
-                {player.failed && (
+                {player.failure && (
                   <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
-                    這段發音播不出來，請再按一次。
+                    {player.failure}
                   </p>
                 )}
               </div>

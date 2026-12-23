@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { api } from '@/lib/api'
+import { api, isUnreachable } from '@/lib/api'
 import { keepArticleDraft, keptArticleDraft } from './article-draft'
 
 const maxTitleLength = 200
@@ -91,11 +91,11 @@ export function NewArticlePage() {
           )}
         </div>
         <Button type="submit" className="h-14 w-full text-lg sm:w-56" disabled={add.isPending || text.length > maxTextLength}>
-          存起來讀
+          {add.isPending ? '正在存' : '存起來讀'}
         </Button>
         {add.error && (
           <p role="alert" className="text-destructive">
-            {add.error.message}
+            {isUnreachable(add.error) ? '現在連不上，還沒存到網站。內容幫你留在這台裝置，連上後再按一次。' : add.error.message}
           </p>
         )}
       </form>

@@ -14,6 +14,7 @@ const inflections: [ending: string, bases: string[]][] = [
   ['ily', ['y']],
   ['ly', ['', 'le']],
 ]
+const irregularNegatives: Record<string, string> = { wo: 'will', ca: 'can', sha: 'shall' }
 const none: Glosses = {}
 
 export function useGlosses() {
@@ -29,9 +30,15 @@ export function useGlosses() {
 }
 
 export function meaningOf(glosses: Glosses, text: string) {
-  const word = text.toLowerCase()
+  const word = withoutContraction(text.toLowerCase())
   const form = [word, ...baseForms(word)].find((candidate) => Object.hasOwn(glosses, candidate))
   return form === undefined ? null : glosses[form]
+}
+
+function withoutContraction(word: string) {
+  const [, negated] = /^(.+)n['’]t$/.exec(word) ?? []
+  if (negated) return irregularNegatives[negated] ?? negated
+  return word.replace(/['’].*/, '')
 }
 
 function baseForms(word: string) {

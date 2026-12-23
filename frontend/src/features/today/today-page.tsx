@@ -26,7 +26,7 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const isOffline = stuck || summary.fetchStatus === 'paused' || isUnreachable(summary.failureReason)
   const session = isOffline ? keptSession() : null
   useReconnect(isOffline, () => void summary.refetch())
-  if (session) return <OfflineRound session={session} waiting={waiting} />
+  if (session) return <OfflineRound session={session} waiting={waiting} isExtra={(summary.data ?? keptSummary())?.roundFinished === true} />
   if (summary.isPending || (summary.isError && isUnreachable(summary.error))) {
     const last = lastKnown()
     if (last.round) return <WaitingRound session={last.round} />
@@ -45,8 +45,8 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
 function lastKnown() {
   const session = keptSession()
   const summary = keptSummary()
-  if (session && session.pending.length > 0) return { round: session }
-  return { summary: summary && (!session || inRound(summary) === 0) ? summary : null }
+  if (session && session.pending.length > 0 && !summary?.roundFinished) return { round: session }
+  return { summary: summary && (!session || summary.roundFinished || inRound(summary) === 0) ? summary : null }
 }
 
 function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => void }) {

@@ -80,9 +80,9 @@ export function SearchResults({ text }: { text: string }) {
               </ul>
             </section>
           )}
-          {player.failed && (
+          {player.failure && (
             <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
-              這段發音播不出來，請再按一次。
+              {player.failure}
             </p>
           )}
         </>

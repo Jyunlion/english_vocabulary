@@ -12,6 +12,7 @@ import { splitByFocus } from '@/lib/book'
 import { meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
 import { saveLater, useOutbox } from '@/lib/outbox'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
+import { translateURL } from '@/lib/translate'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { DeleteArticle } from './delete-article'
@@ -27,10 +28,6 @@ const origins: Record<string, { to: string; label: string } | undefined> = {
 const topMargin = 80
 const scrollSettledMs = 200
 const maxTranslatedLength = 4000
-
-function translateURL(text: string) {
-  return `https://translate.google.com/?${new URLSearchParams({ sl: 'auto', tl: 'zh-TW', op: 'translate', text })}`
-}
 
 export function ReadingPage() {
   const { readingId } = useParams()
@@ -88,7 +85,7 @@ function Article({ reading }: { reading: Reading }) {
         {title}
       </h1>
       {translation && <p className="mt-2 text-lg">{translation}</p>}
-      <p className="mt-2 text-muted-foreground">{hasBookWords ? `${origin}點有底線的單字，可以看完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && '其他的字也可以點，看簡單的意思。'}</p>
+      <p className="mt-2 text-muted-foreground">{hasBookWords ? `${origin}點有底線的單字，可以看完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && (own ? '其他的字也可以點，常用的字會有簡單的意思。' : '其他的字也可以點，看簡單的意思。')}</p>
       {canReadAloud && (
         <Button
           variant="outline"
@@ -138,7 +135,7 @@ function Article({ reading }: { reading: Reading }) {
       <FinishReading reading={reading} />
       {own && <DeleteArticle id={id} />}
       {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
-      {plain && <WordGloss word={plain} meaning={meaningOf(glosses, plain) ?? ''} onClose={() => setPlain(null)} />}
+      {plain && <WordGloss word={plain} meaning={meaningOf(glosses, plain)} onClose={() => setPlain(null)} />}
     </article>
   )
 }

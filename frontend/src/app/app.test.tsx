@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
 import { answer, keepPractice, readingPath, startPractice } from '@/features/learned/kept-practice'
+import { keepSession } from '@/features/study/kept-session'
+import { startSession, type Queue } from '@/features/study/session'
 import type { Section, Word } from '@/lib/book'
 import type { Summary } from '@/lib/summary'
 import { App } from './app'
@@ -954,4 +956,47 @@ test('a review can show the word in a sentence', async () => {
   expect(screen.queryByText(newSentence.translation)).not.toBeInTheDocument()
   await userEvent.keyboard(' ')
   expect(await screen.findByText(newSentence.translation)).toBeInTheDocument()
+})
+
+test('a note written offline shows again after reopening', async () => {
+  const waiting = [{ id: 'a', path: '/words/31/note', method: 'PUT', body: { text: '想到加油站' } }]
+  localStorage.setItem('unsaved-study', JSON.stringify(waiting))
+  replies['PUT /api/words/31/note'] = [{ status: 503 }]
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: { ...word, id: 31 }, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
+  keepSession(startSession(replies['GET /api/queue'][0].body as Queue))
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' ')
+  expect(await screen.findByText('想到加油站')).toBeInTheDocument()
+})
+
+test('an article sent without a connection says that it is kept here', async () => {
+  open('/articles/new')
+  await userEvent.type(await screen.findByLabelText('內文'), 'A short text.')
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
+  await userEvent.click(screen.getByRole('button', { name: '存起來讀' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('內容幫你留在這台裝置')
+  expect(screen.getByRole('button', { name: '存起來讀' })).toBeEnabled()
+})
+
+test('a word without a simple meaning says so instead of ignoring the tap', async () => {
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' ')
+  await userEvent.click(await screen.findByText('This'))
+  expect(screen.getByRole('region', { name: '查「This」' })).toHaveTextContent('這個字沒有收錄意思')
+  expect(screen.getByRole('link', { name: '用 Google 翻譯' })).toHaveAttribute('href', expect.stringContaining('text=This'))
+})
+
+test('a finished day does not ask for more when opened offline', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 18, reviewsInRound: 18, roundFinished: true, reviewedToday: 40 } }]
+  open('/')
+  await screen.findByRole('heading', { name: '今天的一輪做完了' })
+  await vi.waitFor(() => expect(localStorage.getItem('study-round')).toContain('refillable'))
+  cleanup()
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
+  open('/')
+  expect(await screen.findByText(/現在連不上/)).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '今天的一輪做完了' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: /還是可以學/ })).not.toBeInTheDocument()
 })
