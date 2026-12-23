@@ -14,7 +14,8 @@ import { api } from '@/lib/api'
 import { saveLater } from '@/lib/outbox'
 import { createUUID } from '@/lib/uuid'
 import { ChoiceCard } from './choice-card'
-import { chosenWords, relatedTermPath, useRelatedTerms, useLearned } from './api'
+import { allLearned, chosenWords, relatedTermPath, useRelatedTerms, useLearned } from './api'
+import { withMeaningOptions } from './meaning-options'
 import { relatedTermsOf } from './related-terms'
 
 const preloadedWords = 4
@@ -35,7 +36,7 @@ export function PracticePage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       {learned.isSuccess ? (
-        <Round chosen={chosen} words={chosenWords(learned.data, chosen)} leaveTo={leaveTo} />
+        <Round chosen={chosen} words={chosenWords(learned.data, chosen)} others={allLearned(learned.data)} leaveTo={leaveTo} />
       ) : (
         <div className="px-5 py-6">
           <LeaveLink to={leaveTo} />
@@ -124,17 +125,17 @@ function SectionRound({ sectionId, chosen, wordsOf, titleOf }: SectionRoundProps
   )
 }
 
-type RoundProps = { chosen: string; title?: string; words: StudiedWord[]; leaveTo?: string }
+type RoundProps = { chosen: string; title?: string; words: StudiedWord[]; leaveTo?: string; others?: StudiedWord[] }
 
-function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/learned' }: RoundProps) {
+function Round({ chosen, title, words: startingWords, others = [], leaveTo: usualLeaveTo = '/learned' }: RoundProps) {
   const queryClient = useQueryClient()
   const state = useLocation().state as { from?: string; showsFinished?: boolean } | null
   const leaveTo = state?.from === fromToday.from ? '/' : usualLeaveTo
-  const [practice, setPractice] = useState<Practice>(() => ({ ...resumePractice(chosen, startingWords, state?.showsFinished), title }))
+  const [words] = useState(() => withMeaningOptions(startingWords, others))
+  const [practice, setPractice] = useState<Practice>(() => ({ ...resumePractice(chosen, words, state?.showsFinished), title }))
   const [turn, setTurn] = useState(0)
   const [restored, setRestored] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
-  const [words] = useState(startingWords)
   const { clue, total, pending, steps } = practice
   const current = pending.at(0)
   const areRelatedTerms = words.some(({ relatedTo }) => relatedTo)
@@ -230,7 +231,7 @@ function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/
           <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3" onClick={changeClue}>
             換練法
           </Button>
-          {clue === 'choice' && current.options && current.relatedTo ? (
+          {clue === 'choice' && current.options ? (
             <ChoiceCard key={turn} word={current} origin={current.relatedTo} options={current.options} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : (
             <Card

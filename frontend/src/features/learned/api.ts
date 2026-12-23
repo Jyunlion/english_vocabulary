@@ -29,6 +29,10 @@ export function chosenWords({ days, oftenForgotten, forgottenLately, lookalikes 
   return days.find(({ date }) => date === chosen)?.words ?? []
 }
 
+export function allLearned({ days, oftenForgotten, forgottenLately, lookalikes }: Learned): StudiedWord[] {
+  return [...days.flatMap(({ words }) => words), ...(oftenForgotten ?? []), ...(forgottenLately ?? []), ...(lookalikes ?? [])]
+}
+
 type WaitingTerms = {
   size: { headwords: number; derivatives: number; synonyms: number }
   remembered: number
