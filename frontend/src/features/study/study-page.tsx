@@ -9,6 +9,7 @@ import { preloadAudio } from '@/lib/audio-cache'
 import { hasChosenAutoPlay, isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater, useOutbox } from '@/lib/outbox'
 import { recordStep } from '@/lib/pace'
+import { reviewsWithSentences } from '@/lib/review-sentences'
 import { canLearnMore, describeBacklog, describeJourney, hasFinishedBook, inRound, useSummary } from '@/lib/summary'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
@@ -83,6 +84,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
   const [turn, setTurn] = useState(0)
   const [steps, setSteps] = useState(keptSteps)
   const [restored, setRestored] = useState(false)
+  const [withSentence] = useState(reviewsWithSentences)
   const outbox = useOutbox()
   const shownAt = useRef(0)
   const current = session.pending[0]
@@ -160,6 +162,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           item={current}
           choices={ratingsFor(current)}
           startRevealed={restored}
+          withSentence={withSentence}
           onLearned={() => learned(current)}
           onKnown={() => known(current)}
           onRated={(rating) => rated(current, rating)}

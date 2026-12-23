@@ -920,3 +920,15 @@ test('a finished story leads to the next one and can be searched for', async () 
   expect(await screen.findByRole('heading', { name: '短文' })).toBeInTheDocument()
   expect(screen.queryByText(/這本書裡找不到/)).not.toBeInTheDocument()
 })
+
+test('a review can show the word in a sentence', async () => {
+  localStorage.setItem('review-with-sentences', 'on')
+  const newSentence = { text: 'The refillable bottle is blue.', translation: '這個可以補充的瓶子是藍色的。', focus: ['refillable'] }
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: { ...word, newSentence }, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
+  open('/study')
+  expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+  expect(screen.getByText(/bottle is blue/)).toBeInTheDocument()
+  expect(screen.queryByText(newSentence.translation)).not.toBeInTheDocument()
+  await userEvent.keyboard(' ')
+  expect(await screen.findByText(newSentence.translation)).toBeInTheDocument()
+})

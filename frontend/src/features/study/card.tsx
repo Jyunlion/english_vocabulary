@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { PartsPrompt } from '@/components/word/parts-prompt'
 import { SoundPrompt } from '@/components/word/sound-prompt'
+import { Highlighted } from '@/components/word/highlighted'
 import { SentencePrompt } from '@/components/word/sentence-prompt'
 import { WordDetail } from '@/components/word/word-detail'
 import { WordHeading } from '@/components/word/word-heading'
@@ -25,20 +26,26 @@ type CardProps = {
   choices: Choice[]
   startRevealed: boolean
   clue?: Clue
+  withSentence?: boolean
   onLearned: () => void
   onKnown?: () => void
   onRated: (rating: Rating) => void
 }
 
-export function Card({ item, choices, startRevealed, clue = 'word', onLearned, onKnown, onRated }: CardProps) {
+function exampleWithFocus({ examples }: QueueItem['word']) {
+  return examples.find(({ focus }) => focus && focus.length > 0) ?? null
+}
+
+export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, onLearned, onKnown, onRated }: CardProps) {
   const { word, section, mode, introduction, learnedOnPage } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const heading = useRef<HTMLHeadingElement>(null)
   const meaning = useRef<HTMLUListElement>(null)
   const footer = useRef<HTMLElement>(null)
   const player = useClipPlayer()
-  const newSentence = clue === 'new-sentence' ? word.newSentence : null
-  const asked = newSentence ?? (clue === 'sentence' || clue === 'new-sentence' ? word.examples.find(({ focus }) => focus && focus.length > 0) : null)
+  const newSentence = clue === 'new-sentence' || (withSentence && mode === 'review') ? word.newSentence : null
+  const context = withSentence && !revealed ? (newSentence ?? exampleWithFocus(word)) : null
+  const asked = clue === 'new-sentence' ? (newSentence ?? exampleWithFocus(word)) : clue === 'sentence' ? exampleWithFocus(word) : null
   const sentence = revealed ? null : asked
   const sound = clue === 'sound' && !revealed ? word.audio : null
 
@@ -113,7 +120,13 @@ export function Card({ item, choices, startRevealed, clue = 'word', onLearned, o
           {!hidesHeading && (
             <>
               <WordHeading ref={heading} word={word} player={player} />
-              {revealed ? <WordParts parts={word.parts} headword={word.headword} /> : <div className="h-15 sm:h-16" />}
+              {revealed && <WordParts parts={word.parts} headword={word.headword} />}
+              {context && (
+                <p lang="en" className="text-xl leading-relaxed">
+                  <Highlighted example={context} />
+                </p>
+              )}
+              {!revealed && !context && <div className="h-15 sm:h-16" />}
             </>
           )}
         </section>
