@@ -8,6 +8,7 @@ import { startSession, type Queue } from '@/features/study/session'
 import { signedOutEvent } from '@/lib/api'
 import type { Section, Word } from '@/lib/book'
 import type { Summary } from '@/lib/summary'
+import { studyDay } from '@/lib/kept-today'
 import { App } from './app'
 
 type Reply = { status: number; body?: unknown }
@@ -486,6 +487,12 @@ test('playing a word for the first time offers to play the next ones by itself',
   open('/study')
   await userEvent.click(await screen.findByRole('button', { name: '播放發音' }))
   expect(screen.queryByRole('checkbox', { name: '看到答案時自動播放發音' })).not.toBeInTheDocument()
+})
+
+test('a round kept in an unknown shape is replaced by the one from the server', async () => {
+  localStorage.setItem('study-round', JSON.stringify({ day: studyDay(), value: {} }))
+  open('/study')
+  expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
 })
 
 test('a forgotten word says when it is asked again', async () => {

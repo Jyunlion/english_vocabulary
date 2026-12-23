@@ -13,7 +13,7 @@ export function keepSession(session: Session) {
 }
 
 export function keptSession() {
-  return kept<Session>(storageKey) ?? kept<Session>(tomorrowKey)
+  return [storageKey, tomorrowKey].map((key) => kept<Session>(key)).find((session) => Array.isArray(session?.pending)) ?? null
 }
 
 export function keepSteps(steps: Step[]) {

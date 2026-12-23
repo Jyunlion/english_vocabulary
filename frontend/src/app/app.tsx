@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QueryCache, QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { LoginPage } from '@/features/auth/login-page'
@@ -20,6 +20,7 @@ import { TodayPage } from '@/features/today/today-page'
 import { api, ApiError, signedOutEvent } from '@/lib/api'
 import { forgetKept } from '@/lib/kept-today'
 import { sendWaiting } from '@/lib/outbox'
+import { recordProblem } from '@/lib/problems'
 import { keptSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { LookupLayer } from './lookup-layer'
@@ -30,6 +31,11 @@ export function App() {
   const [queryClient] = useState(
     () =>
       new QueryClient({
+        queryCache: new QueryCache({
+          onError: (error) => {
+            if (!(error instanceof ApiError)) recordProblem('資料讀不出來', error)
+          },
+        }),
         defaultOptions: { queries: { retry: (count, error) => !(error instanceof ApiError && error.status > 0) && count < 2 }, mutations: { networkMode: 'always' } },
       }),
   )

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
+import { ProblemReport } from '@/components/problem-report'
 import { Button } from '@/components/ui/button'
 import { renewOfflineCopy } from '@/features/book/offline-copy'
 import { api } from '@/lib/api'
@@ -37,6 +38,11 @@ export function ImportPage() {
             return learnedCount > 0 ? [backup, content] : [content, backup]
           }}
         </QueryState>
+        <section>
+          <h2 className="text-xl font-bold">網站怪怪的時候</h2>
+          <p className="mt-3 mb-5">出錯時會在這台裝置記下時間和原因，不含你的密碼、記法和文章。複製後貼給幫你維護網站的人，比較容易查到原因。</p>
+          <ProblemReport />
+        </section>
       </div>
     </>
   )
