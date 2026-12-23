@@ -721,7 +721,7 @@ test('remembered related terms are saved and the others are asked again', async 
     replies[`DELETE /api/related-terms/${term}`] = [{ status: 204 }]
   }
   open('/')
-  await userEvent.click(await screen.findByRole('link', { name: '練還沒記得的 2 個' }))
+  await userEvent.click(await screen.findByRole('link', { name: '練這 2 個' }))
   await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
   const asked = screen.getByRole('heading', { level: 1 }).textContent
   const other = body.terms.find((term) => term !== asked)

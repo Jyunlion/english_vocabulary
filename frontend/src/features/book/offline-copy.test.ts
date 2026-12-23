@@ -26,6 +26,12 @@ test('a word found through a related word says which one', () => {
   expect(related.via?.term).toBe('lantern')
 })
 
+test('a phrase is found by any of its words', () => {
+  const phrase = word(6, 'plentiful', { related: [{ relation: 'synonym', term: 'a store of', partOfSpeech: '', meaning: '' }] })
+  expect(searchWords([phrase], 'store')[0].via?.term).toBe('a store of')
+  expect(searchWords([phrase], 'tore')).toEqual([])
+})
+
 test('words are found by a Chinese meaning', () => {
   expect(searchWords(words, '水壺').map(({ headword }) => headword)).toEqual(['kettle'])
   expect(searchWords(words, '沒有')).toEqual([])

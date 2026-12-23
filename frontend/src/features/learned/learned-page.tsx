@@ -83,7 +83,7 @@ function RelatedTerms() {
   if (!data || data.related.length === 0) return null
   const { related: words, waiting } = data
   return (
-    <Fold title="衍生字和同義字" count={words.length} practice="related" hasSound={false} hint={`寫在學過的單字說明裡，還沒記得的${waiting > words.length ? `有 ${waiting} 個，先練單字最近才學的這些` : '都在這裡'}。`}>
+    <Fold title="衍生字和同義字" count={words.length} practice="related" hasSound={false} hint={`寫在學過的單字說明裡，還沒記得或該再問一次的${waiting > words.length ? `有 ${waiting} 個，先練這些` : '都在這裡'}。`}>
       {words.map(({ id, headword, senses, relatedTo }) => (
         <p key={id} className="py-3">
           <span lang="en" className="mr-3 text-lg font-bold break-words">

@@ -103,7 +103,7 @@ function rankOf({ headword, senses, related, note }: SearchResult, typed: string
     terms.some((term) => forms.includes(term)),
     name.startsWith(typed),
     name.includes(typed),
-    terms.some((term) => term.startsWith(typed)),
+    terms.some((term) => hasWordStarting(term, typed)),
     [...senses, ...(related ?? [])].some(({ meaning }) => meaning.includes(typed)),
     note.toLowerCase().includes(typed),
   ]
@@ -116,5 +116,9 @@ function viaRelated({ headword, related }: SearchResult, typed: string, forms: s
   const exact = related?.find(({ term }) => forms.includes(term.toLowerCase()))
   if (exact) return exact
   if (name.includes(typed)) return null
-  return related?.find(({ term }) => term.toLowerCase().startsWith(typed)) ?? null
+  return related?.find(({ term }) => hasWordStarting(term.toLowerCase(), typed)) ?? null
+}
+
+function hasWordStarting(term: string, typed: string) {
+  return ` ${term}`.includes(` ${typed}`)
 }

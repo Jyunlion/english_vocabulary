@@ -268,7 +268,7 @@ function Finished({ total, missed, leaveTo, canSchedule, isScheduled, onSchedule
         </ul>
       )}
       <p role="status" className="mt-3">
-        {isAskedForTomorrow ? '好，明天會先複習這幾個。' : canSchedule ? '練習不影響原本的複習安排，該複習時還是會出現。' : '一次就記得的不會再問，還不熟的下次練習時會再出現。'}
+        {isAskedForTomorrow ? '好，明天會先複習這幾個。' : canSchedule ? '練習不影響原本的複習安排，該複習時還是會出現。' : '一次就記得的過一個月再問一次，還不熟的下次練習就會再出現。'}
       </p>
       {review.error && (
         <p role="alert" className="mt-3 text-destructive">
