@@ -3,18 +3,19 @@ import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Highlighted } from '@/components/word/highlighted'
 import { RelatedOrigin } from '@/components/word/related-prompt'
+import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
 import type { Option, Word } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
 
 type Origin = NonNullable<Word['relatedTo']>
-type ChoiceCardProps = { word: StudiedWord; origin: Origin; options: Option[]; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
+type ChoiceCardProps = { word: StudiedWord; origin?: Origin; options: Option[]; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
 
 export function ChoiceCard({ word, origin, options, chosen, onChosen, onAnswered }: ChoiceCardProps) {
   const [shown] = useState(() => shuffled(options))
   const heading = useRef<HTMLHeadingElement>(null)
-  const asksTerm = origin.relation !== 'derivative'
+  const asksTerm = origin !== undefined && origin.relation !== 'derivative'
   const isRight = chosen === word.headword
 
   useEffect(() => {
@@ -82,7 +83,7 @@ export function ChoiceCard({ word, origin, options, chosen, onChosen, onAnswered
             <p role="status" className="mb-3 text-xl font-bold">
               {isRight ? '答對了' : '答錯了，等一下再問一次'}
             </p>
-            <RelatedOrigin term={word.headword} origin={origin} />
+            {origin ? <RelatedOrigin term={word.headword} origin={origin} /> : <Explanation word={word} />}
           </div>
         )}
       </div>
@@ -94,6 +95,23 @@ export function ChoiceCard({ word, origin, options, chosen, onChosen, onAnswered
         </footer>
       )}
     </>
+  )
+}
+
+function Explanation({ word: { parts, headword, examples } }: { word: StudiedWord }) {
+  const example = examples.at(0)
+  return (
+    <div className="space-y-5 pt-2">
+      <WordParts parts={parts} headword={headword} />
+      {example && (
+        <div>
+          <p lang="en" className="text-lg leading-relaxed">
+            <Highlighted example={example} />
+          </p>
+          <p className="mt-1 text-muted-foreground">{example.translation}</p>
+        </div>
+      )}
+    </div>
   )
 }
 

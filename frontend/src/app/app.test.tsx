@@ -877,6 +877,27 @@ test('a synonym can be picked out of four, and a wrong pick is asked again', asy
   await waitFor(() => expect(changesSent()).toEqual(['DELETE /api/related-terms/top%20up']))
 })
 
+test('often forgotten words can be picked out of four meanings', async () => {
+  const forgotten = [['refillable', '可重新裝填的'], ['lamp', '燈'], ['river', '河流'], ['chair', '椅子']].map(([headword, meaning], index) => ({
+    ...word,
+    id: 7 + index,
+    headword,
+    senses: [{ partOfSpeech: '名', meaning }],
+    status: 'learning',
+    known: false,
+    dueInDays: 7,
+    times: 2,
+  }))
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: forgotten } }]
+  open('/practice/forgotten')
+  await userEvent.click(await screen.findByRole('button', { name: '四個選一個，像考試那樣' }))
+  const asked = screen.getByRole('heading', { level: 1 }).textContent
+  const answer = forgotten.find(({ headword }) => asked?.startsWith(headword))!
+  await userEvent.click(screen.getByRole('button', { name: answer.senses[0].meaning }))
+  expect(screen.getByRole('status')).toHaveTextContent('答對了')
+  expect(screen.getByRole('list', { name: '構詞' })).toBeInTheDocument()
+})
+
 test('the book explains how all of its words are learned', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', wordCount: 1898, learnedCount: 0, firmCount: 0 }] } }]
   replies['GET /api/related-terms'] = [{ status: 200, body: { ...noRelatedTerms, size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 5 } }]
