@@ -221,9 +221,12 @@
 | 197 | 學習體驗 | 功能 | 身為隔了幾天才回來的人，我想先做五分鐘就好，以便不會因為量多而不開始。驗收：開始前看得到可以隨時停、先做哪些；不改變複習安排 | 高 | 中 | 完成 | [PR 119](https://github.com/Jyunlion/english_vocabulary/pull/119) |
 | 198 | 維運與品質 | 測試 | 第 25 輪使用者測試：斷斷續續來的人，並複測第 24 輪 | 中 | 中 | 完成 | |
 | 199 | 學習體驗 | 修正 | 第 25 輪測試的修正。驗收：寫「1 天後」的單字隔天先出現；未來 7 天每天最多一輪；「今天」的個數前後一致 | 高 | 中 | 完成 | [PR 120](https://github.com/Jyunlion/english_vocabulary/pull/120) |
-| 200 | 學習體驗 | 功能 | 身為沒辦法每天來的人，我想知道一週來三天、五天各要多久學完，以便選做得到的量。驗收：比較表可以選一週來幾天 | 中 | 中 | 待開發 | |
-| 201 | 學習體驗 | 功能 | 身為只有幾天有空的人，我想選提醒在星期幾，以便不會天天跳出來。驗收：行事曆檔只在選的日子提醒 | 中 | 低 | 待開發 | |
-| 202 | 學習體驗 | 修正 | 昨天看過、今天才回想的新單字，做完的畫面要算進去。驗收：做完畫面和學過的總數對得上 | 低 | 低 | 待開發 | |
+| 200 | 學習體驗 | 功能 | 身為沒辦法每天來的人，我想知道一週來三天、五天各要多久學完，以便選做得到的量。驗收：比較表可以選一週來幾天 | 中 | 中 | 完成 | [PR 121](https://github.com/Jyunlion/english_vocabulary/pull/121) |
+| 201 | 學習體驗 | 功能 | 身為只有幾天有空的人，我想選提醒在星期幾，以便不會天天跳出來。驗收：行事曆檔只在選的日子提醒 | 中 | 低 | 完成 | [PR 121](https://github.com/Jyunlion/english_vocabulary/pull/121) |
+| 202 | 學習體驗 | 修正 | 昨天看過、今天才回想的新單字，做完的畫面要算進去。驗收：做完畫面和學過的總數對得上 | 低 | 低 | 取消：為了一行字要多記一種狀態，不划算 | |
+| 203 | 維運與品質 | 測試 | 第 26 輪使用者測試：第一次使用、不熟電腦的人，用 WebKit 從匯入到第一週 | 中 | 中 | 待開發 | |
+| 204 | 內容 | 校對 | 抽查延伸短文與新句子的中文翻譯是否自然 | 中 | 中 | 待開發 | |
+| 205 | 維運與品質 | 效能 | 量測「今天」與單字卡在慢速網路下多久可以按 | 中 | 低 | 待開發 | |
 
 ### #1 登入後從網站上傳單字檔與音檔
 - 使用者故事：身為擁有者，我想要直接在瀏覽器選檔案上傳，以便不用操作資料庫或指令。
@@ -400,6 +403,7 @@
 | 2026-12-23 | #194 第 24 輪使用者測試、#195 測試後的修正 | [PR 118](https://github.com/Jyunlion/english_vocabulary/pull/118) | 已合併，尚未上線；第一次改用 WebKit 加 iPhone 尺寸測試 |
 | 2026-12-23 | #196 提示自動播放、#197 隔幾天回來 | [PR 119](https://github.com/Jyunlion/english_vocabulary/pull/119) | 已合併，尚未上線 |
 | 2026-12-23 | #198 第 25 輪使用者測試、#199 測試後的修正 | [PR 120](https://github.com/Jyunlion/english_vocabulary/pull/120) | 已合併，尚未上線；複習先出說好隔天再來的，模擬學完最多晚約一週 |
+| 2026-12-23 | #200 一週來幾天、#201 提醒選星期幾 | [PR 121](https://github.com/Jyunlion/english_vocabulary/pull/121) | 已合併，尚未上線；取消 #202 |
 
 ## 需要你處理
 - 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 、`perf/preload-pronunciation`、`feat/sentence-practice`、`feat/sign-out-everywhere`、`feat/book-readings`、`fix/resume-interrupted-rounds`、`fix/lookup-from-reading`、`feat/open-offline`、`feat/listening-practice`、`fix/first-pronunciation-play`、`feat/extra-readings`、`feat/backup-reminder`、`fix/large-text-layout`、`fix/user-test-round-four`、`feat/read-aloud`、`feat/practice-reading-words`、`feat/daily-reminder`、`test/browser-smoke`、`feat/word-family`、`fix/finish-round-offline`、`feat/keep-tomorrow-round`、`feat/connected-lookups`、`docs/research-vocabulary-learning`、`feat/own-articles`、`feat/word-notes`、`feat/recall-stats`、`feat/story-sentences`、`ci/browser-test-image` 與 `fix/keep-notes-and-articles`、`fix/easier-recovery`、`feat/affix-table`、`feat/book-guides`、`fix/round-refill`、`feat/affix-review`、`feat/affix-introduction`、`feat/listen-through`、`feat/lookalike-words`、`feat/forgotten-affixes`、`fix/undo-several-steps`、`feat/part-translations`、`feat/finish-book`、`feat/practice-lookalikes`、`fix/practice-progress`、`fix/clearer-search-and-rest`、`feat/own-word-pairs`、`feat/study-calendar`、`feat/practice-one-affix`、`feat/home-screen-hint`、`feat/practice-new-sentences`、`fix/clearer-practice-and-pairs`、`feat/practice-forgotten-from-today`、`fix/honest-finish-date`、`feat/repeated-words`、`feat/gentle-new-words`、`fix/story-sentence-context`、`feat/realistic-finish-date`、`feat/one-command-cloud-setup`、`feat/explain-word-parts`、`feat/stop-after-three-misses`、`feat/choose-review-round-size`、`feat/open-with-last-summary`、`fix/survive-sleeping-database`、`fix/missed-words-come-back`、`feat/round-size-by-finish-date`、`feat/last-seven-days`、`feat/finish-the-book-sooner`、`feat/last-words-of-the-book`、`feat/skip-words-already-known`、`refactor/split-today-page`、`feat/compare-finish-dates`、`feat/known-words-off-quota`、`feat/swap-suggested-story`、`feat/always-some-new-words`、`feat/stories-for-fresh-words`、`feat/review-in-sentences`、`feat/own-article-sentences`、`fix/keep-review-promise`、`feat/weekly-gains`、`feat/tap-any-story-word`、`fix/first-day-clarity`、`feat/tap-example-words`、`release/2026-12-23`（這個環境無法刪除遠端分支）
