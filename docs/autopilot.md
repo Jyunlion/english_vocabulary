@@ -1,10 +1,10 @@
 # 自主開發紀錄
 
-- 狀態：執行中
+- 狀態：已結束（擁有者 2026-12-23 說這階段做完先停止）
 - 優先方向：每天用手機打開（擁有者 2026-12-22 提出）
 
 ## 排程
-- 自動繼續：英文字彙：繼續自主開發（`trig_01Us5vTMLZDmeGfq1jgW5cNL`，每 2 小時；只用來在意外中斷後接續，平常做完一輪就直接接下一輪）
+- 自動繼續：無（2026-12-23 收尾時已刪除）
 - 每週研究：英文字彙：每週研究（`trig_01DsVnqLj9s6gWg35JBB943M`，每週六 14:51，台北時間）
 
 ## 產品願景
@@ -188,9 +188,14 @@
 | 164 | 維運與品質 | 改善 | 三年份資料下，「今天」和開始學習的回應時間。驗收：本機都在 0.3 秒內 | 中 | 低 | 完成，不用改：複習 2 萬次後，「今天」0.09 秒、開始學習 0.06 秒 | 不開 PR |
 | 165 | 學習體驗 | 測試 | 第 18 輪使用者測試：第一次使用的人，從登入到學完第三天 | 中 | 中 | 完成 | [回饋](user-feedback.md) |
 | 166 | 學習體驗 | 功能 | 短文裡沒有底線的字也能點開看簡單的意思（使用者測試第 18 輪） | 高 | 中 | 完成 | [PR 101](https://github.com/Jyunlion/english_vocabulary/pull/101) |
-| 167 | 每日學習 | 改善 | 第一次使用看得懂：第一個新單字不被說明擠走、提醒的步驟、分鐘數的說法、離開練習回到今天（使用者測試第 18 輪） | 高 | 低 | 進行中 | [PR 102](https://github.com/Jyunlion/english_vocabulary/pull/102) |
-| 168 | 學習體驗 | 改善 | 單字卡裡的例句和新句子，也能點開看不懂的字。驗收：不影響評分按鈕和作答前的提示 | 中 | 中 | 待開發 | |
-| 169 | 學習體驗 | 測試 | 第 19 輪使用者測試：每天通勤、訊號不穩的人，看短文查字和離線學習 | 中 | 中 | 待開發 | |
+| 167 | 每日學習 | 改善 | 第一次使用看得懂：第一個新單字不被說明擠走、提醒的步驟、分鐘數的說法、離開練習回到今天（使用者測試第 18 輪） | 高 | 低 | 完成 | [PR 102](https://github.com/Jyunlion/english_vocabulary/pull/102) |
+| 168 | 學習體驗 | 改善 | 單字卡裡的例句和新句子，也能點開看不懂的字。驗收：不影響評分按鈕和作答前的提示 | 中 | 中 | 完成 | [PR 103](https://github.com/Jyunlion/english_vocabulary/pull/103) |
+| 169 | 學習體驗 | 測試 | 第 19 輪使用者測試：每天通勤、訊號不穩的人，看短文查字和離線學習 | 中 | 中 | 完成 | [回饋](user-feedback.md) |
+| 170 | 學習體驗 | 錯誤 | 斷網時寫的記法，關掉再開要馬上看得到（已存在裝置裡，連上並重新整理後會出現；使用者測試第 19 輪） | 高 | 低 | 待開發 | |
+| 171 | 學習體驗 | 改善 | 自己文章裡查不到意思的字，點了要有說明，不能沒反應；一併修正「其他的字也可以點」的說法（使用者測試第 19 輪） | 高 | 低 | 待開發 | |
+| 172 | 手機與上線 | 功能 | 斷網時能打開最近讀過和推薦的短文，清單標出哪些離線能讀，練習也能開（使用者測試第 19 輪） | 高 | 中 | 待開發 | |
+| 173 | 手機與上線 | 改善 | 斷網時的說明：貼文章按下後的狀態、播不出發音的原因、做完一輪後重開不要顯示還剩 30 步（使用者測試第 19 輪） | 中 | 低 | 待開發 | |
+| 174 | 學習體驗 | 功能 | 斷網時能搜尋和看學過的單字（使用者測試第 19 輪） | 低 | 中 | 待開發 | |
 
 ### #1 登入後從網站上傳單字檔與音檔
 - 使用者故事：身為擁有者，我想要直接在瀏覽器選檔案上傳，以便不用操作資料庫或指令。
@@ -227,6 +232,9 @@
 | 2026-12-23 | 書裡的說明放原書頁面的圖片，加上自己寫的重點 | 文字辨識的錯字太多，圖片保證完整 | [PR 54](https://github.com/Jyunlion/english_vocabulary/pull/54) |
 | 2026-12-23 | 每輪複習預設從 30 個改成 40 個 | 模擬中，常忘的人每輪 30 個會一直追不上 | [PR 85](https://github.com/Jyunlion/english_vocabulary/pull/85) |
 | 2026-12-23 | 複習從還記得 90% 時改成 85% 時 | 模擬中，常忘的人學完從 613 天降到 288 天；代價是每次複習會多忘一點 | [PR 88](https://github.com/Jyunlion/english_vocabulary/pull/88) |
+| 2026-12-23 | 累積再多，每天仍有 3 個新單字 | 模擬中，常忘的人完全不排新單字就學不完整本書 | [PR 95](https://github.com/Jyunlion/english_vocabulary/pull/95) |
+| 2026-12-23 | 「今天」不寫累積總數，改寫最近 7 天記牢幾個 | 每天做完數字卻不變，是測試裡最可能放棄的原因 | [PR 99](https://github.com/Jyunlion/english_vocabulary/pull/99)、[PR 100](https://github.com/Jyunlion/english_vocabulary/pull/100) |
+| 2026-12-23 | 常用字的意思自己寫，不接外部字典 | 不用付費，斷網也能查；代價是只有常用意思，還沒有真人校對 | [PR 101](https://github.com/Jyunlion/english_vocabulary/pull/101)、[PR 103](https://github.com/Jyunlion/english_vocabulary/pull/103) |
 
 ## 循環紀錄
 | 日期 | 需求 | PR | 結果 |
@@ -350,12 +358,34 @@
 | 2026-12-23 | #148 換一篇、#149 與 #150 模擬、#151 畫面檢查、#152 第 16 輪使用者測試、#153 每天至少 3 個新單字、#154 推薦最近學完的短文 | [PR 94](https://github.com/Jyunlion/english_vocabulary/pull/94)、[PR 95](https://github.com/Jyunlion/english_vocabulary/pull/95)、[PR 96](https://github.com/Jyunlion/english_vocabulary/pull/96) | 已合併，另修正 3 篇短文 |
 | 2026-12-23 | #155 附句子複習、#156 自己文章的句子、#157 不熟的名單、#159 第 17 輪使用者測試、#160 明天複習說到做到、#161 累積的說明 | [PR 97](https://github.com/Jyunlion/english_vocabulary/pull/97)、[PR 98](https://github.com/Jyunlion/english_vocabulary/pull/98)、[PR 99](https://github.com/Jyunlion/english_vocabulary/pull/99) | 已合併 |
 | 2026-12-23 | #162 最近 7 天的成果、#164 速度檢查、#165 第 18 輪使用者測試、#166 短文的字都能點 | [PR 100](https://github.com/Jyunlion/english_vocabulary/pull/100)、[PR 101](https://github.com/Jyunlion/english_vocabulary/pull/101) | 已合併，單字檔多了 1,969 個常用字的意思 |
+| 2026-12-23 | #167 第一次使用看得懂、#168 例句的字都能點、#169 第 19 輪使用者測試；收尾 | [PR 102](https://github.com/Jyunlion/english_vocabulary/pull/102)、[PR 103](https://github.com/Jyunlion/english_vocabulary/pull/103) | 已合併，常用字的意思補到 3,832 個；測試結果列為待開發 |
 | 2026-12-23 | #123 校對延伸短文 | 不開 PR | 由另外兩個 AI 讀完 80 篇，改了 83 處，單字檔已重包並匯入空資料庫確認 |
 | 2026-12-23 | #124 離線與換新版本 | 不開 PR | 開著舊版時換上新版：原本的畫面照常能用，重新整理後是新版，快取只留新版 |
 
 ## 需要你處理
 - 照[部署文件](deploy.md)步驟 1 到 4 建立 Neon、Google Cloud 與 GitHub 變數，完成後說「上線」
-- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 、`perf/preload-pronunciation`、`feat/sentence-practice`、`feat/sign-out-everywhere`、`feat/book-readings`、`fix/resume-interrupted-rounds`、`fix/lookup-from-reading`、`feat/open-offline`、`feat/listening-practice`、`fix/first-pronunciation-play`、`feat/extra-readings`、`feat/backup-reminder`、`fix/large-text-layout`、`fix/user-test-round-four`、`feat/read-aloud`、`feat/practice-reading-words`、`feat/daily-reminder`、`test/browser-smoke`、`feat/word-family`、`fix/finish-round-offline`、`feat/keep-tomorrow-round`、`feat/connected-lookups`、`docs/research-vocabulary-learning`、`feat/own-articles`、`feat/word-notes`、`feat/recall-stats`、`feat/story-sentences`、`ci/browser-test-image` 與 `fix/keep-notes-and-articles`、`fix/easier-recovery`、`feat/affix-table`、`feat/book-guides`、`fix/round-refill`、`feat/affix-review`、`feat/affix-introduction`、`feat/listen-through`、`feat/lookalike-words`、`feat/forgotten-affixes`、`fix/undo-several-steps`、`feat/part-translations`、`feat/finish-book`、`feat/practice-lookalikes`、`fix/practice-progress`、`fix/clearer-search-and-rest`、`feat/own-word-pairs`、`feat/study-calendar`、`feat/practice-one-affix`、`feat/home-screen-hint`、`feat/practice-new-sentences`、`fix/clearer-practice-and-pairs`、`feat/practice-forgotten-from-today`、`fix/honest-finish-date`、`feat/repeated-words`、`feat/gentle-new-words`、`fix/story-sentence-context`、`feat/realistic-finish-date`、`feat/one-command-cloud-setup`、`feat/explain-word-parts`、`feat/stop-after-three-misses`、`feat/choose-review-round-size`、`feat/open-with-last-summary`、`fix/survive-sleeping-database`、`fix/missed-words-come-back`、`feat/round-size-by-finish-date`、`feat/last-seven-days`、`feat/finish-the-book-sooner`、`feat/last-words-of-the-book`、`feat/skip-words-already-known`、`refactor/split-today-page`、`feat/compare-finish-dates`、`feat/known-words-off-quota`、`feat/swap-suggested-story`、`feat/always-some-new-words`、`feat/stories-for-fresh-words`、`feat/review-in-sentences`、`feat/own-article-sentences`、`fix/keep-review-promise`、`feat/weekly-gains`、`feat/tap-any-story-word`、`fix/first-day-clarity`（這個環境無法刪除遠端分支）
+- 在 GitHub 分支頁刪除已合併的 `chore/initial-project-setup`、`feat/daily-study`、`feat/browser-content-upload`、`feat/cloud-run-deploy`、`feat/undo-last-rating`、`feat/progress-backup`、`feat/word-search`、`feat/extra-new-words`、`fix/study-interruptions`、`feat/easier-lookup`、`feat/word-zip-upload`、`feat/typo-tolerant-search`、`feat/rating-next-review`、`feat/book-finish-date`、`feat/auto-play-pronunciation`、`feat/keep-learning-offline`、`perf/compress-responses`、`feat/content-security-policy`、`fix/steady-daily-round`、`fix/clearer-search-and-backup`、`feat/learned-words`、`feat/practice-forgotten-words`、`feat/extend-login` 、`perf/preload-pronunciation`、`feat/sentence-practice`、`feat/sign-out-everywhere`、`feat/book-readings`、`fix/resume-interrupted-rounds`、`fix/lookup-from-reading`、`feat/open-offline`、`feat/listening-practice`、`fix/first-pronunciation-play`、`feat/extra-readings`、`feat/backup-reminder`、`fix/large-text-layout`、`fix/user-test-round-four`、`feat/read-aloud`、`feat/practice-reading-words`、`feat/daily-reminder`、`test/browser-smoke`、`feat/word-family`、`fix/finish-round-offline`、`feat/keep-tomorrow-round`、`feat/connected-lookups`、`docs/research-vocabulary-learning`、`feat/own-articles`、`feat/word-notes`、`feat/recall-stats`、`feat/story-sentences`、`ci/browser-test-image` 與 `fix/keep-notes-and-articles`、`fix/easier-recovery`、`feat/affix-table`、`feat/book-guides`、`fix/round-refill`、`feat/affix-review`、`feat/affix-introduction`、`feat/listen-through`、`feat/lookalike-words`、`feat/forgotten-affixes`、`fix/undo-several-steps`、`feat/part-translations`、`feat/finish-book`、`feat/practice-lookalikes`、`fix/practice-progress`、`fix/clearer-search-and-rest`、`feat/own-word-pairs`、`feat/study-calendar`、`feat/practice-one-affix`、`feat/home-screen-hint`、`feat/practice-new-sentences`、`fix/clearer-practice-and-pairs`、`feat/practice-forgotten-from-today`、`fix/honest-finish-date`、`feat/repeated-words`、`feat/gentle-new-words`、`fix/story-sentence-context`、`feat/realistic-finish-date`、`feat/one-command-cloud-setup`、`feat/explain-word-parts`、`feat/stop-after-three-misses`、`feat/choose-review-round-size`、`feat/open-with-last-summary`、`fix/survive-sleeping-database`、`fix/missed-words-come-back`、`feat/round-size-by-finish-date`、`feat/last-seven-days`、`feat/finish-the-book-sooner`、`feat/last-words-of-the-book`、`feat/skip-words-already-known`、`refactor/split-today-page`、`feat/compare-finish-dates`、`feat/known-words-off-quota`、`feat/swap-suggested-story`、`feat/always-some-new-words`、`feat/stories-for-fresh-words`、`feat/review-in-sentences`、`feat/own-article-sentences`、`fix/keep-review-promise`、`feat/weekly-gains`、`feat/tap-any-story-word`、`fix/first-day-clarity`、`feat/tap-example-words`（這個環境無法刪除遠端分支）
 
 ## 提案（未實作）
 - 無
+
+## 執行摘要
+2026-12-22 到 12-23，共 103 個 PR 都合併進 `develop`，沒有開著的 PR。`main` 沒有動，網站還沒有部署過。
+
+### 完成了什麼
+- **每日學習**：先複習、再學新單字、最後回想。中途離開或斷網都能接著做，評分可以復原。
+- **複習安排**：每個單字約在還記得 85% 時再考。累積變多時新單字會減少，但每天至少 3 個（設定更少時照設定），整本書才學得完。
+- **書的內容**：1,898 個單字、發音、5 篇短文、242 個字首字根和 5 篇說明都整理成單字檔，目前沒有已知缺漏。
+- **書以外的內容**：80 篇延伸短文、1,704 句練習用的新句子、3,832 個常用字的意思，都是自己寫的。
+- **練習與查閱**：五種練法、常忘記和容易搞混的單字、搜尋、自己的記法、貼上自己找的文章。
+- **維運**：備份與還原、每天提醒、登出其他裝置、部署流程與腳本。
+
+各功能的規則寫在[設計](design.md)和[架構](architecture.md)，主要取捨在上面的「重大決策」。
+
+### 已知的問題與限制
+- 斷網時寫的記法，關掉再開會暫時看不到（#170）；沒讀過或重開後的短文，斷網時打不開（#172）。
+- 沒有在真的手機和真的 Google Cloud 上跑過。
+- 自己寫的短文、句子和字義沒有真人校對；沒有人從頭聽過發音切段，只用語音辨識比對。
+
+### 接下來
+待開發的是 #163 和 #170 到 #174。說「開始自主開發」會從 #170 接著做；說「上線」前要先完成部署文件的步驟 1 到 4。
