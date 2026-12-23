@@ -1,0 +1,121 @@
+# API
+
+所有路由與它們的規則。欄位名稱與格式以程式碼為準，路由登記在 `backend/internal/httpapi/router.go`。
+
+## 共同規則
+
+- 路由以 `/api` 開頭，資源用複數名詞，JSON 欄位用 camelCase。
+- 除了 `GET /api/health` 與 `POST`、`DELETE /api/session`，都要登入，音檔也是。
+- 錯誤一律用 RFC 9457 Problem Details（`application/problem+json`），`detail` 是可以直接顯示的繁體中文。
+- 記錄學習的 `PUT` 與 `DELETE`（評分、練習、記住、收字、配對、讀完）重送的結果相同，斷網後可以放心重送。評分與練習的編號由前端產生，同一個編號只算一次。
+
+## 登入
+
+| 路由 | 用途與規則 |
+|------|-----------|
+| `GET /api/health` | 檢查服務有沒有回應 |
+| `POST`、`GET`、`DELETE /api/session` | 登入、確認、登出。期限 90 天，剩不到 60 天時打開網站會自動延長 |
+| `DELETE /api/sessions/others` | 讓其他裝置全部登出 |
+
+## 每日學習
+
+| 路由 | 用途與規則 |
+|------|-----------|
+| `GET /api/summary` | 「今天」需要的個數、連續天數與進度。`learnedThroughPage` 是「這一頁以前的單字都學過」的最大頁碼，前端用它決定哪一篇延伸短文可以讀。距離上次下載備份（沒有的話從第一天算起）滿 30 天時，`backupOverdue` 為 true |
+| `GET /api/queue` | 這一輪的單字，依序為複習、新單字、待回想。每個項目帶 `next`，是接下來評「想起來了」或「很熟」時幾天後再複習，用和實際排程相同的函式計算。`spare` 是備用的新單字，按「早就會了」時前端直接拿來補，沒有網路也能補 |
+| `GET /api/queue/tomorrow` | 用同一個函式算出明天的清單（`date` 是那一天），讓瀏覽器先存起來；隔天連得上時仍以 `GET /api/queue` 為準 |
+| `PUT /api/words/{id}/card` | 標記看過新單字 |
+| `PUT /api/words/{id}/reviews/{reviewID}` | 評分：`forgot`、`recalled`、`easy`。同一天第三次評「忘了」時，到期日改成明天；`missedToday` 是今天已經忘了幾次，讓畫面先算出同樣的結果 |
+| `DELETE /api/words/{id}/reviews/{reviewID}` | 復原評分，用的是評分時一併存下的評分前狀態。只能復原那個單字最後一次的評分 |
+| `PUT /api/words/{id}/known/{reviewID}` | 記下早就會的單字，等於看過加上一次「很熟」；用上面的 `DELETE` 復原 |
+| `POST /api/reviews/tomorrow` | 把 `wordIds` 裡還不熟的單字改到明天複習，記憶也照「忘了」重算，之後的間隔才會變短；不寫評分紀錄，已經到期的不動 |
+| `POST /api/extra-words` | 讓今天可以多學 1 到 30 個（`count`）新單字，只對當天有效；還沒學新的之前重複呼叫不會再增加 |
+| `PUT /api/settings` | 一次改一項：`newPerDay`（0 到 50）或 `reviewsPerRound`（10 到 100，預設 40） |
+| `GET /api/finish-options` | 推算改用其他個數時還要幾天學完，`daysPerWeek`（1 到 7，預設 7）是一週來幾天。要算九次，所以展開時才讀取，不放進 `summary` |
+| `GET /api/reminder.ics` | 每天重複的行事曆事件。`time=HH:MM`；加上 `days=MO,TU` 時只在那幾天。時間不帶時區，以手機所在地為準 |
+
+書裡重複出現的單字（同樣的 `headword`，不分大小寫）共用一份記憶狀態：
+
+- 評分或復原其中一個時，已學過的同字卡片一起更新；同一天到期只問其中一個，優先問較久沒問的那一頁。
+- 還沒學的單字如果在別頁學過，`GET /api/queue` 給 `mode: "review"` 與 `learnedOnPage`；第一次評分時才建立卡片，並從先前的記憶狀態往下算。它仍算在每天的新單字個數裡。
+
+## 回顧與練習
+
+| 路由 | 用途與規則 |
+|------|-----------|
+| `GET /api/learned` | 最近 7 個有學新單字的日子各學了哪些，以及忘過兩次以上、還沒記牢的單字（最多 20 個，次數多的在前）。`recall` 只算隔天以後的複習，每個單字每天看第一次的評分；`upcoming` 是接下來 7 天到期的個數，還沒做完的算在明天。`forgottenLately`（最多 20 個）和 `sectionsLately` 算最近 7 天，第一次學的當天按忘了不算 |
+| `GET /api/history` | 每個有學習的日子，各學了幾個新單字、複習了幾個以前學過的、練習幾題、讀完幾篇短文。前兩項由 `cards` 與 `reviews` 算出，後兩項來自 `activities` |
+| `PUT`、`DELETE /api/practice-answers/{id}` | 記下或收回練習的一題 |
+| `GET /api/related-terms` | 書裡各種字的個數（`size`，不重複計算）、已經記得和還沒記得的衍生字與同義字個數，以及接下來要練的最多 20 個（`terms`）與所屬的單字；沒有中文意思的不列入 |
+| `PUT`、`DELETE /api/related-terms/{term}` | 記住或取消 |
+| `PUT`、`DELETE /api/affixes/{term}/remembered` | 記住或取消一個字首字根 |
+| `GET /api/saved-words` | 讀文章時自己收的字 |
+| `PUT`、`DELETE /api/saved-words/{term}` | 收起來或不收 |
+| `PUT`、`DELETE /api/saved-words/{term}/remembered` | 記住或取消一個自己收的字 |
+
+- 衍生字、同義字、字首字根和自己收的字用同一套間隔：記得後滿 30 天、再滿 120 天各問一次，排在最前面；`times` 是記得過幾次，還沒到期時再記一次不會改變日期。`isWaiting` 是學過、還沒記得或該再問一次的。
+- 衍生字與同義字的 `choices` 是每題另外三個錯的選項：詞性相同、和正確答案及同一個單字的其他字沒有共用的中文字，優先用學過的，每天換一次；湊不滿三個就不給。
+
+## 單字與查閱
+
+| 路由 | 用途與規則 |
+|------|-----------|
+| `GET /api/sections`、`GET /api/sections/{id}` | 全書目錄與一個章節的單字 |
+| `GET /api/words?q=` | 在單字、衍生字和同義字（比對每個字的開頭）、中文意思與自己的記法裡找，英文不分大小寫，最多 30 個，完全相同的排最前面。都找不到時改回拼法最接近的最多 5 個（`similar` 為 true）：4 到 6 個字母容許錯 1 處，7 個以上容許錯 2 處 |
+| `GET /api/words/{id}/families` | 書裡同字首或同字根的單字，學過的在前。拼法變化以章節列的為準；拼法一樣但意思不同的不算同一個。字首只列它自己那一章的單字，避免一次列出上百個。`lookalikes` 最多 5 個拼法只差一兩個字母的單字，不含同一個字的衍生形 |
+| `PUT /api/words/{id}/note` | 存自己的記法（500 個字以內，空白就是刪除）。有記法的單字不能因為重新匯入而消失 |
+| `PUT`、`DELETE /api/words/{id}/pairs/{otherID}` | 把兩個會搞混的單字配成一對或拿掉 |
+| `GET /api/affixes` | 附錄的字首字根，依書的順序；`sectionId` 指向書裡第一個同名的章節 |
+| `GET /api/guides`、`GET /api/guides/{id}` | 書裡的說明，以及一篇的重點與每一頁的尺寸 |
+| `GET /api/guides/{id}/pages/{number}` | 原書頁面的 JPEG |
+| `GET /api/glosses` | 常用字的簡單意思，缺的用書裡單字和衍生字的意思補上。瀏覽器留一小時，之後先用舊的再更新，斷網時也能用；從這台裝置匯入後立刻換新。變化形由前端對回原形 |
+
+單字資料裡這幾個欄位在讀取時才算出來，不另外存：
+
+- `story`：延伸短文裡第一個用到它的句子，優先選這個單字學完就能讀的那一篇。不到 10 個字時連同前一句（沒有就後一句）一起給，合計不超過 30 個字。
+- `ownSentences`：自己貼的文章裡用到它的句子，最多兩篇各一句。
+- `newSentence`：練習用的新句子，沒有就是 null。
+- `related` 缺中文意思時（書上的同義字），用 `glosses` 補上。
+- 構詞的 `translation` 是自己寫的中文意思，可以省略；沒有的話畫面只顯示英文。
+
+## 短文與自己的文章
+
+| 路由 | 用途與規則 |
+|------|-----------|
+| `GET /api/readings` | 書裡的短文、延伸短文（`extra` 為 true）與自己貼的文章。`page` 是用到的單字最後在第幾頁 |
+| `GET /api/readings/{id}` | 全文、逐段翻譯與可以查的單字。書裡有的單字在讀取時才比對，不存起來，網址裡的字不比對 |
+| `GET /api/readings/{id}/words` | 文章裡標出的單字。同一個字在書裡出現多次時，取這篇用到的頁碼以前最後一次 |
+| `PUT /api/readings/{id}/finished` | 記錄讀完，重送不會改變時間。第一次讀完時也在 `activities` 加一筆，刪掉文章後仍保留 |
+| `POST /api/readings` | 存一篇自己貼的文章。標題空白時取第一行英文，重複就加編號 |
+| `DELETE /api/readings/{id}` | 只能刪自己貼的 |
+
+## 匯入、備份與離線
+
+| 路由 | 用途與規則 |
+|------|-----------|
+| `POST /api/imports` | 匯入一個單字檔，上限 10 MB |
+| `GET /api/imports` | 上次匯入的時間與常用字的個數，匯入頁用來判斷要不要重新匯入 |
+| `GET /api/audio` | 已有的音檔與雜湊，用來略過沒變動的上傳 |
+| `GET`、`PUT /api/audio/{track}` | 讀取或儲存一個音檔，只收 MP3，上限 8 MB |
+| `GET`、`PUT /api/backup` | 下載學習進度，或用備份取代全部進度 |
+| `GET /api/offline-copy` | 一次給全部單字（含學習狀態）與短文（含每篇用到的單字編號），約 580 KB（壓縮後，2026-12-23 用全書內容量過） |
+
+### 匯入檔
+
+一個 JSON 檔可以有下面任何幾項，先後沒有關係。
+
+| 欄位 | 內容 | 重新匯入時 |
+|------|------|-----------|
+| `sections` | 章節與單字 | 只影響檔案裡的章節，學習進度保留。少了已經學過或有記法的單字時，整份不匯入 |
+| `readings` | 書裡的短文與延伸短文 | 同標題取代內容，保留讀過的紀錄；不會蓋掉自己貼的同名文章 |
+| `guides` | 書裡的說明，圖片用 base64 | 同標題取代全部頁面 |
+| `affixes` | 附錄的字首字根表 | 整份取代 |
+| `sentences` | 練習用的新句子，每個單字最多一句 | 整份取代 |
+| `glosses` | 常用字的簡單意思，字一律小寫 | 整份取代 |
+
+### 備份檔
+
+- 用章節與單字辨識單字，用標題辨識讀過的短文。包含設定、評分紀錄、自己的文章、記法、配對、記得的衍生字與字首字根、練習紀錄和自己收的字；不含書的內容與音檔。
+- 有單字還沒匯入或內容不正確時，整份不還原。
+- 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities` 或 `savedWords` 時，保留現有的；沒有 `reviewsPerRound` 時還原成 40。
+- 下載與還原都會記下日期。加上 `?automatic=true` 時不記，給裝置每週自動留一份用。

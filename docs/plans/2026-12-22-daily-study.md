@@ -11,7 +11,7 @@
 ## 範圍
 
 - 包含：登入、每日安排、間隔複習、連續天數、全書查閱、發音、內容匯入、本機 Docker 執行。
-- 不包含：全書內容（先匯入「否定」字首 45 個單字試用）、部署、提醒通知、搜尋、測驗題型。
+- 不包含（之後都已另外處理）：全書內容（先匯入「否定」字首 45 個單字試用）、部署、提醒通知、搜尋、測驗題型。
 
 ## 設計方向
 
@@ -25,22 +25,11 @@
 
 - 每天 10 個新單字，可改成 0 到 50 個。
 - 當天有任何學習或複習就算有來。
-- 書的同義字、反義字暫時只顯示，不出題。
+- 書的同義字、反義字暫時只顯示，不出題（PR 112 起可以練習）。
 
 ## 技術設計
 
-模組、資料表與規範見 [architecture.md](../architecture.md)。API：
-
-| 路由 | 用途 |
-|------|------|
-| `POST`／`GET`／`DELETE /api/session` | 登入、確認、登出 |
-| `GET /api/summary` | 今天的份、連續天數、進度 |
-| `GET /api/queue` | 這一輪的單字，依序為複習、新單字、待回想 |
-| `PUT /api/words/{id}/card` | 標記看過新單字 |
-| `PUT /api/words/{id}/reviews/{reviewID}` | 評分：`forgot`、`recalled`、`easy` |
-| `GET /api/sections`、`GET /api/sections/{id}` | 全書與章節 |
-| `PUT /api/settings` | 每天新單字數 |
-| `GET /api/audio/{track}` | 音檔 |
+模組與資料表見 [architecture.md](../architecture.md)，路由見 [api.md](../api.md)。
 
 ## 步驟
 

@@ -37,16 +37,21 @@ backend/
   internal/httpapi/    路由、輸入驗證、錯誤轉換
 frontend/src/
   app/                 路由與 provider
-  features/            today、study、book、import、auth 的畫面與 API 呼叫
+  features/            today、study、learned、book、import、auth 的畫面與 API 呼叫
   components/word/     各頁共用的單字、構詞、發音元件
   components/ui/       shadcn/ui 元件
   lib/                 共用工具
+frontend/public/       圖示、manifest 與 service worker
+frontend/e2e/          用真的瀏覽器走主要流程的測試
+scripts/               Google Cloud 的設定腳本
 private/               書的內容與音檔（git 忽略）
 ```
 
 ## 依賴方向
 
-`cmd` → `httpapi` → 領域模組。`study` 可以用 `book` 的 Go API，反過來不行。領域模組不可匯入 `httpapi`，也不可查詢其他模組的資料表（外鍵可以）。前端 `lib`、`components` → `features` → `app`，`features` 之間不互相匯入內部檔案。
+- 後端：`cmd` → `httpapi` → 領域模組（`auth`、`book`、`study`）。`study` 可以用 `book` 的 Go API，反過來不行。領域模組不可匯入 `httpapi`。
+- 資料表各有負責的模組，見下表，不可寫入別的模組的資料表。目前的例外：`study` 還原備份時會更新 `readings`；讀取時 `study` 會 join `words`、`sections` 與 `readings`，`book` 會 join `word_notes`。
+- 前端：`app` → `features` → `components`、`lib`。`features` 之間會共用彼此的 API hook 與小元件，主要是用到 `book` 和 `learned`；`components/word` 也用到 `book` 的 API。新增共用的東西時優先放 `components` 或 `lib`。
 
 ## 資料模型
 
@@ -57,64 +62,46 @@ erDiagram
   cards ||--o{ reviews : 每次評分
 ```
 
-- `words.detail` 是 JSONB，放音標、構詞、意義、例句與音檔起訖秒數。它們永遠跟著單字一起讀寫，不單獨查詢，所以不拆表。
+| 模組 | 資料表 | 內容 |
+|------|--------|------|
+| `book` | `sections`、`words` | 章節與單字 |
+| `book` | `audio_tracks` | 每個音檔一列 |
+| `book` | `readings` | 書裡的短文、延伸短文與自己貼的文章（`is_own`） |
+| `book` | `affixes` | 附錄的字首字根表 |
+| `book` | `guides`、`guide_pages` | 書裡的說明，每頁一列圖片 |
+| `book` | `new_sentences`、`glosses` | 練習用的新句子、常用字的簡單意思 |
+| `book` | `last_import` | 只有一列，單字檔上次匯入的時間 |
+| `study` | `cards`、`reviews` | 學習狀態與每次評分 |
+| `study` | `study_settings` | 只有一列，每天個數與備份日期 |
+| `study` | `word_notes`、`word_pairs` | 自己的記法、會搞混的一對單字 |
+| `study` | `remembered_terms` | 記得的衍生字、同義字與字首字根 |
+| `study` | `saved_words` | 讀文章時自己收的字 |
+| `study` | `activities` | 練習的每一題與讀完的每一篇 |
+| `auth` | `sessions` | 只存 token 的雜湊 |
+
+- `words.detail` 是 JSONB，放音標、構詞、意義、例句與音檔起訖秒數。它們永遠跟著單字一起讀寫，不單獨查詢，所以不拆表。`readings.paragraphs` 也是同樣的理由。
 - `cards` 有資料列代表已經看過，`last_reviewed_on` 有值才算學過；`already_known` 是自己說早就會的，不佔每天的新單字個數。
-- `audio_tracks` 每個音檔一列，內容用 `bytea`，雜湊由資料庫計算，用來略過沒變動的上傳和當作 ETag。
-- `readings.paragraphs` 是 JSONB，段落永遠整篇一起讀寫。
-- `affixes` 是附錄的字首字根表，用拼法對應 `sections`，不設外鍵，所以兩種檔案匯入的先後沒有關係。
-- `guide_pages` 每頁一列，圖片用 `bytea`，和音檔一樣只給登入的擁有者。
-- `study_settings` 只有一列；`sessions` 只存 token 的雜湊。
+- 音檔和頁面圖片用 `bytea`。音檔的雜湊由資料庫計算，用來略過沒變動的上傳和當作 ETag。
+- `affixes`、`new_sentences` 和 `remembered_terms` 用拼法對應單字或章節，不設外鍵，所以匯入先後沒有關係，重新匯入也不受影響。`remembered_terms` 的字首字根在主鍵前面加 `affix:`。
+- `word_pairs` 小的 id 放前面，同一對只存一筆。
 
 ## 資料庫規範
 
 - PostgreSQL。資料表用複數 `snake_case`，時間點用 `timestamptz`，「學習日」用 `date`。
 - Migration 用 goose，已合併的檔案不再修改。
 
-## API 規範
+## API
 
-- 路由以 `/api` 開頭，資源用複數名詞，JSON 欄位用 camelCase。
-- 錯誤一律用 RFC 9457 Problem Details（`application/problem+json`），`detail` 是可以直接顯示的繁體中文。
+路由、規則、匯入檔與備份檔的格式見 [api.md](api.md)。
 
-- 評分的路由帶有前端產生的編號，重送同一個編號只算一次。
-- 評分時一併存下評分前的卡片狀態，`DELETE` 同一個路由可以復原；只能復原那個單字最後一次的評分，重送也不會出錯。
-- `GET /api/queue/tomorrow` 用同一個函式算出明天的清單（`date` 是那一天），讓瀏覽器先存起來；隔天連得上時仍以 `GET /api/queue` 為準。
-- 每個 `GET /api/queue` 項目與評分的回應都帶 `next`，是接下來評「想起來了」或「很熟」時幾天後再複習；用和實際排程相同的函式計算。
-- `GET /api/words?q=` 在單字、衍生字和同義字（比對每個字的開頭）、中文意思與自己的記法裡找，英文不分大小寫，最多回 30 個，完全相同的排最前面。都找不到時改回拼法最接近的最多 5 個（`similar` 為 true）：4 到 6 個字母容許錯 1 處，7 個以上容許錯 2 處。
-- `GET /api/readings` 列出書裡的閱讀短文，`GET /api/readings/{id}` 回傳全文、逐段翻譯與可以查的單字。短文和單字用同一種匯入檔，放在 `readings`，同標題重新匯入會取代內容，保留讀過的紀錄。`extra` 為 true 的是另外寫的延伸短文，`page` 是用到的單字最後在第幾頁。`PUT /api/readings/{id}/finished` 記錄讀完，重送不會改變時間；`GET /api/readings/{id}/words` 回傳文章裡標出的單字，同一個字在書裡出現多次時，取這篇用到的頁碼以前最後一次。
-- `GET /api/affixes` 依書的順序列出附錄的字首字根，`sectionId` 指向書裡第一個同名的章節。匯入檔的 `affixes` 會整份取代，因為它是一張完整的表，沒有學習紀錄要保留。
-- `GET /api/guides` 列出書裡的說明，`GET /api/guides/{id}` 回傳重點與每一頁的尺寸，`GET /api/guides/{id}/pages/{number}` 回傳原書頁面的 JPEG。匯入檔的 `guides` 把圖片放在 base64 裡，同標題重新匯入會取代全部頁面。
-- `POST /api/readings` 存一篇自己貼的文章（`is_own`），`DELETE /api/readings/{id}` 只能刪自己貼的。標題空白時取第一行英文，重複就加編號。書裡有的單字在讀取時才比對，不存起來，網址裡的字不比對；匯入同名短文不會蓋掉自己的文章。文章包含在備份裡，備份沒有 `articles` 欄位時保留現有的。
-- `PUT /api/words/{id}/note` 存自己的記法（500 個字以內，空白就是刪除），單字資料的 `note` 會帶出來，也包含在備份裡。有記法的單字不能因為重新匯入而消失。
-- 書裡重複出現的單字（同樣的 `headword`，不分大小寫）共用一份記憶狀態：評分或復原其中一個時，已學過的同字卡片一起更新；同一天到期只問其中一個，優先問較久沒問的那一頁。
-- 同一天第三次評「忘了」時，到期日改成明天；`missedToday` 是今天已經忘了幾次，讓畫面先算出同樣的結果。
-- 還沒學的單字如果在別頁學過，`GET /api/queue` 給 `mode: "review"` 與 `learnedOnPage`；第一次評分時才建立卡片，並從先前的記憶狀態往下算。它仍算在每天的新單字個數裡。
-- `GET /api/learned` 的 `recall` 只算隔天以後的複習，每個單字每天看第一次的評分；`upcoming` 是接下來 7 天到期的個數，還沒做完的算在明天。
-- 單字資料的 `story` 是延伸短文裡第一個用到它的句子，優先選這個單字學完就能讀的那一篇；不到 10 個字時連同前一句（沒有就後一句）一起給，合計不超過 30 個字；讀取時從短文比對，不另外存。
-- `PUT /api/settings` 一次改一項：`newPerDay`（0 到 50）或 `reviewsPerRound`（10 到 100，預設 40）。備份檔沒有 `reviewsPerRound` 時還原成 40。
-- `GET /api/learned` 的 `forgottenLately`（最多 20 個）和 `sectionsLately` 算最近 7 天；第一次學的當天按忘了不算。
-- `GET /api/finish-options` 推算改用其他個數時還要幾天學完，`daysPerWeek`（1 到 7，預設 7）是一週來幾天；要算九次，所以展開時才讀取，不放進 `summary`。
-- `GET /api/history` 列出每個有學習的日子，各學了幾個新單字、複習了幾個以前學過的單字、練習幾題、讀完幾篇短文；前兩項由 `cards` 與 `reviews` 算出，後兩項來自 `activities`。
-- `GET /api/saved-words` 列出讀文章時自己收的字，`PUT`、`DELETE /api/saved-words/{term}` 收起來或不收，`…/remembered` 記住或取消，重送結果相同；`isWaiting` 是還沒記得或該再問一次的，間隔和衍生字相同。存在 `saved_words`，備份的 `savedWords` 帶著它，舊備份沒有這一欄時保留現有的。
-- `GET /api/affixes` 的 `isWaiting` 是學過、還沒記得或該再問一次的字首字根；`PUT`、`DELETE /api/affixes/{拼法}/remembered` 記住或取消，重送結果相同。和衍生字共用 `remembered_terms`，主鍵前面加 `affix:`，間隔與備份方式相同。
-- `PUT`、`DELETE /api/practice-answers/{id}` 記下或收回練習的一題，編號由前端產生，重送結果相同。第一次讀完短文時也在 `activities` 加一筆，刪掉自己貼的文章後仍保留。備份的 `activities` 帶著它們，舊備份沒有這一欄時保留現有的。
-- `word_pairs` 存自己配成一對、會搞混的單字，小的 id 放前面，同一對只存一筆。`PUT`、`DELETE /api/words/{id}/pairs/{otherID}` 加入或拿掉，重送結果相同。備份的 `pairs` 帶著它，舊備份沒有這一欄時保留現有的。
-- 匯入檔的 `sentences` 是練習用的新句子，每個單字最多一句，用單字對應，不設外鍵，和單字匯入的先後無關；整份取代。單字資料的 `newSentence` 會帶出來，沒有就是 null。
-- `GET /api/offline-copy` 一次給全部單字（含學習狀態）與短文（含每篇用到的單字編號），約 580 KB（壓縮後，2026-12-23 用全書內容量過）。瀏覽器每天存一份在 Cache Storage 的 `content-copies`，匯入後重存，登出時刪除；其他頁面讀過的回應也存在那裡。連不上時才用，見 `frontend/src/lib/copies.ts`。
-- 匯入檔的 `glosses` 是常用字的簡單意思（自己寫的，字一律小寫），整份取代。`GET /api/glosses` 一次給全部，缺的用書裡單字和衍生字的意思補上，瀏覽器留一小時，之後先用舊的再更新，斷網時也能用；從這台裝置匯入後立刻換新；變化形由前端對回原形。短文、自己貼的文章和單字說明裡的例句共用。
-- `GET /api/related-terms` 回傳書裡各種字的個數（`size`，不重複計算）、已經記得和還沒記得的衍生字與同義字個數，以及接下來要練的最多 20 個（`terms`）與它們所屬的單字；沒有中文意思的不列入。`choices` 是每題另外三個錯的選項：詞性相同、和正確答案及同一個單字的其他字沒有共用的中文字，優先用學過的，每天換一次；湊不滿三個就不給。`PUT`、`DELETE /api/related-terms/{term}` 記住或取消，重送結果相同。`times` 是記得過幾次，滿 30 天、再滿 120 天會重新列入要練的，排在最前面；還沒到期時再記一次不會改變日期。`remembered_terms` 用拼法當主鍵，不設外鍵，重新匯入不受影響；備份的 `rememberedTerms` 帶著它，舊備份沒有這一欄時保留現有的。
-- 單字資料的 `related` 缺中文意思時（書上的同義字），讀取時用 `glosses` 補上。
-- `last_import` 只有一列，記住單字檔上次匯入的時間；`GET /api/imports` 回傳這個時間與常用字的個數，匯入頁用來判斷要不要重新匯入。
-- 構詞的 `translation` 是自己寫的中文意思，可以省略；沒有的話畫面只顯示英文。
-- `GET /api/summary` 的 `learnedThroughPage` 是「這一頁以前的單字都學過」的最大頁碼，前端用它決定哪一篇延伸短文可以讀。
-- `GET /api/words/{id}/families` 依單字的字首與字根，列出書裡同字首或同字根的單字，學過的在前。拼法變化以章節列的為準；拼法一樣但意思不同的不算同一個。字首只列它自己那一章的單字，避免一次列出上百個。`lookalikes` 最多列 5 個拼法只差一兩個字母的單字，不含同一個字的衍生形。
-- `GET /api/learned` 回傳最近 7 個有學新單字的日子各學了哪些，以及忘過兩次以上、還沒記牢的單字（最多 20 個，次數多的在前）。
-- `POST /api/reviews/tomorrow {wordIds}` 把還不熟的單字改到明天複習，記憶也照「忘了」重算，之後的間隔才會變短；不寫評分紀錄，已經到期的不動。
-- `PUT /api/words/{id}/known/{reviewID}` 記下早就會的單字，等於看過加上一次「很熟」；用評分的 `DELETE` 復原。
-- `GET /api/queue` 的 `spare` 是備用的新單字，按「早就會了」時前端直接拿來補，沒有網路也能補。
-- `POST /api/extra-words {count}` 讓今天可以多學 1 到 30 個新單字，只對當天有效；還沒學新的之前重複呼叫不會再增加。
-- `GET /api/reminder.ics?time=HH:MM` 回傳每天重複的行事曆事件，加上 `days=MO,TU` 時只在那幾天；時間不帶時區，以手機所在地為準。
-- `GET /api/backup` 下載學習進度，`PUT /api/backup` 用備份取代全部進度。備份用章節與單字辨識，讀過的短文用標題辨識，不含內容與音檔；有單字還沒匯入或內容不正確時整份不還原。下載與還原都會記下日期；距離上次（沒有的話從第一天算起）滿 30 天時，`GET /api/summary` 的 `backupOverdue` 為 true。加上 `?automatic=true` 時不記日期，給裝置每週自動留一份用；那一份放在瀏覽器的 `device-backup` 快取，登入過期時保留，自己按「登出」才刪掉，學過的單字比原本那份少時不覆蓋。
-- 除了 `GET /api/health` 與 `POST`、`DELETE /api/session`，所有 API 都要登入，音檔也是。登入期限 90 天，剩不到 60 天時打開網站會自動延長；`DELETE /api/sessions/others` 讓其他裝置全部登出。
+## 離線與瀏覽器裡的資料
+
+| 放在哪裡 | 內容 | 什麼時候清掉 |
+|----------|------|--------------|
+| service worker | 只有網頁外殼，不存 API 內容 | 有新版時自動換掉 |
+| Cache Storage 的 `content-copies` | 每天存一份全部單字與短文，加上其他頁面讀過的回應；匯入後重存。連不上時才用，見 `frontend/src/lib/copies.ts` | 登出時 |
+| Cache Storage 的 `device-backup` | 每 7 天自動留一份學習進度；學過的單字比原本那份少時不覆蓋 | 登入過期時保留，自己按「登出」才刪 |
+| `localStorage` | 還沒送出的評分、當天這一輪與隔天的份、練習進度、裝置設定 | 這一輪的內容在登出時清掉；練習進度只存編號，登出後保留 |
 
 ## 設定、錯誤與日誌
 
