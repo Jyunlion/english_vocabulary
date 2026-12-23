@@ -12,7 +12,7 @@ export function relatedTermsOf(words: StudiedWord[]): StudiedWord[] {
         id: -(word.id * mostPerWord + index),
         headword: term,
         senses,
-        relatedTo: { headword: word.headword, senses: word.senses, relation, example: (word.examples ?? []).find(({ focus }) => focus && focus.length > 0) ?? null },
+        relatedTo: { headword: word.headword, senses: word.senses, relation, parts: relation === 'derivative' ? word.parts : null, example: (word.examples ?? []).find(({ focus }) => focus && focus.length > 0) ?? null },
         pronunciations: [],
         audio: null,
         parts: null,

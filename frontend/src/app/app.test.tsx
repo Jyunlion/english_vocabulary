@@ -902,11 +902,11 @@ test('a synonym can be picked out of four, and a wrong pick is asked again', asy
 })
 
 test('learned prefixes and roots are practised from the table until they are remembered', async () => {
-  const listed = [['re-', '再，回'], ['lum', '光'], ['port', '帶'], ['sub-', '下面'], ['tele-', '遠']].map(([affix, translation], index) => ({
+  const listed = [['re-', '再'], ['lum', '光'], ['port', '帶'], ['sub-', '下面'], ['tele-', '遠']].map(([affix, translation], index) => ({
     affix,
     translation,
     variants: [],
-    meaning: `meaning ${index}`,
+    meaning: `idea${'abcde'[index]}`,
     sectionId: index + 1,
     learned: index < 2,
     timesForgotten: index,
