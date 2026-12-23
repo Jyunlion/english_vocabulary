@@ -16,6 +16,23 @@
 - 使用情境：每天晚上在客廳用 iPhone 學 15 分鐘，開聲音跟著念，曾連續三週沒開
 - 最在意：字夠大、看得懂下一步、按錯救得回來
 
+## 2026-12-23 第 28 輪：學了三個月、開始覺得膩的人（複測）
+- 測試版本：PR 130，WebKit、iPhone 15 尺寸
+- 嘗試的目標：重測第 27 輪的問題，再用三天
+
+| # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
+|---|------|------|---------|--------|------|----------|
+| 1 | 困惑 | 容易搞混的四選一 | 「選項常沒有搞混的那個字，用刪去法就猜到」 | 輕微 | 採納 | [PR 131](https://github.com/Jyunlion/english_vocabulary/pull/131) |
+| 2 | 困惑 | 讀完文章的練習 | 「剛收的字沒有出來，以為沒收成功」 | 輕微 | 採納 | [PR 131](https://github.com/Jyunlion/english_vocabulary/pull/131) |
+| 3 | 困擾 | 學習 | 「睡前不能開聲音，按過了還是一直出聽力題」 | 輕微 | 採納 | [PR 131](https://github.com/Jyunlion/english_vocabulary/pull/131) |
+| 4 | 困惑 | 今天 | 「記牢的比新學的還多」 | 輕微 | 採納：註明包含更早學的 | [PR 131](https://github.com/Jyunlion/english_vocabulary/pull/131) |
+| 5 | 困惑 | 自己的文章 | 「底線看不出哪些學過，練習還考沒學過的」 | 輕微 | 採納 | [PR 131](https://github.com/Jyunlion/english_vocabulary/pull/131) |
+| 6 | 喜歡 | 今天 | 「做到一半的練習接得回去」 | | | |
+
+### 先前回饋追蹤
+- 第 27 輪：#1、#2、#3、#5、#6 已改善；#4（要進學過的單字才找得到）、#7（每輪複習那張表沒解釋，[PR 131](https://github.com/Jyunlion/english_vocabulary/pull/131) 已補）、#8（[PR 131](https://github.com/Jyunlion/english_vocabulary/pull/131) 已補）部分改善。
+- 使用者說膩的時候現在留得住了。
+
 ## 2026-12-23 第 27 輪：學了三個月、開始覺得膩的人
 - 測試版本：PR 125，WebKit、iPhone 15 尺寸，學過 598 個
 - 嘗試的目標：換口味練習、看有沒有進步、累的時候只做一點、讀短文並貼自己的新聞、換日再看
@@ -29,8 +46,8 @@
 | 5 | 困惑 | 今天 | 「大約 4 天後補完，一直追不到」 | 輕微 | 採納 | [PR 128](https://github.com/Jyunlion/english_vocabulary/pull/128) |
 | 6 | 困惑 | 完成畫面 | 「記牢的數字越來越少，像在退步」 | 輕微 | 採納 | [PR 128](https://github.com/Jyunlion/english_vocabulary/pull/128) |
 | 7 | 困惑 | 比較不同個數 | 「10、15、20 個幾乎一樣，以為算錯」 | 輕微 | 採納：說明原因 | [PR 128](https://github.com/Jyunlion/english_vocabulary/pull/128) |
-| 8 | 想要 | 自己的文章 | 「真正不會的字收不起來」 | 輕微 | 採納 | #219 |
-| 9 | 喜歡 | 自己的文章、短文、學習 | 「新聞裡標出學過的字，第一次覺得有用；累的時候只做 8 個也沒被唸」 | | 直接寫出有幾個 | #220 |
+| 8 | 想要 | 自己的文章 | 「真正不會的字收不起來」 | 輕微 | 採納 | [PR 130](https://github.com/Jyunlion/english_vocabulary/pull/130) |
+| 9 | 喜歡 | 自己的文章、短文、學習 | 「新聞裡標出學過的字，第一次覺得有用；累的時候只做 8 個也沒被唸」 | | 直接寫出有幾個 | [PR 130](https://github.com/Jyunlion/english_vocabulary/pull/130) |
 
 ### 討論
 - 使用者會繼續用，主要為了讀文章；最可能放棄的時候是換口味的隔天發現連續天數斷掉。
