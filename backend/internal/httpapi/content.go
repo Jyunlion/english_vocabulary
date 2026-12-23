@@ -134,6 +134,16 @@ func (h contentHandler) guidePage(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(image))
 }
 
+func (h contentHandler) glosses(w http.ResponseWriter, r *http.Request) {
+	glosses, err := h.book.Glosses(r.Context())
+	if err != nil {
+		writeInternalError(w, r, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, max-age=86400, stale-while-revalidate=2592000")
+	writeJSON(w, http.StatusOK, map[string]any{"glosses": glosses})
+}
+
 func (h contentHandler) readings(w http.ResponseWriter, r *http.Request) {
 	readings, err := h.book.Readings(r.Context())
 	if err != nil {

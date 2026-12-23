@@ -102,7 +102,7 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
         return next
       }),
     )
-    for (const key of ['summary', 'sections', 'readings', 'affixes', 'guides', 'audio']) void queryClient.invalidateQueries({ queryKey: [key] })
+    for (const key of ['summary', 'sections', 'readings', 'affixes', 'guides', 'audio', 'glosses']) void queryClient.invalidateQueries({ queryKey: [key] })
   }
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {

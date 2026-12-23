@@ -2,20 +2,20 @@ package book_test
 
 import (
 	"context"
-	"maps"
 	"strings"
 	"testing"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book/booktest"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/postgres/postgrestest"
 )
 
-func TestReadingsExplainPlainWords(t *testing.T) {
+func TestGlossesFillInWordsFromTheBook(t *testing.T) {
 	ctx := context.Background()
 	store := book.NewStore(postgrestest.New(t))
 	for _, content := range []string{
 		`{"glosses": [{"word": "old", "meaning": "舊的"}]}`,
-		`{"glosses": [{"word": "harbor", "meaning": "港口"}, {"word": "boat", "meaning": "船"}, {"word": "unused", "meaning": "沒用到"}]}`,
+		`{"glosses": [{"word": "harbor", "meaning": "港口"}, {"word": "boat", "meaning": "船"}]}`,
 	} {
 		file, err := book.Parse(strings.NewReader(content))
 		if err != nil {
@@ -25,13 +25,12 @@ func TestReadingsExplainPlainWords(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	id, err := store.AddArticle(ctx, book.Article{Title: "Boats", Text: "Boats left the old harbor.\nSee https://boat.example too."})
-	if err != nil {
+	if err := store.Import(ctx, booktest.File("lantern", "boat")); err != nil {
 		t.Fatal(err)
 	}
-	reading, err := store.Reading(ctx, id)
-	if err != nil || !maps.Equal(reading.Glosses, map[string]string{"boats": "船", "harbor": "港口"}) {
-		t.Fatalf("got %+v, %v", reading.Glosses, err)
+	glosses, err := store.Glosses(ctx)
+	if err != nil || glosses["harbor"] != "港口" || glosses["boat"] != "船" || glosses["lantern"] == "" || glosses["old"] != "" {
+		t.Fatalf("got %v, %v", glosses, err)
 	}
 }
 

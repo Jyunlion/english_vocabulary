@@ -1,12 +1,14 @@
-import type { Ref } from 'react'
+import { useState, type Ref } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Highlighted } from '@/components/word/highlighted'
 import { PlayButton } from '@/components/word/play-button'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordFamilies } from '@/components/word/word-families'
+import { WordGloss } from '@/components/word/word-gloss'
 import { WordNote } from '@/components/word/word-note'
 import { fromStudy } from '@/features/book/api'
 import { groupRelated, relationLabel, type Word } from '@/lib/book'
+import { meaningOf, useGlosses } from '@/lib/glosses'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { useWordNote } from '@/lib/use-word-note'
 
@@ -15,6 +17,8 @@ type Props = { word: Word; player: ClipPlayer; meaningRef?: Ref<HTMLUListElement
 export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
   const [note, setNote] = useWordNote(word)
   const { pathname } = useLocation()
+  const glosses = useGlosses()
+  const [plain, setPlain] = useState<string | null>(null)
   const ownSentences = word.ownSentences?.filter(({ readingId }) => pathname !== `/readings/${readingId}`)
   const related = groupRelated(word.related)
   return (
@@ -32,7 +36,7 @@ export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
         {newSentence && (
           <li>
             <p lang="en" className="text-lg leading-relaxed">
-              <Highlighted example={newSentence} />
+              <Highlighted example={newSentence} glosses={glosses} onLookup={setPlain} />
             </p>
             <p className="mt-1 leading-relaxed text-muted-foreground">{newSentence.translation}</p>
             <ReadAloudButton text={newSentence.text} onStart={player.stop} />
@@ -42,7 +46,7 @@ export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
           <li key={index} className="flex items-start gap-1">
             <div className="min-w-0 flex-1">
               <p lang="en" className="text-lg leading-relaxed whitespace-pre-line">
-                <Highlighted example={example} />
+                <Highlighted example={example} glosses={glosses} onLookup={setPlain} />
               </p>
               <p className="mt-1 leading-relaxed whitespace-pre-line text-muted-foreground">{example.translation}</p>
             </div>
@@ -52,7 +56,7 @@ export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
         {word.story && (
           <li>
             <p lang="en" className="text-lg leading-relaxed">
-              <Highlighted example={word.story} />
+              <Highlighted example={word.story} glosses={glosses} onLookup={setPlain} />
             </p>
             <Link
               to={`/readings/${word.story.readingId}`}
@@ -73,7 +77,7 @@ export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
         {ownSentences?.map((sentence) => (
           <li key={sentence.readingId}>
             <p lang="en" className="text-lg leading-relaxed">
-              <Highlighted example={sentence} />
+              <Highlighted example={sentence} glosses={glosses} onLookup={setPlain} />
             </p>
             <Link
               to={`/readings/${sentence.readingId}`}
@@ -105,6 +109,7 @@ export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
       )}
       {!note && <WordNote note="" onSave={setNote} />}
       <WordFamilies word={word} />
+      {plain && <WordGloss word={plain} meaning={meaningOf(glosses, plain) ?? ''} onClose={() => setPlain(null)} />}
     </div>
   )
 }

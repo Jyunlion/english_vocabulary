@@ -56,6 +56,7 @@ func NewRouter(options Options) http.Handler {
 	private.HandleFunc("GET /api/guides", contents.guides)
 	private.HandleFunc("GET /api/guides/{id}", contents.guide)
 	private.HandleFunc("GET /api/guides/{id}/pages/{number}", contents.guidePage)
+	private.HandleFunc("GET /api/glosses", contents.glosses)
 	private.HandleFunc("GET /api/readings", contents.readings)
 	private.HandleFunc("POST /api/readings", contents.addArticle)
 	private.HandleFunc("GET /api/readings/{id}", contents.reading)

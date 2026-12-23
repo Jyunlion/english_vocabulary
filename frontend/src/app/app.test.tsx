@@ -75,6 +75,7 @@ beforeEach(() => {
     'GET /api/session': [{ status: 204 }],
     'GET /api/summary': [{ status: 200, body: summary }],
     'GET /api/readings': [{ status: 200, body: { readings: [] } }],
+    'GET /api/glosses': [{ status: 200, body: { glosses: { pen: '筆' } } }],
     'GET /api/guides': [{ status: 200, body: { guides: [] } }],
     'GET /api/affixes': [{ status: 200, body: { affixes: [] } }],
     'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }],
@@ -114,6 +115,16 @@ test('signing in shows why a password was refused, then opens today', async () =
   await userEvent.click(screen.getByRole('button', { name: '登入' }))
   expect(await screen.findByRole('heading', { name: '複習 1 個' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '連續 3 天' })).toBeInTheDocument()
+})
+
+test('plain words in an example can be looked up while studying', async () => {
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' ')
+  await userEvent.click(await screen.findByText('pen'))
+  expect(screen.getByRole('region', { name: '查「pen」' })).toHaveTextContent('筆')
+  await userEvent.click(screen.getByRole('button', { name: '關閉' }))
+  expect(screen.queryByRole('region', { name: '查「pen」' })).not.toBeInTheDocument()
 })
 
 test('a large backlog explains the round size', async () => {
@@ -518,7 +529,6 @@ test('a reading looks up its words in place and shows a translation on request',
         extra: false,
         finished: false,
         paragraphs: [{ text: 'Pen affairs affect a refillable pen.', translation: '筆的事。', focus: ['refillable', 'affair'] }],
-        glosses: { pen: '筆' },
       },
     },
   ]

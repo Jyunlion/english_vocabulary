@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { QueryState } from '@/components/query-state'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { searchQuery, type SearchResult } from './api'
-import { LookupPanel } from './lookup-panel'
+import { LookupPanel } from '@/components/word/lookup-panel'
 import { WordItem } from './word-item'
 
 const mostShown = 3

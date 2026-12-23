@@ -136,6 +136,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
         {revealed && (
           <div className="space-y-7 px-5 py-7 sm:px-8">
             <WordDetail word={word} player={player} meaningRef={meaning} newSentence={newSentence} />
+            {isIntroduced && <p>例句裡看不懂的字，點一下就看得到意思。</p>}
             {isIntroduced && <WordPartsGuide opens="first-time" />}
             <p className="text-muted-foreground">
               {section && (
