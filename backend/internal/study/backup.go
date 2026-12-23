@@ -35,16 +35,16 @@ type WordKey struct {
 }
 
 type Backup struct {
-	Version         int                `json:"version"`
-	CreatedAt       time.Time          `json:"createdAt"`
-	NewPerDay       int                `json:"newPerDay"`
-	ReviewsPerRound int                `json:"reviewsPerRound"`
-	Cards           []BackupCard       `json:"cards"`
-	Readings        []BackupReading    `json:"readings"`
-	Articles        []book.Article     `json:"articles"`
-	Notes           []BackupNote       `json:"notes"`
-	Pairs           []BackupPair       `json:"pairs"`
-	Derivatives     []BackupDerivative `json:"derivatives"`
+	Version         int             `json:"version"`
+	CreatedAt       time.Time       `json:"createdAt"`
+	NewPerDay       int             `json:"newPerDay"`
+	ReviewsPerRound int             `json:"reviewsPerRound"`
+	Cards           []BackupCard    `json:"cards"`
+	Readings        []BackupReading `json:"readings"`
+	Articles        []book.Article  `json:"articles"`
+	Notes           []BackupNote    `json:"notes"`
+	Pairs           []BackupPair    `json:"pairs"`
+	RememberedTerms []BackupTerm    `json:"rememberedTerms"`
 }
 
 type BackupReading struct {
@@ -110,8 +110,8 @@ func (b Backup) validate() error {
 			return ErrInvalidBackup
 		}
 	}
-	for _, derivative := range b.Derivatives {
-		if !derivative.valid() {
+	for _, term := range b.RememberedTerms {
+		if !term.valid() {
 			return ErrInvalidBackup
 		}
 	}
@@ -212,7 +212,7 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		if backup.Pairs, err = backupPairs(ctx, tx); err != nil {
 			return err
 		}
-		backup.Derivatives, err = backupDerivatives(ctx, tx)
+		backup.RememberedTerms, err = backupTerms(ctx, tx)
 		return err
 	})
 	if err != nil {
@@ -287,7 +287,7 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 		if err := restorePairs(ctx, tx, backup.Pairs, wordIDs); err != nil {
 			return err
 		}
-		if err := restoreDerivatives(ctx, tx, backup.Derivatives); err != nil {
+		if err := restoreTerms(ctx, tx, backup.RememberedTerms); err != nil {
 			return err
 		}
 		if err := replaceArticles(ctx, tx, backup.Articles); err != nil {

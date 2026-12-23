@@ -12,13 +12,14 @@ import (
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
 
-func newDerivativeFixture(t *testing.T) *fixture {
+func newRelatedFixture(t *testing.T) *fixture {
 	t.Helper()
 	f := newFixture(t, 4)
 	file := booktest.File("word000", "word001", "word002", "word003")
 	words := file.Sections[0].Words
-	words[0].Related = []book.Related{derivative("wordy"), derivative("word001"), {Relation: "synonym", Term: "term"}}
+	words[0].Related = []book.Related{derivative("wordy"), derivative("word001"), {Relation: "synonym", Term: "Term"}, {Relation: "synonym", Term: "unexplained"}}
 	words[1].Related = []book.Related{derivative("wordless"), derivative("wordy")}
+	file.Glosses = []book.Gloss{{Word: "term", Meaning: "用語"}}
 	words[2].Related = []book.Related{derivative("wording")}
 	if err := book.NewStore(f.pool).Import(context.Background(), file); err != nil {
 		t.Fatal(err)
@@ -30,18 +31,18 @@ func derivative(term string) book.Related {
 	return book.Related{Relation: "derivative", Term: term, PartOfSpeech: "名", Meaning: "測試"}
 }
 
-func (f *fixture) derivatives() study.Derivatives {
+func (f *fixture) relatedTerms() study.RelatedTerms {
 	f.t.Helper()
-	derivatives, err := f.service.Derivatives(context.Background())
+	terms, err := f.service.RelatedTerms(context.Background())
 	if err != nil {
 		f.t.Fatal(err)
 	}
-	return derivatives
+	return terms
 }
 
 func (f *fixture) remember(term string) {
 	f.t.Helper()
-	if err := f.service.RememberDerivative(context.Background(), term); err != nil {
+	if err := f.service.RememberTerm(context.Background(), term); err != nil {
 		f.t.Fatal(err)
 	}
 }
@@ -52,62 +53,62 @@ func (f *fixture) learn(id int64) {
 	f.review(id, study.Recalled)
 }
 
-func TestDerivativesOfLearnedWordsWaitUntilTheyAreRemembered(t *testing.T) {
-	f := newDerivativeFixture(t)
+func TestRelatedTermsOfLearnedWordsWaitUntilTheyAreRemembered(t *testing.T) {
+	f := newRelatedFixture(t)
 	items := f.queue()
-	if got := f.derivatives(); len(got.Terms) != 0 || got.Size != (book.Size{Headwords: 4, Derivatives: 3, Synonyms: 1}) {
+	if got := f.relatedTerms(); len(got.Terms) != 0 || got.Size != (book.Size{Headwords: 4, Derivatives: 3, Synonyms: 2}) {
 		t.Fatalf("got %+v", got)
 	}
 	f.learn(items[0].Word.ID)
 	f.now = f.now.AddDate(0, 0, 1)
 	f.learn(items[1].Word.ID)
-	got := f.derivatives()
-	if !reflect.DeepEqual(got.Terms, []string{"wordless", "wordy"}) || got.Waiting != 2 || len(got.Words) != 1 {
+	got := f.relatedTerms()
+	if !reflect.DeepEqual(got.Terms, []string{"wordless", "wordy", "Term"}) || got.Waiting != 3 || len(got.Words) != 2 || got.Words[1].Related[2].Meaning != "用語" {
 		t.Fatalf("got %+v", got)
 	}
 	f.remember("wordless")
 	f.remember("wordless")
-	got = f.derivatives()
-	if !reflect.DeepEqual(got.Terms, []string{"wordy"}) || got.Waiting != 1 || got.Remembered != 1 {
+	got = f.relatedTerms()
+	if !reflect.DeepEqual(got.Terms, []string{"wordy", "Term"}) || got.Waiting != 2 || got.Remembered != 1 {
 		t.Fatalf("got %+v", got)
 	}
-	if err := f.service.ForgetDerivative(context.Background(), "wordless"); err != nil {
+	if err := f.service.ForgetTerm(context.Background(), "wordless"); err != nil {
 		t.Fatal(err)
 	}
-	if got = f.derivatives(); got.Waiting != 2 || got.Remembered != 0 {
+	if got = f.relatedTerms(); got.Waiting != 3 || got.Remembered != 0 {
 		t.Fatalf("got %+v", got)
 	}
 }
 
-func TestDerivativeTermLimits(t *testing.T) {
+func TestRememberedTermLimits(t *testing.T) {
 	f := newFixture(t, 1)
 	for _, term := range []string{"", strings.Repeat("a", 101)} {
-		if err := f.service.RememberDerivative(context.Background(), term); !errors.Is(err, study.ErrInvalidTerm) {
+		if err := f.service.RememberTerm(context.Background(), term); !errors.Is(err, study.ErrInvalidTerm) {
 			t.Fatalf("got %v", err)
 		}
 	}
 }
 
-func TestBackupKeepsRememberedDerivatives(t *testing.T) {
+func TestBackupKeepsRememberedTerms(t *testing.T) {
 	ctx := context.Background()
-	f := newDerivativeFixture(t)
+	f := newRelatedFixture(t)
 	f.remember("wordy")
 	backup := f.backup()
 	f.remember("wording")
 	if err := f.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
-	if got := f.derivatives(); got.Remembered != 1 {
+	if got := f.relatedTerms(); got.Remembered != 1 {
 		t.Fatalf("got %+v", got)
 	}
-	backup.Derivatives = nil
+	backup.RememberedTerms = nil
 	if err := f.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
-	if got := f.derivatives(); got.Remembered != 1 {
+	if got := f.relatedTerms(); got.Remembered != 1 {
 		t.Fatalf("got %+v", got)
 	}
-	backup.Derivatives = []study.BackupDerivative{{Term: "wordy"}}
+	backup.RememberedTerms = []study.BackupTerm{{Term: "wordy"}}
 	if err := f.service.Restore(ctx, backup); !errors.Is(err, study.ErrInvalidBackup) {
 		t.Fatalf("got %v", err)
 	}

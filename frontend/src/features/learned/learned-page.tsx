@@ -4,8 +4,9 @@ import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { WordItem } from '@/features/book/word-item'
+import { relationLabel } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
-import { useDerivatives, useLearned } from './api'
+import { useRelatedTerms, useLearned } from './api'
 import { dayLabel } from './day-label'
 import { practiceLeft } from './kept-practice'
 import { canListen } from './clips'
@@ -53,7 +54,7 @@ export function LearnedPage() {
                     ))}
                   </Fold>
                 )}
-                <Derivatives />
+                <RelatedTerms />
                 <UpcomingReviews upcoming={upcoming} today={today} />
                 {days.map(({ date, words }, index) => (
                   <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date} hasSound={canListen(words)}>
@@ -77,20 +78,20 @@ export function LearnedPage() {
   )
 }
 
-function Derivatives() {
-  const { data } = useDerivatives()
-  if (!data || data.derivatives.length === 0) return null
-  const { derivatives: words, waiting } = data
+function RelatedTerms() {
+  const { data } = useRelatedTerms()
+  if (!data || data.related.length === 0) return null
+  const { related: words, waiting } = data
   return (
-    <Fold title="衍生字" count={words.length} practice="derivatives" hasSound={false} hint={`學過的單字附的變化形，還沒記得的${waiting > words.length ? `有 ${waiting} 個，先練單字最近才學的這些` : '都在這裡'}。`}>
-      {words.map(({ id, headword, senses, derivedFrom }) => (
+    <Fold title="衍生字和同義字" count={words.length} practice="related" hasSound={false} hint={`寫在學過的單字說明裡，還沒記得的${waiting > words.length ? `有 ${waiting} 個，先練單字最近才學的這些` : '都在這裡'}。`}>
+      {words.map(({ id, headword, senses, relatedTo }) => (
         <p key={id} className="py-3">
           <span lang="en" className="mr-3 text-lg font-bold break-words">
             {headword}
           </span>
           {senses.map(({ meaning }) => meaning).join('；')}
           <span className="block text-muted-foreground">
-            來自 <span lang="en">{derivedFrom?.headword}</span>
+            {relatedTo && relationLabel[relatedTo.relation]} <span lang="en">{relatedTo?.headword}</span>
           </span>
         </p>
       ))}

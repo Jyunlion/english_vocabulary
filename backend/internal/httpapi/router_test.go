@@ -457,12 +457,12 @@ func TestReminderIsADailyCalendarEvent(t *testing.T) {
 	}
 }
 
-func TestDerivativesAreRemembered(t *testing.T) {
+func TestRelatedTermsAreRemembered(t *testing.T) {
 	c := newClient(t)
-	c.expect(http.StatusUnauthorized, "GET", "/api/derivatives", "")
+	c.expect(http.StatusUnauthorized, "GET", "/api/related-terms", "")
 	c.signIn()
-	c.expect(http.StatusNoContent, "PUT", "/api/derivatives/locksmith", "")
-	c.expect(http.StatusNoContent, "DELETE", "/api/derivatives/locksmith", "")
-	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/derivatives/"+strings.Repeat("a", 101), "")
-	c.expect(http.StatusOK, "GET", "/api/derivatives", "")
+	c.expect(http.StatusNoContent, "PUT", "/api/related-terms/locksmith", "")
+	c.expect(http.StatusNoContent, "DELETE", "/api/related-terms/locksmith", "")
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/related-terms/"+strings.Repeat("a", 101), "")
+	c.expect(http.StatusOK, "GET", "/api/related-terms", "")
 }

@@ -19,8 +19,8 @@ export function sectionPath(id: number | string) {
   return `/book/${id}`
 }
 
-export function derivativesPath(id: number | string) {
-  return `${sectionPath(id)}/derivatives`
+export function relatedTermsPath(id: number | string) {
+  return `${sectionPath(id)}/related`
 }
 
 function stored() {

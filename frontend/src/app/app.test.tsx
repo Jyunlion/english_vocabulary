@@ -67,7 +67,7 @@ const summary: Summary = {
   daysToFinishAtPace: 0,
 }
 
-const noDerivatives = { size: { headwords: 1, derivatives: 0, synonyms: 0 }, remembered: 0, waiting: 0, terms: [], words: [] }
+const noRelatedTerms = { size: { headwords: 1, derivatives: 0, synonyms: 0 }, remembered: 0, waiting: 0, terms: [], words: [] }
 const reviewed = { status: 200, body: { dueOn: '2026-03-13', next: { recalled: 3, easy: 9 } } }
 
 let replies: Record<string, Reply[]>
@@ -81,7 +81,7 @@ beforeEach(() => {
     'GET /api/readings': [{ status: 200, body: { readings: [] } }],
     'GET /api/glosses': [{ status: 200, body: { glosses: { pen: '筆' } } }],
     'GET /api/guides': [{ status: 200, body: { guides: [] } }],
-    'GET /api/derivatives': [{ status: 200, body: noDerivatives }],
+    'GET /api/related-terms': [{ status: 200, body: noRelatedTerms }],
     'GET /api/affixes': [{ status: 200, body: { affixes: [] } }],
     'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }],
   }
@@ -684,17 +684,17 @@ test('the learned words of one prefix can be practised together', async () => {
   expect(await screen.findByRole('link', { name: /re-.*還剩 1 個/ })).toHaveAttribute('href', '/book/1/practice')
 })
 
-test('the derivatives of learned words can be practised from the word they come from', async () => {
-  replies['DELETE /api/derivatives/refillability'] = [{ status: 204 }]
+test('the related terms of learned words can be practised from the word they come from', async () => {
+  replies['DELETE /api/related-terms/refillability'] = [{ status: 204 }]
   const related = [{ relation: 'derivative', term: 'refillability', partOfSpeech: '名', meaning: '可補充的特性' }]
   replies['GET /api/sections/1'] = [
     { status: 200, body: { id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', words: [{ ...word, related, status: 'learning', known: false, dueInDays: 7 }] } },
   ]
   open('/book/1')
-  await userEvent.click(await screen.findByRole('link', { name: '練習衍生字 1 個' }))
+  await userEvent.click(await screen.findByRole('link', { name: '練習衍生字和同義字 1 個' }))
   expect(await screen.findByRole('heading', { name: '要怎麼練習？' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '看例句，想單字' })).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '看中文和原本的單字，想衍生字' }))
+  await userEvent.click(screen.getByRole('button', { name: '看中文和相關的單字，想這個字' }))
   expect(screen.getByText('可補充的特性')).toBeInTheDocument()
   expect(screen.getByText('refillable')).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('refillability')
@@ -705,20 +705,20 @@ test('the derivatives of learned words can be practised from the word they come 
   await userEvent.keyboard(' 2')
   expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /明天複習/ })).not.toBeInTheDocument()
-  await waitFor(() => expect(requests.filter(({ key }) => !key.startsWith('GET')).map(({ key }) => key)).toEqual(['DELETE /api/derivatives/refillability']))
+  await waitFor(() => expect(requests.filter(({ key }) => !key.startsWith('GET')).map(({ key }) => key)).toEqual(['DELETE /api/related-terms/refillability']))
   cleanup()
   open('/')
-  expect(await screen.findByRole('link', { name: /re- 的衍生字/ })).toHaveAttribute('href', '/book/1/derivatives/practice')
+  expect(await screen.findByRole('link', { name: /re- 的衍生字和同義字/ })).toHaveAttribute('href', '/book/1/related/practice')
 })
 
-test('remembered derivatives are saved and the others are asked again', async () => {
+test('remembered related terms are saved and the others are asked again', async () => {
   const related = ['refillability', 'refiller'].map((term) => ({ relation: 'derivative', term, partOfSpeech: '名', meaning: `${term} 的意思` }))
   const body = { size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 5, waiting: 2, terms: ['refillability', 'refiller'], words: [{ ...word, related, status: 'learning', known: false, dueInDays: 7 }] }
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 } }]
-  replies['GET /api/derivatives'] = [{ status: 200, body }]
+  replies['GET /api/related-terms'] = [{ status: 200, body }]
   for (const term of body.terms) {
-    replies[`PUT /api/derivatives/${term}`] = [{ status: 204 }]
-    replies[`DELETE /api/derivatives/${term}`] = [{ status: 204 }]
+    replies[`PUT /api/related-terms/${term}`] = [{ status: 204 }]
+    replies[`DELETE /api/related-terms/${term}`] = [{ status: 204 }]
   }
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: '練還沒記得的 2 個' }))
@@ -736,17 +736,17 @@ test('remembered derivatives are saved and the others are asked again', async ()
   expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
   await waitFor(() =>
     expect(requests.filter(({ key }) => !key.startsWith('GET')).map(({ key }) => key)).toEqual([
-      `DELETE /api/derivatives/${asked}`,
-      `PUT /api/derivatives/${other}`,
-      `DELETE /api/derivatives/${other}`,
-      `PUT /api/derivatives/${other}`,
+      `DELETE /api/related-terms/${asked}`,
+      `PUT /api/related-terms/${other}`,
+      `DELETE /api/related-terms/${other}`,
+      `PUT /api/related-terms/${other}`,
     ]),
   )
 })
 
 test('the book explains how all of its words are learned', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', wordCount: 1898, learnedCount: 0, firmCount: 0 }] } }]
-  replies['GET /api/derivatives'] = [{ status: 200, body: { ...noDerivatives, size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 5 } }]
+  replies['GET /api/related-terms'] = [{ status: 200, body: { ...noRelatedTerms, size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 5 } }]
   open('/book')
   await userEvent.click(await screen.findByText('書裡的 3,181 個字怎麼學'))
   expect(screen.getByText('主要單字 1,704 個')).toBeInTheDocument()

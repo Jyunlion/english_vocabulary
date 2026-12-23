@@ -3,16 +3,16 @@ import { groupRelated } from '@/lib/book'
 
 const mostPerWord = 100
 
-export function derivativesOf(words: StudiedWord[]): StudiedWord[] {
-  const derivatives = words.flatMap((word) =>
+export function relatedTermsOf(words: StudiedWord[]): StudiedWord[] {
+  const related = words.flatMap((word) =>
     groupRelated(word.related)
-      .filter(({ relation, senses }) => relation === 'derivative' && senses.some(({ meaning }) => meaning))
-      .map(({ term, senses }, index) => ({
+      .filter(({ senses }) => senses.some(({ meaning }) => meaning))
+      .map(({ relation, term, senses }, index) => ({
         ...word,
         id: -(word.id * mostPerWord + index),
         headword: term,
         senses,
-        derivedFrom: { headword: word.headword, senses: word.senses },
+        relatedTo: { headword: word.headword, senses: word.senses, relation },
         pronunciations: [],
         audio: null,
         parts: null,
@@ -25,6 +25,6 @@ export function derivativesOf(words: StudiedWord[]): StudiedWord[] {
       })),
   )
   const headwords = new Set(words.map(({ headword }) => headword))
-  const terms = new Map(derivatives.filter(({ headword }) => !headwords.has(headword)).map((derivative) => [derivative.headword, derivative]))
+  const terms = new Map(related.filter(({ headword }) => !headwords.has(headword)).map((term) => [term.headword, term]))
   return [...terms.values()]
 }
