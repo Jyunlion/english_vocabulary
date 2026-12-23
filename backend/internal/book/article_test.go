@@ -39,6 +39,22 @@ func TestArticleMarksWordsFromTheBook(t *testing.T) {
 	}
 }
 
+func TestArticleSkipsWordsThatUsuallyMeanSomethingElse(t *testing.T) {
+	ctx := context.Background()
+	store := book.NewStore(postgrestest.New(t))
+	if err := store.Import(ctx, booktest.File("found", "minute")); err != nil {
+		t.Fatal(err)
+	}
+	id, err := store.AddArticle(ctx, book.Article{Title: "A Box", Text: "I found a box in a minute. It was founded there."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reading, err := store.Reading(ctx, id)
+	if err != nil || !slices.Equal(reading.Paragraphs[0].Focus, []string{"founded"}) {
+		t.Fatalf("got %+v, %v", reading, err)
+	}
+}
+
 func TestArticleTitlesAreUniqueAndImportsKeepArticles(t *testing.T) {
 	ctx := context.Background()
 	store := book.NewStore(postgrestest.New(t))

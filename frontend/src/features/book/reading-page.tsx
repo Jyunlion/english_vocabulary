@@ -9,10 +9,12 @@ import { api } from '@/lib/api'
 import { splitByFocus } from '@/lib/book'
 import { saveLater, useOutbox } from '@/lib/outbox'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
+import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { DeleteArticle } from './delete-article'
-import { fromStudy, fromToday, lookupText, useKeptLookups, type Paragraph, type Reading, type ReadingTitle } from './api'
+import { fromStudy, fromToday, lookupText, useKeptLookups, useReadings, type Paragraph, type Reading, type ReadingTitle } from './api'
 import { savedPlace, savePlace } from './reading-place'
+import { nextStory, passedStories, suggestedStories } from './stories'
 import { WordLookup } from './word-lookup'
 
 const origins: Record<string, { to: string; label: string } | undefined> = {
@@ -156,6 +158,7 @@ function FinishReading({ reading }: { reading: Reading }) {
             <Link to="/">回今天</Link>
           </Button>
         </div>
+        <NextStory />
       </div>
     )
   }
@@ -165,6 +168,21 @@ function FinishReading({ reading }: { reading: Reading }) {
         讀完了
       </Button>
     </div>
+  )
+}
+
+function NextStory() {
+  const { data: readings = [] } = useReadings()
+  const { data: summary } = useSummary()
+  const next = summary && nextStory(suggestedStories(readings, summary.learnedThroughPage), passedStories())
+  if (!next) return null
+  return (
+    <p className="mt-6">
+      再讀一篇：
+      <Link to={`/readings/${next.id}`} lang="en" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        {next.title}
+      </Link>
+    </p>
   )
 }
 
