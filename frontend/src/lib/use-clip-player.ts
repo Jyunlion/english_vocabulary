@@ -5,11 +5,12 @@ import type { Clip } from '@/lib/book'
 import { cutClip, joinClips, silence, type Recording } from '@/lib/recording'
 
 const pauseSeconds = 1.2
+const longestUnlockMs = 400
 const unreachableText = '現在連不上，這段發音還沒存在這台裝置。連上後再按一次就能聽。'
 const brokenText = '這段發音播不出來，請再按一次。'
 
 let sharedElement: HTMLAudioElement | null = null
-let isUnlocked = false
+let unlocking: Promise<void> | null = null
 let latest: symbol | null = null
 
 export function useClipPlayer() {
@@ -45,6 +46,7 @@ export function useClipPlayer() {
       }
       try {
         const recording = await loadRecording(track)
+        await unlocking
         if (replaced()) return
         setSource(element, cut(recording))
         element.onended = () => {
@@ -83,10 +85,12 @@ export function clipKey(track: number, clip: Clip) {
 }
 
 function unlock(element: HTMLAudioElement) {
-  if (isUnlocked) return
-  isUnlocked = true
-  setSource(element, silence())
-  element.play().catch(() => undefined)
+  unlocking ??= new Promise((resolve) => {
+    element.addEventListener('ended', () => resolve(), { once: true })
+    setTimeout(resolve, longestUnlockMs)
+    setSource(element, silence())
+    element.play().catch(() => resolve())
+  })
 }
 
 function setSource(element: HTMLAudioElement, content: Blob) {

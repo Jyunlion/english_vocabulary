@@ -2,18 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Highlighted } from '@/components/word/highlighted'
-import { RelatedDetail } from '@/components/word/related-prompt'
+import { RelatedOrigin } from '@/components/word/related-prompt'
 import type { StudiedWord } from '@/features/book/api'
 import type { Option, Word } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
 
 type Origin = NonNullable<Word['relatedTo']>
-type ChoiceCardProps = { word: StudiedWord; origin: Origin; options: Option[]; onAnswered: (isRight: boolean) => void }
+type ChoiceCardProps = { word: StudiedWord; origin: Origin; options: Option[]; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
 
-export function ChoiceCard({ word, origin, options, onAnswered }: ChoiceCardProps) {
+export function ChoiceCard({ word, origin, options, chosen, onChosen, onAnswered }: ChoiceCardProps) {
   const [shown] = useState(() => shuffled(options))
-  const [chosen, setChosen] = useState<string | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const asksTerm = origin.relation !== 'derivative'
   const isRight = chosen === word.headword
@@ -24,10 +23,14 @@ export function ChoiceCard({ word, origin, options, onAnswered }: ChoiceCardProp
   }, [])
 
   useEffect(() => {
+    if (chosen) window.scrollTo(0, document.documentElement.scrollHeight)
+  }, [chosen])
+
+  useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
       const option = shown[Number(event.key) - 1]
-      if (!chosen && option) setChosen(option.term)
+      if (!chosen && option) onChosen(option.term)
       if (chosen && event.key === ' ' && !(event.target instanceof HTMLElement && event.target.closest('button, a, summary'))) {
         event.preventDefault()
         onAnswered(isRight)
@@ -67,7 +70,7 @@ export function ChoiceCard({ word, origin, options, onAnswered }: ChoiceCardProp
               {chosen ? (
                 <AnsweredOption term={term} meaning={meaning} isAnswer={term === word.headword} isChosen={term === chosen} />
               ) : (
-                <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 text-left text-lg whitespace-normal" lang={asksTerm ? 'en' : undefined} onClick={() => setChosen(term)}>
+                <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 text-left text-lg whitespace-normal" lang={asksTerm ? 'en' : undefined} onClick={() => onChosen(term)}>
                   {asksTerm ? term : meaning}
                 </Button>
               )}
@@ -76,10 +79,10 @@ export function ChoiceCard({ word, origin, options, onAnswered }: ChoiceCardProp
         </ul>
         {chosen && (
           <div className="px-5 pb-7 sm:px-8">
-            <p role="status" className="mb-5 text-xl font-bold">
+            <p role="status" className="mb-3 text-xl font-bold">
               {isRight ? '答對了' : '答錯了，等一下再問一次'}
             </p>
-            <RelatedDetail term={word.headword} origin={origin} senses={word.senses} />
+            <RelatedOrigin term={word.headword} origin={origin} />
           </div>
         )}
       </div>

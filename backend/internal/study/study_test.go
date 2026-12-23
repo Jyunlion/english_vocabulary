@@ -726,3 +726,25 @@ func TestFinishOptionsAgreeWithTheSummary(t *testing.T) {
 		t.Fatalf("got %+v", options.ReviewsPerRound)
 	}
 }
+
+func TestTheForecastDoesNotCountASecondRoundToday(t *testing.T) {
+	f := newFixture(t, 40)
+	if err := f.service.SetNewPerDay(context.Background(), 40); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.SetReviewsPerRound(context.Background(), 10); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range f.queue() {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	f.now = f.now.AddDate(0, 0, 30)
+	before := f.summary().DaysToCatchUp
+	for _, item := range f.queue()[:10] {
+		f.review(item.Word.ID, study.Recalled)
+	}
+	if after := f.summary(); !after.RoundFinished || before < 3 || after.DaysToCatchUp != before {
+		t.Fatalf("got %d days before and %+v after", before, after)
+	}
+}
