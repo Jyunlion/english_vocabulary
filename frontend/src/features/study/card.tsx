@@ -128,7 +128,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           {asksParts && (word.relatedTo ? <RelatedPrompt term={word.headword} origin={word.relatedTo} senses={word.senses} /> : <PartsPrompt word={word} />)}
           {!hidesHeading && (
             <>
-              <WordHeading ref={heading} word={word} player={player} />
+              <WordHeading ref={heading} word={word} player={player} offersAutoPlay />
               {revealed && <WordParts parts={word.parts} headword={word.headword} />}
               {context && (
                 <p lang="en" className="text-xl leading-relaxed">

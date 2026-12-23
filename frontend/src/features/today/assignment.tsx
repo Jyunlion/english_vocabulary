@@ -72,7 +72,7 @@ export function Assignment({ summary }: { summary: Summary }) {
           {describeCatchingUp(summary)}
         </p>
       )}
-      {cameBackAfterBreak(summary) && <p className="mt-3">沒來那幾天的複習排在一起，所以比較多；做完就會慢慢回到平常的量。</p>}
+      {cameBackAfterBreak(summary) && <p className="mt-3">沒來那幾天的複習排在一起，所以比較多。最容易忘的排在前面，先做五分鐘也有用；做完就會慢慢回到平常的量。</p>}
       {summary.newInRound > 0 && summary.newGoal < summary.newPerDay && (
         <p className="mt-3">等著複習的比較多，今天的新單字從 {summary.newPerDay} 個減為 {summary.newGoal} 個。</p>
       )}

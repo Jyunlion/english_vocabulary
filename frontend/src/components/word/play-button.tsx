@@ -4,9 +4,9 @@ import type { Clip } from '@/lib/book'
 import { clipKey, type ClipPlayer } from '@/lib/use-clip-player'
 import { cn } from '@/lib/utils'
 
-type Props = { player: ClipPlayer; track: number; clip: Clip | null; label: string; className?: string }
+type Props = { player: ClipPlayer; track: number; clip: Clip | null; label: string; className?: string; onPlay?: () => void }
 
-export function PlayButton({ player, track, clip, label, className }: Props) {
+export function PlayButton({ player, track, clip, label, className, onPlay }: Props) {
   if (!clip) return null
   const active = player.playing === clipKey(track, clip)
   return (
@@ -20,7 +20,10 @@ export function PlayButton({ player, track, clip, label, className }: Props) {
         const clickedWithPointer = event.detail > 0
         if (clickedWithPointer) event.currentTarget.blur()
         if (active) player.stop()
-        else void player.play(track, clip)
+        else {
+          onPlay?.()
+          void player.play(track, clip)
+        }
       }}
     >
       <Volume2 className="size-5" />
