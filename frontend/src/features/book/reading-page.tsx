@@ -127,7 +127,13 @@ function Article({ reading }: { reading: Reading }) {
           />
         ))}
       </div>
-      <FinishReading reading={reading} />
+      <FinishReading
+        reading={reading}
+        onFinished={() => {
+          setLookup(null)
+          setPlain(null)
+        }}
+      />
       {own && <DeleteArticle id={id} />}
       {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
       {plain && <WordGloss word={plain} meaning={meaningOf(glosses, plain)} onClose={() => setPlain(null)} />}
@@ -135,11 +141,12 @@ function Article({ reading }: { reading: Reading }) {
   )
 }
 
-function FinishReading({ reading }: { reading: Reading }) {
+function FinishReading({ reading, onFinished }: { reading: Reading; onFinished: () => void }) {
   const queryClient = useQueryClient()
   const { stuck } = useOutbox()
 
   function finish() {
+    onFinished()
     queryClient.setQueryData<Reading>(['readings', String(reading.id)], (current) => current && { ...current, finished: true })
     queryClient.setQueryData<ReadingTitle[]>(['readings'], (titles) =>
       titles?.map((title) => (title.id === reading.id ? { ...title, finished: true } : title)),

@@ -488,6 +488,20 @@ test('playing a word for the first time offers to play the next ones by itself',
   expect(screen.queryByRole('checkbox', { name: '看到答案時自動播放發音' })).not.toBeInTheDocument()
 })
 
+test('a forgotten word says when it is asked again', async () => {
+  const asked = (id: number, headword: string) => ({ mode: 'review', word: { ...word, id, headword }, section, next: { recalled: 3, easy: 9 } })
+  replies['GET /api/queue'][0].body = { items: [asked(7, 'refillable'), asked(8, 'replayable')], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
+  replies['PUT /api/words/7/reviews'] = [reviewed]
+  open('/study')
+  expect(await screen.findByText('是什麼意思？')).toBeInTheDocument()
+  await userEvent.keyboard(' ')
+  expect(screen.queryByText('是什麼意思？')).not.toBeInTheDocument()
+  await userEvent.keyboard('1')
+  expect(await screen.findByRole('heading', { name: 'replayable' })).toBeInTheDocument()
+  expect(screen.getByText(/等一下會再問一次/)).toHaveTextContent('refillable 等一下會再問一次。')
+  await waitFor(() => expect(requests.some(({ key }) => key.startsWith('PUT /api/words/7/reviews'))).toBe(true))
+})
+
 test('extra words left for later do not undo a finished day', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 5, introducedToday: 10, reviewedToday: 10 } }]
   open('/')

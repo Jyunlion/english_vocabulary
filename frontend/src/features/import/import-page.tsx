@@ -206,7 +206,7 @@ function describe(run: Run) {
     run.audio > 0 && `${run.audio} 個音檔`,
   ].filter(Boolean)
   const sentences = [
-    saved.length > 0 && `已匯入 ${saved.join('、')}。`,
+    saved.length > 0 && `傳好了：${saved.join('、')}。`,
     run.unchanged > 0 && `${run.unchanged} 個音檔沒有變動，已略過。`,
   ].filter(Boolean)
   return sentences.join('') || '沒有匯入任何內容。'

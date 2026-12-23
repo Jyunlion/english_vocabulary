@@ -157,6 +157,17 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           現在連不上，{outbox.waiting} 筆紀錄先存在這台裝置，連上後會自動儲存。你可以繼續學。
         </p>
       )}
+      {current && lastStep?.rating === 'forgot' && (
+        <p role="status" className="px-5 pb-3 text-muted-foreground sm:px-8">
+          {current.word.id === lastStep.item.word.id ? (
+            '沒關係，這個單字再問一次。'
+          ) : (
+            <>
+              <span lang="en">{lastStep.item.word.headword}</span> {isLastTry(lastStep.item) ? '明天' : '等一下'}會再問一次。
+            </>
+          )}
+        </p>
+      )}
       {current ? (
         <Card
           key={turn}

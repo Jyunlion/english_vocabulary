@@ -135,7 +135,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
                   <Highlighted example={context} />
                 </p>
               )}
-              {!revealed && !context && <div className="h-15 sm:h-16" />}
+              {!revealed && <p className={cn('text-xl font-bold', !context && 'min-h-15 sm:min-h-16')}>是什麼意思？</p>}
             </>
           )}
         </section>
