@@ -649,7 +649,7 @@ test('practicing forgotten words repeats the unsure ones and leaves the reviews 
   await waitFor(() => expect(answersCounted()).toBe(3))
   expect(changesSent()).toEqual([])
   await userEvent.click(screen.getByRole('link', { name: '回到今天' }))
-  await userEvent.click(await screen.findByRole('link', { name: '常忘記的做完了，還不熟的有 1 個' }))
+  await userEvent.click(await screen.findByRole('link', { name: '常忘記的這一輪做完了，其中還不熟的有 1 個' }))
   await userEvent.click(await screen.findByRole('button', { name: '明天複習這 1 個' }))
   expect(await screen.findByText('好，明天會先複習這幾個。')).toBeInTheDocument()
   expect(requests.at(-1)?.body).toEqual({ wordIds: [word.id] })
@@ -1127,7 +1127,7 @@ test('a phone is told how to keep the site on its home screen until that is turn
 test('words that are often forgotten can be practised once the day is done', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4, forgottenCount: 6 } }]
   open('/')
-  expect(await screen.findByRole('link', { name: '練一練常忘記的 6 個' })).toHaveAttribute('href', '/practice/forgotten')
+  expect(await screen.findByRole('link', { name: '練一練忘過兩次以上的 6 個' })).toHaveAttribute('href', '/practice/forgotten')
 })
 
 test('finishing the whole book is told on the start page', async () => {
@@ -1204,6 +1204,21 @@ test('a rating can still be undone after leaving the round', async () => {
   await userEvent.click(await screen.findByRole('button', { name: '復原上一次評分' }))
   expect(await screen.findByText('可重新裝填的')).toBeInTheDocument()
   expect(requests.some(({ key }) => key.startsWith('DELETE'))).toBe(true)
+})
+
+test('a rating from an earlier day is not offered for undoing', async () => {
+  replies['PUT /api/words/7/reviews'] = [reviewed]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 3')
+  expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
+  cleanup()
+  for (const key of ['undo-steps', 'study-round']) {
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), day: '2026-03-09' }))
+  }
+  open('/study')
+  expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '復原上一次評分' })).not.toBeInTheDocument()
 })
 
 test('the previous new word can be seen again', async () => {
