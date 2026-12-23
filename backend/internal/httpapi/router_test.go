@@ -231,6 +231,7 @@ func TestBackupRoundTrip(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
 	c.expect(http.StatusNoContent, "PUT", "/api/words/1/card", "")
+	c.expect(http.StatusOK, "GET", "/api/backup?automatic=true", "")
 	saved := c.expect(http.StatusOK, "GET", "/api/backup", "")
 	if disposition := saved.Header().Get("Content-Disposition"); !strings.HasPrefix(disposition, "attachment;") {
 		t.Fatalf("got %q", disposition)

@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
-import { readBackup, type BackupFile } from './backup-file'
+import { readBackup, type BackupFile } from '@/lib/backup-file'
+import { deviceBackup } from '@/lib/device-backup'
 
 export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
   const queryClient = useQueryClient()
   const picker = useRef<HTMLInputElement>(null)
   const question = useRef<HTMLDivElement>(null)
+  const { data: automatic } = useQuery({ queryKey: ['device-backup'], queryFn: deviceBackup, networkMode: 'always' })
   const [backup, setBackup] = useState<BackupFile | null>(null)
   const [downloaded, setDownloaded] = useState(false)
   const [unreadable, setUnreadable] = useState(false)
@@ -31,6 +33,12 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
     const next = await readBackup(file)
     setBackup(next)
     setUnreadable(next === null)
+  }
+
+  function chooseAutomatic(saved: BackupFile) {
+    restore.reset()
+    setUnreadable(false)
+    setBackup(saved)
   }
 
   function cancel() {
@@ -62,6 +70,14 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
           從備份還原
         </Button>
       </div>
+      {automatic && (
+        <p className="mt-4">
+          這台裝置在 {automatic.createdAt.toLocaleDateString('zh-TW', { month: 'long', day: 'numeric' })} 自動留了一份，學過 {automatic.learnedCount} 個單字。
+          <button type="button" className="block min-h-11 underline underline-offset-4" onClick={() => chooseAutomatic(automatic)}>
+            用這份還原
+          </button>
+        </p>
+      )}
       {downloaded && (
         <p role="status" className="mt-4">
           備份檔已經交給瀏覽器下載，檔名是 vocabulary-progress 加上今天的日期。

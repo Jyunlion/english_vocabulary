@@ -13,7 +13,11 @@ import (
 const maxBackupBytes = 30 << 20
 
 func (h studyHandler) backup(w http.ResponseWriter, r *http.Request) {
-	backup, err := h.study.Backup(r.Context())
+	create := h.study.Backup
+	if r.URL.Query().Get("automatic") == "true" {
+		create = h.study.AutomaticBackup
+	}
+	backup, err := create(r.Context())
 	if err != nil {
 		writeInternalError(w, r, err)
 		return

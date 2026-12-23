@@ -124,12 +124,20 @@ func (b Backup) validate() error {
 }
 
 func (s *Service) Backup(ctx context.Context) (Backup, error) {
+	backup, err := s.AutomaticBackup(ctx)
+	if err != nil {
+		return Backup{}, err
+	}
+	return backup, s.store.setLastBackupOn(ctx, s.Today())
+}
+
+func (s *Service) AutomaticBackup(ctx context.Context) (Backup, error) {
 	backup, err := s.store.backup(ctx)
 	if err != nil {
 		return Backup{}, err
 	}
 	backup.Version, backup.CreatedAt = backupVersion, s.now().UTC()
-	return backup, s.store.setLastBackupOn(ctx, s.Today())
+	return backup, nil
 }
 
 func (s *Service) Restore(ctx context.Context, backup Backup) error {
