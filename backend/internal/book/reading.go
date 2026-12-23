@@ -98,15 +98,22 @@ func (s *Store) Reading(ctx context.Context, id int64) (Reading, error) {
 	return reading, nil
 }
 
-func (s *Store) FinishReading(ctx context.Context, id int64) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE readings SET finished_at = coalesce(finished_at, now()) WHERE id = $1`, id)
+func (s *Store) FinishReading(ctx context.Context, id int64) (isFirstTime bool, err error) {
+	tag, err := s.pool.Exec(ctx, `UPDATE readings SET finished_at = now() WHERE id = $1 AND finished_at IS NULL`, id)
 	if err != nil {
-		return fmt.Errorf("finish reading %d: %w", id, err)
+		return false, fmt.Errorf("finish reading %d: %w", id, err)
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
+	if tag.RowsAffected() > 0 {
+		return true, nil
 	}
-	return nil
+	var exists bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM readings WHERE id = $1)`, id).Scan(&exists); err != nil {
+		return false, fmt.Errorf("find reading %d: %w", id, err)
+	}
+	if !exists {
+		return false, ErrNotFound
+	}
+	return false, nil
 }
 
 func (s *Store) ReadingWordIDs(ctx context.Context, id int64) ([]int64, error) {

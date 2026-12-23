@@ -78,6 +78,8 @@ beforeEach(() => {
   requests = []
   replies = {
     'GET /api/session': [{ status: 204 }],
+    'PUT /api/practice-answers': [{ status: 204 }],
+    'DELETE /api/practice-answers': [{ status: 204 }],
     'GET /api/summary': [{ status: 200, body: summary }],
     'GET /api/readings': [{ status: 200, body: { readings: [] } }],
     'GET /api/glosses': [{ status: 200, body: { glosses: { pen: '筆' } } }],
@@ -90,7 +92,7 @@ beforeEach(() => {
   vi.spyOn(Math, 'random').mockReturnValue(0)
   Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = { method: 'GET' }) => {
-    const key = `${init.method} ${url.replace(/(reviews|known)\/.+/, '$1')}`
+    const key = `${init.method} ${url.replace(/(reviews|known|practice-answers)\/.+/, '$1')}`
     requests.push({ key: `${init.method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
     const queue = replies[key]
     if (!queue) throw new Error(`unexpected request ${key}`)
@@ -105,6 +107,22 @@ afterEach(() => {
   vi.unstubAllGlobals()
   window.history.replaceState(null, '', '/')
 })
+
+const practiceAnswers = '/api/practice-answers/'
+
+function changesSent() {
+  return requests.map(({ key }) => key).filter((key) => !key.startsWith('GET') && !key.includes(practiceAnswers))
+}
+
+function answersCounted() {
+  const answers = new Set<string>()
+  for (const { key } of requests.filter(({ key }) => key.includes(practiceAnswers))) {
+    const [method, path] = key.split(' ')
+    if (method === 'PUT') answers.add(path)
+    else expect(answers.delete(path)).toBe(true)
+  }
+  return answers.size
+}
 
 function open(path: string) {
   window.history.replaceState(null, '', path)
@@ -575,7 +593,7 @@ test('learned words are listed by day, with the often forgotten ones', async () 
   expect(screen.getByText('像 refillable')).toBeInTheDocument()
 })
 
-test('practicing forgotten words repeats the unsure ones and saves nothing', async () => {
+test('practicing forgotten words repeats the unsure ones and leaves the reviews alone', async () => {
   const other = { ...word, id: 8, headword: 'reusable' }
   replies['GET /api/learned'] = [
     { status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [word, other].map((item) => ({ ...item, status: 'learning', known: false, dueInDays: 7, times: 2 })) } },
@@ -590,7 +608,8 @@ test('practicing forgotten words repeats the unsure ones and saves nothing', asy
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' 2')
   expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
-  expect(requests.filter(({ key }) => !key.startsWith('GET'))).toEqual([])
+  await waitFor(() => expect(answersCounted()).toBe(3))
+  expect(changesSent()).toEqual([])
   await userEvent.click(screen.getByRole('link', { name: '回到今天' }))
   await userEvent.click(await screen.findByRole('link', { name: '常忘記的做完了，還不熟的有 1 個' }))
   await userEvent.click(await screen.findByRole('button', { name: '明天複習這 1 個' }))
@@ -780,7 +799,7 @@ test('the related terms of learned words can be practised from the word they com
   await userEvent.keyboard(' 2')
   expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /明天複習/ })).not.toBeInTheDocument()
-  await waitFor(() => expect(requests.filter(({ key }) => !key.startsWith('GET')).map(({ key }) => key)).toEqual(['DELETE /api/related-terms/refillability']))
+  await waitFor(() => expect(changesSent()).toEqual(['DELETE /api/related-terms/refillability']))
   cleanup()
   open('/')
   expect(await screen.findByRole('link', { name: /re- 的衍生字和同義字/ })).toHaveAttribute('href', '/book/1/related/practice')
@@ -810,13 +829,14 @@ test('remembered related terms are saved and the others are asked again', async 
   await userEvent.keyboard(' 2')
   expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
   await waitFor(() =>
-    expect(requests.filter(({ key }) => !key.startsWith('GET')).map(({ key }) => key)).toEqual([
+    expect(changesSent()).toEqual([
       `DELETE /api/related-terms/${asked}`,
       `PUT /api/related-terms/${other}`,
       `DELETE /api/related-terms/${other}`,
       `PUT /api/related-terms/${other}`,
     ]),
   )
+  await waitFor(() => expect(answersCounted()).toBe(3))
 })
 
 test('a synonym can be picked out of four, and a wrong pick is asked again', async () => {
@@ -840,7 +860,7 @@ test('a synonym can be picked out of four, and a wrong pick is asked again', asy
   expect(screen.getByRole('status')).toHaveTextContent('答對了')
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
   expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
-  await waitFor(() => expect(requests.filter(({ key }) => !key.startsWith('GET')).map(({ key }) => key)).toEqual(['DELETE /api/related-terms/top%20up']))
+  await waitFor(() => expect(changesSent()).toEqual(['DELETE /api/related-terms/top%20up']))
 })
 
 test('the book explains how all of its words are learned', async () => {
@@ -903,6 +923,7 @@ test('listening practice hides the word until the answer is shown', async () => 
 test('the calendar tells what was learned on a day', async () => {
   const days = [
     { date: '2026-02-27', learned: 4, reviewed: 0 },
+    { date: '2026-03-08', learned: 0, reviewed: 0, practiced: 34, read: 1 },
     { date: '2026-03-09', learned: 10, reviewed: 18 },
   ]
   replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days } }]
@@ -917,6 +938,7 @@ test('the calendar tells what was learned on a day', async () => {
   expect(await screen.findByRole('heading', { name: '2026 年 3 月' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '9 日，學了 10 個新單字，複習 18 個' }))
   expect(screen.getByRole('status')).toHaveTextContent('昨天學了 10 個新單字，複習 18 個。')
+  await userEvent.click(screen.getByRole('button', { name: '8 日，練習 34 題，讀完 1 篇短文' }))
   expect(screen.getByRole('button', { name: '下個月' })).toBeDisabled()
   await userEvent.click(screen.getByRole('button', { name: '上個月' }))
   expect(screen.getByRole('status')).toHaveTextContent('這個月來了 1 天，學了 4 個新單字。')

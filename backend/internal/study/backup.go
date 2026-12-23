@@ -45,6 +45,7 @@ type Backup struct {
 	Notes           []BackupNote     `json:"notes"`
 	Pairs           []BackupPair     `json:"pairs"`
 	RememberedTerms []RememberedTerm `json:"rememberedTerms"`
+	Activities      []Activity       `json:"activities"`
 }
 
 type BackupReading struct {
@@ -114,6 +115,13 @@ func (b Backup) validate() error {
 		if !term.valid() {
 			return ErrInvalidBackup
 		}
+	}
+	activities := map[uuid.UUID]bool{}
+	for _, activity := range b.Activities {
+		if !activity.valid() || activities[activity.ID] {
+			return ErrInvalidBackup
+		}
+		activities[activity.ID] = true
 	}
 	for _, article := range b.Articles {
 		if article.Validate() != nil {
@@ -220,7 +228,10 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		if backup.Pairs, err = backupPairs(ctx, tx); err != nil {
 			return err
 		}
-		backup.RememberedTerms, err = backupTerms(ctx, tx)
+		if backup.RememberedTerms, err = backupTerms(ctx, tx); err != nil {
+			return err
+		}
+		backup.Activities, err = backupActivities(ctx, tx)
 		return err
 	})
 	if err != nil {
@@ -296,6 +307,9 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 			return err
 		}
 		if err := restoreTerms(ctx, tx, backup.RememberedTerms); err != nil {
+			return err
+		}
+		if err := restoreActivities(ctx, tx, backup.Activities); err != nil {
 			return err
 		}
 		if err := replaceArticles(ctx, tx, backup.Articles); err != nil {

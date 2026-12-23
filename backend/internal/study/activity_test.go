@@ -1,0 +1,91 @@
+package study_test
+
+import (
+	"context"
+	"slices"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
+)
+
+func (f *fixture) practice(id uuid.UUID) {
+	f.t.Helper()
+	if err := f.service.RecordPractice(context.Background(), id); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func TestPracticeAndReadingCountAsComing(t *testing.T) {
+	f := newFixture(t, 3)
+	_, reading := f.addReading()
+	f.learn(f.queue()[0].Word.ID)
+	f.now = f.now.AddDate(0, 0, 1)
+	answer := uuid.New()
+	f.practice(answer)
+	f.practice(answer)
+	f.practice(uuid.New())
+	f.now = f.now.AddDate(0, 0, 1)
+	for range 2 {
+		if err := f.service.FinishReading(context.Background(), reading); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := f.summary(); got.Streak != 3 || got.ActiveDayCount != 3 || !got.Days[len(got.Days)-2].Active {
+		t.Fatalf("got %+v", got)
+	}
+	history, err := f.service.History(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []study.StudiedDay{{Date: "2026-03-10", Learned: 1}, {Date: "2026-03-11", Practiced: 2}, {Date: "2026-03-12", Read: 1}}
+	if !slices.Equal(history.Days, want) {
+		t.Fatalf("got %+v", history.Days)
+	}
+}
+
+func TestUndonePracticeDoesNotCount(t *testing.T) {
+	f := newFixture(t, 1)
+	answer := uuid.New()
+	f.practice(answer)
+	if err := f.service.UndoPractice(context.Background(), answer); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.summary(); got.Streak != 0 || got.ActiveDayCount != 0 {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestPracticeDoesNotChangeTheExpectedPace(t *testing.T) {
+	practiced, quiet := newFixture(t, 40), newFixture(t, 40)
+	for _, f := range []*fixture{practiced, quiet} {
+		f.learn(f.queue()[0].Word.ID)
+	}
+	for range 13 {
+		for _, f := range []*fixture{practiced, quiet} {
+			f.now = f.now.AddDate(0, 0, 1)
+		}
+		practiced.practice(uuid.New())
+	}
+	got, want := practiced.summary(), quiet.summary()
+	if got.ActiveLately != want.ActiveLately || got.DaysToFinishAtPace != want.DaysToFinishAtPace {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestBackupKeepsActivities(t *testing.T) {
+	source, target := newFixture(t, 1), newFixture(t, 1)
+	source.practice(uuid.New())
+	backup := source.backup()
+	if err := target.service.Restore(context.Background(), backup); err != nil {
+		t.Fatal(err)
+	}
+	if got := target.summary().ActiveDayCount; got != 1 {
+		t.Fatalf("got %d", got)
+	}
+	backup.Activities = append(backup.Activities, backup.Activities[0])
+	if err := target.service.Restore(context.Background(), backup); err == nil {
+		t.Fatal("a repeated activity was accepted")
+	}
+}

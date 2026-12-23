@@ -12,6 +12,7 @@ import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { api } from '@/lib/api'
 import { saveLater } from '@/lib/outbox'
+import { createUUID } from '@/lib/uuid'
 import { ChoiceCard } from './choice-card'
 import { chosenWords, relatedTermPath, useRelatedTerms, useLearned } from './api'
 import { relatedTermsOf } from './related-terms'
@@ -22,6 +23,10 @@ const choices: Choice[] = [
   { value: 'forgot', label: '還不熟', shortcut: '1', hint: '等一下再來' },
   { value: 'recalled', label: '記得', shortcut: '2', hint: '這次不再出現' },
 ]
+
+function answerPath(id: string) {
+  return `/practice-answers/${id}`
+}
 
 export function PracticePage() {
   const { words: chosen = '' } = useParams()
@@ -158,7 +163,9 @@ function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/
   function rate(word: StudiedWord, forgot: boolean) {
     if (word.relatedTo && forgot) saveLater(relatedTermPath(word.headword), 'DELETE')
     if (word.relatedTo && !forgot && !practice.missed.includes(word.id)) saveLater(relatedTermPath(word.headword), 'PUT')
-    show(answer(practice, forgot))
+    const answerId = createUUID()
+    saveLater(answerPath(answerId), 'PUT')
+    show(answer(practice, forgot, answerId))
   }
 
   function changeClue() {
@@ -171,6 +178,7 @@ function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/
     const step = steps.at(-1)
     const word = words.find(({ id }) => id === step?.wordId)
     if (word?.relatedTo && !step?.forgot && !step?.wasMissed) saveLater(relatedTermPath(word.headword), 'DELETE')
+    if (step?.answerId) saveLater(answerPath(step.answerId), 'DELETE')
     show(undoAnswer(practice, words), true)
   }
 
@@ -231,7 +239,7 @@ function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/
               choices={choices}
               startRevealed={restored}
               clue={clue === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : clue === 'choice' ? 'word' : clue}
-              onLearned={() => show(answer(practice, false))}
+              onLearned={() => rate(current, false)}
               onRated={(rating) => rate(current, rating === 'forgot')}
             />
           )}

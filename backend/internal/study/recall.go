@@ -70,9 +70,11 @@ func (s *Store) upcoming(ctx context.Context, today time.Time, days int) ([]DueD
 }
 
 type StudiedDay struct {
-	Date     string `json:"date"`
-	Learned  int    `json:"learned"`
-	Reviewed int    `json:"reviewed"`
+	Date      string `json:"date"`
+	Learned   int    `json:"learned"`
+	Reviewed  int    `json:"reviewed"`
+	Practiced int    `json:"practiced"`
+	Read      int    `json:"read"`
 }
 
 type History struct {
@@ -87,12 +89,16 @@ func (s *Service) History(ctx context.Context) (History, error) {
 
 func (s *Store) studiedDays(ctx context.Context) ([]StudiedDay, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT to_char(day, 'YYYY-MM-DD'), COALESCE(learned, 0), COALESCE(reviewed, 0)
+		SELECT to_char(day, 'YYYY-MM-DD'), COALESCE(learned, 0), COALESCE(reviewed, 0), COALESCE(practiced, 0), COALESCE(finished, 0)
 		FROM (SELECT introduced_on AS day, count(*) FILTER (WHERE NOT already_known) AS learned FROM cards GROUP BY day) new_words
 		FULL JOIN (
 			SELECT reviewed_on AS day, count(DISTINCT word_id) FILTER (WHERE prior_last_reviewed_on < reviewed_on) AS reviewed
 			FROM reviews GROUP BY day
 		) reviewed_words USING (day)
+		FULL JOIN (
+			SELECT done_on AS day, count(*) FILTER (WHERE kind = 'practice') AS practiced, count(*) FILTER (WHERE kind = 'reading') AS finished
+			FROM activities GROUP BY day
+		) activity_days USING (day)
 		ORDER BY day`)
 	if err != nil {
 		return nil, fmt.Errorf("list studied days: %w", err)

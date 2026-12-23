@@ -131,11 +131,11 @@ func (s *Store) countsOn(ctx context.Context, day time.Time) (dayCounts, error) 
 	return counts, nil
 }
 
-func (s *Store) activeDays(ctx context.Context) ([]time.Time, error) {
+func (s *Store) studyDays(ctx context.Context) ([]time.Time, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT introduced_on FROM cards UNION SELECT reviewed_on FROM reviews`)
 	if err != nil {
-		return nil, fmt.Errorf("list active days: %w", err)
+		return nil, fmt.Errorf("list study days: %w", err)
 	}
 	return pgx.CollectRows(rows, pgx.RowTo[time.Time])
 }
