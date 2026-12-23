@@ -871,3 +871,14 @@ test('the finish dates of other settings can be compared', async () => {
   expect(await screen.findByRole('row', { name: '5 個 三年以上 8 分鐘' })).toBeInTheDocument()
   expect(screen.getByRole('row', { name: /10 個 2026 年 4 月中旬/ })).toHaveAttribute('aria-current', 'true')
 })
+
+test('another story can be suggested', async () => {
+  const story = { id: 3, title: 'A Quiet Morning', translation: '安靜的早晨', page: 1, extra: true, own: false, finished: false }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 8 } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [story, { ...story, id: 4, title: 'A Long Walk' }] } }]
+  open('/')
+  expect(await screen.findByRole('link', { name: /A Quiet Morning/ })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '換一篇' }))
+  expect(screen.getByRole('link', { name: /A Long Walk/ })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /A Quiet Morning/ })).not.toBeInTheDocument()
+})
