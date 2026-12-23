@@ -5,6 +5,7 @@ import type { StudiedWord } from '@/features/book/api'
 import { answer, keepPractice, readingPath, startPractice } from '@/features/learned/kept-practice'
 import { keepSession } from '@/features/study/kept-session'
 import { startSession, type Queue } from '@/features/study/session'
+import { signedOutEvent } from '@/lib/api'
 import type { Section, Word } from '@/lib/book'
 import type { Summary } from '@/lib/summary'
 import { App } from './app'
@@ -1007,6 +1008,9 @@ test('texts, their practice and the search work offline without being opened bef
   vi.stubGlobal('caches', { open: async () => cache, match: async (key: string) => stored.get(key)?.clone(), delete: async () => stored.clear() })
   const known = { ...word, status: 'learning', known: false, dueInDays: 3, affix: 're-', via: null }
   const reading = { id: 4, title: 'A Long Walk', translation: '走很遠', page: 1, extra: true, own: false, finished: false, paragraphs: [{ text: 'My pen is refillable.', translation: '我的筆可以換芯。', focus: ['refillable'] }] }
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...section, wordCount: 1, learnedCount: 1, firmCount: 0 }] } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [] } }]
+  replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days: [] } }]
   replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [known], readings: [{ ...reading, wordIds: [7] }] } }]
   open('/')
   await screen.findByRole('link', { name: '開始' })
@@ -1020,6 +1024,23 @@ test('texts, their practice and the search work offline without being opened bef
   open('/readings/4/practice')
   expect(await screen.findByRole('button', { name: '看英文，想意思' })).toBeInTheDocument()
   cleanup()
+  open('/learned')
+  expect(await screen.findByText('還沒有學過的單字。')).toBeInTheDocument()
+  cleanup()
+  open('/book/1')
+  expect(await screen.findByRole('heading', { name: 're-' })).toBeInTheDocument()
+  cleanup()
   open('/book?q=refil')
   expect(await screen.findByText('找到 1 個單字。')).toBeInTheDocument()
+})
+
+test('opening offline after signing out asks to sign in', async () => {
+  open('/')
+  await screen.findByRole('link', { name: '全書' })
+  window.dispatchEvent(new Event(signedOutEvent))
+  await screen.findByLabelText('密碼')
+  cleanup()
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
+  open('/')
+  expect(screen.getByLabelText('密碼')).toBeInTheDocument()
 })

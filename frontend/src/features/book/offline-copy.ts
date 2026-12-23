@@ -1,15 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import type { Related } from '@/lib/book'
+import { allowedTypos, typosBetween } from '@/lib/typos'
 import { copySavedOn, saveCopy, savedCopy } from '@/lib/copies'
 import { baseForms } from '@/lib/glosses'
 import { studyDay } from '@/lib/kept-today'
-import type { Reading, SearchResult, SearchResults } from './api'
+import type { Reading, SearchResult, SearchResults, SectionDetail, SectionProgress } from './api'
 
 export type OfflineCopy = { words: SearchResult[]; readings: (Reading & { wordIds: number[] })[] }
 
 const path = '/offline-copy'
+const listPaths = ['/sections', '/affixes', '/learned', '/history']
 const mostResults = 30
+const mostSimilar = 5
+const sharedOpening = 3
 
 export function useOfflineCopy(isReady: boolean) {
   useQuery({
@@ -23,7 +27,9 @@ export function useOfflineCopy(isReady: boolean) {
 
 async function keepOfflineCopy() {
   const today = studyDay()
-  if ((await copySavedOn(path)) !== today) await saveCopy(path, await api<OfflineCopy>(path), today)
+  if ((await copySavedOn(path)) === today) return today
+  await Promise.all(listPaths.map(async (list) => saveCopy(list, await api(list))))
+  await saveCopy(path, await api<OfflineCopy>(path), today)
   return today
 }
 
@@ -46,7 +52,18 @@ export async function offlineReadingWords(id: string) {
 
 export async function offlineSearch(text: string): Promise<SearchResults | undefined> {
   const copy = await savedCopy<OfflineCopy>(path)
-  return copy && { words: searchWords(copy.words, text), similar: false }
+  if (!copy) return undefined
+  const words = searchWords(copy.words, text)
+  if (words.length > 0) return { words, similar: false }
+  const similar = similarWords(copy.words, text)
+  return { words: similar, similar: similar.length > 0 }
+}
+
+export async function offlineSection(id: string): Promise<SectionDetail | undefined> {
+  const copy = await savedCopy<OfflineCopy>(path)
+  const listed = await savedCopy<{ sections: SectionProgress[] }>('/sections')
+  const section = listed?.sections.find((candidate) => String(candidate.id) === id)
+  return copy && section && { ...section, words: copy.words.filter(({ sectionId }) => sectionId === section.id) }
 }
 
 export function searchWords(words: SearchResult[], text: string) {
@@ -58,6 +75,23 @@ export function searchWords(words: SearchResult[], text: string) {
     .sort((a, b) => a.rank - b.rank || a.word.headword.localeCompare(b.word.headword, 'en') || a.word.id - b.word.id)
     .slice(0, mostResults)
     .map(({ word }) => ({ ...word, via: viaRelated(word, typed, forms) }))
+}
+
+export function similarWords(words: SearchResult[], text: string) {
+  const typed = text.toLowerCase()
+  const allowed = allowedTypos(typed)
+  return words
+    .map((word) => ({ word, typos: Math.min(...recognizableForms(word).map((form) => typosBetween(typed, form))) }))
+    .filter(({ typos }) => allowed > 0 && typos <= allowed)
+    .sort((a, b) => a.typos - b.typos || a.word.headword.localeCompare(b.word.headword, 'en') || a.word.id - b.word.id)
+    .slice(0, mostSimilar)
+    .map(({ word }) => word)
+}
+
+function recognizableForms({ headword, related }: SearchResult) {
+  const name = headword.toLowerCase()
+  const terms = (related ?? []).filter(({ relation }) => relation === 'derivative').map(({ term }) => term.toLowerCase())
+  return [name, ...terms.filter((term) => term.startsWith(name.slice(0, sharedOpening)))]
 }
 
 function rankOf({ headword, senses, related, note }: SearchResult, typed: string, forms: string[]) {

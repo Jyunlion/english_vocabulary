@@ -15,6 +15,8 @@ const inflections: [ending: string, bases: string[]][] = [
   ['ly', ['', 'le']],
 ]
 const irregularNegatives: Record<string, string> = { wo: 'will', ca: 'can', sha: 'shall' }
+const contractedEndings: Record<string, string[]> = { m: ['am'], re: ['are'], ve: ['have'], ll: ['will'], d: ['would', 'had'] }
+const subjects = ['it', 'he', 'she', 'that', 'this', 'there', 'here', 'what', 'who', 'where', 'how']
 const none: Glosses = {}
 
 export function useGlosses() {
@@ -30,15 +32,21 @@ export function useGlosses() {
 }
 
 export function meaningOf(glosses: Glosses, text: string) {
-  const word = withoutContraction(text.toLowerCase())
-  const form = [word, ...baseForms(word)].find((candidate) => Object.hasOwn(glosses, candidate))
+  const word = text.toLowerCase().replace('’', "'")
+  const contraction = contractionOf(word)
+  if (contraction) return contraction
+  const base = word.replace(/'.*/, '')
+  const form = [base, ...baseForms(base)].find((candidate) => Object.hasOwn(glosses, candidate))
   return form === undefined ? null : glosses[form]
 }
 
-function withoutContraction(word: string) {
-  const [, negated] = /^(.+)n['’]t$/.exec(word) ?? []
-  if (negated) return irregularNegatives[negated] ?? negated
-  return word.replace(/['’].*/, '')
+function contractionOf(word: string) {
+  const negated = /^(.+)n't$/.exec(word)?.[1]
+  if (negated) return `${irregularNegatives[negated] ?? negated} not 的縮寫，表示「不、沒有」`
+  const [, base, ending] = /^(.+)'(.+)$/.exec(word) ?? []
+  if (word === "let's") return 'let us 的縮寫'
+  const full = ending === 's' && subjects.includes(base) ? ['is', 'has'] : contractedEndings[ending]
+  return full ? `${full.map((ended) => `${base === 'i' ? 'I' : base} ${ended}`).join(' 或 ')} 的縮寫` : null
 }
 
 export function baseForms(word: string) {

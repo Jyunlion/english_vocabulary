@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { SearchResult } from './api'
-import { searchWords } from './offline-copy'
+import { searchWords, similarWords } from './offline-copy'
 
 function word(id: number, headword: string, more: Partial<SearchResult> = {}) {
   return { id, headword, senses: [{ partOfSpeech: '名', meaning: `意思${id}` }], related: [], note: '', ...more } as SearchResult
@@ -29,4 +29,10 @@ test('a word found through a related word says which one', () => {
 test('words are found by a Chinese meaning', () => {
   expect(searchWords(words, '水壺').map(({ headword }) => headword)).toEqual(['kettle'])
   expect(searchWords(words, '沒有')).toEqual([])
+})
+
+test('a misspelled word finds the closest ones', () => {
+  expect(similarWords(words, 'latnern').map(({ headword }) => headword)).toEqual(['lantern'])
+  expect(similarWords(words, 'ketle').map(({ headword }) => headword)).toEqual(['kettle'])
+  expect(similarWords(words, 'xyzxyz')).toEqual([])
 })

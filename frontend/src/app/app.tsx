@@ -24,6 +24,8 @@ import { keptSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { LookupLayer } from './lookup-layer'
 
+const signedOutKey = 'signed-out'
+
 export function App() {
   const [queryClient] = useState(
     () =>
@@ -44,11 +46,12 @@ export function App() {
 
 function Gate() {
   const queryClient = useQueryClient()
-  const session = useQuery({ queryKey: ['session'], queryFn: isSignedIn, initialData: wasSignedInToday, staleTime: Infinity, networkMode: 'always' })
+  const session = useQuery({ queryKey: ['session'], queryFn: isSignedIn, initialData: lastKnownSession, staleTime: Infinity, networkMode: 'always' })
 
   useEffect(() => {
     function signedOut() {
       forgetKept()
+      localStorage.setItem(signedOutKey, 'true')
       queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'session' })
       queryClient.setQueryData(['session'], false)
     }
@@ -60,6 +63,11 @@ function Gate() {
     if (session.data) void sendWaiting()
   }, [session.data])
 
+  function signedIn() {
+    localStorage.removeItem(signedOutKey)
+    queryClient.setQueryData(['session'], true)
+  }
+
   if (!session.isSuccess) {
     return (
       <main className="mx-auto max-w-2xl px-5 py-10">
@@ -67,7 +75,7 @@ function Gate() {
       </main>
     )
   }
-  if (!session.data) return <LoginPage onSignedIn={() => queryClient.setQueryData(['session'], true)} />
+  if (!session.data) return <LoginPage onSignedIn={signedIn} />
   return (
     <Routes>
       <Route path="/study" element={<StudyPage />} />
@@ -129,7 +137,8 @@ function Shell() {
   )
 }
 
-function wasSignedInToday() {
+function lastKnownSession() {
+  if (localStorage.getItem(signedOutKey)) return false
   return keptSession() || keptSummary() ? true : undefined
 }
 

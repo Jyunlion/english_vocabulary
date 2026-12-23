@@ -13,7 +13,15 @@ test('unknown words have no meaning', () => {
   expect(meaningOf(glosses, '')).toBeNull()
 })
 
-test('shortened forms share the meaning of their word', () => {
-  const short = { will: '會', do: '做', harbor: '港口' }
-  expect(["won't", 'don’t', "harbor's"].map((word) => meaningOf(short, word))).toEqual(['會', '做', '港口'])
+test('shortened forms are spelled out instead of losing their meaning', () => {
+  expect(["didn't", 'Won’t', "can't"].map((word) => meaningOf(glosses, word))).toEqual([
+    'did not 的縮寫，表示「不、沒有」',
+    'will not 的縮寫，表示「不、沒有」',
+    'can not 的縮寫，表示「不、沒有」',
+  ])
+  expect(["He'd", "I'll", "we're", "it's"].map((word) => meaningOf(glosses, word))).toEqual(['he would 或 he had 的縮寫', 'I will 的縮寫', 'we are 的縮寫', 'it is 或 it has 的縮寫'])
+})
+
+test('a possessive shares the meaning of its word', () => {
+  expect(meaningOf(glosses, "harbor's")).toBe('港口')
 })
