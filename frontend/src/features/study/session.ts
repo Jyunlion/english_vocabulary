@@ -5,11 +5,11 @@ export type NextReview = { recalled: number; easy: number }
 export type Introduction = { translation: string; wordCount: number }
 export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section; next: NextReview | null; introduction?: Introduction | null; learnedOnPage?: number; missedToday?: number; awaiting?: string }
 
-export type Queue = { date: string; items: QueueItem[]; learnedToday: number; recalledToday: number }
-export type Session = { pending: QueueItem[]; learned: number; recalled: number }
+export type Queue = { date: string; items: QueueItem[]; learnedToday: number; recalledToday: number; spare: QueueItem[]; knownToday: number }
+export type Session = { pending: QueueItem[]; learned: number; recalled: number; spare: QueueItem[]; known: number }
 
-export function startSession({ items, learnedToday, recalledToday }: Queue): Session {
-  return { pending: items, learned: learnedToday, recalled: recalledToday }
+export function startSession({ items, learnedToday, recalledToday, spare, knownToday }: Queue): Session {
+  return { pending: items, learned: learnedToday, recalled: recalledToday, spare, known: knownToday }
 }
 
 export function afterLearning(session: Session): Session {
@@ -22,7 +22,19 @@ export function afterLearning(session: Session): Session {
 }
 
 export function afterKnown(session: Session): Session {
-  return { pending: session.pending.slice(1), learned: session.learned + 1, recalled: session.recalled + 1 }
+  const rest = session.pending.slice(1)
+  const [replacement, ...spare] = session.spare
+  const afterNewWords = rest.findLastIndex(({ mode }) => mode === 'learn') + 1
+  return {
+    ...session,
+    pending: replacement ? rest.toSpliced(afterNewWords, 0, replacement) : rest,
+    spare,
+    known: session.known + 1,
+  }
+}
+
+export function replacementFor(session: Session) {
+  return session.spare[0]?.word.id
 }
 
 export function afterRating(session: Session, rating: Rating, reviewPath: string): Session {
@@ -40,18 +52,31 @@ export function isLastTry({ missedToday = 0 }: QueueItem) {
 
 const mostSteps = 10
 
-export type Step = { item: QueueItem; rating: Rating | null; reviewPath: string | null }
+export type Step = { item: QueueItem; rating: Rating | null; reviewPath: string | null; replacedBy?: number }
 
 export function addStep(steps: Step[], step: Step) {
   return [...steps, step].slice(-mostSteps)
 }
 
-export function undoStep(session: Session, { item, rating }: Step): Session {
+export function undoStep(session: Session, step: Step): Session {
+  const { item, rating } = step
+  if (item.mode === 'learn' && rating === 'easy') return undoKnown(session, step)
   const isRecalled = rating === 'recalled' || rating === 'easy'
   return {
+    ...session,
     pending: [item, ...session.pending.filter(({ word }) => word.id !== item.word.id)],
     learned: session.learned - (item.mode === 'learn' ? 1 : 0),
     recalled: session.recalled - (isRecalled ? 1 : 0),
+  }
+}
+
+function undoKnown(session: Session, { item, replacedBy }: Step): Session {
+  const replacement = session.pending.find(({ word }) => word.id === replacedBy)
+  return {
+    ...session,
+    pending: [item, ...session.pending.filter((pending) => pending !== replacement)],
+    spare: replacement ? [replacement, ...session.spare] : session.spare,
+    known: session.known - 1,
   }
 }
 
@@ -76,7 +101,7 @@ export function stepsLeft(session: Session) {
 }
 
 export function progress(session: Session) {
-  const done = session.learned + session.recalled
+  const done = session.learned + session.recalled + session.known
   const total = done + stepsLeft(session)
   return total === 0 ? 1 : done / total
 }

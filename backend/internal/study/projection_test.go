@@ -78,3 +78,13 @@ func TestSkippingDaysTakesLonger(t *testing.T) {
 		t.Fatalf("got %d and %d days", daily, halfTheDays)
 	}
 }
+
+func TestKnowingSomeOfTheWordsFinishesSooner(t *testing.T) {
+	today := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	days := func(knownShare float64) int {
+		return projection{today: today, settings: settings{10, 40}, memory: 1, attendance: 1, newNow: 10, unseen: 1898, fresh: 1709, knownShare: knownShare}.daysToFinish()
+	}
+	if none, third := days(0), days(0.3); third >= none*8/10 {
+		t.Fatalf("got %d and %d days", none, third)
+	}
+}

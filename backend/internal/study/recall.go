@@ -75,7 +75,7 @@ func (s *Service) History(ctx context.Context) (History, error) {
 func (s *Store) studiedDays(ctx context.Context) ([]StudiedDay, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT to_char(day, 'YYYY-MM-DD'), COALESCE(learned, 0), COALESCE(reviewed, 0)
-		FROM (SELECT introduced_on AS day, count(*) AS learned FROM cards GROUP BY day) new_words
+		FROM (SELECT introduced_on AS day, count(*) FILTER (WHERE NOT already_known) AS learned FROM cards GROUP BY day) new_words
 		FULL JOIN (
 			SELECT reviewed_on AS day, count(DISTINCT word_id) FILTER (WHERE prior_last_reviewed_on < reviewed_on) AS reviewed
 			FROM reviews GROUP BY day

@@ -42,6 +42,7 @@ const summary: Summary = {
   newWordsPaused: false,
   newGoal: 10,
   introducedToday: 0,
+  knownToday: 0,
   reviewedToday: 0,
   dueTomorrow: 2,
   newPerDay: 10,
@@ -76,13 +77,13 @@ beforeEach(() => {
     'GET /api/readings': [{ status: 200, body: { readings: [] } }],
     'GET /api/guides': [{ status: 200, body: { guides: [] } }],
     'GET /api/affixes': [{ status: 200, body: { affixes: [] } }],
-    'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0 } }],
+    'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }],
   }
   vi.stubGlobal('scrollTo', vi.fn())
   vi.spyOn(Math, 'random').mockReturnValue(0)
   Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = { method: 'GET' }) => {
-    const key = `${init.method} ${url.replace(/reviews\/.+/, 'reviews')}`
+    const key = `${init.method} ${url.replace(/(reviews|known)\/.+/, '$1')}`
     requests.push({ key: `${init.method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
     const queue = replies[key]
     if (!queue) throw new Error(`unexpected request ${key}`)
@@ -128,14 +129,13 @@ test('a growing backlog explains why there are fewer new words', async () => {
 })
 
 test('a new word that is already known skips the recall', async () => {
-  replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'learn', word, section, next: null }], learnedToday: 0, recalledToday: 0 } }]
-  replies['PUT /api/words/7/card'] = [{ status: 204 }]
-  replies['PUT /api/words/7/reviews'] = [reviewed]
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'learn', word, section, next: null }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
+  replies['PUT /api/words/7/known'] = [{ status: 204 }]
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard('3')
-  expect(await screen.findByText('今天學了 1 個新單字，想起 1 個單字。')).toBeInTheDocument()
-  expect(requests.find(({ key }) => key.startsWith('PUT /api/words/7/reviews/'))?.body).toEqual({ rating: 'easy' })
+  expect(await screen.findByText('今天有 1 個早就會了。')).toBeInTheDocument()
+  expect(requests.filter(({ key }) => key.startsWith('PUT /api/words/7/'))).toHaveLength(1)
 })
 
 test('the first new word of a prefix introduces the prefix', async () => {
@@ -144,7 +144,7 @@ test('the first new word of a prefix introduces the prefix', async () => {
     { mode: 'learn', word, section, next: null, introduction },
     { mode: 'learn', word: { ...word, id: 8, headword: 'refit' }, section, next: null, introduction: null },
   ]
-  replies['GET /api/queue'] = [{ status: 200, body: { items, learnedToday: 0, recalledToday: 0 } }]
+  replies['GET /api/queue'] = [{ status: 200, body: { items, learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
   replies['PUT /api/words/7/card'] = [{ status: 204 }]
   open('/study')
   expect(await screen.findByText('從這裡開始學新的字首，共 4 個單字')).toBeInTheDocument()
@@ -269,7 +269,7 @@ test('extra new words are not offered while there is work left', async () => {
 test('searching replaces the section list and waits for typing to pause', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...section, wordCount: 1, learnedCount: 0, firmCount: 0 }] } }]
   replies['GET /api/words?q=r'] = [{ status: 200, body: { words: [], similar: false } }]
-  replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', affix: 're-' }], similar: false } }]
+  replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', known: false, dueInDays: 7, affix: 're-' }], similar: false } }]
   open('/book')
   expect(await screen.findByRole('heading', { name: 'Part 1' })).toBeInTheDocument()
   await userEvent.type(screen.getByRole('searchbox', { name: '搜尋單字' }), 'refill')
@@ -283,7 +283,7 @@ test('searching replaces the section list and waits for typing to pause', async 
 
 test('a misspelled search offers words with a similar spelling', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [] } }]
-  replies['GET /api/words?q=refilable'] = [{ status: 200, body: { words: [{ ...word, status: 'new', affix: 're-' }], similar: true } }]
+  replies['GET /api/words?q=refilable'] = [{ status: 200, body: { words: [{ ...word, status: 'new', known: false, dueInDays: null, affix: 're-' }], similar: true } }]
   open('/book?q=refilable')
   expect(await screen.findByText('找不到「refilable」，拼法接近的有：')).toBeInTheDocument()
   expect(screen.getByText('refillable', { selector: 'summary span' })).toBeInTheDocument()
@@ -336,7 +336,7 @@ test('ratings left unsaved when the app closes are saved before the next queue i
   requests = []
   open('/study')
   await screen.findByRole('button', { name: '看答案' })
-  const order = requests.map(({ key }) => key.replace(/reviews\/.+/, 'reviews'))
+  const order = requests.map(({ key }) => key.replace(/(reviews|known)\/.+/, '$1'))
   expect(order.indexOf('PUT /api/words/7/reviews')).toBeGreaterThan(-1)
   expect(order.indexOf('PUT /api/words/7/reviews')).toBeLessThan(order.indexOf('GET /api/queue'))
 })
@@ -363,7 +363,7 @@ test('an interrupted day shows what is left without mixing just learned words in
 })
 
 test('coming back to the book keeps the search', async () => {
-  replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', affix: 're-' }] } }]
+  replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', known: false, dueInDays: 7, affix: 're-' }] } }]
   open('/book?q=refill')
   expect(await screen.findByText('找到 1 個單字。')).toBeInTheDocument()
   expect(screen.getByRole('searchbox', { name: '搜尋單字' })).toHaveValue('refill')
@@ -405,7 +405,7 @@ test('the pronunciation plays with the answer once auto play is turned on', asyn
   URL.revokeObjectURL = vi.fn()
   replies['GET /api/audio/1'] = [{ status: 200, body: 'ID3' }]
   const spoken = { ...word, audio: { start: 1.5, end: 2.5 } }
-  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: spoken, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0 }
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: spoken, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
   open('/')
   await userEvent.click(await screen.findByRole('checkbox', { name: '看到答案時自動播放發音' }))
   await userEvent.click(screen.getByRole('link', { name: '開始' }))
@@ -427,7 +427,7 @@ test('extra words left for later do not undo a finished day', async () => {
 })
 
 test('ratings that lead to the same day are not both offered', async () => {
-  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word, section, next: { recalled: 1, easy: 1 } }], learnedToday: 0, recalledToday: 0 }
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word, section, next: { recalled: 1, easy: 1 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' ')
@@ -441,9 +441,9 @@ test('learned words are listed by day, with the often forgotten ones', async () 
       status: 200,
       body: {
         today: '2026-03-10',
-        days: [{ date: '2026-03-09', words: [{ ...word, status: 'learning' }] }],
-        oftenForgotten: [{ ...word, status: 'learning', times: 3 }],
-        lookalikes: [{ ...word, id: 8, headword: 'refutable', status: 'learning', looksLike: 'refillable' }],
+        days: [{ date: '2026-03-09', words: [{ ...word, status: 'learning', known: false, dueInDays: 7 }] }],
+        oftenForgotten: [{ ...word, status: 'learning', known: false, dueInDays: 7, times: 3 }],
+        lookalikes: [{ ...word, id: 8, headword: 'refutable', status: 'learning', known: false, dueInDays: 7, looksLike: 'refillable' }],
         recall: { reviewed: 40, remembered: 36 },
         recallBefore: { reviewed: 20, remembered: 16 },
         firmCount: 12,
@@ -466,7 +466,7 @@ test('learned words are listed by day, with the often forgotten ones', async () 
 test('practicing forgotten words repeats the unsure ones and saves nothing', async () => {
   const other = { ...word, id: 8, headword: 'reusable' }
   replies['GET /api/learned'] = [
-    { status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [word, other].map((item) => ({ ...item, status: 'learning', times: 2 })) } },
+    { status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [word, other].map((item) => ({ ...item, status: 'learning', known: false, dueInDays: 7, times: 2 })) } },
   ]
   replies['POST /api/reviews'] = [{ status: 204 }]
   open('/practice/forgotten')
@@ -486,7 +486,7 @@ test('practicing forgotten words repeats the unsure ones and saves nothing', asy
 
 test('practicing from a sentence hides the word until the answer is shown', async () => {
   replies['GET /api/learned'] = [
-    { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [{ ...word, status: 'learning' }] }], lookalikes: [], oftenForgotten: [] } },
+    { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [{ ...word, status: 'learning', known: false, dueInDays: 7 }] }], lookalikes: [], oftenForgotten: [] } },
   ]
   open('/practice/2026-03-09')
   await userEvent.click(await screen.findByRole('button', { name: '看例句，想單字' }))
@@ -515,7 +515,7 @@ test('a reading looks up its words in place and shows a translation on request',
   ]
   const related = { relation: 'derivative', term: 'refillable', partOfSpeech: '形', meaning: '可補充的' }
   replies['GET /api/words?q=refillable'] = [
-    { status: 200, body: { words: [{ ...word, headword: 'fill', status: 'new', affix: 'fill', via: related }], similar: false } },
+    { status: 200, body: { words: [{ ...word, headword: 'fill', status: 'new', known: false, dueInDays: null, affix: 'fill', via: related }], similar: false } },
   ]
   open('/readings/3')
   await userEvent.click(await screen.findByRole('button', { name: 'refillable' }))
@@ -544,7 +544,7 @@ test('an extra reading is offered once its words are learned, until it is finish
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: /Two Pens/ }))
   await userEvent.click(await screen.findByRole('button', { name: '讀完了' }))
-  replies['GET /api/readings/2/words'] = [{ status: 200, body: { words: [{ ...word, status: 'learning' }] } }]
+  replies['GET /api/readings/2/words'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', known: false, dueInDays: 7 }] } }]
   await userEvent.click(await screen.findByRole('link', { name: '練習這篇的單字' }))
   await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
@@ -608,7 +608,7 @@ test('a word can be put together with another one that gets mixed up', async () 
     { status: 200, body: { ...none, paired: [{ id: 9, headword: 'remake', meaning: '重做', learned: true }] } },
     { status: 200, body: none },
   ]
-  replies['GET /api/words?q=rema'] = [{ status: 200, body: { words: [{ ...word, status: 'new' }, { ...word, id: 9, headword: 'remake', status: 'new' }], similar: false } }]
+  replies['GET /api/words?q=rema'] = [{ status: 200, body: { words: [{ ...word, status: 'new', known: false, dueInDays: null }, { ...word, id: 9, headword: 'remake', status: 'new', known: false, dueInDays: null }], similar: false } }]
   replies['PUT /api/words/7/pairs/9'] = [{ status: 204 }]
   replies['DELETE /api/words/7/pairs/9'] = [{ status: 204 }]
   open('/study')
@@ -627,9 +627,9 @@ test('a word can be put together with another one that gets mixed up', async () 
 
 test('the learned words of one prefix can be practised together', async () => {
   const words = [
-    { ...word, status: 'learning' },
-    { ...word, id: 8, headword: 'refit', status: 'learning' },
-    { ...word, id: 9, headword: 'remake', status: 'new' },
+    { ...word, status: 'learning', known: false, dueInDays: 7 },
+    { ...word, id: 8, headword: 'refit', status: 'learning', known: false, dueInDays: 7 },
+    { ...word, id: 9, headword: 'remake', status: 'new', known: false, dueInDays: null },
   ]
   replies['GET /api/sections/1'] = [{ status: 200, body: { id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', words } }]
   open('/book/1')
@@ -647,7 +647,7 @@ test('practice continues where it stopped', async () => {
   replies['GET /api/learned'] = [
     {
       status: 200,
-      body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [word, other].map((item) => ({ ...item, status: 'learning' })) }], lookalikes: [], oftenForgotten: [] },
+      body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [word, other].map((item) => ({ ...item, status: 'learning', known: false, dueInDays: 7 })) }], lookalikes: [], oftenForgotten: [] },
     },
   ]
   open('/practice/2026-03-09')
@@ -676,7 +676,7 @@ test('the site opens without a network when a round was kept today', async () =>
 })
 
 test('listening practice hides the word until the answer is shown', async () => {
-  const heard = { ...word, audio: { start: 0, end: 1 }, status: 'learning' }
+  const heard = { ...word, audio: { start: 0, end: 1 }, status: 'learning', known: false, dueInDays: 7 }
   replies['GET /api/learned'] = [
     { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [heard] }], lookalikes: [], oftenForgotten: [] } },
   ]
@@ -698,7 +698,7 @@ test('the calendar tells what was learned on a day', async () => {
   replies['GET /api/learned'] = [
     {
       status: 200,
-      body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], sectionsLately: [{ id: 3, affix: 're-', count: 6 }], forgottenLately: [{ ...word, status: 'learning', times: 1 }] },
+      body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], sectionsLately: [{ id: 3, affix: 're-', count: 6 }], forgottenLately: [{ ...word, status: 'learning', known: false, dueInDays: 7, times: 1 }] },
     },
   ]
   open('/')
@@ -738,7 +738,7 @@ test('finishing the whole book is told on the start page', async () => {
 })
 
 test('a word can be recalled from the meanings of its parts', async () => {
-  const learned = { ...word, status: 'learning', parts: [{ form: 're', meaning: 'again', translation: '再', kind: 'prefix' }] }
+  const learned = { ...word, status: 'learning', known: false, dueInDays: 7, parts: [{ form: 're', meaning: 'again', translation: '再', kind: 'prefix' }] }
   replies['GET /api/learned'] = [
     { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], oftenForgotten: [] } },
   ]
@@ -752,7 +752,7 @@ test('a word can be recalled from the meanings of its parts', async () => {
 
 test('a word can be recalled from a sentence that is not in the book', async () => {
   const newSentence = { text: 'My bottle is refillable.', translation: '我的瓶子可以再裝。', focus: ['refillable'] }
-  const learned = { ...word, status: 'learning', newSentence }
+  const learned = { ...word, status: 'learning', known: false, dueInDays: 7, newSentence }
   replies['GET /api/learned'] = [
     { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], oftenForgotten: [] } },
   ]
@@ -799,7 +799,7 @@ test('a rating can still be undone after leaving the round', async () => {
   await userEvent.keyboard(' 3')
   expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
   cleanup()
-  replies['GET /api/queue'] = [{ status: 200, body: { items: [], learnedToday: 0, recalledToday: 1 } }]
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [], learnedToday: 0, recalledToday: 1, spare: [], knownToday: 0 } }]
   open('/study')
   await userEvent.click(await screen.findByRole('button', { name: '復原上一次評分' }))
   expect(await screen.findByText('可重新裝填的')).toBeInTheDocument()
@@ -809,7 +809,7 @@ test('a rating can still be undone after leaving the round', async () => {
 test('the previous new word can be seen again', async () => {
   const second = { ...word, id: 8, headword: 'replay' }
   replies['GET /api/queue'] = [
-    { status: 200, body: { items: [word, second].map((item) => ({ mode: 'learn', word: item, section, next: null })), learnedToday: 0, recalledToday: 0 } },
+    { status: 200, body: { items: [word, second].map((item) => ({ mode: 'learn', word: item, section, next: null })), learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } },
   ]
   replies['PUT /api/words/7/card'] = [{ status: 204 }]
   open('/study')
@@ -832,7 +832,7 @@ test('signing out other devices asks first', async () => {
 })
 
 test('learned words with sound can be stepped through on the listening page', async () => {
-  const audible = { ...word, audio: { start: 0, end: 1 }, status: 'learning' }
+  const audible = { ...word, audio: { start: 0, end: 1 }, status: 'learning', known: false, dueInDays: 7 }
   const silent = { ...audible, id: 8, headword: 'refit', audio: null }
   const last = { ...audible, id: 9, headword: 'remake' }
   const days = [{ date: '2026-03-09', words: [audible, silent, last] }]
@@ -850,7 +850,7 @@ test('learned words with sound can be stepped through on the listening page', as
 })
 
 test('all recently learned words can be played in one go', async () => {
-  const audible = { ...word, audio: { start: 0, end: 1 }, status: 'learning' }
+  const audible = { ...word, audio: { start: 0, end: 1 }, status: 'learning', known: false, dueInDays: 7 }
   const days = [
     { date: '2026-03-09', words: [audible] },
     { date: '2026-03-08', words: [{ ...audible, id: 9, headword: 'remake' }] },
@@ -881,4 +881,25 @@ test('another story can be suggested', async () => {
   await userEvent.click(screen.getByRole('button', { name: '換一篇' }))
   expect(screen.getByRole('link', { name: /A Long Walk/ })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /A Quiet Morning/ })).not.toBeInTheDocument()
+})
+
+test('a word in the book can be marked as known and questioned again', async () => {
+  const found = (standing: object) => ({ status: 200, body: { words: [{ ...word, affix: 're-', ...standing }], similar: false } })
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [] } }]
+  replies['GET /api/words?q=refill'] = [
+    found({ status: 'new', known: false, dueInDays: null }),
+    found({ status: 'learning', known: true, dueInDays: 16 }),
+    found({ status: 'learning', known: false, dueInDays: 1 }),
+  ]
+  replies['PUT /api/words/7/known'] = [{ status: 204 }]
+  replies['POST /api/reviews'] = [{ status: 204 }]
+  open('/book')
+  await userEvent.type(await screen.findByRole('searchbox', { name: '搜尋單字' }), 'refill')
+  await userEvent.click(await screen.findByRole('button', { name: '早就會了，不用學', hidden: true }))
+  expect(await screen.findByText('16 天後會再考你。')).toBeInTheDocument()
+  expect(screen.getByText('早就會')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '其實不會，明天考我', hidden: true }))
+  expect(await screen.findByText('明天會考你這個單字。')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '其實不會，明天考我', hidden: true })).not.toBeInTheDocument()
+  expect(requests.find(({ key }) => key === 'POST /api/reviews/tomorrow')?.body).toEqual({ wordIds: [7] })
 })

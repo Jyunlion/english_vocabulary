@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Section, Word } from '@/lib/book'
-import { addStep, afterKnown, afterLearning, afterRating, progress, isLastTry, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Step } from './session'
+import { addStep, afterKnown, afterLearning, afterRating, progress, isLastTry, replacementFor, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Session, type Step } from './session'
 
 const next = { recalled: 2, easy: 8 }
 
@@ -9,7 +9,7 @@ function item(id: number, mode: QueueItem['mode']): QueueItem {
 }
 
 function start(...items: QueueItem[]) {
-  return startSession({ date: '2026-03-05', items, learnedToday: 0, recalledToday: 0 })
+  return startSession({ date: '2026-03-05', items, learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 })
 }
 
 test('a learned word comes back for recall at the end of the round', () => {
@@ -59,7 +59,7 @@ test('only the latest steps are kept', () => {
 })
 
 test('progress continues after an interruption', () => {
-  const resumed = startSession({ date: '2026-03-05', items: [item(3, 'learn'), item(1, 'review')], learnedToday: 2, recalledToday: 1 })
+  const resumed = startSession({ date: '2026-03-05', items: [item(3, 'learn'), item(1, 'review')], learnedToday: 2, recalledToday: 1, spare: [], knownToday: 0 })
   expect(stepsLeft(resumed)).toBe(3)
   expect(progress(resumed)).toBe(0.5)
 })
@@ -90,6 +90,21 @@ test('a word that was already known needs no recall, and that can be undone', ()
   const opening = start(item(1, 'learn'), item(2, 'learn'))
   const known = afterKnown(opening)
   expect(known.pending.map(({ word }) => word.id)).toEqual([2])
-  expect(progress(known)).toBe(0.5)
+  expect(progress(known)).toBe(1 / 3)
   expect(undoStep(known, { item: opening.pending[0], rating: 'easy', reviewPath: 'a' })).toEqual(opening)
+})
+
+test('a known word is replaced by the next new word until none is left', () => {
+  const opening: Session = { ...start(item(1, 'learn'), item(2, 'learn'), item(3, 'review')), spare: [item(4, 'learn')] }
+  const replacedBy = replacementFor(opening)
+  const once = afterKnown(opening)
+  expect(once.pending.map(({ word }) => word.id)).toEqual([2, 4, 3])
+  const twice = afterKnown(once)
+  expect(twice.pending.map(({ word }) => word.id)).toEqual([4, 3])
+  expect([twice.known, twice.learned, twice.recalled]).toEqual([2, 0, 0])
+  const steps: Step[] = [
+    { item: opening.pending[0], rating: 'easy', reviewPath: 'a', replacedBy },
+    { item: once.pending[0], rating: 'easy', reviewPath: 'b', replacedBy: replacementFor(once) },
+  ]
+  expect(steps.reduceRight(undoStep, twice)).toEqual(opening)
 })

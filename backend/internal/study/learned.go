@@ -113,13 +113,17 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, pair := range pairs {
 		ids = append(ids, pair[:]...)
 	}
+	standings, err := s.standings(ctx)
+	if err != nil {
+		return Learned{}, err
+	}
 	words, err := s.book.Words(ctx, ids)
 	if err != nil {
 		return Learned{}, err
 	}
 	progress := make(map[int64]WordProgress, len(words))
 	for _, word := range words {
-		progress[word.ID] = WordProgress{Word: word, Status: status(cards, word.ID)}
+		progress[word.ID] = standings.of(word)
 	}
 	learned := Learned{Today: s.Today().Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, ForgottenLately: []ForgottenWord{}}
 	for _, word := range recent {
@@ -216,7 +220,7 @@ func (s *Store) sectionsLearnedSince(ctx context.Context, since time.Time) ([]Le
 	rows, err := s.pool.Query(ctx, `
 		SELECT sections.id, affix, count(*)
 		FROM cards JOIN words ON words.id = word_id JOIN sections ON sections.id = section_id
-		WHERE introduced_on >= $1 AND part <> $2
+		WHERE introduced_on >= $1 AND part <> $2 AND NOT already_known
 		GROUP BY sections.id ORDER BY part, start_page, sections.ordinal`, since, book.AlphabeticalPart)
 	if err != nil {
 		return nil, fmt.Errorf("list recently learned sections: %w", err)

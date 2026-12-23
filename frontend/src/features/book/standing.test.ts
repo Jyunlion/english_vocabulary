@@ -1,0 +1,17 @@
+import { expect, test } from 'vitest'
+import { nextReviewText, standingLabel } from './standing'
+
+test('a word marked as known is labelled until it is confirmed', () => {
+  expect(standingLabel({ status: 'learning', known: true, dueInDays: 16 })).toBe('早就會')
+  expect(standingLabel({ status: 'firm', known: true, dueInDays: 90 })).toBe('記牢了')
+  expect(standingLabel({ status: 'learning', known: false, dueInDays: 4 })).toBe('學習中')
+})
+
+test('the next review is told in days or months', () => {
+  const after = (dueInDays: number | null) => nextReviewText({ status: 'learning', known: false, dueInDays })
+  expect(after(null)).toBeNull()
+  expect(after(0)).toBe('今天會考你這個單字。')
+  expect(after(1)).toBe('明天會考你這個單字。')
+  expect(after(16)).toBe('16 天後會再考你。')
+  expect(after(120)).toBe('約 4 個月後會再考你。')
+})

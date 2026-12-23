@@ -1,0 +1,17 @@
+import type { StudiedWord } from './api'
+
+type Standing = Pick<StudiedWord, 'status' | 'known' | 'dueInDays'>
+
+const labels = { new: '還沒學', learning: '學習中', firm: '記牢了' }
+
+export function standingLabel({ status, known }: Standing) {
+  return status === 'learning' && known ? '早就會' : labels[status]
+}
+
+export function nextReviewText({ dueInDays }: Standing) {
+  if (dueInDays === null) return null
+  if (dueInDays === 0) return '今天會考你這個單字。'
+  if (dueInDays === 1) return '明天會考你這個單字。'
+  if (dueInDays < 60) return `${dueInDays} 天後會再考你。`
+  return `約 ${Math.round(dueInDays / 30)} 個月後會再考你。`
+}
