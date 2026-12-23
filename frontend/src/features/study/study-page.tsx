@@ -15,6 +15,7 @@ import { hasChosenReviewStyle, isTodayQuiet, keepTodayQuiet, promptFor, reviewSt
 import { useReturnAfterLongAway } from '@/lib/use-return'
 import { canLearnMore, describeBacklog, describeJourney, describeWeek, hasFinishedBook, inRound, overcomeWords, useSummary } from '@/lib/summary'
 import { RelatedTermsLink } from '@/features/learned/related-terms-link'
+import { SavedWordsLink } from '@/features/learned/saved-words-link'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
 import { keepSession, keepSteps, keptSession, keptSteps, loadSession } from './kept-session'
@@ -267,6 +268,7 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
           <ReviewStyleSelect />
         </div>
       )}
+      {canRest && <SavedWordsLink />}
       {canRest && <RelatedTermsLink />}
       <div className="mt-7 flex flex-wrap gap-3">
         {!canRest && nextRound}
