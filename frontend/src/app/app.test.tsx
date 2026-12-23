@@ -309,6 +309,21 @@ test('a misspelled search offers words with a similar spelling', async () => {
   expect(screen.getByText('refillable', { selector: 'summary span' })).toBeInTheDocument()
 })
 
+test('importing again shows what is there now and since when', async () => {
+  replies['GET /api/audio'] = [{ status: 200, body: { tracks: [{ track: 1, hash: 'a' }] } }]
+  replies['GET /api/imports'] = [
+    { status: 200, body: { glossCount: 0, importedAt: null } },
+    { status: 200, body: { glossCount: 8, importedAt: '2026-03-10T04:00:00Z' } },
+  ]
+  replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 0, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 0, glossCount: 8 } }]
+  open('/import')
+  expect(await screen.findByText(/目前有/)).toHaveTextContent('1 個音檔。')
+  expect(screen.queryByText(/單字檔上次在/)).not.toBeInTheDocument()
+  await userEvent.upload(screen.getByLabelText('單字檔和音檔'), new File(['{}'], 'glosses.json', { type: 'application/json' }))
+  expect(await screen.findByText(/單字檔上次在 3月10日/)).toBeInTheDocument()
+  expect(screen.getByText(/目前有/)).toHaveTextContent('8 個常用字的意思')
+})
+
 test('restoring a backup asks first, then replaces the progress', async () => {
   replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
   replies['PUT /api/backup'] = [{ status: 409, body: { detail: '備份裡有 1 個單字還沒匯入。' } }, { status: 204 }]

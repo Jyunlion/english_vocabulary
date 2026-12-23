@@ -6,16 +6,19 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { renewOfflineCopy } from '@/features/book/offline-copy'
 import { api } from '@/lib/api'
+import { forgetOldGlosses } from '@/lib/glosses'
 import { useSummary } from '@/lib/summary'
 import { openArchives } from './archives'
 import { ProgressBackup } from './progress-backup'
 import { runUploads, sortFiles, type Upload } from './uploads'
 
 type AudioTrack = { track: number; hash: string }
+type LastImport = { glossCount: number; importedAt: string | null }
 type Failure = { upload: Upload; message: string }
 type Run = { total: number; finished: number; words: number; readings: number; affixes: number; guides: number; sentences: number; glosses: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
 
 const maxListedFiles = 20
+const importDay = new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 export function ImportPage() {
   const summary = useSummary()
@@ -41,6 +44,7 @@ export function ImportPage() {
 
 function ContentImport({ wordCount }: { wordCount: number }) {
   const audio = useQuery({ queryKey: ['audio'], queryFn: () => api<{ tracks: AudioTrack[] }>('/audio') })
+  const { data: last } = useQuery({ queryKey: ['imports'], queryFn: () => api<LastImport>('/imports') })
   return (
     <section>
       <h2 className="text-xl font-bold">匯入內容</h2>
@@ -50,7 +54,8 @@ function ContentImport({ wordCount }: { wordCount: number }) {
           {({ tracks }) => (
             <>
               <p className="mb-6 text-lg">
-                目前有 {wordCount} 個單字、{tracks.length} 個音檔。
+                目前有 {describeContent(wordCount, tracks.length, last?.glossCount ?? 0)}。
+                {last?.importedAt && <span className="block text-base text-muted-foreground">單字檔上次在 {importDay.format(new Date(last.importedAt))} 匯入。</span>}
               </p>
               <Uploader tracks={tracks} isFirstImport={wordCount === 0} />
             </>
@@ -103,7 +108,8 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
         return next
       }),
     )
-    for (const key of ['summary', 'sections', 'readings', 'affixes', 'guides', 'audio', 'glosses']) void queryClient.invalidateQueries({ queryKey: [key] })
+    if (uploads.some(({ kind }) => kind !== 'audio')) await forgetOldGlosses()
+    for (const key of ['summary', 'sections', 'readings', 'affixes', 'guides', 'audio', 'imports', 'glosses']) void queryClient.invalidateQueries({ queryKey: [key] })
     if (uploads.some(({ kind }) => kind !== 'audio')) void renewOfflineCopy().catch(() => undefined)
   }
 
@@ -183,6 +189,10 @@ function FileList({ items }: { items: string[] }) {
       {items.length > maxListedFiles && <li>還有 {items.length - maxListedFiles} 個</li>}
     </ul>
   )
+}
+
+function describeContent(words: number, tracks: number, glosses: number) {
+  return [`${words} 個單字`, `${tracks} 個音檔`, glosses > 0 && `${glosses} 個常用字的意思`].filter(Boolean).join('、')
 }
 
 function describe(run: Run) {

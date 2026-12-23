@@ -100,6 +100,11 @@ func (h contentHandler) importWords(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (h contentHandler) lastImport(w http.ResponseWriter, r *http.Request) {
+	last, err := h.book.LastImport(r.Context())
+	respond(w, r, last, err)
+}
+
 func (h contentHandler) guides(w http.ResponseWriter, r *http.Request) {
 	guides, err := h.book.Guides(r.Context())
 	respond(w, r, map[string]any{"guides": guides}, err)
@@ -140,7 +145,7 @@ func (h contentHandler) glosses(w http.ResponseWriter, r *http.Request) {
 		writeInternalError(w, r, err)
 		return
 	}
-	w.Header().Set("Cache-Control", "private, max-age=86400, stale-while-revalidate=2592000")
+	w.Header().Set("Cache-Control", "private, max-age=3600, stale-while-revalidate=2592000")
 	writeJSON(w, http.StatusOK, map[string]any{"glosses": glosses})
 }
 
