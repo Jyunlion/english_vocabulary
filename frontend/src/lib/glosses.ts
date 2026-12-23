@@ -13,6 +13,11 @@ const inflections: [ending: string, bases: string[]][] = [
   ['ing', ['', 'e']],
   ['ily', ['y']],
   ['ly', ['', 'le']],
+  ['ier', ['y']],
+  ['iest', ['y']],
+  ['est', ['', 'e']],
+  ['iness', ['y']],
+  ['ness', ['']],
 ]
 const irregularNegatives: Record<string, string> = { wo: 'will', ca: 'can', sha: 'shall' }
 const contractedEndings: Record<string, string[]> = { m: ['am'], re: ['are'], ve: ['have'], ll: ['will'], d: ['would', 'had'] }
