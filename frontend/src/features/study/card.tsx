@@ -1,0 +1,202 @@
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { Button } from '@/components/ui/button'
+import { PartsPrompt } from '@/components/word/parts-prompt'
+import { SoundPrompt } from '@/components/word/sound-prompt'
+import { Highlighted } from '@/components/word/highlighted'
+import { SentencePrompt } from '@/components/word/sentence-prompt'
+import { WordDetail } from '@/components/word/word-detail'
+import { WordHeading } from '@/components/word/word-heading'
+import { WordPartsGuide } from '@/components/word/word-parts-guide'
+import { WordParts } from '@/components/word/word-parts'
+import { isAutoPlayOn } from '@/lib/auto-play'
+import type { Section } from '@/lib/book'
+import { useClipPlayer } from '@/lib/use-clip-player'
+import { AffixIntroduction } from './affix-introduction'
+import type { QueueItem, Rating } from './session'
+
+const doubleTapMs = 400
+const spaceAboveFooter = 40
+const partsSpreadMs = 300
+
+export type Choice = { value: Rating; label: string; shortcut: string; hint?: string | null }
+
+export type Clue = 'word' | 'parts' | 'sentence' | 'new-sentence' | 'sound'
+
+type CardProps = {
+  item: Pick<QueueItem, 'mode' | 'word' | 'introduction' | 'learnedOnPage'> & { section?: Section }
+  choices: Choice[]
+  startRevealed: boolean
+  clue?: Clue
+  withSentence?: boolean
+  onLearned: () => void
+  onKnown?: () => void
+  onRated: (rating: Rating) => void
+}
+
+function exampleWithFocus({ examples }: QueueItem['word']) {
+  return examples.find(({ focus }) => focus && focus.length > 0) ?? null
+}
+
+export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, onLearned, onKnown, onRated }: CardProps) {
+  const { word, section, mode, introduction, learnedOnPage } = item
+  const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
+  const heading = useRef<HTMLHeadingElement>(null)
+  const meaning = useRef<HTMLUListElement>(null)
+  const footer = useRef<HTMLElement>(null)
+  const player = useClipPlayer()
+  const newSentence = clue === 'new-sentence' || (withSentence && mode === 'review') ? word.newSentence : null
+  const context = withSentence && !revealed ? (newSentence ?? exampleWithFocus(word)) : null
+  const asked = clue === 'new-sentence' ? (newSentence ?? exampleWithFocus(word)) : clue === 'sentence' ? exampleWithFocus(word) : null
+  const sentence = revealed ? null : asked
+  const sound = clue === 'sound' && !revealed ? word.audio : null
+
+  const asksParts = clue === 'parts' && !revealed
+  const hidesHeading = Boolean(asksParts || sentence || sound)
+
+  const isIntroduced = (mode === 'learn' || Boolean(learnedOnPage)) && Boolean(introduction)
+
+  const shownAt = useRef(0)
+  useEffect(() => {
+    shownAt.current = performance.now()
+  }, [revealed])
+
+  const { play } = player
+  useEffect(() => {
+    if (word.audio && (sound || (revealed && isAutoPlayOn()))) void play(word.track, word.audio, false)
+  }, [revealed, sound, word, play])
+
+  function unlessDoubleTap(action: () => void) {
+    return (event: MouseEvent) => {
+      const usedPointer = event.detail > 0
+      if (usedPointer && performance.now() - shownAt.current < doubleTapMs) return
+      action()
+    }
+  }
+
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  }, [])
+
+  useEffect(() => {
+    if (!revealed || mode === 'learn') return
+    const timer = window.setTimeout(() => {
+      if (!meaning.current || !footer.current) return
+      const hidden = meaning.current.getBoundingClientRect().bottom - footer.current.getBoundingClientRect().top
+      if (hidden > 0) window.scrollBy(0, hidden + spaceAboveFooter)
+    }, partsSpreadMs)
+    return () => window.clearTimeout(timer)
+  }, [revealed, mode])
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) return
+      if (event.key === ' ' && !(event.target instanceof HTMLElement && event.target.closest('button, a, summary'))) {
+        event.preventDefault()
+        if (!revealed) setRevealed(true)
+        else if (mode === 'learn') onLearned()
+      }
+      if (event.key.toLowerCase() === 'p' && word.audio && !sentence && !asksParts) void player.play(word.track, word.audio)
+      const rating = choices.find(({ shortcut }) => shortcut === event.key)
+      if (rating && revealed && mode === 'review') onRated(rating.value)
+      if (rating?.value === 'easy' && mode === 'learn') onKnown?.()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
+
+  return (
+    <>
+      <div className="flex-1">
+        {isIntroduced && section && introduction ? <AffixIntroduction section={section} introduction={introduction} /> : null}
+        {learnedOnPage ? <p className="px-5 pb-6 text-muted-foreground sm:px-8">這個單字你在書本第 {learnedOnPage} 頁學過，這裡又出現一次。</p> : null}
+        <section className="space-y-7 bg-field px-5 py-8 sm:px-8">
+          {sentence && <SentencePrompt example={sentence} />}
+          {sound && <SoundPrompt player={player} track={word.track} clip={sound} />}
+          {hidesHeading && (
+            <h1 ref={heading} tabIndex={-1} className="sr-only">
+              想想是哪個單字
+            </h1>
+          )}
+          {asksParts && <PartsPrompt word={word} />}
+          {!hidesHeading && (
+            <>
+              <WordHeading ref={heading} word={word} player={player} />
+              {revealed && <WordParts parts={word.parts} headword={word.headword} />}
+              {context && (
+                <p lang="en" className="text-xl leading-relaxed">
+                  <Highlighted example={context} />
+                </p>
+              )}
+              {!revealed && !context && <div className="h-15 sm:h-16" />}
+            </>
+          )}
+        </section>
+        {revealed && (
+          <div className="space-y-7 px-5 py-7 sm:px-8">
+            <WordDetail word={word} player={player} meaningRef={meaning} newSentence={newSentence} />
+            {isIntroduced && <p>例句裡看不懂的字，點一下就看得到意思。</p>}
+            {isIntroduced && <WordPartsGuide opens="first-time" />}
+            <p className="text-muted-foreground">
+              {section && (
+                <>
+                  <span lang="en">{section.affix}</span>，
+                </>
+              )}
+              書本第 {word.page} 頁
+            </p>
+          </div>
+        )}
+      </div>
+      <footer ref={footer} className="sticky bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-10 before:bg-linear-to-t before:from-background before:to-transparent px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
+        {player.failed && (
+          <p role="alert" className="mb-3 text-destructive">
+            這段發音播不出來，請再按一次。
+          </p>
+        )}
+        {!revealed && (
+          <Button className="h-14 w-full text-lg" onClick={unlessDoubleTap(() => setRevealed(true))}>
+            看答案
+          </Button>
+        )}
+        {revealed && mode === 'learn' && (
+          <div className="flex flex-wrap gap-2">
+            {onKnown && (
+              <Button variant="outline" className="h-16 flex-1 flex-col gap-0.5 text-lg leading-tight" aria-keyshortcuts="3" onClick={unlessDoubleTap(onKnown)}>
+                <span>早就會了</span>
+                <span className="text-sm font-normal opacity-80">約半個月後確認</span>
+              </Button>
+            )}
+            <Button className="h-16 flex-1 text-lg" onClick={unlessDoubleTap(onLearned)}>
+              下一個
+            </Button>
+          </div>
+        )}
+        {revealed && mode === 'review' && (
+          <div className="@container">
+            <div className="grid auto-cols-fr gap-2 @min-[15.25rem]:grid-flow-col">
+              {choices.map(({ value, label, shortcut, hint }) => (
+                <Button
+                  key={value}
+                  variant={value === 'recalled' ? 'default' : 'outline'}
+                  className="h-16 flex-col gap-0.5 px-1 text-lg leading-tight @max-[15.25rem]:h-12 @max-[15.25rem]:flex-row @max-[15.25rem]:gap-3"
+                  aria-keyshortcuts={shortcut}
+                  onClick={unlessDoubleTap(() => onRated(value))}
+                >
+                  <span>
+                    {label}
+                    <kbd aria-hidden className="ml-2 hidden font-sans text-sm opacity-70 [@media(hover:hover)]:inline">
+                      {shortcut}
+                    </kbd>
+                  </span>
+                  {hint && <span className="text-sm font-normal opacity-80">{hint}</span>}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
+      </footer>
+    </>
+  )
+}

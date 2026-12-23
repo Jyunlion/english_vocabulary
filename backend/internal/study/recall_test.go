@@ -1,0 +1,112 @@
+package study_test
+
+import (
+	"context"
+	"slices"
+	"testing"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
+)
+
+func TestRecallCountsTheFirstAnswerOfEachReviewDay(t *testing.T) {
+	f := newFixture(t, 2)
+	ids := []int64{f.queue()[0].Word.ID, f.queue()[1].Word.ID}
+	for _, id := range ids {
+		f.introduce(id)
+		f.review(id, study.Recalled)
+	}
+	if recall := f.learned().Recall; recall.Reviewed != 0 {
+		t.Fatalf("got %+v before any later review", recall)
+	}
+	f.now = f.now.AddDate(0, 0, 10)
+	f.review(ids[0], study.Forgot)
+	f.review(ids[0], study.Recalled)
+	f.review(ids[1], study.Recalled)
+	if recall := f.learned().Recall; recall != (study.Recall{Reviewed: 2, Remembered: 1}) {
+		t.Fatalf("got %+v", recall)
+	}
+	f.now = f.now.AddDate(0, 0, 31)
+	learned := f.learned()
+	if learned.Recall.Reviewed != 0 || learned.RecallBefore != (study.Recall{Reviewed: 2, Remembered: 1}) {
+		t.Fatalf("got %+v and %+v after a month", learned.Recall, learned.RecallBefore)
+	}
+	if learned.FirmCount != f.summary().FirmCount {
+		t.Fatalf("got %d firm words, want %d", learned.FirmCount, f.summary().FirmCount)
+	}
+}
+
+func TestSummaryCountsWhatWasGainedInTheLastWeek(t *testing.T) {
+	f := newFixture(t, 3)
+	ids := []int64{}
+	for _, item := range f.queue() {
+		ids = append(ids, item.Word.ID)
+	}
+	f.introduce(ids[0])
+	f.review(ids[0], study.Recalled)
+	if got := f.summary(); got.WeekLearned != 1 || got.WeekFirm != 0 {
+		t.Fatalf("got %d learned and %d firm", got.WeekLearned, got.WeekFirm)
+	}
+	for f.summary().FirmCount == 0 {
+		f.now = f.now.AddDate(0, 0, 14)
+		f.review(ids[0], study.Recalled)
+	}
+	f.introduce(ids[1])
+	if got := f.summary(); got.WeekLearned != 0 || got.WeekFirm != 1 {
+		t.Fatalf("got %d learned and %d firm on the day it became firm", got.WeekLearned, got.WeekFirm)
+	}
+	f.now = f.now.AddDate(0, 0, 7)
+	if got := f.summary(); got.WeekFirm != 0 || got.FirmCount != 1 {
+		t.Fatalf("got %d firm a week later", got.WeekFirm)
+	}
+}
+
+func TestUpcomingCountsUnfinishedReviewsForTomorrow(t *testing.T) {
+	f := newFixture(t, 2)
+	waiting, recalled := f.queue()[0].Word.ID, f.queue()[1].Word.ID
+	f.introduce(waiting)
+	f.introduce(recalled)
+	due := f.review(recalled, study.Recalled).DueOn
+	upcoming := f.learned().Upcoming
+	if len(upcoming) != 7 || upcoming[0].Date != "2026-03-11" || upcoming[6].Date != "2026-03-17" {
+		t.Fatalf("got %+v", upcoming)
+	}
+	for i, day := range upcoming {
+		want := 0
+		if i == 0 {
+			want++
+		}
+		if day.Date == due {
+			want++
+		}
+		if day.Count != want {
+			t.Errorf("%s: got %d, want %d", day.Date, day.Count, want)
+		}
+	}
+}
+
+func TestHistoryCountsNewAndReviewedWordsByDay(t *testing.T) {
+	f := newFixture(t, 3)
+	history := func() []study.StudiedDay {
+		t.Helper()
+		got, err := f.service.History(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Days
+	}
+	if got := history(); len(got) != 0 {
+		t.Fatalf("got %+v", got)
+	}
+	items := f.queue()
+	for _, item := range items[:2] {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	f.now = f.now.AddDate(0, 0, 40)
+	f.review(items[0].Word.ID, study.Forgot)
+	f.review(items[0].Word.ID, study.Recalled)
+	want := []study.StudiedDay{{Date: "2026-03-10", Learned: 2}, {Date: "2026-04-19", Reviewed: 1}}
+	if got := history(); !slices.Equal(got, want) {
+		t.Fatalf("got %+v", got)
+	}
+}

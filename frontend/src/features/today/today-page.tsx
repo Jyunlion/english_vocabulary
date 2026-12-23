@@ -1,0 +1,87 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router'
+import { QueryState } from '@/components/query-state'
+import { Button } from '@/components/ui/button'
+import { fetchSession, keptSession } from '@/features/study/kept-session'
+import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
+import { isUnreachable } from '@/lib/api'
+import { useOutbox } from '@/lib/outbox'
+import { inRound, keptSummary, useSummary, type Summary } from '@/lib/summary'
+import { useReconnect } from '@/lib/use-reconnect'
+import { Assignment } from './assignment'
+import { Attendance } from './attendance'
+import { BookProgress } from './book-progress'
+import { HomeScreenHint } from './home-screen-hint'
+import { NextReading } from './next-reading'
+import { Preferences } from './preferences'
+import { WaitingRound, OfflineRound } from './waiting-round'
+
+export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
+  const summary = useSummary()
+  const { waiting, stuck } = useOutbox()
+  const hasRound = summary.isSuccess && inRound(summary.data) > 0
+  useQuery({ queryKey: ['next-round', summary.dataUpdatedAt], queryFn: fetchSession, enabled: hasRound, retry: false, gcTime: 0 })
+  useKeptTomorrow(summary)
+
+  const isOffline = stuck || summary.fetchStatus === 'paused' || isUnreachable(summary.failureReason)
+  const session = isOffline ? keptSession() : null
+  useReconnect(isOffline, () => void summary.refetch())
+  if (session) return <OfflineRound session={session} waiting={waiting} />
+  if (summary.isPending || (summary.isError && isUnreachable(summary.error))) {
+    const last = lastKnown()
+    if (last.round) return <WaitingRound session={last.round} />
+    if (last.summary) {
+      return (
+        <>
+          {isOffline && <p role="status" className="mb-5">現在連不上，先顯示上次連線時的內容。</p>}
+          <Today summary={last.summary} onSignedOut={onSignedOut} />
+        </>
+      )
+    }
+  }
+  return <QueryState query={summary}>{(data) => <Today summary={data} onSignedOut={onSignedOut} />}</QueryState>
+}
+
+function lastKnown() {
+  const session = keptSession()
+  const summary = keptSummary()
+  if (session && session.pending.length > 0) return { round: session }
+  return { summary: summary && (!session || inRound(summary) === 0) ? summary : null }
+}
+
+function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => void }) {
+  if (summary.wordCount === 0) {
+    return (
+      <section className="bg-field px-5 py-8 sm:px-8">
+        <h1 className="text-3xl font-bold">還沒有單字</h1>
+        <p className="mt-3">先把單字檔和音檔傳上來，就可以開始學。</p>
+        <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
+          <Link to="/import">匯入內容</Link>
+        </Button>
+      </section>
+    )
+  }
+  return (
+    <div className="space-y-10">
+      <Assignment summary={summary} />
+      <NextReading summary={summary} />
+      <Attendance summary={summary} />
+      <BookProgress summary={summary} />
+      {summary.learnedCount > 0 && <HomeScreenHint />}
+      {summary.backupOverdue && <BackupReminder />}
+      <Preferences onSignedOut={onSignedOut} />
+    </div>
+  )
+}
+
+function BackupReminder() {
+  return (
+    <section>
+      <h2 className="text-xl font-bold">一個月沒有備份了</h2>
+      <p className="mt-3">下載一份學習進度，萬一網站的資料不見，還能還原。</p>
+      <Button asChild variant="outline" className="mt-4 h-12 text-base">
+        <Link to="/import">去備份</Link>
+      </Button>
+    </section>
+  )
+}

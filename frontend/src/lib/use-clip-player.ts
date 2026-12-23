@@ -1,0 +1,93 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { loadRecording, markListening } from '@/lib/audio-cache'
+import type { Clip } from '@/lib/book'
+import { cutClip, joinClips, silence, type Recording } from '@/lib/recording'
+
+const pauseSeconds = 1.2
+
+let sharedElement: HTMLAudioElement | null = null
+let isUnlocked = false
+let latest: symbol | null = null
+
+export function useClipPlayer() {
+  const mine = useRef<symbol | null>(null)
+  const [playing, setPlaying] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  const stop = useCallback(() => {
+    if (mine.current && mine.current === latest) {
+      sharedElement?.pause()
+      latest = null
+    }
+    mine.current = null
+    setPlaying(null)
+  }, [])
+
+  useEffect(() => stop, [stop])
+
+  const start = useCallback(
+    async (track: number, key: string, cut: (recording: Recording) => Blob, startedByUser: boolean, onEnded?: () => void) => {
+      stop()
+      setFailed(false)
+      const playback = Symbol(track)
+      mine.current = playback
+      latest = playback
+      sharedElement ??= new Audio()
+      const element = sharedElement
+      const replaced = () => mine.current !== playback || latest !== playback
+      setPlaying(key)
+      if (startedByUser) {
+        markListening()
+        unlock(element)
+      }
+      try {
+        const recording = await loadRecording(track)
+        if (replaced()) return
+        setSource(element, cut(recording))
+        element.onended = () => {
+          if (replaced()) return
+          stop()
+          onEnded?.()
+        }
+        await element.play()
+      } catch {
+        if (replaced()) return
+        stop()
+        setFailed(startedByUser)
+      }
+    },
+    [stop],
+  )
+
+  const play = useCallback(
+    (track: number, clip: Clip, startedByUser = true) => start(track, clipKey(track, clip), (recording) => cutClip(recording, clip), startedByUser),
+    [start],
+  )
+
+  const playAll = useCallback(
+    (track: number, clips: Clip[], onEnded: () => void) =>
+      start(track, clipKey(track, clips[0]), (recording) => joinClips(recording, clips, pauseSeconds), true, onEnded),
+    [start],
+  )
+
+  return { play, playAll, stop, playing, failed }
+}
+
+export type ClipPlayer = ReturnType<typeof useClipPlayer>
+
+export function clipKey(track: number, clip: Clip) {
+  return `${track}:${clip.start}`
+}
+
+function unlock(element: HTMLAudioElement) {
+  if (isUnlocked) return
+  isUnlocked = true
+  setSource(element, silence())
+  element.play().catch(() => undefined)
+}
+
+function setSource(element: HTMLAudioElement, content: Blob) {
+  const previous = element.src
+  element.src = URL.createObjectURL(content)
+  if (previous) URL.revokeObjectURL(previous)
+}

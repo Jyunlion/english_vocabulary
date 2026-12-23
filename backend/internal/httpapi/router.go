@@ -1,0 +1,96 @@
+package httpapi
+
+import (
+	"net/http"
+
+	"github.com/klauspost/compress/gzhttp"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/auth"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
+)
+
+type Options struct {
+	Auth         *auth.Service
+	Study        *study.Service
+	Book         *book.Store
+	StaticDir    string
+	CookieSecure bool
+}
+
+func NewRouter(options Options) http.Handler {
+	sessions := sessionHandler{auth: options.Auth, cookieSecure: options.CookieSecure}
+	studies := studyHandler{study: options.Study, secure: options.CookieSecure}
+	contents := contentHandler{book: options.Book}
+
+	private := http.NewServeMux()
+	private.HandleFunc("GET /api/session", sessions.show)
+	private.HandleFunc("GET /api/summary", studies.summary)
+	private.HandleFunc("GET /api/finish-options", studies.finishOptions)
+	private.HandleFunc("GET /api/queue", studies.queue)
+	private.HandleFunc("GET /api/queue/tomorrow", studies.tomorrowQueue)
+	private.HandleFunc("GET /api/words", studies.search)
+	private.HandleFunc("GET /api/learned", studies.learned)
+	private.HandleFunc("GET /api/history", studies.history)
+	private.HandleFunc("GET /api/words/{id}/families", studies.families)
+	private.HandleFunc("PUT /api/words/{id}/note", studies.setNote)
+	private.HandleFunc("PUT /api/words/{id}/pairs/{otherID}", studies.pair(options.Study.PairWords))
+	private.HandleFunc("DELETE /api/words/{id}/pairs/{otherID}", studies.pair(options.Study.UnpairWords))
+	private.HandleFunc("PUT /api/words/{id}/card", studies.introduce)
+	private.HandleFunc("PUT /api/words/{id}/reviews/{reviewID}", studies.review)
+	private.HandleFunc("PUT /api/words/{id}/known/{reviewID}", studies.markKnown)
+	private.HandleFunc("DELETE /api/words/{id}/reviews/{reviewID}", studies.undoReview)
+	private.HandleFunc("DELETE /api/sessions/others", sessions.signOutOthers)
+	private.HandleFunc("GET /api/sections", studies.sections)
+	private.HandleFunc("GET /api/sections/{id}", studies.section)
+	private.HandleFunc("PUT /api/settings", studies.updateSettings)
+	private.HandleFunc("POST /api/extra-words", studies.addExtraWords)
+	private.HandleFunc("POST /api/reviews/tomorrow", studies.reviewByTomorrow)
+	private.HandleFunc("GET /api/reminder.ics", studies.reminder)
+	private.HandleFunc("GET /api/backup", studies.backup)
+	private.HandleFunc("PUT /api/backup", studies.restore)
+	private.HandleFunc("GET /api/audio", contents.tracks)
+	private.HandleFunc("GET /api/audio/{track}", contents.audio)
+	private.HandleFunc("PUT /api/audio/{track}", contents.saveAudio)
+	private.HandleFunc("GET /api/affixes", studies.affixes)
+	private.HandleFunc("GET /api/guides", contents.guides)
+	private.HandleFunc("GET /api/guides/{id}", contents.guide)
+	private.HandleFunc("GET /api/guides/{id}/pages/{number}", contents.guidePage)
+	private.HandleFunc("GET /api/glosses", contents.glosses)
+	private.HandleFunc("GET /api/readings", contents.readings)
+	private.HandleFunc("POST /api/readings", contents.addArticle)
+	private.HandleFunc("GET /api/readings/{id}", contents.reading)
+	private.HandleFunc("DELETE /api/readings/{id}", contents.deleteArticle)
+	private.HandleFunc("PUT /api/readings/{id}/finished", contents.finishReading)
+	private.HandleFunc("GET /api/readings/{id}/words", studies.readingWords)
+	private.HandleFunc("POST /api/imports", contents.importWords)
+	private.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
+		writeProblem(w, http.StatusNotFound, "找不到這個功能。")
+	})
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+	mux.HandleFunc("POST /api/session", sessions.signIn)
+	mux.HandleFunc("DELETE /api/session", sessions.signOut)
+	mux.Handle("/api/", sessions.require(private))
+	if options.StaticDir != "" {
+		mux.Handle("/", staticHandler(options.StaticDir))
+	}
+	return secureHeaders(gzhttp.GzipHandler(mux))
+}
+
+const contentSecurityPolicy = "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self' blob:; " +
+	"worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+
+func secureHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", contentSecurityPolicy)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Referrer-Policy", "same-origin")
+		w.Header().Set("X-Robots-Tag", "noindex")
+		next.ServeHTTP(w, r)
+	})
+}

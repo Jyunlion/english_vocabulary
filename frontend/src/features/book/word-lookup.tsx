@@ -1,0 +1,47 @@
+import { useQuery } from '@tanstack/react-query'
+import { QueryState } from '@/components/query-state'
+import { useClipPlayer } from '@/lib/use-clip-player'
+import { searchQuery, type SearchResult } from './api'
+import { LookupPanel } from '@/components/word/lookup-panel'
+import { WordItem } from './word-item'
+
+const mostShown = 3
+
+export function WordLookup({ text, onClose }: { text: string; onClose: () => void }) {
+  const player = useClipPlayer()
+  const results = useQuery(searchQuery(text))
+  return (
+    <LookupPanel text={text} onClose={onClose}>
+      <QueryState query={results}>
+        {({ words, similar }) =>
+          words.length === 0 || similar ? (
+            <p className="pb-6">這個字在書裡沒有單獨的解釋。</p>
+          ) : (
+            <ul className="border-t">
+              {oncePerHeadword(words).slice(0, mostShown).map((word) => (
+                <li key={word.id} className="border-b last:border-b-0">
+                  <WordItem word={word} affix={word.affix} via={word.via} player={player} />
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </QueryState>
+      {player.failed && (
+        <p role="alert" className="pb-4 text-destructive">
+          這段發音播不出來，請再按一次。
+        </p>
+      )}
+    </LookupPanel>
+  )
+}
+
+function oncePerHeadword(words: SearchResult[]) {
+  const studiedFirst = [...words].sort((a, b) => Number(a.status === 'new') - Number(b.status === 'new'))
+  const chosen = new Map<string, SearchResult>()
+  for (const word of studiedFirst) {
+    const headword = word.headword.toLowerCase()
+    if (!chosen.has(headword)) chosen.set(headword, word)
+  }
+  return words.filter((word) => chosen.get(word.headword.toLowerCase()) === word)
+}

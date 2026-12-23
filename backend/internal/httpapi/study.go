@@ -1,0 +1,306 @@
+package httpapi
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
+)
+
+const maxSearchLength = 50
+
+type studyHandler struct {
+	secure bool
+	study  *study.Service
+}
+
+func (h studyHandler) summary(w http.ResponseWriter, r *http.Request) {
+	summary, err := h.study.Summary(r.Context())
+	respond(w, r, summary, err)
+}
+
+func (h studyHandler) history(w http.ResponseWriter, r *http.Request) {
+	history, err := h.study.History(r.Context())
+	respond(w, r, history, err)
+}
+
+func (h studyHandler) queue(w http.ResponseWriter, r *http.Request) {
+	queue, err := h.study.Queue(r.Context())
+	respond(w, r, queue, err)
+}
+
+func (h studyHandler) tomorrowQueue(w http.ResponseWriter, r *http.Request) {
+	queue, err := h.study.TomorrowQueue(r.Context())
+	respond(w, r, queue, err)
+}
+
+func (h studyHandler) sections(w http.ResponseWriter, r *http.Request) {
+	sections, err := h.study.Sections(r.Context())
+	respond(w, r, map[string]any{"sections": sections}, err)
+}
+
+func (h studyHandler) section(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	section, err := h.study.Section(r.Context(), id)
+	respond(w, r, section, err)
+}
+
+func (h studyHandler) search(w http.ResponseWriter, r *http.Request) {
+	text := strings.TrimSpace(r.URL.Query().Get("q"))
+	if text == "" || utf8.RuneCountInString(text) > maxSearchLength || strings.ContainsRune(text, 0) || !utf8.ValidString(text) {
+		writeProblem(w, http.StatusUnprocessableEntity, fmt.Sprintf("搜尋的字要在 1 到 %d 個字之間。", maxSearchLength))
+		return
+	}
+	results, err := h.study.Search(r.Context(), text)
+	respond(w, r, results, err)
+}
+
+func (h studyHandler) finishOptions(w http.ResponseWriter, r *http.Request) {
+	options, err := h.study.FinishOptions(r.Context())
+	respond(w, r, options, err)
+}
+
+func (h studyHandler) learned(w http.ResponseWriter, r *http.Request) {
+	learned, err := h.study.Learned(r.Context())
+	respond(w, r, learned, err)
+}
+
+func (h studyHandler) addExtraWords(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Count int `json:"count"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if body.Count < 1 || body.Count > study.MaxExtraWords {
+		writeProblem(w, http.StatusUnprocessableEntity, fmt.Sprintf("一次可以多學 1 到 %d 個新單字。", study.MaxExtraWords))
+		return
+	}
+	if err := h.study.AddExtraWords(r.Context(), body.Count); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h studyHandler) reviewByTomorrow(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		WordIDs []int64 `json:"wordIds"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if err := h.study.ReviewByTomorrow(r.Context(), body.WordIDs); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h studyHandler) introduce(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.study.Introduce(r.Context(), id); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h studyHandler) review(w http.ResponseWriter, r *http.Request) {
+	id, reviewID, ok := reviewPath(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Rating study.Rating `json:"rating"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if !body.Rating.Valid() {
+		writeProblem(w, http.StatusUnprocessableEntity, "評分只能是忘了、想起來了或很熟。")
+		return
+	}
+	reviewed, err := h.study.Review(r.Context(), id, reviewID, body.Rating)
+	respond(w, r, reviewed, err)
+}
+
+func (h studyHandler) markKnown(w http.ResponseWriter, r *http.Request) {
+	id, reviewID, ok := reviewPath(w, r)
+	if !ok {
+		return
+	}
+	if err := h.study.MarkKnown(r.Context(), id, reviewID); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h studyHandler) undoReview(w http.ResponseWriter, r *http.Request) {
+	id, reviewID, ok := reviewPath(w, r)
+	if !ok {
+		return
+	}
+	if err := h.study.UndoReview(r.Context(), id, reviewID); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h studyHandler) updateSettings(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		NewPerDay       *int `json:"newPerDay"`
+		ReviewsPerRound *int `json:"reviewsPerRound"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if body.ReviewsPerRound != nil && body.NewPerDay == nil {
+		h.updateReviewsPerRound(w, r, *body.ReviewsPerRound)
+		return
+	}
+	if body.NewPerDay == nil || body.ReviewsPerRound != nil || *body.NewPerDay < 0 || *body.NewPerDay > study.MaxNewPerDay {
+		writeProblem(w, http.StatusUnprocessableEntity, fmt.Sprintf("每天新單字要在 0 到 %d 個之間。", study.MaxNewPerDay))
+		return
+	}
+	if err := h.study.SetNewPerDay(r.Context(), *body.NewPerDay); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h studyHandler) updateReviewsPerRound(w http.ResponseWriter, r *http.Request, count int) {
+	if count < study.MinReviewsPerRound || count > study.MaxReviewsPerRound {
+		writeProblem(w, http.StatusUnprocessableEntity, fmt.Sprintf("每輪複習要在 %d 到 %d 個之間。", study.MinReviewsPerRound, study.MaxReviewsPerRound))
+		return
+	}
+	if err := h.study.SetReviewsPerRound(r.Context(), count); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h studyHandler) readingWords(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	words, err := h.study.ReadingWords(r.Context(), id)
+	respond(w, r, map[string]any{"words": words}, err)
+}
+
+func (h studyHandler) affixes(w http.ResponseWriter, r *http.Request) {
+	affixes, err := h.study.Affixes(r.Context())
+	respond(w, r, map[string]any{"affixes": affixes}, err)
+}
+
+func (h studyHandler) families(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	related, err := h.study.RelatedWords(r.Context(), id)
+	respond(w, r, related, err)
+}
+
+func (h studyHandler) setNote(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var note struct {
+		Text string `json:"text"`
+	}
+	if !readJSON(w, r, &note) {
+		return
+	}
+	if err := h.study.SetNote(r.Context(), id, note.Text); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h studyHandler) pair(change func(ctx context.Context, wordID, otherID int64) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, ok := pathID(w, r)
+		if !ok {
+			return
+		}
+		otherID, err := strconv.ParseInt(r.PathValue("otherID"), 10, 64)
+		if err != nil {
+			writeStudyError(w, r, study.ErrNotFound)
+			return
+		}
+		if err := change(r.Context(), id, otherID); err != nil {
+			writeStudyError(w, r, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func respond(w http.ResponseWriter, r *http.Request, body any, err error) {
+	if err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, body)
+}
+
+func writeStudyError(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, study.ErrNotFound), errors.Is(err, book.ErrNotFound):
+		writeProblem(w, http.StatusNotFound, "找不到這個內容。")
+	case errors.Is(err, study.ErrNoteTooLong):
+		writeProblem(w, http.StatusUnprocessableEntity, "記法太長，請寫在 500 個字以內。")
+	case errors.Is(err, study.ErrSameWord):
+		writeProblem(w, http.StatusUnprocessableEntity, "不能和自己配成一對。")
+	case errors.Is(err, study.ErrNotDue):
+		writeProblem(w, http.StatusConflict, "這個單字今天已經複習過了。")
+	case errors.Is(err, study.ErrNotUndoable):
+		writeProblem(w, http.StatusConflict, "這次評分已經不能復原。")
+	default:
+		writeInternalError(w, r, err)
+	}
+}
+
+func reviewPath(w http.ResponseWriter, r *http.Request) (int64, uuid.UUID, bool) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return 0, uuid.Nil, false
+	}
+	reviewID, err := uuid.Parse(r.PathValue("reviewID"))
+	if err != nil {
+		writeProblem(w, http.StatusBadRequest, "複習編號格式不正確。")
+		return 0, uuid.Nil, false
+	}
+	return id, reviewID, true
+}
+
+func pathID(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id < 1 {
+		writeProblem(w, http.StatusNotFound, "找不到這個內容。")
+		return 0, false
+	}
+	return id, true
+}

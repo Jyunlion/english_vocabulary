@@ -1,0 +1,419 @@
+package httpapi_test
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/auth"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book/booktest"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/httpapi"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/postgres/postgrestest"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
+)
+
+const (
+	password     = "a-long-password"
+	trackContent = "ID3456789"
+)
+
+type client struct {
+	t         *testing.T
+	handler   http.Handler
+	cookie    *http.Cookie
+	staticDir string
+	pool      *pgxpool.Pool
+}
+
+func newClient(t *testing.T) *client {
+	t.Helper()
+	pool := postgrestest.New(t)
+	store := book.NewStore(pool)
+	if err := store.Import(context.Background(), booktest.File("alpha", "beta")); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveAudio(context.Background(), 1, []byte(trackContent)); err != nil {
+		t.Fatal(err)
+	}
+	static := t.TempDir()
+	if err := os.WriteFile(filepath.Join(static, "index.html"), []byte("<title>app</title>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return &client{t: t, staticDir: static, pool: pool, handler: httpapi.NewRouter(httpapi.Options{
+		Auth:      auth.NewService(pool, password),
+		Study:     study.NewService(study.NewStore(pool), store, time.UTC, time.Now),
+		Book:      store,
+		StaticDir: static,
+	})}
+}
+
+func (c *client) do(method, path, body string, headers ...string) *httptest.ResponseRecorder {
+	c.t.Helper()
+	request := httptest.NewRequest(method, path, strings.NewReader(body))
+	for i := 0; i+1 < len(headers); i += 2 {
+		request.Header.Set(headers[i], headers[i+1])
+	}
+	if c.cookie != nil {
+		request.AddCookie(c.cookie)
+	}
+	recorder := httptest.NewRecorder()
+	c.handler.ServeHTTP(recorder, request)
+	return recorder
+}
+
+func (c *client) expect(status int, method, path, body string) *httptest.ResponseRecorder {
+	c.t.Helper()
+	response := c.do(method, path, body)
+	if response.Code != status {
+		c.t.Fatalf("%s %s: got %d %s, want %d", method, path, response.Code, response.Body, status)
+	}
+	return response
+}
+
+func (c *client) signIn() {
+	c.t.Helper()
+	response := c.expect(http.StatusNoContent, "POST", "/api/session", `{"password":"`+password+`"}`)
+	c.cookie = response.Result().Cookies()[0]
+	if !c.cookie.HttpOnly || c.cookie.SameSite != http.SameSiteStrictMode {
+		c.t.Fatalf("cookie %+v", c.cookie)
+	}
+}
+
+func TestBookContentNeedsSignIn(t *testing.T) {
+	c := newClient(t)
+	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/queue/tomorrow", "/api/sections", "/api/sections/1", "/api/words?q=alpha", "/api/audio", "/api/audio/1", "/api/backup", "/api/readings", "/api/readings/1", "/api/readings/1/words", "/api/words/1/families"} {
+		c.expect(http.StatusUnauthorized, "GET", path, "")
+	}
+	c.expect(http.StatusUnauthorized, "PUT", "/api/settings", `{"newPerDay":5}`)
+	c.expect(http.StatusUnauthorized, "PUT", "/api/audio/1", trackContent)
+	c.expect(http.StatusUnauthorized, "PUT", "/api/backup", "{}")
+	c.expect(http.StatusUnauthorized, "PUT", "/api/readings/1/finished", "")
+	c.expect(http.StatusUnauthorized, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
+	c.expect(http.StatusOK, "GET", "/api/health", "")
+}
+
+func TestSignOutEndsSession(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusNoContent, "GET", "/api/session", "")
+	c.expect(http.StatusNoContent, "DELETE", "/api/session", "")
+	c.expect(http.StatusUnauthorized, "GET", "/api/session", "")
+}
+
+func TestSignOutOthersKeepsThisDevice(t *testing.T) {
+	c := newClient(t)
+	c.expect(http.StatusUnauthorized, "DELETE", "/api/sessions/others", "")
+	c.signIn()
+	lost := c.cookie
+	c.signIn()
+	kept := c.cookie
+	c.expect(http.StatusNoContent, "DELETE", "/api/sessions/others", "")
+	c.expect(http.StatusNoContent, "GET", "/api/session", "")
+	c.cookie = lost
+	c.expect(http.StatusUnauthorized, "GET", "/api/summary", "")
+	c.cookie = kept
+	c.expect(http.StatusOK, "GET", "/api/summary", "")
+}
+
+func TestSignInAttemptsAreLimited(t *testing.T) {
+	c := newClient(t)
+	for range 5 {
+		c.expect(http.StatusUnauthorized, "POST", "/api/session", `{"password":"wrong"}`)
+	}
+	c.expect(http.StatusTooManyRequests, "POST", "/api/session", `{"password":"`+password+`"}`)
+}
+
+func TestStudyFlow(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	var queue study.Queue
+	response := c.expect(http.StatusOK, "GET", "/api/queue", "")
+	if err := json.Unmarshal(response.Body.Bytes(), &queue); err != nil {
+		t.Fatal(err)
+	}
+	if len(queue.Items) != 2 || queue.Items[0].Word.ID < 1 {
+		t.Fatalf("got %+v", queue)
+	}
+	c.expect(http.StatusNoContent, "PUT", "/api/words/1/card", "")
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/words/1/reviews/"+uuid.NewString(), `{"rating":"hard"}`)
+	c.expect(http.StatusBadRequest, "PUT", "/api/words/1/reviews/not-an-id", `{"rating":"easy"}`)
+	c.expect(http.StatusBadRequest, "DELETE", "/api/words/1/reviews/not-an-id", "")
+	mistaken := "/api/words/1/reviews/" + uuid.NewString()
+	c.expect(http.StatusOK, "PUT", mistaken, `{"rating":"recalled"}`)
+	c.expect(http.StatusNoContent, "DELETE", mistaken, "")
+	c.expect(http.StatusOK, "PUT", "/api/words/1/reviews/"+uuid.NewString(), `{"rating":"easy"}`)
+	c.expect(http.StatusConflict, "PUT", "/api/words/1/reviews/"+uuid.NewString(), `{"rating":"easy"}`)
+	c.expect(http.StatusNotFound, "PUT", "/api/words/99/card", "")
+	c.expect(http.StatusOK, "GET", "/api/sections/1", "")
+	c.expect(http.StatusNotFound, "GET", "/api/sections/99", "")
+}
+
+func TestSettingsAreValidated(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	for _, body := range []string{`{}`, `{"newPerDay":-1}`, `{"newPerDay":51}`} {
+		c.expect(http.StatusUnprocessableEntity, "PUT", "/api/settings", body)
+	}
+	for _, body := range []string{`{"reviewsPerRound":9}`, `{"reviewsPerRound":101}`, `{"reviewsPerRound":30,"newPerDay":10}`} {
+		c.expect(http.StatusUnprocessableEntity, "PUT", "/api/settings", body)
+	}
+	c.expect(http.StatusNoContent, "PUT", "/api/settings", `{"reviewsPerRound":20}`)
+	c.expect(http.StatusBadRequest, "PUT", "/api/settings", `{"other":1}`)
+	c.expect(http.StatusNoContent, "PUT", "/api/settings", `{"newPerDay":1}`)
+	var summary study.Summary
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/summary", "").Body.Bytes(), &summary); err != nil {
+		t.Fatal(err)
+	}
+	if summary.NewPerDay != 1 || summary.NewInRound != 1 {
+		t.Fatalf("got %+v", summary)
+	}
+	c.expect(http.StatusUnprocessableEntity, "POST", "/api/extra-words", `{"count":31}`)
+	c.expect(http.StatusNoContent, "POST", "/api/extra-words", `{"count":30}`)
+	c.expect(http.StatusNoContent, "POST", "/api/reviews/tomorrow", `{"wordIds":[1]}`)
+}
+
+func TestSearch(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusOK, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
+	for query, want := range map[string][]string{
+		"BETA":      {"beta"},
+		"al":        {"alpha"},
+		"a":         {"alpha", "beta", "unlockable"},
+		"解鎖":        {"unlockable"},
+		"鎖匠":        {"unlockable"},
+		"locks":     {"unlockable"},
+		"smith":     {},
+		"%":         {},
+		"zzz":       {},
+		"alhpa":     {"alpha"},
+		"unlokabel": {"unlockable"},
+	} {
+		var found study.SearchResults
+		response := c.expect(http.StatusOK, "GET", "/api/words?q="+url.QueryEscape(query), "")
+		if err := json.Unmarshal(response.Body.Bytes(), &found); err != nil {
+			t.Fatal(err)
+		}
+		misspelled := query == "alhpa" || query == "unlokabel"
+		if found.Similar != misspelled {
+			t.Errorf("%q: got similar %v", query, found.Similar)
+		}
+		got := []string{}
+		for _, word := range found.Words {
+			got = append(got, word.Headword)
+			if word.Affix == "" || word.Status != "new" {
+				t.Errorf("%q: got %+v", query, word)
+			}
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%q: got %v, want %v", query, got, want)
+		}
+	}
+	c.expect(http.StatusUnprocessableEntity, "GET", "/api/words?q=+", "")
+	c.expect(http.StatusUnprocessableEntity, "GET", "/api/words?q="+strings.Repeat("a", 51), "")
+	c.expect(http.StatusUnprocessableEntity, "GET", "/api/words?q=%00", "")
+}
+
+func TestBackupRoundTrip(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusNoContent, "PUT", "/api/words/1/card", "")
+	saved := c.expect(http.StatusOK, "GET", "/api/backup", "")
+	if disposition := saved.Header().Get("Content-Disposition"); !strings.HasPrefix(disposition, "attachment;") {
+		t.Fatalf("got %q", disposition)
+	}
+	c.expect(http.StatusNoContent, "PUT", "/api/backup", saved.Body.String())
+	c.expect(http.StatusConflict, "PUT", "/api/backup", strings.Replace(saved.Body.String(), "alpha", "gamma", 1))
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/backup", booktest.JSON("unlockable", "root"))
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/backup", `{"version":2}`)
+}
+
+func TestAudioSupportsRanges(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	response := c.do("GET", "/api/audio/1", "", "Range", "bytes=2-4")
+	if response.Code != http.StatusPartialContent || response.Body.String() != "345" {
+		t.Fatalf("got %d %q", response.Code, response.Body)
+	}
+	for _, track := range []string{"2", "1000", "..%2f001"} {
+		c.expect(http.StatusNotFound, "GET", "/api/audio/"+track, "")
+	}
+}
+
+func TestAudioIsRevalidatedByHash(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	etag := c.expect(http.StatusOK, "GET", "/api/audio/1", "").Header().Get("ETag")
+	if response := c.do("GET", "/api/audio/1", "", "If-None-Match", etag); response.Code != http.StatusNotModified {
+		t.Fatalf("got %d", response.Code)
+	}
+}
+
+func TestUploadAudio(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/audio/2", "not audio")
+	c.expect(http.StatusNotFound, "PUT", "/api/audio/1000", trackContent)
+	c.expect(http.StatusRequestEntityTooLarge, "PUT", "/api/audio/2", "ID3"+strings.Repeat("0", book.MaxAudioBytes))
+	c.expect(http.StatusNoContent, "PUT", "/api/audio/2", "ID3 new")
+	if got := c.expect(http.StatusOK, "GET", "/api/audio/2", "").Body.String(); got != "ID3 new" {
+		t.Fatalf("got %q", got)
+	}
+	var list struct{ Tracks []book.AudioTrack }
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/audio", "").Body.Bytes(), &list); err != nil {
+		t.Fatal(err)
+	}
+	if len(list.Tracks) != 2 || list.Tracks[1].Track != 2 {
+		t.Fatalf("got %+v", list)
+	}
+}
+
+func TestUploadWordsKeepsOtherFilesAndProgress(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusNoContent, "PUT", "/api/words/1/card", "")
+	response := c.expect(http.StatusOK, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
+	if got := strings.TrimSpace(response.Body.String()); got != `{"affixCount":0,"glossCount":0,"guideCount":0,"readingCount":0,"sentenceCount":0,"wordCount":1}` {
+		t.Fatalf("got %s", got)
+	}
+	var summary study.Summary
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/summary", "").Body.Bytes(), &summary); err != nil {
+		t.Fatal(err)
+	}
+	if summary.WordCount != 3 || summary.IntroducedToday != 1 {
+		t.Fatalf("got %+v", summary)
+	}
+	c.expect(http.StatusUnprocessableEntity, "POST", "/api/imports", booktest.JSON("unlockable", "other"))
+	c.expect(http.StatusConflict, "POST", "/api/imports", booktest.Encode(t, booktest.File("beta")))
+}
+
+func TestStaticFallsBackToApp(t *testing.T) {
+	c := newClient(t)
+	response := c.expect(http.StatusOK, "GET", "/book/3", "")
+	if !strings.Contains(response.Body.String(), "app") {
+		t.Fatalf("got %q", response.Body)
+	}
+	c.expect(http.StatusNotFound, "GET", "/assets/missing.js", "")
+}
+
+func TestPagesOnlyLoadContentFromThisSite(t *testing.T) {
+	policy := newClient(t).do("GET", "/", "").Header().Get("Content-Security-Policy")
+	if !strings.HasPrefix(policy, "default-src 'self';") || !strings.Contains(policy, "frame-ancestors 'none'") {
+		t.Fatalf("got %q", policy)
+	}
+}
+
+func TestTextIsCompressedButAudioIsNot(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	page := strings.Repeat("<p>page</p>", 500)
+	if err := os.WriteFile(filepath.Join(c.staticDir, "index.html"), []byte(page), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	compressed := c.do("GET", "/", "", "Accept-Encoding", "gzip")
+	if compressed.Header().Get("Content-Encoding") != "gzip" || compressed.Body.Len() >= len(page)/2 {
+		t.Fatalf("got %v, %d bytes", compressed.Header(), compressed.Body.Len())
+	}
+	if plain := c.do("GET", "/", ""); plain.Header().Get("Content-Encoding") != "" || plain.Body.String() != page {
+		t.Fatalf("got %v", plain.Header())
+	}
+	audio := c.do("GET", "/api/audio/1", "", "Accept-Encoding", "gzip", "Range", "bytes=2-4")
+	if audio.Code != http.StatusPartialContent || audio.Header().Get("Content-Encoding") != "" || audio.Body.String() != "345" {
+		t.Fatalf("got %d %v", audio.Code, audio.Header())
+	}
+}
+
+func TestOpeningTheAppExtendsAnAgingLogin(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	open := func(remaining string) (*httptest.ResponseRecorder, bool) {
+		t.Helper()
+		if _, err := c.pool.Exec(context.Background(), `UPDATE sessions SET expires_at = now() + $1::interval`, remaining); err != nil {
+			t.Fatal(err)
+		}
+		response := c.do("GET", "/api/session", "")
+		var extended bool
+		if err := c.pool.QueryRow(context.Background(), `SELECT expires_at > now() + interval '89 days' FROM sessions`).Scan(&extended); err != nil {
+			t.Fatal(err)
+		}
+		return response, extended
+	}
+	if response, extended := open("80 days"); response.Code != http.StatusNoContent || extended || len(response.Result().Cookies()) != 0 {
+		t.Fatalf("a recent login was renewed: %v", response.Header())
+	}
+	if response, extended := open("59 days"); response.Code != http.StatusNoContent || !extended || len(response.Result().Cookies()) != 1 {
+		t.Fatalf("an aging login was not renewed: %v", response.Header())
+	}
+	if response, extended := open("-1 minute"); response.Code != http.StatusUnauthorized || extended {
+		t.Fatalf("an expired login was accepted: %d", response.Code)
+	}
+}
+
+func TestFinishedReadingSurvivesReimport(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	const file = `{"readings":[{"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"paragraphs":[{"text":"A pen.","translation":"一枝筆。"}]}]}`
+	c.expect(http.StatusOK, "POST", "/api/imports", file)
+	c.expect(http.StatusNotFound, "PUT", "/api/readings/999/finished", "")
+	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
+	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
+	c.expect(http.StatusOK, "POST", "/api/imports", file)
+	got := strings.TrimSpace(c.expect(http.StatusOK, "GET", "/api/readings", "").Body.String())
+	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"finished":true}]}`
+	if got != want {
+		t.Fatalf("got %s", got)
+	}
+}
+
+func TestArticlesAreAddedAndDeleted(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	created := c.expect(http.StatusCreated, "POST", "/api/readings", `{"title":"Mine","text":"Hello there."}`)
+	var article struct{ ID int64 }
+	if err := json.Unmarshal(created.Body.Bytes(), &article); err != nil {
+		t.Fatal(err)
+	}
+	c.expect(http.StatusConflict, "POST", "/api/readings", `{"title":"Mine","text":"Hello again."}`)
+	c.expect(http.StatusUnprocessableEntity, "POST", "/api/readings", `{"title":"Empty","text":""}`)
+	path := fmt.Sprintf("/api/readings/%d", article.ID)
+	c.expect(http.StatusOK, "GET", path, "")
+	c.expect(http.StatusNoContent, "DELETE", path, "")
+	c.expect(http.StatusNotFound, "DELETE", path, "")
+}
+
+func TestNotesAreValidated(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusNoContent, "PUT", "/api/words/1/note", `{"text":"mine"}`)
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/words/1/note", `{"text":"`+strings.Repeat("a", 501)+`"}`)
+	c.expect(http.StatusNotFound, "PUT", "/api/words/999/note", `{"text":"mine"}`)
+}
+
+func TestReminderIsADailyCalendarEvent(t *testing.T) {
+	c := newClient(t)
+	c.expect(http.StatusUnauthorized, "GET", "/api/reminder.ics?time=07:30", "")
+	c.signIn()
+	c.expect(http.StatusBadRequest, "GET", "/api/reminder.ics?time=25:00", "")
+	response := c.expect(http.StatusOK, "GET", "/api/reminder.ics?time=07:30", "")
+	if got := response.Header().Get("Content-Type"); got != "text/calendar; charset=utf-8" {
+		t.Fatalf("got %s", got)
+	}
+	for _, want := range []string{"T073000\r\n", "\r\nRRULE:FREQ=DAILY\r\n", "\r\nURL:http://example.com/\r\n"} {
+		if !strings.Contains(response.Body.String(), want) {
+			t.Errorf("missing %q in %s", want, response.Body)
+		}
+	}
+}

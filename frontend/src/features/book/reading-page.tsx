@@ -1,0 +1,258 @@
+import { useEffect, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ChevronLeft, Square, Volume2 } from 'lucide-react'
+import { Link, useLocation, useParams } from 'react-router'
+import { QueryState } from '@/components/query-state'
+import { Button } from '@/components/ui/button'
+import { GlossedText } from '@/components/word/glossed-text'
+import { WordGloss } from '@/components/word/word-gloss'
+import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
+import { api } from '@/lib/api'
+import { splitByFocus } from '@/lib/book'
+import { meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
+import { saveLater, useOutbox } from '@/lib/outbox'
+import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
+import { useSummary } from '@/lib/summary'
+import { cn } from '@/lib/utils'
+import { DeleteArticle } from './delete-article'
+import { fromStudy, fromToday, lookupText, useKeptLookups, useReadings, type Paragraph, type Reading, type ReadingTitle } from './api'
+import { savedPlace, savePlace } from './reading-place'
+import { nextStory, passedStories, suggestedStories } from './stories'
+import { WordLookup } from './word-lookup'
+
+const origins: Record<string, { to: string; label: string } | undefined> = {
+  [fromToday.from]: { to: '/', label: '今天' },
+  [fromStudy.from]: { to: '/study', label: '回去學習' },
+}
+const topMargin = 80
+const scrollSettledMs = 200
+const maxTranslatedLength = 4000
+
+function translateURL(text: string) {
+  return `https://translate.google.com/?${new URLSearchParams({ sl: 'auto', tl: 'zh-TW', op: 'translate', text })}`
+}
+
+export function ReadingPage() {
+  const { readingId } = useParams()
+  const { state } = useLocation() as { state: { from: string } | null }
+  const back = (state && origins[state.from]) ?? { to: '/book', label: '全書' }
+  const reading = useQuery({
+    queryKey: ['readings', readingId],
+    queryFn: () => api<Reading>(`/readings/${readingId}`),
+  })
+  return (
+    <>
+      <Link to={back.to} className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
+        <ChevronLeft className="size-5" />
+        {back.label}
+      </Link>
+      <QueryState query={reading}>{(data) => <Article key={data.id} reading={data} />}</QueryState>
+    </>
+  )
+}
+
+function Article({ reading }: { reading: Reading }) {
+  const { id, title, translation, page, extra, own, paragraphs } = reading
+  const glosses = useGlosses()
+  const hasBookWords = paragraphs.some(({ focus }) => focus && focus.length > 0)
+  const hasGlosses = Object.keys(glosses).length > 0
+  const origin = own ? '' : extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`
+  const [lookup, setLookup] = useState<string | null>(null)
+  const [plain, setPlain] = useState<string | null>(null)
+  const [place] = useState(() => savedPlace(id))
+  const body = useRef<HTMLDivElement>(null)
+  const { read, stop, reading: readingAloud, failed } = useReadAloud()
+  useKeptLookups(paragraphs)
+  const texts = paragraphs.map(({ text }) => text)
+
+  useEffect(() => {
+    function rememberPlace() {
+      const current = [...(body.current?.children ?? [])].findIndex((paragraph) => paragraph.getBoundingClientRect().bottom > topMargin)
+      if (current >= 0) savePlace(id, current)
+    }
+    let settling: number | undefined
+    function onScroll() {
+      window.clearTimeout(settling)
+      settling = window.setTimeout(rememberPlace, scrollSettledMs)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.clearTimeout(settling)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [id])
+
+  return (
+    <article className={cn((lookup || plain) && 'pb-[55dvh]')}>
+      <h1 lang="en" className="text-3xl font-bold text-balance wrap-anywhere">
+        {title}
+      </h1>
+      {translation && <p className="mt-2 text-lg">{translation}</p>}
+      <p className="mt-2 text-muted-foreground">{hasBookWords ? `${origin}點有底線的單字，可以看完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && '其他的字也可以點，看簡單的意思。'}</p>
+      {canReadAloud && (
+        <Button
+          variant="outline"
+          className="mt-5 mr-3 h-12 text-base"
+          onClick={() => (readingAloud === null ? read(texts, 0, texts.length - 1) : stop())}
+        >
+          {readingAloud === null ? <Volume2 className="size-5" /> : <Square className="size-5" />}
+          {readingAloud === null ? '聽整篇' : '停止'}
+        </Button>
+      )}
+      {failed && (
+        <p role="alert" className="mt-3 text-destructive">
+          這台裝置現在念不出英文。可以到系統設定確認有沒有英文語音。
+        </p>
+      )}
+      {place > 0 && place < paragraphs.length && (
+        <Button
+          variant="outline"
+          className="mt-5 h-12 text-base"
+          onClick={() => body.current?.children[place].scrollIntoView({ block: 'start' })}
+        >
+          從上次讀到的地方繼續
+        </Button>
+      )}
+      <div ref={body}>
+        {paragraphs.map((paragraph, index) => (
+          <ReadingParagraph
+            key={index}
+            paragraph={paragraph}
+            own={own}
+            glosses={glosses}
+            isReadAloud={readingAloud === index}
+            onReadAloud={() => (readingAloud === index ? stop() : read(texts, index))}
+            onLookup={(text) => {
+              stop()
+              setPlain(null)
+              setLookup(text)
+            }}
+            onPlainLookup={(word) => {
+              stop()
+              setLookup(null)
+              setPlain(word)
+            }}
+          />
+        ))}
+      </div>
+      <FinishReading reading={reading} />
+      {own && <DeleteArticle id={id} />}
+      {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
+      {plain && <WordGloss word={plain} meaning={meaningOf(glosses, plain) ?? ''} onClose={() => setPlain(null)} />}
+    </article>
+  )
+}
+
+function FinishReading({ reading }: { reading: Reading }) {
+  const queryClient = useQueryClient()
+  const { stuck } = useOutbox()
+
+  function finish() {
+    queryClient.setQueryData<Reading>(['readings', String(reading.id)], (current) => current && { ...current, finished: true })
+    queryClient.setQueryData<ReadingTitle[]>(['readings'], (titles) =>
+      titles?.map((title) => (title.id === reading.id ? { ...title, finished: true } : title)),
+    )
+    saveLater(`/readings/${reading.id}/finished`, 'PUT', undefined, () => queryClient.invalidateQueries({ queryKey: ['readings'] }))
+  }
+
+  if (reading.finished) {
+    const practice = readingPath(reading.id)
+    const left = practiceLeft(practice)
+    return (
+      <div className="mt-10 border-t pt-6">
+        <p role="status" className="text-xl font-bold">
+          讀過了
+        </p>
+        {stuck && <p className="mt-2">現在連不上，紀錄先存在這台裝置，連上後會自動儲存。</p>}
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button asChild className="h-12 text-base">
+            <Link to={`${practice}/practice`}>{left > 0 ? `接著練習，還剩 ${left} 個` : '練習這篇的單字'}</Link>
+          </Button>
+          <Button asChild variant="outline" className="h-12 text-base">
+            <Link to="/">回今天</Link>
+          </Button>
+        </div>
+        <NextStory />
+      </div>
+    )
+  }
+  return (
+    <div className="mt-10 border-t pt-6">
+      <Button className="h-14 w-full text-lg sm:w-56" onClick={finish}>
+        讀完了
+      </Button>
+    </div>
+  )
+}
+
+function NextStory() {
+  const { data: readings = [] } = useReadings()
+  const { data: summary } = useSummary()
+  const next = summary && nextStory(suggestedStories(readings, summary.learnedThroughPage), passedStories())
+  if (!next) return null
+  return (
+    <p className="mt-6">
+      再讀一篇：
+      <Link to={`/readings/${next.id}`} lang="en" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        {next.title}
+      </Link>
+    </p>
+  )
+}
+
+type ReadingParagraphProps = {
+  paragraph: Paragraph
+  own: boolean
+  isReadAloud: boolean
+  onReadAloud: () => void
+  glosses: Glosses
+  onLookup: (text: string) => void
+  onPlainLookup: (word: string) => void
+}
+
+function ReadingParagraph({ paragraph, own, glosses, isReadAloud, onReadAloud, onLookup, onPlainLookup }: ReadingParagraphProps) {
+  const [translated, setTranslated] = useState(false)
+  return (
+    <section className="scroll-mt-4 pt-8">
+      <p lang="en" className="text-lg leading-loose wrap-anywhere">
+        {splitByFocus(paragraph).map(({ text, isFocus }, index) =>
+          isFocus ? (
+            <button
+              key={index}
+              type="button"
+              className="cursor-pointer rounded-sm font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              onClick={() => onLookup(lookupText(text))}
+            >
+              {text}
+            </button>
+          ) : (
+            <GlossedText key={index} text={text} glosses={glosses} onLookup={onPlainLookup} />
+          ),
+        )}
+      </p>
+      {translated && <p className="mt-2 leading-relaxed">{paragraph.translation}</p>}
+      {paragraph.translation && (
+        <Button
+          variant="ghost"
+          className="-ml-4 h-11 text-base text-muted-foreground"
+          aria-expanded={translated}
+          onClick={() => setTranslated(!translated)}
+        >
+          {translated ? '收起翻譯' : '看翻譯'}
+        </Button>
+      )}
+      {own && paragraph.text.length <= maxTranslatedLength && (
+        <Button asChild variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground">
+          <a href={translateURL(paragraph.text)} target="_blank" rel="noreferrer">
+            用 Google 翻譯
+          </a>
+        </Button>
+      )}
+      {canReadAloud && (
+        <Button variant="ghost" className={cn('h-11 text-base text-muted-foreground', !paragraph.translation && !own && '-ml-4')} onClick={onReadAloud}>
+          {isReadAloud ? '停止' : '聽這段'}
+        </Button>
+      )}
+    </section>
+  )
+}

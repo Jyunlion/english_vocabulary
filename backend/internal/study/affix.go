@@ -1,0 +1,68 @@
+package study
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+)
+
+type ListedAffix struct {
+	book.Affix
+	SectionID      *int64 `json:"sectionId"`
+	Learned        bool   `json:"learned"`
+	TimesForgotten int    `json:"timesForgotten"`
+}
+
+func (s *Service) Affixes(ctx context.Context) ([]ListedAffix, error) {
+	affixes, err := s.book.Affixes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	sections, err := s.Sections(ctx)
+	if err != nil {
+		return nil, err
+	}
+	forgotten, err := s.store.forgottenBySection(ctx)
+	if err != nil {
+		return nil, err
+	}
+	listed := make([]ListedAffix, 0, len(affixes))
+	for _, affix := range affixes {
+		item := ListedAffix{Affix: affix}
+		for _, section := range sections {
+			if section.Affix != affix.Affix {
+				continue
+			}
+			if item.SectionID == nil {
+				item.SectionID = &section.ID
+			}
+			item.Learned = item.Learned || section.LearnedCount > 0
+			item.TimesForgotten += forgotten[section.ID]
+		}
+		listed = append(listed, item)
+	}
+	return listed, nil
+}
+
+func (s *Store) forgottenBySection(ctx context.Context) (map[int64]int, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT section_id, count(*)
+		FROM reviews JOIN cards USING (word_id) JOIN words ON words.id = word_id
+		WHERE rating = 'forgot' AND stability < $1
+		GROUP BY section_id`, firmStability)
+	if err != nil {
+		return nil, fmt.Errorf("count forgotten words by section: %w", err)
+	}
+	defer rows.Close()
+	times := map[int64]int{}
+	for rows.Next() {
+		var sectionID int64
+		var count int
+		if err := rows.Scan(&sectionID, &count); err != nil {
+			return nil, fmt.Errorf("read forgotten words by section: %w", err)
+		}
+		times[sectionID] = count
+	}
+	return times, rows.Err()
+}

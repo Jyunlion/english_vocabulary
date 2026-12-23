@@ -1,0 +1,120 @@
+import { useState, type Ref } from 'react'
+import { Link, useLocation } from 'react-router'
+import { Highlighted } from '@/components/word/highlighted'
+import { PlayButton } from '@/components/word/play-button'
+import { ReadAloudButton } from '@/components/word/read-aloud-button'
+import { WordFamilies } from '@/components/word/word-families'
+import { WordGloss } from '@/components/word/word-gloss'
+import { WordNote } from '@/components/word/word-note'
+import { fromStudy } from '@/features/book/api'
+import { groupRelated, relationLabel, type Word } from '@/lib/book'
+import { meaningOf, useGlosses } from '@/lib/glosses'
+import type { ClipPlayer } from '@/lib/use-clip-player'
+import { useWordNote } from '@/lib/use-word-note'
+
+type Props = { word: Word; player: ClipPlayer; meaningRef?: Ref<HTMLUListElement>; newSentence?: Word['newSentence'] }
+
+export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
+  const [note, setNote] = useWordNote(word)
+  const { pathname } = useLocation()
+  const glosses = useGlosses()
+  const [plain, setPlain] = useState<string | null>(null)
+  const ownSentences = word.ownSentences?.filter(({ readingId }) => pathname !== `/readings/${readingId}`)
+  const related = groupRelated(word.related)
+  return (
+    <div className="space-y-7">
+      <ul ref={meaningRef} className="space-y-1 text-xl font-bold">
+        {word.senses.map((sense, index) => (
+          <li key={index}>
+            <PartOfSpeech value={sense.partOfSpeech} />
+            {sense.meaning}
+          </li>
+        ))}
+      </ul>
+      {note && <WordNote note={note} onSave={setNote} />}
+      <ul className="space-y-5">
+        {newSentence && (
+          <li>
+            <p lang="en" className="text-lg leading-relaxed">
+              <Highlighted example={newSentence} glosses={glosses} onLookup={setPlain} />
+            </p>
+            <p className="mt-1 leading-relaxed text-muted-foreground">{newSentence.translation}</p>
+            <ReadAloudButton text={newSentence.text} onStart={player.stop} />
+          </li>
+        )}
+        {word.examples.map((example, index) => (
+          <li key={index} className="flex items-start gap-1">
+            <div className="min-w-0 flex-1">
+              <p lang="en" className="text-lg leading-relaxed whitespace-pre-line">
+                <Highlighted example={example} glosses={glosses} onLookup={setPlain} />
+              </p>
+              <p className="mt-1 leading-relaxed whitespace-pre-line text-muted-foreground">{example.translation}</p>
+            </div>
+            <PlayButton player={player} track={word.track} clip={example.audio} label={`播放例句 ${index + 1}`} className="-mt-1.5" />
+          </li>
+        ))}
+        {word.story && (
+          <li>
+            <p lang="en" className="text-lg leading-relaxed">
+              <Highlighted example={word.story} glosses={glosses} onLookup={setPlain} />
+            </p>
+            <Link
+              to={`/readings/${word.story.readingId}`}
+              state={pathname === '/study' ? fromStudy : null}
+              className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              延伸短文：
+              <span lang="en">{word.story.title}</span>
+            </Link>
+            <details>
+              <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                看這一段的中文
+              </summary>
+              <p className="pb-2 leading-relaxed text-muted-foreground">{word.story.paragraphTranslation}</p>
+            </details>
+          </li>
+        )}
+        {ownSentences?.map((sentence) => (
+          <li key={sentence.readingId}>
+            <p lang="en" className="text-lg leading-relaxed">
+              <Highlighted example={sentence} glosses={glosses} onLookup={setPlain} />
+            </p>
+            <Link
+              to={`/readings/${sentence.readingId}`}
+              state={pathname === '/study' ? fromStudy : null}
+              className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              你貼的文章：{sentence.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {related.length > 0 && (
+        <ul className="space-y-1">
+          {related.map(({ relation, term, senses }) => (
+            <li key={`${relation}-${term}`}>
+              <span className="mr-2 text-muted-foreground">{relationLabel[relation]}</span>
+              <span lang="en" className="mr-2 font-bold">
+                {term}
+              </span>
+              {senses.map((sense, index) => (
+                <span key={index} className="mr-3">
+                  <PartOfSpeech value={sense.partOfSpeech} />
+                  {sense.meaning}
+                </span>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!note && <WordNote note="" onSave={setNote} />}
+      <WordFamilies word={word} />
+      {plain && <WordGloss word={plain} meaning={meaningOf(glosses, plain) ?? ''} onClose={() => setPlain(null)} />}
+    </div>
+  )
+}
+
+function PartOfSpeech({ value }: { value: string }) {
+  if (!value) return null
+  return <span className="mr-2 text-base font-normal text-muted-foreground">{value}</span>
+}

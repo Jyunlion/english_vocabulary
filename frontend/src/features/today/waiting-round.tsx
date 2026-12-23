@@ -1,0 +1,44 @@
+import { Link } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { stepsLeft, type Session } from '@/features/study/session'
+import { minutesFor } from '@/lib/pace'
+
+export function WaitingRound({ session }: { session: Session }) {
+  const isNew = ({ mode }: Session['pending'][number]) => mode === 'learn'
+  const newWords = session.pending.filter(isNew).length
+  const reviews = session.pending.length - newWords
+  const parts = [reviews > 0 && `複習 ${reviews} 個`, newWords > 0 && `學 ${newWords} 個新單字`]
+  const steps = stepsLeft(session)
+  return (
+    <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
+      <h1 className="text-3xl leading-snug font-bold sm:text-4xl">{parts.filter(Boolean).join('，')}</h1>
+      <p className="mt-3 text-lg">共 {steps} 步，大約 {minutesFor(steps)} 分鐘，隨時可以離開，下次接著學。</p>
+      <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
+        <Link to="/study">{session.learned + session.recalled + session.known > 0 ? '繼續' : '開始'}</Link>
+      </Button>
+    </section>
+  )
+}
+
+export function OfflineRound({ session, waiting }: { session: Session; waiting: number }) {
+  if (session.pending.length === 0) {
+    return (
+      <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
+        <h1 className="text-3xl leading-snug font-bold sm:text-4xl">這一輪做完了</h1>
+        <p className="mt-3 text-lg">
+          {waiting > 0 ? `現在連不上，${waiting} 筆紀錄先存在這台裝置，連上後會自動儲存。` : '現在連不上，紀錄都存好了。'}
+        </p>
+        <p className="mt-3">連上後這一頁會自動更新。</p>
+      </section>
+    )
+  }
+  return (
+    <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
+      <h1 className="text-3xl leading-snug font-bold sm:text-4xl">現在連不上，還是可以學</h1>
+      <p className="mt-3 text-lg">這一輪還剩 {stepsLeft(session)} 步，大約 {minutesFor(stepsLeft(session))} 分鐘。紀錄先存在這台裝置，連上後會自動儲存。</p>
+      <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
+        <Link to="/study">接著學</Link>
+      </Button>
+    </section>
+  )
+}

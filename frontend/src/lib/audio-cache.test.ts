@@ -1,0 +1,37 @@
+import { afterEach, expect, test, vi } from 'vitest'
+import { loadRecording, markListening, preloadAudio } from './audio-cache'
+
+afterEach(() => vi.unstubAllGlobals())
+
+test('upcoming audio is loaded once, and only for someone who listens', async () => {
+  const fetched = vi.fn(async () => new Response('ID3'))
+  vi.stubGlobal('fetch', fetched)
+  vi.stubGlobal(
+    'OfflineAudioContext',
+    class {
+      decodeAudioData = async () => ({ numberOfChannels: 1, length: 2, sampleRate: 10, getChannelData: () => [0, 0.5] })
+    },
+  )
+
+  await preloadAudio([1], false)
+  expect(fetched).not.toHaveBeenCalled()
+
+  markListening()
+  expect((await loadRecording(1)).samples).toHaveLength(2)
+  await preloadAudio([1, 1, 2], false)
+  await preloadAudio([1, 2], false)
+  expect(fetched).toHaveBeenCalledTimes(2)
+
+  await preloadAudio([3, 4, 5, 6, 7, 8, 9], false)
+  expect(fetched).toHaveBeenCalledTimes(9)
+  await loadRecording(1)
+  expect(fetched).toHaveBeenCalledTimes(10)
+})
+
+test('a recording that failed to load is tried again', async () => {
+  const fetched = vi.fn(async () => new Response(null, { status: 503 }))
+  vi.stubGlobal('fetch', fetched)
+  await expect(loadRecording(20)).rejects.toThrow()
+  await expect(loadRecording(20)).rejects.toThrow()
+  expect(fetched).toHaveBeenCalledTimes(2)
+})

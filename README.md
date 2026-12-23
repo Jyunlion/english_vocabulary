@@ -1,9 +1,54 @@
-# 專案名稱
+# 字彙
 
-> 本專案由 [ai-workflow](https://github.com/Jyunlion/ai-workflow) 範本建立，已設定好 Claude Code / Codex / Gemini CLI 共用的 AI 工作流程。
+每天學一點，把一整本字首字根單字書學完的個人網站。每天給新單字，並用間隔複習安排舊單字。
 
-## 開始
+> 書的內文、音檔與 PDF 有著作權，**不放在這個公開 repo**。它們放在 `private/`（已被 git 忽略），由你自己提供。
 
-對 AI 說：「這是一個 ___ 的專案，請幫我初始化」。AI 會選定技術、建立專案骨架與 CI、補完 `AGENTS.md`，並把這份 README 改成你的專案說明。
+## 在自己的電腦使用
 
-之後共用規則有更新時，說「更新 AI 工作流程」就會同步。
+需要 Docker。
+
+1. 把 `.env.example` 複製成 `.env`，填入至少 12 個字元的 `OWNER_PASSWORD`。
+2. 啟動：
+
+```bash
+docker compose up -d --build
+```
+
+3. 打開 <http://localhost:8080> 並登入，按「匯入內容」（之後在「今天」最下面的「匯入與備份」），一次選好單字檔（`.json`，或整包 `.zip`）和音檔（`000.mp3` 到 `512.mp3`）。
+
+也可以用指令匯入：把檔案放進 `private/`，執行 `docker compose run --rm import /content`，它會找出資料夾裡所有單字檔和音檔。
+
+要用同一個 Wi-Fi 下的手機開，在 `.env` 加上 `BIND_ADDRESS=0.0.0.0`，再執行一次 `docker compose up -d`。
+
+在手機瀏覽器選「加入主畫面」，之後就能像 App 一樣打開。
+
+重新匯入同一份檔案會更新內容，學習進度會保留。「匯入與備份」可以下載學習進度，之後用同一個畫面還原。單字、音檔和進度都存在 Docker volume `db-data`，備份：
+
+```bash
+docker compose exec db pg_dump -U vocab vocab > private/backup.sql
+```
+
+## 放到網路上
+
+照 [部署文件](docs/deploy.md) 設定一次，之後合併進 `main` 就會自動部署到 Google Cloud Run。
+
+## 開發
+
+需要 Go、Node.js 22 以上與 Docker。
+
+```bash
+docker compose up -d db
+cd backend
+export DATABASE_URL='postgres://vocab:vocab@localhost:5432/vocab?sslmode=disable'
+export OWNER_PASSWORD='local-dev-password' COOKIE_SECURE=false
+go run ./cmd/migrate
+go run ./cmd/import ../private
+go run ./cmd/server
+```
+
+```bash
+cd frontend && npm ci && npm run dev
+```
+
+其他指令（測試、lint、建置）見 [AGENTS.md](AGENTS.md#commands)，文件索引見 [docs/README.md](docs/README.md)。

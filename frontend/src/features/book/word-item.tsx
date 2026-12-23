@@ -1,0 +1,59 @@
+import { ChevronDown } from 'lucide-react'
+import { PlayButton } from '@/components/word/play-button'
+import { WordDetail } from '@/components/word/word-detail'
+import { WordParts } from '@/components/word/word-parts'
+import { relationLabel, type Related } from '@/lib/book'
+import type { useClipPlayer } from '@/lib/use-clip-player'
+import type { StudiedWord } from './api'
+import { standingLabel } from './standing'
+import { WordStanding } from './word-standing'
+
+type WordItemProps = { word: StudiedWord; affix?: string; note?: string; showsPage?: boolean; via?: Related | null; player: ReturnType<typeof useClipPlayer> }
+
+export function WordItem({ word, affix, note, showsPage, via, player }: WordItemProps) {
+  return (
+    <details className="group">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="min-w-0 flex-[1_1_8rem]">
+            <span lang="en" className="block text-xl font-bold break-words">
+              {word.headword}
+            </span>
+            {via && (
+              <span className="mt-1 block">
+                {relationLabel[via.relation]}{' '}
+                <span lang="en" className="font-bold">
+                  {via.term}
+                </span>{' '}
+                {via.meaning}
+              </span>
+            )}
+            <span className="mt-1 line-clamp-2 text-muted-foreground group-open:hidden">
+              {[...new Set(word.senses.map((sense) => sense.meaning))].join('；')}
+            </span>
+          </span>
+          {affix && (
+            <span lang="en" className="shrink-0 text-muted-foreground">
+              {affix}
+            </span>
+          )}
+          <span className="shrink-0">{showsPage && `第 ${word.page} 頁，`}{note ?? standingLabel(word)}</span>
+        </span>
+        <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
+      </summary>
+      <div className="space-y-6 pt-2 pb-8">
+        <div className="flex items-center gap-1">
+          <span className="text-lg">{word.pronunciations.map((ipa) => `[${ipa}]`).join(' ')}</span>
+          <PlayButton player={player} track={word.track} clip={word.audio} label={`播放 ${word.headword} 的發音`} />
+        </div>
+        {word.parts && word.parts.length > 0 && (
+          <div className="bg-field px-5 py-5">
+            <WordParts parts={word.parts} headword={word.headword} />
+          </div>
+        )}
+        <WordDetail word={word} player={player} />
+        <WordStanding word={word} />
+      </div>
+    </details>
+  )
+}

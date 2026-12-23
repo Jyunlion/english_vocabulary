@@ -1,0 +1,201 @@
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ChevronLeft } from 'lucide-react'
+import { Link } from 'react-router'
+import { QueryState } from '@/components/query-state'
+import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api'
+import { useSummary } from '@/lib/summary'
+import { openArchives } from './archives'
+import { ProgressBackup } from './progress-backup'
+import { runUploads, sortFiles, type Upload } from './uploads'
+
+type AudioTrack = { track: number; hash: string }
+type Failure = { upload: Upload; message: string }
+type Run = { total: number; finished: number; words: number; readings: number; affixes: number; guides: number; sentences: number; glosses: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
+
+const maxListedFiles = 20
+
+export function ImportPage() {
+  const summary = useSummary()
+  return (
+    <>
+      <Link to="/" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
+        <ChevronLeft className="size-5" />
+        今天
+      </Link>
+      <h1 className="text-3xl font-bold">匯入與備份</h1>
+      <div className="mt-8 space-y-10 [&>*+*]:border-t [&>*+*]:pt-8">
+        <QueryState query={summary}>
+          {({ wordCount, learnedCount }) => {
+            const backup = <ProgressBackup key="backup" learnedCount={learnedCount} />
+            const content = <ContentImport key="content" wordCount={wordCount} />
+            return learnedCount > 0 ? [backup, content] : [content, backup]
+          }}
+        </QueryState>
+      </div>
+    </>
+  )
+}
+
+function ContentImport({ wordCount }: { wordCount: number }) {
+  const audio = useQuery({ queryKey: ['audio'], queryFn: () => api<{ tracks: AudioTrack[] }>('/audio') })
+  return (
+    <section>
+      <h2 className="text-xl font-bold">匯入內容</h2>
+      <p className="mt-3">一次選好所有單字檔（.json，或整包 .zip）和音檔（001.mp3 這類檔名）。重複匯入會更新內容，學習進度會保留。</p>
+      <div className="mt-8">
+        <QueryState query={audio}>
+          {({ tracks }) => (
+            <>
+              <p className="mb-6 text-lg">
+                目前有 {wordCount} 個單字、{tracks.length} 個音檔。
+              </p>
+              <Uploader tracks={tracks} isFirstImport={wordCount === 0} />
+            </>
+          )}
+        </QueryState>
+      </div>
+    </section>
+  )
+}
+
+function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImport: boolean }) {
+  const queryClient = useQueryClient()
+  const picker = useRef<HTMLInputElement>(null)
+  const leaving = useRef(new AbortController())
+  const [run, setRun] = useState<Run | null>(null)
+  const [opening, setOpening] = useState(false)
+  const uploading = run !== null && run.finished < run.total
+
+  useEffect(() => {
+    const controller = new AbortController()
+    leaving.current = controller
+    return () => controller.abort()
+  }, [])
+
+  useEffect(() => {
+    if (!uploading) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [uploading])
+
+  async function start(uploads: Upload[], ignored: string[] = []) {
+    setRun({ total: uploads.length, finished: 0, words: 0, readings: 0, affixes: 0, guides: 0, sentences: 0, glosses: 0, audio: 0, unchanged: 0, failures: [], ignored })
+    const savedHashes = new Map(tracks.map(({ track, hash }) => [track, hash]))
+    await runUploads(uploads, savedHashes, leaving.current.signal, (upload, outcome) =>
+      setRun((previous) => {
+        if (!previous) return previous
+        const next = { ...previous, finished: previous.finished + 1 }
+        if (outcome.status === 'failed') next.failures = [...previous.failures, { upload, message: outcome.message }]
+        else if (outcome.status === 'unchanged') next.unchanged += 1
+        else if (upload.kind === 'audio') next.audio += 1
+        else {
+          next.words += outcome.wordCount
+          next.readings += outcome.readingCount
+          next.affixes += outcome.affixCount
+          next.guides += outcome.guideCount
+          next.sentences += outcome.sentenceCount
+          next.glosses += outcome.glossCount
+        }
+        return next
+      }),
+    )
+    for (const key of ['summary', 'sections', 'readings', 'affixes', 'guides', 'audio', 'glosses']) void queryClient.invalidateQueries({ queryKey: [key] })
+  }
+
+  async function choose(event: ChangeEvent<HTMLInputElement>) {
+    const chosen = [...(event.target.files ?? [])]
+    event.target.value = ''
+    if (chosen.length === 0) return
+    setOpening(true)
+    const { files, broken } = await openArchives(chosen)
+    setOpening(false)
+    const { uploads, ignored } = sortFiles(files)
+    void start(uploads, [...broken.map((name) => `${name}：打不開這個壓縮檔`), ...ignored.map((file) => file.name)])
+  }
+
+  return (
+    <>
+      <input
+        ref={picker}
+        type="file"
+        multiple
+        accept=".json,.mp3,.zip,application/json,audio/mpeg,application/zip"
+        aria-label="單字檔和音檔"
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(event) => void choose(event)}
+      />
+      <Button
+        variant={isFirstImport ? 'default' : 'outline'}
+        className="h-14 w-full text-lg sm:w-56"
+        disabled={opening || uploading}
+        onClick={() => picker.current?.click()}
+      >
+        {opening ? '讀取中' : uploading ? '上傳中' : '選擇檔案'}
+      </Button>
+      {run && (
+        <section className="mt-8" aria-label="上傳結果">
+          <progress className="book-progress" aria-label="上傳進度" max={Math.max(run.total, 1)} value={run.finished} />
+          <p role="status" className="mt-3">
+            {uploading ? `已處理 ${run.finished} 個，共 ${run.total} 個。請先不要離開這個畫面。` : describe(run)}
+          </p>
+          {!uploading && isFirstImport && run.words === 0 && run.audio + run.unchanged > 0 && (
+            <p className="mt-3 text-lg font-bold">還缺單字檔，傳完才能開始學。請再選一次單字檔。</p>
+          )}
+          {!uploading && run.words > 0 && (
+            <Button asChild className="mt-5 h-14 w-full text-lg sm:w-56">
+              <Link to="/">看今天要學什麼</Link>
+            </Button>
+          )}
+          {run.failures.length > 0 && !uploading && (
+            <div role="alert" className="mt-6">
+              <h2 className="text-xl font-bold">{run.failures.length} 個檔案沒有傳成功</h2>
+              <FileList items={run.failures.map(({ upload, message }) => `${upload.file.name}：${message}`)} />
+              <Button variant="outline" className="mt-4 h-12 text-base" onClick={() => void start(run.failures.map(({ upload }) => upload))}>
+                重試這些檔案
+              </Button>
+            </div>
+          )}
+          {run.ignored.length > 0 && (
+            <div className="mt-6">
+              <h2 className="text-xl font-bold">{run.ignored.length} 個檔案沒有使用</h2>
+              <p className="mt-2">檔名要是三位數編號的 .mp3、.json，或包含這些檔案的 .zip。</p>
+              <FileList items={run.ignored} />
+            </div>
+          )}
+        </section>
+      )}
+    </>
+  )
+}
+
+function FileList({ items }: { items: string[] }) {
+  return (
+    <ul className="mt-2 space-y-1 break-words">
+      {items.slice(0, maxListedFiles).map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+      {items.length > maxListedFiles && <li>還有 {items.length - maxListedFiles} 個</li>}
+    </ul>
+  )
+}
+
+function describe(run: Run) {
+  const saved = [
+    run.words > 0 && `${run.words} 個單字`,
+    run.readings > 0 && `${run.readings} 篇短文`,
+    run.affixes > 0 && `${run.affixes} 個字首字根`,
+    run.guides > 0 && `${run.guides} 篇說明`,
+    run.sentences > 0 && `${run.sentences} 個練習用的新句子`,
+    run.glosses > 0 && `${run.glosses} 個常用字的意思`,
+    run.audio > 0 && `${run.audio} 個音檔`,
+  ].filter(Boolean)
+  const sentences = [
+    saved.length > 0 && `已匯入 ${saved.join('、')}。`,
+    run.unchanged > 0 && `${run.unchanged} 個音檔沒有變動，已略過。`,
+  ].filter(Boolean)
+  return sentences.join('') || '沒有匯入任何內容。'
+}

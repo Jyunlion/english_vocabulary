@@ -1,0 +1,76 @@
+import { ChevronLeft } from 'lucide-react'
+import { Link, useParams } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { canListen } from '@/features/learned/clips'
+import { practiceLeft, sectionPath } from '@/features/learned/kept-practice'
+import { QueryState } from '@/components/query-state'
+import { affixColor } from '@/lib/book'
+import { useClipPlayer } from '@/lib/use-clip-player'
+import { cn } from '@/lib/utils'
+import { AffixSample } from './affix-sample'
+import { learnedWords, useAffixes, useSection, type SectionDetail } from './api'
+import { groupLink } from './groups'
+import { WordItem } from './word-item'
+
+export function SectionPage() {
+  const { sectionId } = useParams()
+  const player = useClipPlayer()
+  const section = useSection(sectionId ?? '')
+  const { data: affixes } = useAffixes()
+  const listed = affixes?.find(({ affix }) => affix === section.data?.affix)
+  return (
+    <>
+      <Link to={section.data ? groupLink(section.data) : '/book'} className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
+        <ChevronLeft className="size-5" />
+        全書
+      </Link>
+      <QueryState query={section}>
+        {(data) => (
+          <>
+            <h1 lang="en" className={cn('text-4xl font-bold', affixColor(data.part))}>
+              {data.affix}
+            </h1>
+            <p lang="en" className="mt-2 text-lg">
+              {data.meaning}
+              {data.variants.length > 0 && <span className="ml-3 text-muted-foreground">{data.variants.join(', ')}</span>}
+            </p>
+            {listed?.translation && <p className="mt-1 text-lg">{listed.translation}</p>}
+            {listed && <AffixSample sample={listed.sample} />}
+            <SectionPractice section={data} />
+            <ul className="mt-6 border-t">
+              {data.words.map((word) => (
+                <li key={word.id} className="border-b">
+                  <WordItem word={word} player={player} />
+                </li>
+              ))}
+            </ul>
+            {player.failed && (
+              <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
+                這段發音播不出來，請再按一次。
+              </p>
+            )}
+          </>
+        )}
+      </QueryState>
+    </>
+  )
+}
+
+function SectionPractice({ section }: { section: SectionDetail }) {
+  const words = learnedWords(section)
+  const path = sectionPath(section.id)
+  const left = practiceLeft(path)
+  if (words.length === 0) return null
+  return (
+    <div className="mt-6 flex flex-wrap gap-3">
+      <Button asChild variant="outline" className="h-12 text-base">
+        <Link to={`${path}/practice`}>{left > 0 ? `接著練，還剩 ${left} 個` : `練習學過的 ${words.length} 個`}</Link>
+      </Button>
+      {canListen(words) && (
+        <Button asChild variant="outline" className="h-12 text-base">
+          <Link to={`${path}/listen`}>連續播放</Link>
+        </Button>
+      )}
+    </div>
+  )
+}

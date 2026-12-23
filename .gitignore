@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+/private/
+*.mp3
+*.pdf
+*.local
+.DS_Store
+test-results/
+playwright-report/

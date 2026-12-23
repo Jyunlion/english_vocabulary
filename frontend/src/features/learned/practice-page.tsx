@@ -1,0 +1,248 @@
+import { useEffect, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useLocation, useParams } from 'react-router'
+import { QueryState } from '@/components/query-state'
+import { Button } from '@/components/ui/button'
+import { Card, type Choice } from '@/features/study/card'
+import { LeaveLink } from '@/features/study/leave-link'
+import { RoundHeader } from '@/features/study/round-header'
+import { fromToday, learnedWords, useSection, type StudiedWord } from '@/features/book/api'
+import { answer, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
+import { preloadAudio } from '@/lib/audio-cache'
+import { isAutoPlayOn } from '@/lib/auto-play'
+import { api } from '@/lib/api'
+import { chosenWords, useLearned } from './api'
+
+const preloadedWords = 4
+
+const choices: Choice[] = [
+  { value: 'forgot', label: '還不熟', shortcut: '1', hint: '等一下再來' },
+  { value: 'recalled', label: '記得', shortcut: '2', hint: '這次不再出現' },
+]
+
+export function PracticePage() {
+  const { words: chosen = '' } = useParams()
+  const learned = useLearned()
+  const leaveTo = chosen === 'week' ? '/calendar' : '/learned'
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      {learned.isSuccess ? (
+        <Round chosen={chosen} words={chosenWords(learned.data, chosen)} leaveTo={leaveTo} />
+      ) : (
+        <div className="px-5 py-6">
+          <LeaveLink to={leaveTo} />
+          <div className="mt-6">
+            <QueryState query={learned}>{() => null}</QueryState>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
+export function ReadingPracticePage() {
+  const { readingId = '' } = useParams()
+  const reading = readingPath(readingId)
+  const words = useQuery({
+    queryKey: ['readings', readingId, 'words'],
+    queryFn: async () => (await api<{ words: StudiedWord[] }>(`${reading}/words`)).words,
+    staleTime: Infinity,
+  })
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      {words.isSuccess ? (
+        <Round chosen={reading} words={words.data} leaveTo={reading} />
+      ) : (
+        <div className="px-5 py-6">
+          <LeaveLink to={reading} />
+          <div className="mt-6">
+            <QueryState query={words}>{() => null}</QueryState>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
+export function SectionPracticePage() {
+  const { sectionId = '' } = useParams()
+  const path = sectionPath(sectionId)
+  const section = useSection(sectionId)
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      {section.isSuccess ? (
+        <Round chosen={path} title={section.data.affix} words={learnedWords(section.data)} leaveTo={path} />
+      ) : (
+        <div className="px-5 py-6">
+          <LeaveLink to={path} />
+          <div className="mt-6">
+            <QueryState query={section}>{() => null}</QueryState>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
+type RoundProps = { chosen: string; title?: string; words: StudiedWord[]; leaveTo?: string }
+
+function Round({ chosen, title, words, leaveTo: usualLeaveTo = '/learned' }: RoundProps) {
+  const queryClient = useQueryClient()
+  const state = useLocation().state as { from?: string; showsFinished?: boolean } | null
+  const leaveTo = state?.from === fromToday.from ? '/' : usualLeaveTo
+  const [practice, setPractice] = useState<Practice>(() => ({ ...resumePractice(chosen, words, state?.showsFinished), title }))
+  const [turn, setTurn] = useState(0)
+  const [restored, setRestored] = useState(false)
+  const { clue, total, pending, steps } = practice
+  const current = pending.at(0)
+
+  useEffect(() => {
+    const upcoming = pending.slice(0, preloadedWords).filter(({ audio }) => audio)
+    void preloadAudio(
+      upcoming.map(({ track }) => track),
+      clue === 'sound' || (clue !== null && isAutoPlayOn()),
+    )
+  }, [pending, clue])
+
+  function update(next: Practice) {
+    setPractice(next)
+    keepPractice(chosen, next)
+  }
+
+  function show(next: Practice, isRestored = false) {
+    update(next)
+    setRestored(isRestored)
+    setTurn((previous) => previous + 1)
+    if (next.pending.length === 0) void queryClient.invalidateQueries({ queryKey: ['learned'] })
+  }
+
+  return (
+    <>
+      <RoundHeader
+        leaveTo={leaveTo}
+        label="練習進度"
+        done={total - pending.length}
+        total={total}
+        remaining={current ? `還剩 ${pending.length} 個` : null}
+        onUndo={clue && steps.length > 0 ? () => show(undoAnswer(practice, words), true) : null}
+      />
+      {current && !clue && (
+        <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
+          <h1 className="text-3xl font-bold">要怎麼練習？</h1>
+          <div className="mt-7 grid grid-cols-[minmax(0,1fr)] gap-3">
+            <Button className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'word' })}>
+              看英文，想意思
+            </Button>
+            <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'parts' })}>
+              看中文和構詞，想單字
+            </Button>
+            <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'sentence' })}>
+              看例句，想單字
+            </Button>
+            {pending.some(({ newSentence }) => newSentence) && (
+              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'new-sentence' })}>
+                看沒讀過的句子，想單字
+              </Button>
+            )}
+            {pending.some(({ audio }) => audio) && (
+              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'sound' })}>
+                聽發音，想單字
+              </Button>
+            )}
+          </div>
+        </section>
+      )}
+      {current && clue && (
+        <>
+          <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3" onClick={() => setPractice({ ...practice, clue: null })}>
+            換練法
+          </Button>
+          <Card
+            key={turn}
+            item={{ mode: 'review', word: current }}
+            choices={choices}
+            startRevealed={restored}
+            clue={clue === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : clue}
+            onLearned={() => show(answer(practice, false))}
+            onRated={(rating) => show(answer(practice, rating === 'forgot'))}
+          />
+        </>
+      )}
+      {!current && (
+        <Finished
+          total={total}
+          missed={words.filter(({ id }) => practice.missed.includes(id))}
+          leaveTo={leaveTo}
+          isScheduled={practice.scheduled ?? false}
+          onScheduled={() => markScheduled(chosen)}
+          onRepeat={(missed) => show({ ...startPractice(missed, clue), title })}
+        />
+      )}
+    </>
+  )
+}
+
+type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
+
+function Finished({ total, missed, leaveTo, isScheduled, onScheduled, onRepeat }: FinishedProps) {
+  const queryClient = useQueryClient()
+  const review = useMutation({
+    mutationFn: () => api('/reviews/tomorrow', 'POST', { wordIds: missed.map(({ id }) => id) }),
+    onSuccess: () => {
+      onScheduled()
+      void queryClient.invalidateQueries({ queryKey: ['summary'] })
+      void queryClient.invalidateQueries({ queryKey: ['sections'] })
+    },
+  })
+  const isAskedForTomorrow = isScheduled || review.isSuccess
+  return (
+    <section className="mx-5 mt-6 mb-10 bg-field px-5 py-10 sm:mx-8 sm:px-8">
+      <h1 className="text-3xl font-bold">{total > 0 ? '練習完了' : '沒有可以練習的單字'}</h1>
+      {total > 0 && (
+        <p className="mt-3 text-lg">
+          {missed.length === 0 ? `${total} 個都一次就記得。` : `${total} 個裡，一次就記得 ${total - missed.length} 個。還不熟的是：`}
+        </p>
+      )}
+      {missed.length > 0 && (
+        <ul className="mt-3 divide-y border-y border-foreground/20">
+          {missed.map(({ id, headword, senses }) => (
+            <li key={id} className="py-2">
+              <span lang="en" className="mr-3 text-lg font-bold break-words">
+                {headword}
+              </span>
+              {[...new Set(senses.map(({ meaning }) => meaning))].join('；')}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p role="status" className="mt-3">
+        {isAskedForTomorrow ? '好，明天會先複習這幾個。' : '練習不影響原本的複習安排，該複習時還是會出現。'}
+      </p>
+      {review.error && (
+        <p role="alert" className="mt-3 text-destructive">
+          {review.error.message}
+        </p>
+      )}
+      <div className="mt-7 flex flex-wrap gap-3">
+        {missed.length > 0 && (
+          <Button className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" onClick={() => onRepeat(missed)}>
+            再練這 {missed.length} 個
+          </Button>
+        )}
+        {missed.length > 0 && !isAskedForTomorrow && (
+          <Button variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" disabled={review.isPending} onClick={() => review.mutate()}>
+            明天複習這 {missed.length} 個
+          </Button>
+        )}
+        <Button asChild variant={missed.length > 0 ? 'outline' : 'default'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
+          <Link to="/">回到今天</Link>
+        </Button>
+        {leaveTo !== '/' && (
+          <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
+            <Link to={leaveTo}>{leaveTo === '/learned' ? '練別組' : leaveTo === '/calendar' ? '回到學習紀錄' : leaveTo.startsWith(readingPath('')) ? '回到短文' : '回到這一組'}</Link>
+          </Button>
+        )}
+      </div>
+    </section>
+  )
+}

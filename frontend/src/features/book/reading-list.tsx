@@ -1,0 +1,103 @@
+import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
+import { Link } from 'react-router'
+import { useSummary } from '@/lib/summary'
+import { savedPlace } from './reading-place'
+import { useAffixes, useGuides, useReadings, type ReadingTitle } from './api'
+
+export function ReadingLists() {
+  const { data: readings = [] } = useReadings()
+  const { data: summary } = useSummary()
+  const { data: affixes = [] } = useAffixes()
+  const { data: guides = [] } = useGuides()
+  const extra = readings.filter((reading) => reading.extra)
+  const own = readings.filter((reading) => reading.own)
+  const book = readings.filter((reading) => !reading.extra && !reading.own)
+  if (!summary || summary.wordCount === 0) return null
+  return (
+    <div className="mb-8 border-t">
+      {affixes.length > 0 && (
+        <Link
+          to="/affixes"
+          className="flex min-h-14 items-center gap-3 border-b outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          <span className="flex-1">字首字根一覽表</span>
+          <span className="text-muted-foreground">{affixes.length} 個</span>
+          <ChevronRight aria-hidden className="size-5 shrink-0" />
+        </Link>
+      )}
+      {guides.length > 0 && (
+        <details className="group border-b">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <h2 className="flex-1 group-open:font-bold">學習方法與使用說明</h2>
+            <span className="text-muted-foreground">{guides.length} 篇</span>
+            <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
+          </summary>
+          <ul className="mb-4 ml-4 border-t">
+            {guides.map(({ id, title }) => (
+              <li key={id} className="border-b last:border-b-0">
+                <Link
+                  to={`/guides/${id}`}
+                  className="flex min-h-14 items-center py-3 text-lg outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  {title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <ReadingList title="書裡的短文" readings={book} />
+      <ReadingList title="延伸短文" readings={extra} learnedThroughPage={summary.learnedThroughPage} />
+      <ReadingList title="我的文章" readings={own} />
+      <Link
+        to="/articles/new"
+        className="flex min-h-14 items-center gap-3 border-b outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      >
+        <span className="flex-1">貼上自己找的英文文章</span>
+        <Plus aria-hidden className="size-5 shrink-0" />
+      </Link>
+    </div>
+  )
+}
+
+type ReadingListProps = { title: string; readings: ReadingTitle[]; learnedThroughPage?: number }
+
+function ReadingList({ title, readings, learnedThroughPage = Infinity }: ReadingListProps) {
+  if (readings.length === 0) return null
+  const finishedCount = readings.filter((reading) => reading.finished).length
+  return (
+    <details className="group border-b">
+      <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <h2 className="min-w-[5em] flex-1 group-open:font-bold">{title}</h2>
+        <span className="text-muted-foreground">
+          讀過 {finishedCount} / {readings.length} 篇
+        </span>
+        <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
+      </summary>
+      <ul className="mb-4 ml-4 border-t">
+        {readings.map((reading) => (
+          <li key={reading.id} className="border-b last:border-b-0">
+            <ReadingLink reading={reading} learnedThroughPage={learnedThroughPage} />
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+export function ReadingLink({ reading, learnedThroughPage = Infinity }: { reading: ReadingTitle; learnedThroughPage?: number }) {
+  const { id, title, translation, page, finished } = reading
+  return (
+    <Link to={`/readings/${id}`} className="block py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <span lang="en" className="block text-lg font-bold">
+        {title}
+      </span>
+      {translation}
+      {finished && <span className="block text-muted-foreground">讀過了</span>}
+      {!finished && savedPlace(id) > 0 && <span className="block text-muted-foreground">讀到一半</span>}
+      {!finished && page > learnedThroughPage && (
+        <span className="block text-muted-foreground">有些單字還沒學，學完第 {page} 頁再讀比較輕鬆</span>
+      )}
+    </Link>
+  )
+}

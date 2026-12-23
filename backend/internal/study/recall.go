@@ -1,0 +1,101 @@
+package study
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+const (
+	recallDays   = 30
+	upcomingDays = 7
+)
+
+type Recall struct {
+	Reviewed   int `json:"reviewed"`
+	Remembered int `json:"remembered"`
+}
+
+type DueDay struct {
+	Date  string `json:"date"`
+	Count int    `json:"count"`
+}
+
+func (s *Store) recall(ctx context.Context, since, until time.Time) (Recall, error) {
+	var recall Recall
+	err := s.pool.QueryRow(ctx, `
+		SELECT count(*), count(*) FILTER (WHERE rating <> 'forgot')
+		FROM reviews WHERE reviewed_on BETWEEN $1 AND $2 AND prior_last_reviewed_on < reviewed_on`, since, until).
+		Scan(&recall.Reviewed, &recall.Remembered)
+	if err != nil {
+		return Recall{}, fmt.Errorf("count remembered reviews: %w", err)
+	}
+	return recall, nil
+}
+
+func (s *Store) firmCount(ctx context.Context) (int, error) {
+	var count int
+	err := s.pool.QueryRow(ctx, `SELECT count(*) FROM cards WHERE stability >= $1`, firmStability).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count firm words: %w", err)
+	}
+	return count, nil
+}
+
+func (s *Store) gainsSince(ctx context.Context, since time.Time) (learned, firm int, err error) {
+	err = s.pool.QueryRow(ctx, `
+		SELECT count(*) FILTER (WHERE introduced_on >= $1 AND last_reviewed_on IS NOT NULL),
+		       count(*) FILTER (WHERE stability >= $2 AND (
+		           SELECT coalesce(prior_stability, 0) < $2 FROM reviews
+		           WHERE reviews.word_id = cards.word_id AND reviewed_on >= $1 ORDER BY reviewed_at LIMIT 1))
+		FROM cards`, since, firmStability).Scan(&learned, &firm)
+	if err != nil {
+		return 0, 0, fmt.Errorf("count recent gains: %w", err)
+	}
+	return learned, firm, nil
+}
+
+func (s *Store) upcoming(ctx context.Context, today time.Time, days int) ([]DueDay, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT to_char($1::date + day, 'YYYY-MM-DD'), (
+			SELECT count(DISTINCT lower(headword)) FROM cards JOIN words ON words.id = word_id WHERE due_on = $1::date + day OR (day = 1 AND due_on <= $1)
+		)
+		FROM generate_series(1, $2::int) day ORDER BY day`, today, days)
+	if err != nil {
+		return nil, fmt.Errorf("count upcoming reviews: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[DueDay])
+}
+
+type StudiedDay struct {
+	Date     string `json:"date"`
+	Learned  int    `json:"learned"`
+	Reviewed int    `json:"reviewed"`
+}
+
+type History struct {
+	Today string       `json:"today"`
+	Days  []StudiedDay `json:"days"`
+}
+
+func (s *Service) History(ctx context.Context) (History, error) {
+	days, err := s.store.studiedDays(ctx)
+	return History{Today: s.Today().Format(time.DateOnly), Days: days}, err
+}
+
+func (s *Store) studiedDays(ctx context.Context) ([]StudiedDay, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT to_char(day, 'YYYY-MM-DD'), COALESCE(learned, 0), COALESCE(reviewed, 0)
+		FROM (SELECT introduced_on AS day, count(*) FILTER (WHERE NOT already_known) AS learned FROM cards GROUP BY day) new_words
+		FULL JOIN (
+			SELECT reviewed_on AS day, count(DISTINCT word_id) FILTER (WHERE prior_last_reviewed_on < reviewed_on) AS reviewed
+			FROM reviews GROUP BY day
+		) reviewed_words USING (day)
+		ORDER BY day`)
+	if err != nil {
+		return nil, fmt.Errorf("list studied days: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[StudiedDay])
+}

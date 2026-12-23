@@ -1,0 +1,728 @@
+package study_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"reflect"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book/booktest"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/postgres/postgrestest"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
+)
+
+type fixture struct {
+	t       *testing.T
+	pool    *pgxpool.Pool
+	service *study.Service
+	now     time.Time
+}
+
+func newFixture(t *testing.T, words int) *fixture {
+	t.Helper()
+	f := &fixture{t: t, pool: postgrestest.New(t), now: time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC)}
+	names := make([]string, words)
+	for i := range names {
+		names[i] = fmt.Sprintf("word%03d", i)
+	}
+	store := book.NewStore(f.pool)
+	if err := store.Import(context.Background(), booktest.File(names...)); err != nil {
+		t.Fatal(err)
+	}
+	f.service = study.NewService(study.NewStore(f.pool), store, time.UTC, func() time.Time { return f.now })
+	if err := f.service.SetReviewsPerRound(context.Background(), 30); err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+func (f *fixture) queue() []study.QueueItem {
+	f.t.Helper()
+	return f.fullQueue().Items
+}
+
+func (f *fixture) fullQueue() study.Queue {
+	f.t.Helper()
+	queue, err := f.service.Queue(context.Background())
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return queue
+}
+
+func (f *fixture) summary() study.Summary {
+	f.t.Helper()
+	summary, err := f.service.Summary(context.Background())
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return summary
+}
+
+func (f *fixture) introduce(id int64) {
+	f.t.Helper()
+	if err := f.service.Introduce(context.Background(), id); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func (f *fixture) review(id int64, rating study.Rating) study.Reviewed {
+	f.t.Helper()
+	reviewed, err := f.service.Review(context.Background(), id, uuid.New(), rating)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return reviewed
+}
+
+func (f *fixture) card(id int64) string {
+	f.t.Helper()
+	var card string
+	if err := f.pool.QueryRow(context.Background(), `SELECT cards::text FROM cards WHERE word_id = $1`, id).Scan(&card); err != nil {
+		f.t.Fatal(err)
+	}
+	return card
+}
+
+func TestNewWordsFollowBookOrderAndDailyLimit(t *testing.T) {
+	f := newFixture(t, 15)
+	items := f.queue()
+	if len(items) != 10 || items[0].Mode != "learn" || items[0].Word.Headword != "word000" || items[9].Word.Headword != "word009" {
+		t.Fatalf("got %d items starting with %+v", len(items), items[0])
+	}
+	for _, item := range items {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	if rest := f.queue(); len(rest) != 0 {
+		t.Fatalf("%d items left after the daily limit", len(rest))
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	next := f.queue()
+	if len(next) != 5 || next[0].Word.Headword != "word010" {
+		t.Fatalf("next day has %d items", len(next))
+	}
+}
+
+func TestOnlyTheFirstNewWordOfAnAffixIntroducesIt(t *testing.T) {
+	f := newFixture(t, 3)
+	items := f.queue()
+	if got := items[0].Introduction; got == nil || got.WordCount != 3 || items[1].Introduction != nil {
+		t.Fatalf("got %+v", items)
+	}
+	f.introduce(items[0].Word.ID)
+	for _, item := range f.queue() {
+		if item.Introduction != nil {
+			t.Fatalf("introduced again by %+v", item)
+		}
+	}
+}
+
+func TestExtraWordsAddFiveBeyondTheDailyLimitForToday(t *testing.T) {
+	f := newFixture(t, 30)
+	addExtra := func() {
+		t.Helper()
+		if err := f.service.AddExtraWords(context.Background(), 5); err != nil {
+			t.Fatal(err)
+		}
+	}
+	learnQueued := func(want int) {
+		t.Helper()
+		got := 0
+		for _, item := range f.queue() {
+			if item.Mode == "learn" {
+				f.introduce(item.Word.ID)
+				f.review(item.Word.ID, study.Recalled)
+				got++
+			}
+		}
+		if got != want {
+			t.Fatalf("got %d new words, want %d", got, want)
+		}
+	}
+	learnQueued(10)
+	learnQueued(0)
+	addExtra()
+	addExtra()
+	if got := f.summary(); got.NewInRound != 5 || got.NotIntroduced != 20 {
+		t.Fatalf("got %+v", got)
+	}
+	learnQueued(5)
+	addExtra()
+	learnQueued(5)
+	f.now = f.now.AddDate(0, 0, 1)
+	learnQueued(10)
+}
+
+func TestIntroducedWordWaitsForRecall(t *testing.T) {
+	f := newFixture(t, 1)
+	id := f.queue()[0].Word.ID
+	f.introduce(id)
+	f.introduce(id)
+	items := f.queue()
+	if len(items) != 1 || items[0].Mode != "review" {
+		t.Fatalf("got %+v", items)
+	}
+	if s := f.summary(); s.ToRecall != 1 || s.LearnedCount != 0 || s.Streak != 1 {
+		t.Fatalf("got %+v", s)
+	}
+	f.review(id, study.Forgot)
+	if items := f.queue(); len(items) != 1 {
+		t.Fatal("forgotten word left today's queue")
+	}
+	f.review(id, study.Recalled)
+	if s := f.summary(); s.LearnedCount != 1 || s.ReviewedToday != 1 || s.IntroducedToday != 1 {
+		t.Fatalf("got %+v", s)
+	}
+}
+
+func TestNextReviewMatchesWhatEachRatingSchedules(t *testing.T) {
+	f := newFixture(t, 3)
+	items := f.queue()
+	f.introduce(items[0].Word.ID)
+	f.introduce(items[1].Word.ID)
+	dueIn := func(days int) string {
+		return f.service.Today().AddDate(0, 0, days).Format(time.DateOnly)
+	}
+	for _, item := range append(items, f.queue()...) {
+		if item.Next != items[0].Next || item.Next.Recalled < 1 || item.Next.Easy <= item.Next.Recalled {
+			t.Fatalf("got %+v", item.Next)
+		}
+	}
+	if got := f.review(items[0].Word.ID, study.Easy); got.DueOn != dueIn(items[0].Next.Easy) {
+		t.Fatalf("easy: got %s, offered %d days", got.DueOn, items[0].Next.Easy)
+	}
+	forgotten := f.review(items[1].Word.ID, study.Forgot)
+	if forgotten.DueOn != dueIn(0) {
+		t.Fatalf("forgot: got %s", forgotten.DueOn)
+	}
+	if got := f.review(items[1].Word.ID, study.Recalled); got.DueOn != dueIn(forgotten.Next.Recalled) {
+		t.Fatalf("recalled after forgetting: got %s, offered %d days", got.DueOn, forgotten.Next.Recalled)
+	}
+}
+
+func TestRepeatedReviewCountsOnce(t *testing.T) {
+	f := newFixture(t, 1)
+	id := f.queue()[0].Word.ID
+	f.introduce(id)
+	reviewID := uuid.New()
+	first, err := f.service.Review(context.Background(), id, reviewID, study.Recalled)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := f.service.Review(context.Background(), id, reviewID, study.Recalled)
+	if err != nil || first != second {
+		t.Fatalf("retry returned %v, %v; want %v", second, err, first)
+	}
+	if _, err := f.service.Review(context.Background(), id, uuid.New(), study.Recalled); !errors.Is(err, study.ErrNotDue) {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestUndoRestoresTheCardBeforeTheReview(t *testing.T) {
+	f := newFixture(t, 1)
+	ctx := context.Background()
+	id := f.queue()[0].Word.ID
+	f.introduce(id)
+	f.review(id, study.Recalled)
+	f.now = f.now.AddDate(0, 0, 30)
+	before := f.card(id)
+	mistaken, corrected := uuid.New(), uuid.New()
+	if _, err := f.service.Review(ctx, id, mistaken, study.Easy); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := f.service.UndoReview(ctx, id, mistaken); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if after := f.card(id); after != before {
+		t.Fatalf("got %s, want %s", after, before)
+	}
+	if s := f.summary(); s.ReviewsDue != 1 || s.ReviewedToday != 0 {
+		t.Fatalf("got %+v", s)
+	}
+	if _, err := f.service.Review(ctx, id, corrected, study.Forgot); err != nil {
+		t.Fatal(err)
+	}
+	f.review(id, study.Recalled)
+	if err := f.service.UndoReview(ctx, id, corrected); !errors.Is(err, study.ErrNotUndoable) {
+		t.Fatalf("undoing an older review: %v", err)
+	}
+}
+
+func TestUndoFirstRecallLeavesTheWordWaiting(t *testing.T) {
+	f := newFixture(t, 1)
+	id := f.queue()[0].Word.ID
+	f.introduce(id)
+	reviewID := uuid.New()
+	if _, err := f.service.Review(context.Background(), id, reviewID, study.Recalled); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.UndoReview(context.Background(), id, reviewID); err != nil {
+		t.Fatal(err)
+	}
+	if s := f.summary(); s.ToRecall != 1 || s.LearnedCount != 0 {
+		t.Fatalf("got %+v", s)
+	}
+}
+
+func TestUnknownWord(t *testing.T) {
+	f := newFixture(t, 1)
+	if err := f.service.Introduce(context.Background(), 9999); !errors.Is(err, study.ErrNotFound) {
+		t.Fatalf("introduce: %v", err)
+	}
+	if _, err := f.service.Review(context.Background(), 9999, uuid.New(), study.Recalled); !errors.Is(err, study.ErrNotFound) {
+		t.Fatalf("review: %v", err)
+	}
+}
+
+func TestBacklogIsSplitIntoRoundsWithAFewNewWords(t *testing.T) {
+	f := newFixture(t, 260)
+	_, err := f.pool.Exec(context.Background(), `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-02-10', ordinal + 1, 5, '2026-02-01' FROM words WHERE ordinal < 151`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	summary := f.summary()
+	if !summary.ExtraWordsPaused || summary.ReviewsDue != 151 || summary.ReviewsInRound != 30 || summary.NewInRound != 3 {
+		t.Fatalf("got %+v", summary)
+	}
+	items := f.queue()
+	if len(items) != 33 || items[0].Word.Headword != "word000" {
+		t.Fatalf("got %d items, first %s", len(items), items[0].Word.Headword)
+	}
+	f.review(items[0].Word.ID, study.Recalled)
+	if summary := f.summary(); !summary.ExtraWordsPaused || summary.NewInRound != 3 || summary.ReviewsInRound != 29 {
+		t.Fatalf("got %+v", summary)
+	}
+}
+
+func TestLeavingInTheMiddleOfARoundDoesNotRefillIt(t *testing.T) {
+	f := newFixture(t, 40)
+	_, err := f.pool.Exec(context.Background(), `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-02-10', 3, 5, '2026-02-01' FROM words WHERE ordinal < 35`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items := f.queue()
+	for i, item := range items[:12] {
+		if i < 2 {
+			f.review(item.Word.ID, study.Forgot)
+		} else {
+			f.review(item.Word.ID, study.Recalled)
+		}
+	}
+	if got := f.summary(); got.ReviewsInRound != 20 || got.ReviewsDue != 25 {
+		t.Fatalf("got %+v", got)
+	}
+	for _, item := range f.queue() {
+		if item.Mode == "review" {
+			f.review(item.Word.ID, study.Recalled)
+		}
+	}
+	if got := f.summary(); got.ReviewsInRound != 0 || got.ReviewsDue != 5 {
+		t.Fatalf("reviews finished: got %+v", got)
+	}
+}
+
+func TestReviewsAreNotRefilledUntilTheNewWordsOfTheRoundAreDone(t *testing.T) {
+	f := newFixture(t, 40)
+	_, err := f.pool.Exec(context.Background(), `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-02-10', 3, 5, '2026-02-01' FROM words WHERE ordinal < 38`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newWords := []int64{}
+	for _, item := range f.queue() {
+		if item.Mode == "review" {
+			f.review(item.Word.ID, study.Recalled)
+		} else {
+			newWords = append(newWords, item.Word.ID)
+		}
+	}
+	f.introduce(newWords[0])
+	if got := f.summary(); got.ReviewsInRound != 0 || got.NewInRound != 1 || got.ToRecall != 1 || got.ReviewsDue != 8 || got.RoundFinished {
+		t.Fatalf("after leaving: got %+v", got)
+	}
+	if items := f.queue(); len(items) != 2 {
+		t.Fatalf("got %d items", len(items))
+	}
+	f.introduce(newWords[1])
+	for _, id := range newWords {
+		f.review(id, study.Recalled)
+	}
+	if got := f.summary(); got.ReviewsInRound != 8 || !got.RoundFinished {
+		t.Fatalf("next round: got %+v", got)
+	}
+}
+
+func TestWordsNotYetRecalledTakeThePlaceOfNewWordsTheNextDay(t *testing.T) {
+	f := newFixture(t, 40)
+	for _, item := range f.queue()[:7] {
+		f.introduce(item.Word.ID)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if got := f.summary(); got.ToRecall != 7 || got.NewInRound != 3 {
+		t.Fatalf("got %+v", got)
+	}
+	for _, item := range f.queue() {
+		if item.Mode == "learn" {
+			f.introduce(item.Word.ID)
+		}
+		f.review(item.Word.ID, study.Forgot)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	if got := f.summary(); got.ToRecall != 0 || got.NewInRound != 0 {
+		t.Fatalf("new words came back after the recall: %+v", got)
+	}
+	if err := f.service.AddExtraWords(context.Background(), 5); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.summary(); got.NewInRound != 5 {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestTomorrowQueueMatchesTheNextDay(t *testing.T) {
+	f := newFixture(t, 30)
+	for _, item := range f.queue() {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	tomorrow, err := f.service.TomorrowQueue(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if next := f.fullQueue(); len(next.Items) == 0 || !reflect.DeepEqual(tomorrow, next) {
+		t.Fatalf("tomorrow = %+v, next day = %+v", tomorrow, next)
+	}
+}
+
+func TestSectionProgress(t *testing.T) {
+	f := newFixture(t, 3)
+	_, err := f.pool.Exec(context.Background(), `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-04-01', CASE ordinal WHEN 0 THEN 30 ELSE 2 END, 5, '2026-02-01'
+		FROM words WHERE ordinal < 2`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sections, err := f.service.Sections(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := sections[0]; got.WordCount != 3 || got.LearnedCount != 2 || got.FirmCount != 1 {
+		t.Fatalf("got %+v", got)
+	}
+	detail, err := f.service.Section(context.Background(), sections[0].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []string{"firm", "learning", "new"} {
+		if detail.Words[i].Status != want {
+			t.Errorf("word %d: got %s, want %s", i, detail.Words[i].Status, want)
+		}
+	}
+}
+
+func TestQueueCountsWhatWasDoneBeforeAnInterruption(t *testing.T) {
+	f := newFixture(t, 5)
+	ids := f.queue()
+	for _, item := range ids[:3] {
+		f.introduce(item.Word.ID)
+	}
+	f.review(ids[0].Word.ID, study.Recalled)
+	f.review(ids[1].Word.ID, study.Forgot)
+	queue := f.fullQueue()
+	if queue.LearnedToday != 3 || queue.RecalledToday != 1 || len(queue.Items) != 4 {
+		t.Fatalf("learned %d, recalled %d, %d left", queue.LearnedToday, queue.RecalledToday, len(queue.Items))
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if queue := f.fullQueue(); queue.LearnedToday != 0 || queue.RecalledToday != 0 {
+		t.Fatalf("counted %+v on the next day", queue)
+	}
+}
+
+func TestLearnedThroughPageStopsBeforeTheFirstUnlearnedWord(t *testing.T) {
+	f := newFixture(t, 3)
+	items := f.queue()
+	for _, item := range items {
+		f.introduce(item.Word.ID)
+	}
+	f.review(items[0].Word.ID, study.Recalled)
+	f.review(items[2].Word.ID, study.Recalled)
+	if got := f.summary().LearnedThroughPage; got != 1 {
+		t.Fatalf("got %d", got)
+	}
+	f.review(items[1].Word.ID, study.Recalled)
+	if got := f.summary().LearnedThroughPage; got != 3 {
+		t.Fatalf("got %d", got)
+	}
+}
+
+func TestASectionIsFinishedOnTheDayItsLastWordIsRecalled(t *testing.T) {
+	f := newFixture(t, 2)
+	items := f.queue()
+	for _, item := range items {
+		f.introduce(item.Word.ID)
+	}
+	f.review(items[0].Word.ID, study.Recalled)
+	if got := f.summary().SectionsFinished; len(got) != 0 {
+		t.Fatalf("got %v with a word left", got)
+	}
+	f.review(items[1].Word.ID, study.Recalled)
+	if got := f.summary().SectionsFinished; !slices.Equal(got, []string{"test-"}) {
+		t.Fatalf("got %v", got)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if got := f.summary().SectionsFinished; len(got) != 0 {
+		t.Fatalf("got %v a day later", got)
+	}
+}
+
+func TestSummaryTellsWhenStudyStartedAndHowMuchIsFirm(t *testing.T) {
+	f := newFixture(t, 1)
+	if summary := f.summary(); summary.StartedOn != "" || summary.ActiveDayCount != 0 {
+		t.Fatalf("got %+v before the first word", summary)
+	}
+	id := f.queue()[0].Word.ID
+	f.introduce(id)
+	f.review(id, study.Recalled)
+	if summary := f.summary(); summary.FirmCount != 0 || summary.ActiveLately != 0 {
+		t.Fatalf("got %+v after one review", summary)
+	}
+	f.now = f.now.AddDate(0, 0, 56)
+	if got := f.summary(); got.ActiveLately != 1 || got.LatelyDays != 56 {
+		t.Fatalf("got %d of the last %d days", got.ActiveLately, got.LatelyDays)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if got := f.summary(); got.ActiveLately != 0 || got.LatelyDays != 56 {
+		t.Fatalf("got %d of the last %d days", got.ActiveLately, got.LatelyDays)
+	}
+	f.now = f.now.AddDate(0, 0, 31)
+	f.review(id, study.Easy)
+	summary := f.summary()
+	if summary.StartedOn != "2026-03-10" || summary.ActiveDayCount != 2 || summary.FirmCount != 1 || summary.LearnedCount != summary.WordCount {
+		t.Fatalf("got %+v", summary)
+	}
+}
+
+func TestNewWordsShrinkWithTheBacklogTheDayStartedWith(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 200)
+	_, err := f.pool.Exec(ctx, `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-02-10', ordinal + 1, 5, '2026-02-01' FROM words WHERE ordinal < 90`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if summary := f.summary(); summary.NewGoal != 5 || summary.NewInRound != 5 || summary.ExtraWordsPaused {
+		t.Fatalf("got %+v", summary)
+	}
+	for _, item := range f.queue()[:30] {
+		f.review(item.Word.ID, study.Recalled)
+	}
+	items := f.queue()
+	if len(items) != 5 {
+		t.Fatalf("got %d new words after a round", len(items))
+	}
+	for _, item := range items {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	for range 2 {
+		if err := f.service.AddExtraWords(ctx, 5); err != nil {
+			t.Fatal(err)
+		}
+		if got := f.summary().NewInRound; got != 5 {
+			t.Fatalf("got %d extra words", got)
+		}
+		for _, item := range f.queue() {
+			if item.Mode == "learn" {
+				f.introduce(item.Word.ID)
+				f.review(item.Word.ID, study.Recalled)
+			}
+		}
+	}
+}
+
+func TestTheRoundSizeCanBeChanged(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 60)
+	_, err := f.pool.Exec(ctx, `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-02-10', ordinal + 1, 5, '2026-02-01' FROM words WHERE ordinal < 45`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.SetReviewsPerRound(ctx, 50); err != nil {
+		t.Fatal(err)
+	}
+	if summary := f.summary(); summary.ReviewsPerRound != 50 || summary.ReviewsInRound != 45 || summary.NewInRound != 10 {
+		t.Fatalf("got %+v", summary)
+	}
+	backup, err := f.service.Backup(ctx)
+	if err != nil || backup.ReviewsPerRound != 50 {
+		t.Fatalf("got %d, %v", backup.ReviewsPerRound, err)
+	}
+	backup.ReviewsPerRound = 0
+	if err := f.service.Restore(ctx, backup); err != nil {
+		t.Fatal(err)
+	}
+	if summary := f.summary(); summary.ReviewsPerRound != 40 {
+		t.Fatalf("got %d after restoring an older backup", summary.ReviewsPerRound)
+	}
+}
+
+func TestAWordForgottenThreeTimesInADayWaitsUntilTomorrow(t *testing.T) {
+	f := newFixture(t, 1)
+	id := f.queue()[0].Word.ID
+	f.introduce(id)
+	f.review(id, study.Forgot)
+	if again := f.review(id, study.Forgot); again.DueOn != "2026-03-10" {
+		t.Fatalf("second miss is due on %s", again.DueOn)
+	}
+	if items := f.queue(); len(items) != 1 || items[0].MissedToday != 2 {
+		t.Fatalf("got %+v", items)
+	}
+	reviewID := uuid.New()
+	third, err := f.service.Review(context.Background(), id, reviewID, study.Forgot)
+	if err != nil || third.DueOn != "2026-03-11" || len(f.queue()) != 0 {
+		t.Fatalf("third miss: %+v, %v", third, err)
+	}
+	if err := f.service.UndoReview(context.Background(), id, reviewID); err != nil {
+		t.Fatal(err)
+	}
+	if items := f.queue(); len(items) != 1 {
+		t.Fatalf("got %d items after undo", len(items))
+	}
+	f.review(id, study.Forgot)
+	f.now = f.now.AddDate(0, 0, 1)
+	if items := f.queue(); len(items) != 1 || items[0].MissedToday != 0 {
+		t.Fatalf("next day: %+v", items)
+	}
+}
+
+func TestAForgottenWordStaysInTheRoundAfterLeaving(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 60)
+	_, err := f.pool.Exec(ctx, `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-02-10', ordinal + 1, 5, '2026-02-01' FROM words WHERE ordinal < 60`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opening := f.queue()
+	missed := opening[0].Word.ID
+	f.review(missed, study.Forgot)
+	f.review(opening[1].Word.ID, study.Recalled)
+	left := f.queue()
+	if len(left) != len(opening)-1 || left[len(left)-1].Word.ID != missed {
+		t.Fatalf("got %d items ending with word %d, want word %d", len(left), left[len(left)-1].Word.ID, missed)
+	}
+}
+
+func TestMissedPracticeWordsCanBeReviewedTomorrow(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 3)
+	ids := []int64{}
+	for _, item := range f.queue() {
+		ids = append(ids, item.Word.ID)
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Easy)
+	}
+	if got := f.summary().DueTomorrow; got != 0 {
+		t.Fatalf("got %d due tomorrow", got)
+	}
+	if err := f.service.ReviewByTomorrow(ctx, ids[:2]); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.summary().DueTomorrow; got != 2 {
+		t.Fatalf("got %d due tomorrow, want 2", got)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if got := f.queue(); len(got) != 2 {
+		t.Fatalf("got %d reviews the next day", len(got))
+	}
+}
+
+func TestWordsAskedForTomorrowComeBeforeTheBacklog(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 40)
+	if err := f.service.SetReviewsPerRound(ctx, 20); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.SetNewPerDay(ctx, 30); err != nil {
+		t.Fatal(err)
+	}
+	var ids []int64
+	for _, item := range f.queue() {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+		ids = append(ids, item.Word.ID)
+	}
+	f.now = f.now.AddDate(0, 0, 10)
+	last := f.queue()[19].Word.ID
+	wanted := []int64{ids[len(ids)-1], ids[len(ids)-2]}
+	if slices.Contains(wanted, last) || slices.ContainsFunc(f.queue(), func(item study.QueueItem) bool { return slices.Contains(wanted, item.Word.ID) }) {
+		t.Fatal("the asked words should start outside the round")
+	}
+	if err := f.service.ReviewByTomorrow(ctx, wanted); err != nil {
+		t.Fatal(err)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	for _, item := range f.queue()[:2] {
+		if !slices.Contains(wanted, item.Word.ID) {
+			t.Fatalf("got word %d first, want one of %v", item.Word.ID, wanted)
+		}
+		f.review(item.Word.ID, study.Forgot)
+	}
+	if first := f.queue()[0].Word.ID; slices.Contains(wanted, first) {
+		t.Fatalf("got word %d first again after it was answered", first)
+	}
+}
+
+func TestWordsSeenOnAnEarlierDayAreRecalledFirst(t *testing.T) {
+	f := newFixture(t, 12)
+	opening := f.queue()
+	f.introduce(opening[0].Word.ID)
+	f.review(opening[0].Word.ID, study.Recalled)
+	f.introduce(opening[1].Word.ID)
+	if left := f.queue(); left[len(left)-1].Word.ID != opening[1].Word.ID {
+		t.Fatal("a word seen today should be recalled last")
+	}
+	f.now = f.now.AddDate(0, 0, 10)
+	if next := f.queue(); next[0].Word.ID != opening[1].Word.ID || next[1].Word.ID != opening[0].Word.ID {
+		t.Fatalf("got words %d and %d first", next[0].Word.ID, next[1].Word.ID)
+	}
+}
+
+func TestFinishOptionsAgreeWithTheSummary(t *testing.T) {
+	f := newFixture(t, 200)
+	options, err := f.service.FinishOptions(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	days := map[int]int{}
+	for _, option := range options.NewPerDay {
+		days[option.Count] = option.Days
+	}
+	if days[10] != f.summary().DaysToFinish || days[5] <= days[10] || days[20] >= days[10] {
+		t.Fatalf("got %+v, want %d days with 10 a day", options, f.summary().DaysToFinish)
+	}
+	if len(options.ReviewsPerRound) != 4 || options.ReviewsPerRound[1].Days != days[10] {
+		t.Fatalf("got %+v", options.ReviewsPerRound)
+	}
+}

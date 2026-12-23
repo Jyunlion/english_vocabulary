@@ -1,0 +1,135 @@
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@/lib/api'
+import { keep, kept } from '@/lib/kept-today'
+import { savedFirst } from '@/lib/outbox'
+
+export type Summary = {
+  date: string
+  reviewsDue: number
+  reviewsInRound: number
+  roundFinished: boolean
+  newInRound: number
+  repeatsInRound: number
+  toRecall: number
+  extraWordsPaused: boolean
+  newGoal: number
+  introducedToday: number
+  knownToday: number
+  reviewedToday: number
+  dueTomorrow: number
+  newPerDay: number
+  reviewsPerRound: number
+  streak: number
+  days: { date: string; active: boolean }[]
+  wordCount: number
+  learnedCount: number
+  notIntroduced: number
+  learnedThroughPage: number
+  backupOverdue: boolean
+  sectionsFinished: string[]
+  startedOn: string
+  activeDayCount: number
+  firmCount: number
+  weekLearned?: number
+  weekFirm?: number
+  forgottenCount: number
+  activeLately: number
+  latelyDays: number
+  daysToFinish: number
+  daysToFinishAtPace: number
+}
+
+export function useSummary() {
+  return useQuery({
+    queryKey: ['summary'],
+    queryFn: fetchSummary,
+    networkMode: 'offlineFirst',
+  })
+}
+
+const storageKey = 'summary'
+
+async function fetchSummary() {
+  const summary = await savedFirst(() => api<Summary>('/summary'))
+  keep(storageKey, summary)
+  return summary
+}
+
+export function keptSummary() {
+  return kept<Summary>(storageKey)
+}
+
+export function hasFinishedBook({ wordCount, learnedCount }: Summary) {
+  return wordCount > 0 && learnedCount === wordCount
+}
+
+export function describeJourney({ startedOn, activeDayCount, wordCount, firmCount }: Summary) {
+  const [year, month, day] = startedOn.split('-').map(Number)
+  const firm = firmCount > 0 ? `，其中 ${firmCount} 個已經記牢，隔三個星期以上還想得起來` : ''
+  return `從 ${year} 年 ${month} 月 ${day} 日開始，來學了 ${activeDayCount} 天，${wordCount} 個單字都學過了${firm}。`
+}
+
+export function describeWeek({ weekLearned = 0, weekFirm = 0 }: Summary) {
+  const gains = [weekLearned > 0 && `新學 ${weekLearned} 個`, weekFirm > 0 && `記牢 ${weekFirm} 個，隔三個星期以上還想得起來`].filter(Boolean)
+  return gains.length > 0 ? `最近 7 天${gains.join('，')}。` : null
+}
+
+export function describeBacklog({ extraWordsPaused }: Summary) {
+  const newWords = extraWordsPaused ? '等著複習的還很多，所以今天先不加學新單字。' : ''
+  return `今天最該複習的都做完了，可以休息了。其他的之後幾天會輪到，不用一次補完。${newWords}`
+}
+
+export function canLearnMore(summary: Summary) {
+  return (inRound(summary) === 0 || summary.roundFinished) && !summary.extraWordsPaused && summary.notIntroduced > 0
+}
+
+const farthestProjectedDay = 1095
+const nearlyAsPlanned = 0.9
+const noticeablyLater = 1.15
+
+export function finishEstimate({ date, newPerDay, daysToFinish, notIntroduced }: Summary) {
+  if (newPerDay === 0 || notIntroduced === 0) return null
+  return finishText(date, daysToFinish)
+}
+
+export function finishAtRecentPace({ date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace }: Summary) {
+  if (newPerDay === 0 || notIntroduced === 0 || daysToFinish >= daysToFinishAtPace * nearlyAsPlanned) return null
+  return finishText(date, daysToFinishAtPace)
+}
+
+export function isSlowedByReviews({ newPerDay, daysToFinish, notIntroduced }: Summary) {
+  return newPerDay > 0 && daysToFinish > (notIntroduced / newPerDay) * noticeablyLater
+}
+
+export function cameBackAfterBreak({ days, reviewsDue, reviewsInRound, reviewedToday, introducedToday }: Summary) {
+  const yesterday = days.at(-2)
+  return reviewsInRound > 0 && reviewsDue === reviewsInRound && reviewedToday + introducedToday === 0 && yesterday?.active === false
+}
+
+function finishText(date: string, daysLater: number) {
+  return daysLater >= farthestProjectedDay ? '要三年以上才會學完' : `大約 ${partOfMonth(date, daysLater)}學完`
+}
+
+export function finishDate(date: string, daysLater: number) {
+  return daysLater >= farthestProjectedDay ? '三年以上' : partOfMonth(date, daysLater)
+}
+
+function partOfMonth(date: string, daysLater: number) {
+  const finish = new Date(`${date}T00:00:00Z`)
+  finish.setUTCDate(finish.getUTCDate() + daysLater)
+  const day = finish.getUTCDate()
+  const third = day <= 10 ? '上旬' : day <= 20 ? '中旬' : '下旬'
+  return `${finish.getUTCFullYear()} 年 ${finish.getUTCMonth() + 1} 月${third}`
+}
+
+export function isExtra({ newInRound, introducedToday, knownToday, newGoal, reviewsInRound, toRecall }: Summary) {
+  return newInRound > 0 && introducedToday - knownToday >= Math.max(newGoal, 1) && reviewsInRound + toRecall === 0
+}
+
+export function stepsInRound({ reviewsInRound, newInRound, repeatsInRound, toRecall }: Summary) {
+  return reviewsInRound + newInRound * 2 - repeatsInRound + toRecall
+}
+
+export function inRound(summary: Summary) {
+  return summary.reviewsInRound + summary.newInRound + summary.toRecall
+}

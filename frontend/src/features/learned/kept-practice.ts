@@ -1,0 +1,92 @@
+import type { StudiedWord } from '@/features/book/api'
+import type { Clue } from '@/features/study/card'
+import { keep, kept } from '@/lib/kept-today'
+
+type Step = { wordId: number; forgot: boolean; wasMissed: boolean }
+
+export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[]; missed: number[]; steps: Step[]; title?: string; scheduled?: boolean }
+type Stored = Omit<Practice, 'clue' | 'pending'> & { clue: Clue; pending: number[] }
+type AllStored = Record<string, Stored>
+
+const storageKey = 'practices'
+const mostSteps = 10
+
+export function readingPath(id: number | string) {
+  return `/readings/${id}`
+}
+
+export function sectionPath(id: number | string) {
+  return `/book/${id}`
+}
+
+function stored() {
+  return kept<AllStored>(storageKey) ?? {}
+}
+
+export function keepPractice(chosen: string, { clue, pending, ...practice }: Practice) {
+  if (!clue || (practice.steps.length === 0 && isFinished(stored()[chosen]))) return
+  const others = Object.fromEntries(Object.entries(stored()).filter(([key]) => key !== chosen))
+  const current = { ...practice, clue, pending: pending.map(({ id }) => id) }
+  const isWorthKeeping = practice.steps.length > 0 && (pending.length > 0 || practice.missed.length > 0)
+  keep(storageKey, isWorthKeeping ? { ...others, [chosen]: current } : others)
+}
+
+export function markScheduled(chosen: string) {
+  const practices = stored()
+  if (practices[chosen]) keep(storageKey, { ...practices, [chosen]: { ...practices[chosen], scheduled: true } })
+}
+
+function isFinished(practice?: Stored) {
+  return practice?.pending.length === 0
+}
+
+export function practiceLeft(chosen: string) {
+  return stored()[chosen]?.pending.length ?? 0
+}
+
+export function practicesToday() {
+  return Object.entries(stored()).map(([chosen, { pending, missed, title, scheduled = false }]) => ({ chosen, left: pending.length, missed: missed.length, title, scheduled }))
+}
+
+export function startPractice(words: StudiedWord[], clue: Clue | null = null): Practice {
+  return { clue, total: words.length, pending: shuffled(words), missed: [], steps: [] }
+}
+
+export function resumePractice(chosen: string, words: StudiedWord[], showsFinished = false): Practice {
+  const { pending: ids = [], ...practice } = stored()[chosen] ?? {}
+  const pending = ids.flatMap((id) => words.find((word) => word.id === id) ?? [])
+  const isWanted = pending.length > 0 || (showsFinished && isFinished(stored()[chosen]))
+  if (!isWanted || !practice.clue) return startPractice(words)
+  return { ...startPractice(words), ...practice, pending }
+}
+
+export function answer(practice: Practice, forgot: boolean): Practice {
+  const [current, ...rest] = practice.pending
+  const wasMissed = practice.missed.includes(current.id)
+  return {
+    ...practice,
+    pending: forgot ? [...rest, current] : rest,
+    missed: forgot && !wasMissed ? [...practice.missed, current.id] : practice.missed,
+    steps: [...practice.steps, { wordId: current.id, forgot, wasMissed }].slice(-mostSteps),
+  }
+}
+
+export function undoAnswer(practice: Practice, words: StudiedWord[]): Practice {
+  const step = practice.steps.at(-1)
+  const word = words.find(({ id }) => id === step?.wordId)
+  const steps = practice.steps.slice(0, -1)
+  if (!step || !word) return { ...practice, steps }
+  return {
+    ...practice,
+    steps,
+    pending: [word, ...practice.pending.filter(({ id }) => id !== word.id)],
+    missed: step.forgot && !step.wasMissed ? practice.missed.filter((id) => id !== word.id) : practice.missed,
+  }
+}
+
+function shuffled<T>(items: T[]) {
+  return items
+    .map((item) => ({ item, order: Math.random() }))
+    .sort((a, b) => a.order - b.order)
+    .map(({ item }) => item)
+}

@@ -1,0 +1,101 @@
+package study_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book/booktest"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
+)
+
+func (f *fixture) learned() study.Learned {
+	f.t.Helper()
+	learned, err := f.service.Learned(context.Background())
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return learned
+}
+
+func TestLearnedWordsAreListedByDayStartingFromTheLatest(t *testing.T) {
+	f := newFixture(t, 30)
+	if got := f.learned(); len(got.Days) != 0 || len(got.OftenForgotten) != 0 {
+		t.Fatalf("got %+v", got)
+	}
+	items := f.queue()
+	f.introduce(items[1].Word.ID)
+	f.introduce(items[0].Word.ID)
+	f.now = f.now.AddDate(0, 0, 3)
+	f.introduce(items[2].Word.ID)
+	got := f.learned()
+	if got.Today != "2026-03-13" || len(got.Days) != 2 || got.Days[0].Date != "2026-03-13" || got.Days[1].Date != "2026-03-10" {
+		t.Fatalf("got %+v", got)
+	}
+	if first := got.Days[1].Words; len(first) != 2 || first[0].Headword != "word000" || first[1].Headword != "word001" {
+		t.Fatalf("got %+v", first)
+	}
+}
+
+func TestOnlyWordsForgottenMoreThanOnceAndNotYetFirmAreOftenForgotten(t *testing.T) {
+	f := newFixture(t, 4)
+	items := f.queue()
+	for i, times := range []int{1, 2, 3, 3} {
+		f.introduce(items[i].Word.ID)
+		for range times {
+			f.review(items[i].Word.ID, study.Forgot)
+		}
+	}
+	if _, err := f.pool.Exec(context.Background(), `UPDATE cards SET stability = 30 WHERE word_id = $1`, items[3].Word.ID); err != nil {
+		t.Fatal(err)
+	}
+	got := f.learned().OftenForgotten
+	if len(got) != 2 || got[0].Headword != "word002" || got[0].Times != 3 || got[1].Headword != "word001" {
+		t.Fatalf("got %+v", got)
+	}
+	if count := f.summary().ForgottenCount; count != 2 {
+		t.Fatalf("got %d often forgotten words", count)
+	}
+}
+
+func TestLookalikesAreListedOnceBothWereReviewed(t *testing.T) {
+	f := newFixture(t, 1)
+	if err := book.NewStore(f.pool).Import(context.Background(), booktest.File("stapling", "sampling")); err != nil {
+		t.Fatal(err)
+	}
+	ids := map[string]int64{}
+	for _, item := range f.queue() {
+		ids[item.Word.Headword] = item.Word.ID
+		f.introduce(item.Word.ID)
+	}
+	f.review(ids["stapling"], study.Recalled)
+	if got := f.learned().Lookalikes; len(got) != 0 {
+		t.Fatalf("got %+v", got)
+	}
+	f.review(ids["sampling"], study.Recalled)
+	got := f.learned().Lookalikes
+	if len(got) != 2 || got[0].LooksLike != got[1].Headword || got[1].LooksLike != got[0].Headword {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestLearnedTellsWhatTheLastSevenDaysBrought(t *testing.T) {
+	f := newFixture(t, 2)
+	ids := []int64{f.queue()[0].Word.ID, f.queue()[1].Word.ID}
+	for _, id := range ids {
+		f.introduce(id)
+		f.review(id, study.Forgot)
+		f.review(id, study.Recalled)
+	}
+	got := f.learned()
+	if len(got.ForgottenLately) != 0 || len(got.SectionsLately) != 1 || got.SectionsLately[0].Count != 2 {
+		t.Fatalf("got %+v and %+v on the first day", got.ForgottenLately, got.SectionsLately)
+	}
+	f.now = f.now.AddDate(0, 0, 7)
+	f.review(ids[1], study.Forgot)
+	f.review(ids[1], study.Forgot)
+	got = f.learned()
+	if len(got.ForgottenLately) != 1 || got.ForgottenLately[0].ID != ids[1] || got.ForgottenLately[0].Times != 1 || len(got.SectionsLately) != 0 {
+		t.Fatalf("got %+v and %+v a week later", got.ForgottenLately, got.SectionsLately)
+	}
+}

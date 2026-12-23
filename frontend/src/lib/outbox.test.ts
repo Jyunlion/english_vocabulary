@@ -1,0 +1,37 @@
+import { beforeEach, expect, test, vi } from 'vitest'
+import { savedFirst, saveLater, sendWaiting } from './outbox'
+
+let statuses: number[]
+let sent: string[]
+
+beforeEach(async () => {
+  localStorage.clear()
+  sent = []
+  statuses = []
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    sent.push(`${init.method} ${url}`)
+    const status = statuses.shift() ?? 204
+    return new Response(status === 204 ? null : '{}', { status })
+  })
+})
+
+test('records are sent one at a time in the order they were made', async () => {
+  statuses = [503]
+  saveLater('/words/1/card', 'PUT')
+  saveLater('/words/1/reviews/a', 'PUT', { rating: 'recalled' })
+  saveLater('/words/1/reviews/a', 'DELETE')
+  await expect(savedFirst(async () => 'loaded')).rejects.toThrow('還有 3 筆學習紀錄先存在這台裝置，連上後會自動儲存。')
+  await expect(savedFirst(async () => 'loaded')).resolves.toBe('loaded')
+  expect(sent).toEqual(['PUT /api/words/1/card', 'PUT /api/words/1/card', 'PUT /api/words/1/reviews/a', 'DELETE /api/words/1/reviews/a'])
+})
+
+test('a record the server refuses is dropped, but signing out keeps it', async () => {
+  statuses = [409, 401]
+  saveLater('/words/1/reviews/a', 'PUT')
+  saveLater('/words/2/reviews/b', 'PUT')
+  await sendWaiting()
+  expect(localStorage.getItem('unsaved-study')).toContain('/words/2/reviews/b')
+  expect(localStorage.getItem('unsaved-study')).not.toContain('/words/1/reviews/a')
+  await sendWaiting()
+  expect(localStorage.getItem('unsaved-study')).toBe('[]')
+})
