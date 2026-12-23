@@ -77,6 +77,11 @@ export function splitByFocus({ text, focus }: Marked) {
     .map((piece) => ({ text: piece, isFocus: focus.includes(piece) }))
 }
 
+export function splitTrailingMarks(text: string) {
+  const marks = /^[^\p{L}\p{N}\s]*/u.exec(text)?.[0] ?? ''
+  return { marks, rest: text.slice(marks.length) }
+}
+
 function escapePattern(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }

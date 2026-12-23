@@ -171,6 +171,26 @@ test('a growing backlog explains why there are fewer new words', async () => {
   expect(await screen.findByText('等著複習的比較多，今天的新單字從 10 個減為 5 個。')).toBeInTheDocument()
 })
 
+test('a day without reviews says when learned words come back', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 10, learnedCount: 10, introducedToday: 0, reviewedToday: 0, toRecall: 0 } }]
+  open('/')
+  expect(await screen.findByText(/今天沒有要複習的。學過的單字會在快忘記時再問你/)).toBeInTheDocument()
+})
+
+test('a word skipped as known is not counted as recalled', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, newInRound: 5, introducedToday: 3, knownToday: 1, reviewedToday: 1 } }]
+  open('/')
+  expect(await screen.findByRole('link', { name: '繼續' })).toBeInTheDocument()
+  expect(screen.queryByText(/今天已經回想/)).not.toBeInTheDocument()
+})
+
+test('words kept while reading are offered once the day is done', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, introducedToday: 5, reviewedToday: 5 } }]
+  replies['GET /api/saved-words'] = [{ status: 200, body: { words: [{ id: 1, term: 'pen', meaning: '筆', sentence: '', focus: 'pen', isWaiting: true }] } }]
+  open('/')
+  expect(await screen.findByRole('link', { name: '練這 1 個' })).toHaveAttribute('href', '/practice/saved')
+})
+
 test('a new word that is already known skips the recall', async () => {
   replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'learn', word, section, next: null }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
   replies['PUT /api/words/7/known'] = [{ status: 204 }]

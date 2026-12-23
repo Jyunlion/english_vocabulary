@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { GlossedText } from '@/components/word/glossed-text'
 import { WordGloss } from '@/components/word/word-gloss'
 import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
-import { splitByFocus } from '@/lib/book'
+import { splitByFocus, splitTrailingMarks } from '@/lib/book'
 import { baseForms, meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
 import { saveLater, useOutbox } from '@/lib/outbox'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
@@ -234,21 +234,23 @@ function ReadingParagraph({ paragraph, own, notLearned, glosses, isReadAloud, on
   return (
     <section className="scroll-mt-4 pt-8">
       <p lang="en" className="text-lg leading-loose wrap-anywhere">
-        {splitByFocus(paragraph).map(({ text, isFocus }, index) =>
+        {splitByFocus(paragraph).map(({ text, isFocus }, index, pieces) =>
           isFocus ? (
-            <button
-              key={index}
-              type="button"
-              className={cn(
-                'cursor-pointer rounded-sm font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                isOneOf(notLearned, lookupText(text)) && 'decoration-dashed',
-              )}
-              onClick={() => onLookup(lookupText(text))}
-            >
-              {text}
-            </button>
+            <span key={index} className="whitespace-nowrap">
+              <button
+                type="button"
+                className={cn(
+                  'cursor-pointer rounded-sm font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                  isOneOf(notLearned, lookupText(text)) && 'decoration-dashed',
+                )}
+                onClick={() => onLookup(lookupText(text))}
+              >
+                {text}
+              </button>
+              {splitTrailingMarks(pieces[index + 1]?.text ?? '').marks}
+            </span>
           ) : (
-            <GlossedText key={index} text={text} glosses={glosses} onLookup={onPlainLookup} />
+            <GlossedText key={index} text={index > 0 ? splitTrailingMarks(text).rest : text} glosses={glosses} onLookup={onPlainLookup} />
           ),
         )}
       </p>
