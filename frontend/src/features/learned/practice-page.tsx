@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, type Choice } from '@/features/study/card'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
-import { fromToday, learnedWords, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
+import { fromToday, learnedWords, rememberedAffixPath, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
 import { savedIn, savedWordPath, useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { answer, relatedTermsPath, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
@@ -14,6 +14,7 @@ import { isAutoPlayOn } from '@/lib/auto-play'
 import { api } from '@/lib/api'
 import { saveLater } from '@/lib/outbox'
 import { createUUID } from '@/lib/uuid'
+import { affixQuestions, affixRound } from './affix-practice'
 import { ChoiceCard } from './choice-card'
 import { allLearned, chosenWords, relatedTermPath, useRelatedTerms, useLearned } from './api'
 import { withMeaningOptions } from './meaning-options'
@@ -26,7 +27,8 @@ const choices: Choice[] = [
   { value: 'recalled', label: '記得', shortcut: '2', hint: '這次不再出現' },
 ]
 
-function rememberedPath({ relatedTo, isSaved, headword }: StudiedWord) {
+function rememberedPath({ relatedTo, isSaved, listedAffix, headword }: StudiedWord) {
+  if (listedAffix) return rememberedAffixPath(headword)
   if (relatedTo) return relatedTermPath(headword)
   return isSaved ? `${savedWordPath(headword)}/remembered` : null
 }
@@ -66,6 +68,24 @@ export function RelatedTermsPage() {
           <LeaveLink to="/learned" />
           <div className="mt-6">
             <QueryState query={terms}>{() => null}</QueryState>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
+export function AffixPracticePage() {
+  const affixes = useAffixes()
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      {affixes.isSuccess && affixes.isFetchedAfterMount ? (
+        <Round chosen="affixes" words={affixRound(affixes.data)} others={affixQuestions(affixes.data)} leaveTo="/affixes" />
+      ) : (
+        <div className="px-5 py-6">
+          <LeaveLink to="/affixes" />
+          <div className="mt-6">
+            <QueryState query={affixes}>{() => null}</QueryState>
           </div>
         </div>
       )}
@@ -172,6 +192,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
   const { clue, total, pending, steps } = practice
   const current = pending.at(0)
   const areRelatedTerms = words.some(({ relatedTo }) => relatedTo)
+  const areAffixes = words.some(({ listedAffix }) => listedAffix)
   const areSaved = words.every(({ isSaved }) => isSaved)
   const hasSaved = words.some(({ isSaved }) => isSaved)
 
@@ -194,6 +215,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
     setPicked(null)
     setTurn((previous) => previous + 1)
     if (next.pending.length === 0) void queryClient.invalidateQueries({ queryKey: ['learned'] })
+    if (next.pending.length === 0 && areAffixes) void queryClient.invalidateQueries({ queryKey: ['affixes'] })
     if (next.pending.length === 0 && hasSaved) void queryClient.invalidateQueries({ queryKey: ['saved-words'] })
   }
 
@@ -236,11 +258,13 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
           <h1 className="text-3xl font-bold">要怎麼練習？</h1>
           <div className="mt-7 grid grid-cols-[minmax(0,1fr)] gap-3">
             <Button className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'word' })}>
-              看英文，想意思
+              {areAffixes ? '看拼法，想意思' : '看英文，想意思'}
             </Button>
-            <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'parts' })}>
-              {areRelatedTerms ? '看中文和相關的單字，想這個字' : areSaved ? '看中文，想單字' : '看中文和構詞，想單字'}
-            </Button>
+            {!areAffixes && (
+              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'parts' })}>
+                {areRelatedTerms ? '看中文和相關的單字，想這個字' : areSaved ? '看中文，想單字' : '看中文和構詞，想單字'}
+              </Button>
+            )}
             {!areRelatedTerms && pending.some(({ examples }) => examples.length > 0) && (
               <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'sentence' })}>
                 看例句，想單字
@@ -289,7 +313,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
           total={total}
           missed={words.filter(({ id }) => practice.missed.includes(id))}
           leaveTo={leaveTo}
-          canSchedule={words.length === 0 || (!areRelatedTerms && !areSaved)}
+          canSchedule={words.length === 0 || (!areRelatedTerms && !areSaved && !areAffixes)}
           isScheduled={practice.scheduled ?? false}
           onScheduled={() => markScheduled(chosen)}
           onRepeat={(missed) => show({ ...startPractice(missed, clue), title })}
@@ -357,7 +381,7 @@ function Finished({ total, missed, leaveTo, canSchedule, isScheduled, onSchedule
         </Button>
         {leaveTo !== '/' && (
           <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
-            <Link to={leaveTo}>{leaveTo === '/learned' ? '練別組' : leaveTo === '/calendar' ? '回到學習紀錄' : leaveTo.startsWith(readingPath('')) ? '回到短文' : '回到這一組'}</Link>
+            <Link to={leaveTo}>{leaveTo === '/learned' ? '練別組' : leaveTo === '/calendar' ? '回到學習紀錄' : leaveTo === '/affixes' ? '回到一覽表' : leaveTo.startsWith(readingPath('')) ? '回到短文' : '回到這一組'}</Link>
           </Button>
         )}
       </div>

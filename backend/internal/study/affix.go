@@ -12,7 +12,10 @@ type ListedAffix struct {
 	SectionID      *int64 `json:"sectionId"`
 	Learned        bool   `json:"learned"`
 	TimesForgotten int    `json:"timesForgotten"`
+	IsWaiting      bool   `json:"isWaiting"`
 }
+
+const affixTermPrefix = "affix:"
 
 func (s *Service) Affixes(ctx context.Context) ([]ListedAffix, error) {
 	affixes, err := s.book.Affixes(ctx)
@@ -24,6 +27,10 @@ func (s *Service) Affixes(ctx context.Context) ([]ListedAffix, error) {
 		return nil, err
 	}
 	forgotten, err := s.store.forgottenBySection(ctx)
+	if err != nil {
+		return nil, err
+	}
+	remembered, err := s.store.rememberedTerms(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -40,9 +47,19 @@ func (s *Service) Affixes(ctx context.Context) ([]ListedAffix, error) {
 			item.Learned = item.Learned || section.LearnedCount > 0
 			item.TimesForgotten += forgotten[section.ID]
 		}
+		known, isRemembered := remembered[affixTermPrefix+affix.Affix]
+		item.IsWaiting = item.Learned && (!isRemembered || known.isAskedAgain(s.now()))
 		listed = append(listed, item)
 	}
 	return listed, nil
+}
+
+func (s *Service) RememberAffix(ctx context.Context, affix string) error {
+	return s.RememberTerm(ctx, affixTermPrefix+affix)
+}
+
+func (s *Service) ForgetAffix(ctx context.Context, affix string) error {
+	return s.ForgetTerm(ctx, affixTermPrefix+affix)
 }
 
 func (s *Store) forgottenBySection(ctx context.Context) (map[int64]int, error) {

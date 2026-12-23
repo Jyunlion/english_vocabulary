@@ -1,7 +1,7 @@
 import { WordParts } from '@/components/word/word-parts'
-import type { ListedAffix } from './api'
+import type { AffixSample as Sample } from '@/lib/book'
 
-export function AffixSample({ sample }: { sample: ListedAffix['sample'] }) {
+export function AffixSample({ sample }: { sample: Sample }) {
   return (
     <div className="mt-3 bg-field px-4 py-3">
       <p className="text-lg">

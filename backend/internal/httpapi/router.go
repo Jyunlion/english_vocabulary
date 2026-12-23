@@ -38,6 +38,8 @@ func NewRouter(options Options) http.Handler {
 	private.HandleFunc("GET /api/related-terms", studies.relatedTerms)
 	private.HandleFunc("PUT /api/related-terms/{term}", studies.term(options.Study.RememberTerm))
 	private.HandleFunc("DELETE /api/related-terms/{term}", studies.term(options.Study.ForgetTerm))
+	private.HandleFunc("PUT /api/affixes/{term}/remembered", studies.term(options.Study.RememberAffix))
+	private.HandleFunc("DELETE /api/affixes/{term}/remembered", studies.term(options.Study.ForgetAffix))
 	private.HandleFunc("GET /api/saved-words", studies.savedWords)
 	private.HandleFunc("PUT /api/saved-words/{term}", studies.saveWord)
 	private.HandleFunc("DELETE /api/saved-words/{term}", studies.term(options.Study.RemoveSavedWord))

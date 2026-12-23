@@ -1,9 +1,9 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { withCopy, withFallback } from '@/lib/copies'
-import { isWaiting } from '@/lib/outbox'
+import { isWaiting, savedFirst } from '@/lib/outbox'
 import { offlineReading, offlineReadingWords, offlineSearch, offlineSection } from './offline-copy'
-import type { Related, Section, Sense, Word, WordPart } from '@/lib/book'
+import type { AffixDetail, Related, Section, Word } from '@/lib/book'
 
 export type SectionProgress = Section & { wordCount: number; learnedCount: number; firmCount: number }
 export type WordStatus = 'new' | 'learning' | 'firm'
@@ -16,15 +16,13 @@ export type Paragraph = { text: string; translation: string; focus: string[] | n
 export type Reading = ReadingTitle & { paragraphs: Paragraph[] }
 export type GuideTitle = { id: number; title: string }
 export type Guide = GuideTitle & { summary: string[]; pages: { number: number; width: number; height: number }[] }
-export type ListedAffix = {
+export type ListedAffix = AffixDetail & {
   affix: string
-  variants: string[]
-  meaning: string
   translation: string
   sectionId: number | null
   learned: boolean
   timesForgotten: number
-  sample: { headword: string; parts: WordPart[]; senses: Sense[] }
+  isWaiting?: boolean
 }
 
 export function searchQuery(text: string) {
@@ -47,10 +45,17 @@ export function useSections() {
   })
 }
 
+export function rememberedAffixPath(affix: string) {
+  return `/affixes/${encodeURIComponent(affix)}/remembered`
+}
+
 export function useAffixes() {
   return useQuery({
     queryKey: ['affixes'],
-    queryFn: async () => (await withCopy<{ affixes: ListedAffix[] }>('/affixes')).affixes,
+    queryFn: async () => {
+      const { affixes } = await withCopy<{ affixes: ListedAffix[] }>('/affixes', { load: () => savedFirst(() => api<{ affixes: ListedAffix[] }>('/affixes')) })
+      return affixes.map((affix) => (isWaiting(rememberedAffixPath(affix.affix)) ? { ...affix, isWaiting: false } : affix))
+    },
     networkMode: 'always',
   })
 }

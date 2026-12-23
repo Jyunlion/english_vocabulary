@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { AffixDetail } from '@/components/word/affix-detail'
 import { RelatedDetail, RelatedPrompt } from '@/components/word/related-prompt'
 import { PartsPrompt } from '@/components/word/parts-prompt'
 import { SavedDetail } from '@/components/word/saved-detail'
@@ -145,6 +146,8 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           <div className="min-w-0 space-y-7 px-5 py-7 sideways:py-4 sm:px-8">
             {word.relatedTo ? (
               <RelatedDetail term={word.headword} origin={word.relatedTo} senses={word.senses} />
+            ) : word.listedAffix ? (
+              <AffixDetail word={word} />
             ) : word.isSaved ? (
               <SavedDetail word={word} />
             ) : (
@@ -152,7 +155,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
             )}
             {isIntroduced && <p>例句裡看不懂的字，點一下就看得到意思。</p>}
             {isIntroduced && <WordPartsGuide opens="first-time" />}
-            {!word.isSaved && (
+            {!word.isSaved && !word.listedAffix && (
               <p className="text-muted-foreground">
                 {section && (
                   <>

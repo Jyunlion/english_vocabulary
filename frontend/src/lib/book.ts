@@ -5,6 +5,9 @@ export type Sense = { partOfSpeech: string; meaning: string }
 export type Related = Sense & { relation: 'derivative' | 'synonym' | 'antonym'; term: string }
 export type Example = { text: string; translation: string; focus: string[] | null; audio: Clip | null }
 
+export type AffixSample = { headword: string; parts: WordPart[]; senses: Sense[] }
+export type AffixDetail = { variants: string[]; meaning: string; sample: AffixSample }
+
 export type Option = { term: string; meaning: string }
 
 export type Marked = Pick<Example, 'text' | 'focus'>
@@ -28,6 +31,7 @@ export type Word = {
   relatedTo?: Pick<Word, 'headword' | 'senses'> & Pick<Related, 'relation'> & { example: Marked | null }
   options?: Option[]
   isSaved?: true
+  listedAffix?: AffixDetail
 }
 
 export const relationLabel: Record<Related['relation'], string> = {

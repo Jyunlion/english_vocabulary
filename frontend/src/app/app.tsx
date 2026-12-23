@@ -13,7 +13,7 @@ import { ImportPage } from '@/features/import/import-page'
 import { CalendarPage } from '@/features/learned/calendar-page'
 import { LearnedPage } from '@/features/learned/learned-page'
 import { ListenPage, SectionListenPage } from '@/features/learned/listen-page'
-import { RelatedTermsPage, PracticePage, ReadingPracticePage, SavedWordsPage, SectionRelatedTermsPage, SectionPracticePage } from '@/features/learned/practice-page'
+import { AffixPracticePage, RelatedTermsPage, PracticePage, ReadingPracticePage, SavedWordsPage, SectionRelatedTermsPage, SectionPracticePage } from '@/features/learned/practice-page'
 import { keptSession } from '@/features/study/kept-session'
 import { StudyPage } from '@/features/study/study-page'
 import { TodayPage } from '@/features/today/today-page'
@@ -86,6 +86,7 @@ function Gate() {
     <Routes>
       <Route path="/study" element={<StudyPage />} />
       <Route path="/practice/related" element={<RelatedTermsPage />} />
+      <Route path="/practice/affixes" element={<AffixPracticePage />} />
       <Route path="/practice/saved" element={<SavedWordsPage />} />
       <Route path="/practice/:words" element={<PracticePage />} />
       <Route path="/listen/:words" element={<ListenPage />} />

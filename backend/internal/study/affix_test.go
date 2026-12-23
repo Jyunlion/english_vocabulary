@@ -39,3 +39,38 @@ func TestAffixesLinkToTheirSectionAndShowWhetherAnyWordIsLearned(t *testing.T) {
 		}
 	}
 }
+
+func TestLearnedAffixesWaitUntilTheyAreRemembered(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 1)
+	file := booktest.File("lantern")
+	sample := book.AffixSample{Headword: "sample", Senses: []book.Sense{{PartOfSpeech: "名", Meaning: "樣本"}}}
+	file.Affixes = []book.Affix{{Affix: "test-", Meaning: "for tests", Sample: sample}}
+	if err := book.NewStore(f.pool).Import(ctx, file); err != nil {
+		t.Fatal(err)
+	}
+	expectWaiting := func(want bool) {
+		t.Helper()
+		affixes, err := f.service.Affixes(ctx)
+		if err != nil || len(affixes) != 1 || affixes[0].IsWaiting != want {
+			t.Fatalf("want waiting %v, got %+v, %v", want, affixes, err)
+		}
+	}
+	expectWaiting(false)
+	f.learn(f.queue()[0].Word.ID)
+	expectWaiting(true)
+	if err := f.service.RememberAffix(ctx, "test-"); err != nil {
+		t.Fatal(err)
+	}
+	expectWaiting(false)
+	f.now = f.now.AddDate(0, 0, 30)
+	expectWaiting(true)
+	if err := f.service.RememberAffix(ctx, "test-"); err != nil {
+		t.Fatal(err)
+	}
+	expectWaiting(false)
+	if err := f.service.ForgetAffix(ctx, "test-"); err != nil {
+		t.Fatal(err)
+	}
+	expectWaiting(true)
+}
