@@ -23,6 +23,10 @@ export function ChoiceCard({ word, origin, options, chosen, onChosen, onAnswered
   }, [])
 
   useEffect(() => {
+    if (chosen) window.scrollTo(0, document.documentElement.scrollHeight)
+  }, [chosen])
+
+  useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
       const option = shown[Number(event.key) - 1]
