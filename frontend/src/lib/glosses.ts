@@ -41,7 +41,7 @@ function withoutContraction(word: string) {
   return word.replace(/['’].*/, '')
 }
 
-function baseForms(word: string) {
+export function baseForms(word: string) {
   return inflections.flatMap(([ending, bases]) => {
     const stem = word.slice(0, -ending.length)
     if (!word.endsWith(ending) || stem.length < minBaseLength) return []

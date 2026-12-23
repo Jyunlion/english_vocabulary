@@ -394,6 +394,31 @@ func TestArticlesAreAddedAndDeleted(t *testing.T) {
 	c.expect(http.StatusNotFound, "DELETE", path, "")
 }
 
+func TestOfflineCopyHoldsWordsAndWholeReadings(t *testing.T) {
+	c := newClient(t)
+	c.expect(http.StatusUnauthorized, "GET", "/api/offline-copy", "")
+	c.signIn()
+	c.expect(http.StatusOK, "POST", "/api/imports", `{"readings":[{"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"paragraphs":[{"text":"A pen.","translation":"一枝筆。"}]}]}`)
+	c.expect(http.StatusCreated, "POST", "/api/readings", `{"title":"Mine","text":"Hello there."}`)
+	var offline struct {
+		Words    []struct{ Headword, Status string }
+		Readings []struct {
+			ID         int64
+			Paragraphs []struct{ Text string }
+			WordIDs    []int64
+		}
+	}
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/offline-copy", "").Body.Bytes(), &offline); err != nil {
+		t.Fatal(err)
+	}
+	if len(offline.Words) == 0 || offline.Words[0].Headword == "" || offline.Words[0].Status != "new" {
+		t.Fatalf("got words %+v", offline.Words)
+	}
+	if len(offline.Readings) != 2 || offline.Readings[1].Paragraphs[0].Text == "" || offline.Readings[1].WordIDs == nil {
+		t.Fatalf("got readings %+v", offline.Readings)
+	}
+}
+
 func TestNotesAreValidated(t *testing.T) {
 	c := newClient(t)
 	c.signIn()

@@ -1,0 +1,60 @@
+import { api, isUnreachable } from '@/lib/api'
+
+const cacheName = 'content-copies'
+const savedOnHeader = 'X-Saved-On'
+const slowNetworkMs = 4000
+
+export async function saveCopy(path: string, value: unknown, day = '') {
+  if (!('caches' in window)) return
+  const cache = await caches.open(cacheName)
+  await cache.put(keyOf(path), new Response(JSON.stringify(value), { headers: { [savedOnHeader]: day } }))
+}
+
+export async function savedCopy<T>(path: string) {
+  const response = await find(path)
+  return response && ((await response.json()) as T)
+}
+
+export async function copySavedOn(path: string) {
+  return (await find(path))?.headers.get(savedOnHeader)
+}
+
+export async function forgetCopies() {
+  if ('caches' in window) await caches.delete(cacheName)
+}
+
+type Sources<T> = { load?: () => Promise<T>; otherwise?: () => Promise<T | undefined> }
+
+export async function withCopy<T>(path: string, { load = () => api<T>(path), otherwise }: Sources<T> = {}): Promise<T> {
+  const fresh = load().then((value) => {
+    void saveCopy(path, value).catch(() => undefined)
+    return value
+  })
+  const copy = async () => (await savedCopy<T>(path)) ?? (await otherwise?.())
+  return withFallback(fresh, copy)
+}
+
+export async function withFallback<T>(fresh: Promise<T>, copy: () => Promise<T | undefined>): Promise<T> {
+  let timer: number | undefined
+  const slow = new Promise<T>((resolve) => {
+    timer = window.setTimeout(() => void copy().then((value) => value !== undefined && resolve(value), () => undefined), slowNetworkMs)
+  })
+  try {
+    return await Promise.race([fresh, slow])
+  } catch (error) {
+    const value = isUnreachable(error) ? await copy().catch(() => undefined) : undefined
+    if (value === undefined) throw error
+    return value
+  } finally {
+    window.clearTimeout(timer)
+  }
+}
+
+async function find(path: string) {
+  if (!('caches' in window)) return undefined
+  return caches.match(keyOf(path), { cacheName })
+}
+
+function keyOf(path: string) {
+  return `/copies${path}`
+}

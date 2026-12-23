@@ -66,6 +66,11 @@ func (h studyHandler) search(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, results, err)
 }
 
+func (h studyHandler) offlineCopy(w http.ResponseWriter, r *http.Request) {
+	offline, err := h.study.OfflineCopy(r.Context())
+	respond(w, r, offline, err)
+}
+
 func (h studyHandler) finishOptions(w http.ResponseWriter, r *http.Request) {
 	options, err := h.study.FinishOptions(r.Context())
 	respond(w, r, options, err)

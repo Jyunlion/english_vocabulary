@@ -4,6 +4,7 @@ import { ChevronLeft } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
+import { renewOfflineCopy } from '@/features/book/offline-copy'
 import { api } from '@/lib/api'
 import { useSummary } from '@/lib/summary'
 import { openArchives } from './archives'
@@ -103,6 +104,7 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
       }),
     )
     for (const key of ['summary', 'sections', 'readings', 'affixes', 'guides', 'audio', 'glosses']) void queryClient.invalidateQueries({ queryKey: [key] })
+    if (uploads.some(({ kind }) => kind !== 'audio')) void renewOfflineCopy().catch(() => undefined)
   }
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {

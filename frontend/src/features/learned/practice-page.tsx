@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Card, type Choice } from '@/features/study/card'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
-import { fromToday, learnedWords, useSection, type StudiedWord } from '@/features/book/api'
+import { fromToday, learnedWords, useReadingWords, useSection, type StudiedWord } from '@/features/book/api'
 import { answer, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
@@ -43,11 +43,7 @@ export function PracticePage() {
 export function ReadingPracticePage() {
   const { readingId = '' } = useParams()
   const reading = readingPath(readingId)
-  const words = useQuery({
-    queryKey: ['readings', readingId, 'words'],
-    queryFn: async () => (await api<{ words: StudiedWord[] }>(`${reading}/words`)).words,
-    staleTime: Infinity,
-  })
+  const words = useReadingWords(readingId)
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       {words.isSuccess ? (

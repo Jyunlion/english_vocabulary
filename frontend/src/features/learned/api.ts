@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
+import { withCopy } from '@/lib/copies'
 import { savedFirst } from '@/lib/outbox'
 
 export type ForgottenWord = StudiedWord & { times: number }
@@ -27,5 +28,9 @@ export function chosenWords({ days, oftenForgotten, forgottenLately, lookalikes 
 }
 
 export function useLearned() {
-  return useQuery({ queryKey: ['learned'], queryFn: () => savedFirst(() => api<Learned>('/learned')) })
+  return useQuery({
+    queryKey: ['learned'],
+    queryFn: () => withCopy<Learned>('/learned', { load: () => savedFirst(() => api<Learned>('/learned')) }),
+    networkMode: 'always',
+  })
 }

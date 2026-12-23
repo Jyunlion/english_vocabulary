@@ -12,7 +12,7 @@ export function ReadingLists() {
   const extra = readings.filter((reading) => reading.extra)
   const own = readings.filter((reading) => reading.own)
   const book = readings.filter((reading) => !reading.extra && !reading.own)
-  if (!summary || summary.wordCount === 0) return null
+  if (readings.length + affixes.length === 0 && (!summary || summary.wordCount === 0)) return null
   return (
     <div className="mb-8 border-t">
       {affixes.length > 0 && (
@@ -47,7 +47,7 @@ export function ReadingLists() {
         </details>
       )}
       <ReadingList title="書裡的短文" readings={book} />
-      <ReadingList title="延伸短文" readings={extra} learnedThroughPage={summary.learnedThroughPage} />
+      <ReadingList title="延伸短文" readings={extra} learnedThroughPage={summary?.learnedThroughPage} />
       <ReadingList title="我的文章" readings={own} />
       <Link
         to="/articles/new"

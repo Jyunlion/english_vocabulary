@@ -1000,3 +1000,26 @@ test('a finished day does not ask for more when opened offline', async () => {
   expect(screen.getByRole('heading', { name: '今天的一輪做完了' })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: /還是可以學/ })).not.toBeInTheDocument()
 })
+
+test('texts, their practice and the search work offline without being opened before', async () => {
+  const stored = new Map<string, Response>()
+  const cache = { put: async (key: string, response: Response) => void stored.set(key, response) }
+  vi.stubGlobal('caches', { open: async () => cache, match: async (key: string) => stored.get(key)?.clone(), delete: async () => stored.clear() })
+  const known = { ...word, status: 'learning', known: false, dueInDays: 3, affix: 're-', via: null }
+  const reading = { id: 4, title: 'A Long Walk', translation: '走很遠', page: 1, extra: true, own: false, finished: false, paragraphs: [{ text: 'My pen is refillable.', translation: '我的筆可以換芯。', focus: ['refillable'] }] }
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [known], readings: [{ ...reading, wordIds: [7] }] } }]
+  open('/')
+  await screen.findByRole('link', { name: '開始' })
+  await vi.waitFor(() => expect([...stored.keys()]).toContain('/copies/offline-copy'))
+  cleanup()
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
+  open('/readings/4')
+  await userEvent.click(await screen.findByRole('button', { name: 'refillable' }))
+  expect(await screen.findAllByText('可重新裝填的')).not.toHaveLength(0)
+  cleanup()
+  open('/readings/4/practice')
+  expect(await screen.findByRole('button', { name: '看英文，想意思' })).toBeInTheDocument()
+  cleanup()
+  open('/book?q=refil')
+  expect(await screen.findByText('找到 1 個單字。')).toBeInTheDocument()
+})
