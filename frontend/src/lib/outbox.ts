@@ -33,6 +33,10 @@ export function isWaiting(path: string) {
   return read().findLast((entry) => entry.path === path)?.method === 'PUT'
 }
 
+export function waitingUnder(path: string) {
+  return read().filter((entry) => entry.path.startsWith(`${path}/`))
+}
+
 export function sendWaiting(): Promise<void> {
   window.clearTimeout(retryTimer)
   sending ??= sendAll().finally(() => {
