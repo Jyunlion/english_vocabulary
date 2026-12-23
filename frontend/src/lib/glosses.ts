@@ -36,6 +36,10 @@ export function useGlosses() {
   return data ?? none
 }
 
+export async function forgetOldGlosses() {
+  await fetch('/api/glosses', { cache: 'reload' }).catch(() => undefined)
+}
+
 export function meaningOf(glosses: Glosses, text: string) {
   const word = text.toLowerCase().replace('’', "'")
   const contraction = contractionOf(word)

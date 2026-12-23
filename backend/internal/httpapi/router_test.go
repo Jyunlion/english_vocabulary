@@ -281,6 +281,20 @@ func TestUploadAudio(t *testing.T) {
 	}
 }
 
+func TestLastImportSaysWhenContentChanged(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	started := time.Now().Add(-time.Minute)
+	c.expect(http.StatusOK, "POST", "/api/imports", `{"glosses": [{"word": "harbor", "meaning": "港口"}, {"word": "boat", "meaning": "船"}]}`)
+	var last book.LastImport
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/imports", "").Body.Bytes(), &last); err != nil {
+		t.Fatal(err)
+	}
+	if last.GlossCount != 2 || last.ImportedAt == nil || last.ImportedAt.Before(started) {
+		t.Fatalf("got %+v", last)
+	}
+}
+
 func TestUploadWordsKeepsOtherFilesAndProgress(t *testing.T) {
 	c := newClient(t)
 	c.signIn()

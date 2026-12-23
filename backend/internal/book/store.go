@@ -48,6 +48,9 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 		if err := importGlosses(ctx, tx, file.Glosses); err != nil {
 			return fmt.Errorf("glosses: %w", err)
 		}
+		if err := recordImport(ctx, tx); err != nil {
+			return fmt.Errorf("record import: %w", err)
+		}
 		return nil
 	})
 }
