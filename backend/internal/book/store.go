@@ -45,6 +45,9 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 		if err := importSentences(ctx, tx, file.Sentences); err != nil {
 			return fmt.Errorf("sentences: %w", err)
 		}
+		if err := importGlosses(ctx, tx, file.Glosses); err != nil {
+			return fmt.Errorf("glosses: %w", err)
+		}
 		return nil
 	})
 }

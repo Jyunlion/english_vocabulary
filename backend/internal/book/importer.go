@@ -15,6 +15,7 @@ type ImportFile struct {
 	Affixes   []Affix          `json:"affixes"`
 	Guides    []ImportGuide    `json:"guides"`
 	Sentences []ImportSentence `json:"sentences"`
+	Glosses   []Gloss          `json:"glosses"`
 }
 
 type ImportSection struct {
@@ -58,8 +59,8 @@ func (f ImportFile) WordCount() int {
 }
 
 func (f ImportFile) validate() error {
-	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 && len(f.Guides) == 0 && len(f.Sentences) == 0 {
-		return errors.New("content has no sections, readings, affixes, guides or sentences")
+	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 && len(f.Guides) == 0 && len(f.Sentences) == 0 && len(f.Glosses) == 0 {
+		return errors.New("content has no sections, readings, affixes, guides, sentences or glosses")
 	}
 	var problems []error
 	for _, section := range f.Sections {
@@ -105,6 +106,16 @@ func (f ImportFile) validate() error {
 		seenSentences[sentence.Headword] = true
 		if err := sentence.validate(); err != nil {
 			problems = append(problems, fmt.Errorf("sentence for %q: %w", sentence.Headword, err))
+		}
+	}
+	seenGlosses := map[string]bool{}
+	for _, gloss := range f.Glosses {
+		if seenGlosses[gloss.Word] {
+			problems = append(problems, fmt.Errorf("duplicate gloss for %q", gloss.Word))
+		}
+		seenGlosses[gloss.Word] = true
+		if err := gloss.validate(); err != nil {
+			problems = append(problems, fmt.Errorf("gloss for %q: %w", gloss.Word, err))
 		}
 	}
 	return errors.Join(problems...)
