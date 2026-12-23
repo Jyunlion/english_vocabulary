@@ -8,13 +8,15 @@ import { Button } from '@/components/ui/button'
 import { preloadAudio } from '@/lib/audio-cache'
 import { hasChosenAutoPlay, isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater, useOutbox } from '@/lib/outbox'
+import { api } from '@/lib/api'
 import { recordStep } from '@/lib/pace'
 import { reviewsWithSentences } from '@/lib/review-sentences'
+import { useReturnAfterLongAway } from '@/lib/use-return'
 import { canLearnMore, describeBacklog, describeJourney, describeWeek, hasFinishedBook, inRound, useSummary } from '@/lib/summary'
 import { RelatedTermsLink } from '@/features/learned/related-terms-link'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
-import { keepSession, keepSteps, keptSteps, loadSession } from './kept-session'
+import { keepSession, keepSteps, keptSession, keptSteps, loadSession } from './kept-session'
 import { LeaveLink } from './leave-link'
 import { RoundHeader } from './round-header'
 import {
@@ -62,6 +64,11 @@ export function StudyPage() {
     networkMode: 'always',
     staleTime: Infinity,
     gcTime: 0,
+  })
+  useReturnAfterLongAway(() => {
+    const isRoundFinished = keptSession()?.pending.length === 0
+    if (isRoundFinished) return
+    void api('/session').then(() => setRound((current) => current + 1), () => undefined)
   })
   if (!queue.isSuccess) {
     return (

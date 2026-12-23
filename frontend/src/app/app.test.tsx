@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, waitForElementToBeRemoved } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, waitForElementToBeRemoved } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
@@ -493,6 +493,28 @@ test('a round kept in an unknown shape is replaced by the one from the server', 
   localStorage.setItem('study-round', JSON.stringify({ day: studyDay(), value: {} }))
   open('/study')
   expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+})
+
+test('coming back after a while shows the round as it is on the server', async () => {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get')
+  const switchTo = (state: DocumentVisibilityState) => {
+    visibility.mockReturnValue(state)
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+  }
+  vi.useFakeTimers({ toFake: ['Date'] })
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: { ...word, id: 8, headword: 'replayable' }, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 1, spare: [], knownToday: 0 }
+  switchTo('hidden')
+  vi.setSystemTime(Date.now() + 60_000)
+  switchTo('visible')
+  expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+  switchTo('hidden')
+  vi.setSystemTime(Date.now() + 11 * 60_000)
+  switchTo('visible')
+  expect(await screen.findByRole('heading', { name: 'replayable' })).toBeInTheDocument()
+  visibility.mockRestore()
+  vi.useRealTimers()
 })
 
 test('a forgotten word says when it is asked again', async () => {
