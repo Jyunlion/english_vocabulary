@@ -901,6 +901,39 @@ test('a synonym can be picked out of four, and a wrong pick is asked again', asy
   await waitFor(() => expect(changesSent()).toEqual(['DELETE /api/related-terms/top%20up']))
 })
 
+test('learned prefixes and roots are practised from the table until they are remembered', async () => {
+  const listed = [['re-', '再，回'], ['lum', '光'], ['port', '帶'], ['sub-', '下面'], ['tele-', '遠']].map(([affix, translation], index) => ({
+    affix,
+    translation,
+    variants: [],
+    meaning: `meaning ${index}`,
+    sectionId: index + 1,
+    learned: index < 2,
+    timesForgotten: index,
+    isWaiting: index < 2,
+    sample: { headword: `sample${index}`, parts: [], senses: [{ partOfSpeech: '名', meaning: `例字${index}` }] },
+  }))
+  replies['GET /api/affixes'] = [{ status: 200, body: { affixes: listed } }]
+  replies['PUT /api/affixes/re-/remembered'] = [{ status: 204 }]
+  replies['DELETE /api/affixes/lum/remembered'] = [{ status: 204 }]
+  open('/affixes')
+  await userEvent.click(await screen.findByRole('link', { name: '練習學過的 2 個' }))
+  expect(screen.queryByRole('button', { name: /想單字/ })).not.toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('button', { name: '四個選一個，像考試那樣' }))
+  const asked = () => listed.find(({ affix }) => screen.getByRole('heading', { level: 1 }).textContent?.startsWith(affix))!
+  for (let turn = 0; turn < 3; turn++) {
+    const { affix, translation, sample } = asked()
+    const isMissed = affix === 'lum' && !changesSent().includes('DELETE /api/affixes/lum/remembered')
+    await userEvent.click(screen.getAllByRole('button', { name: isMissed ? /^(帶|下面|遠)$/ : translation })[0])
+    expect(screen.getByText(sample.headword)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+    if (isMissed) await waitFor(() => expect(changesSent()).toContain('DELETE /api/affixes/lum/remembered'))
+  }
+  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '回到一覽表' })).toHaveAttribute('href', '/affixes')
+  await waitFor(() => expect(changesSent().toSorted()).toEqual(['DELETE /api/affixes/lum/remembered', 'PUT /api/affixes/re-/remembered']))
+})
+
 test('often forgotten words can be picked out of four meanings', async () => {
   const forgotten = [['refillable', '可重新裝填的'], ['lamp', '燈'], ['river', '河流'], ['chair', '椅子']].map(([headword, meaning], index) => ({
     ...word,

@@ -517,4 +517,6 @@ func TestRelatedTermsAreRemembered(t *testing.T) {
 	c.expect(http.StatusNoContent, "DELETE", "/api/related-terms/locksmith", "")
 	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/related-terms/"+strings.Repeat("a", 101), "")
 	c.expect(http.StatusOK, "GET", "/api/related-terms", "")
+	c.expect(http.StatusNoContent, "PUT", "/api/affixes/re-/remembered", "")
+	c.expect(http.StatusNoContent, "DELETE", "/api/affixes/re-/remembered", "")
 }

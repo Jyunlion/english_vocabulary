@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { Button } from '@/components/ui/button'
 import { fromToday } from '@/features/book/api'
+import { AffixesLink } from '@/features/learned/affixes-link'
 import { RelatedTermsLink } from '@/features/learned/related-terms-link'
 import { SavedWordsLink } from '@/features/learned/saved-words-link'
 import { practiceLeft } from '@/features/learned/kept-practice'
@@ -30,6 +31,7 @@ export function Assignment({ summary }: { summary: Summary }) {
         <ForgottenPractice summary={summary} />
         <SavedWordsLink />
         <RelatedTermsLink />
+        <AffixesLink />
       </section>
     )
   }
@@ -49,6 +51,7 @@ export function Assignment({ summary }: { summary: Summary }) {
         <ForgottenPractice summary={summary} />
         <SavedWordsLink />
         <RelatedTermsLink />
+        <AffixesLink />
       </section>
     )
   }

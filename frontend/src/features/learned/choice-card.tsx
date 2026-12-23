@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { AffixExplanation } from '@/components/word/affix-detail'
 import { Highlighted } from '@/components/word/highlighted'
 import { RelatedOrigin } from '@/components/word/related-prompt'
 import { WordParts } from '@/components/word/word-parts'
@@ -98,7 +99,8 @@ export function ChoiceCard({ word, origin, options, chosen, onChosen, onAnswered
   )
 }
 
-function Explanation({ word: { parts, headword, examples } }: { word: StudiedWord }) {
+function Explanation({ word: { parts, headword, examples, listedAffix } }: { word: StudiedWord }) {
+  if (listedAffix) return <AffixExplanation affix={listedAffix} />
   const example = examples.at(0)
   return (
     <div className="space-y-5 pt-2">
