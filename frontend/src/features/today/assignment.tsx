@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { Button } from '@/components/ui/button'
 import { fromToday } from '@/features/book/api'
-import { DerivativesLink } from '@/features/learned/derivatives-link'
+import { RelatedTermsLink } from '@/features/learned/related-terms-link'
 import { practiceLeft } from '@/features/learned/kept-practice'
 import { minutesFor } from '@/lib/pace'
 import { cameBackAfterBreak, canLearnMore, describeBacklog, inRound, isExtra, stepsInRound, type Summary } from '@/lib/summary'
@@ -24,7 +24,7 @@ export function Assignment({ summary }: { summary: Summary }) {
           </div>
         )}
         <ForgottenPractice summary={summary} />
-        <DerivativesLink />
+        <RelatedTermsLink />
       </section>
     )
   }
@@ -42,7 +42,7 @@ export function Assignment({ summary }: { summary: Summary }) {
           </div>
         )}
         <ForgottenPractice summary={summary} />
-        <DerivativesLink />
+        <RelatedTermsLink />
       </section>
     )
   }

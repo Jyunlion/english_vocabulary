@@ -81,12 +81,12 @@ func (h studyHandler) learned(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, learned, err)
 }
 
-func (h studyHandler) derivatives(w http.ResponseWriter, r *http.Request) {
-	derivatives, err := h.study.Derivatives(r.Context())
-	respond(w, r, derivatives, err)
+func (h studyHandler) relatedTerms(w http.ResponseWriter, r *http.Request) {
+	terms, err := h.study.RelatedTerms(r.Context())
+	respond(w, r, terms, err)
 }
 
-func (h studyHandler) derivative(change func(ctx context.Context, term string) error) http.HandlerFunc {
+func (h studyHandler) relatedTerm(change func(ctx context.Context, term string) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if err := change(r.Context(), r.PathValue("term")); err != nil {
 			writeStudyError(w, r, err)

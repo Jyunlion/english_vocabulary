@@ -1,8 +1,8 @@
 import { ChevronDown } from 'lucide-react'
-import { useDerivatives } from '@/features/learned/api'
+import { useRelatedTerms } from '@/features/learned/api'
 
 export function BookSize({ wordCount }: { wordCount: number }) {
-  const { data } = useDerivatives()
+  const { data } = useRelatedTerms()
   if (!data) return null
   const { headwords, derivatives, synonyms } = data.size
   return (
@@ -19,16 +19,12 @@ export function BookSize({ wordCount }: { wordCount: number }) {
             {wordCount > headwords && `有些字在書裡出現兩次以上，所以進度算 ${counted(wordCount)} 個。`}
           </dd>
         </div>
-        {derivatives > 0 && (
+        {derivatives + synonyms > 0 && (
           <div>
-            <dt className="font-bold">衍生字 {counted(derivatives)} 個</dt>
-            <dd>寫在主要單字的說明裡，學過那個單字後就可以練。已經記得 {counted(data.remembered)} 個。</dd>
-          </div>
-        )}
-        {synonyms > 0 && (
-          <div>
-            <dt className="font-bold">同義字和反義字 {counted(synonyms)} 個</dt>
-            <dd>寫在主要單字的說明裡對照著看，不出題。</dd>
+            <dt className="font-bold">
+              衍生字 {counted(derivatives)} 個，同義字 {counted(synonyms)} 個
+            </dt>
+            <dd>寫在主要單字的說明裡，學過那個單字後，每天做完可以接著練。已經記得 {counted(data.remembered)} 個。</dd>
           </div>
         )}
       </dl>

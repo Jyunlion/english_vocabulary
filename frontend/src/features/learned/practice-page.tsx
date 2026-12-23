@@ -7,13 +7,13 @@ import { Card, type Choice } from '@/features/study/card'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { fromToday, learnedWords, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
-import { answer, derivativesPath, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
+import { answer, relatedTermsPath, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { api } from '@/lib/api'
 import { saveLater } from '@/lib/outbox'
-import { chosenWords, derivativePath, useDerivatives, useLearned } from './api'
-import { derivativesOf } from './derivatives'
+import { chosenWords, relatedTermPath, useRelatedTerms, useLearned } from './api'
+import { relatedTermsOf } from './related-terms'
 
 const preloadedWords = 4
 
@@ -42,17 +42,17 @@ export function PracticePage() {
   )
 }
 
-export function DerivativesPage() {
-  const derivatives = useDerivatives()
+export function RelatedTermsPage() {
+  const terms = useRelatedTerms()
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      {derivatives.isSuccess && derivatives.isFetchedAfterMount ? (
-        <Round chosen="derivatives" words={derivatives.data.derivatives} />
+      {terms.isSuccess && terms.isFetchedAfterMount ? (
+        <Round chosen="related" words={terms.data.related} />
       ) : (
         <div className="px-5 py-6">
           <LeaveLink to="/learned" />
           <div className="mt-6">
-            <QueryState query={derivatives}>{() => null}</QueryState>
+            <QueryState query={terms}>{() => null}</QueryState>
           </div>
         </div>
       )}
@@ -85,14 +85,14 @@ export function SectionPracticePage() {
   return <SectionRound sectionId={sectionId} chosen={sectionPath(sectionId)} wordsOf={learnedWords} titleOf={({ affix }) => affix} />
 }
 
-export function SectionDerivativesPage() {
+export function SectionRelatedTermsPage() {
   const { sectionId = '' } = useParams()
   return (
     <SectionRound
       sectionId={sectionId}
-      chosen={derivativesPath(sectionId)}
-      wordsOf={(section) => derivativesOf(learnedWords(section))}
-      titleOf={({ affix }) => `${affix} 的衍生字`}
+      chosen={relatedTermsPath(sectionId)}
+      wordsOf={(section) => relatedTermsOf(learnedWords(section))}
+      titleOf={({ affix }) => `${affix} 的衍生字和同義字`}
     />
   )
 }
@@ -130,7 +130,7 @@ function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/
   const [words] = useState(startingWords)
   const { clue, total, pending, steps } = practice
   const current = pending.at(0)
-  const areDerivatives = words.some(({ derivedFrom }) => derivedFrom)
+  const areRelatedTerms = words.some(({ relatedTo }) => relatedTo)
 
   useEffect(() => {
     const upcoming = pending.slice(0, preloadedWords).filter(({ audio }) => audio)
@@ -153,15 +153,15 @@ function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/
   }
 
   function rate(word: StudiedWord, forgot: boolean) {
-    if (word.derivedFrom && forgot) saveLater(derivativePath(word.headword), 'DELETE')
-    if (word.derivedFrom && !forgot && !practice.missed.includes(word.id)) saveLater(derivativePath(word.headword), 'PUT')
+    if (word.relatedTo && forgot) saveLater(relatedTermPath(word.headword), 'DELETE')
+    if (word.relatedTo && !forgot && !practice.missed.includes(word.id)) saveLater(relatedTermPath(word.headword), 'PUT')
     show(answer(practice, forgot))
   }
 
   function undo() {
     const step = steps.at(-1)
     const word = words.find(({ id }) => id === step?.wordId)
-    if (word?.derivedFrom && !step?.forgot && !step?.wasMissed) saveLater(derivativePath(word.headword), 'DELETE')
+    if (word?.relatedTo && !step?.forgot && !step?.wasMissed) saveLater(relatedTermPath(word.headword), 'DELETE')
     show(undoAnswer(practice, words), true)
   }
 
@@ -183,9 +183,9 @@ function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/
               看英文，想意思
             </Button>
             <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'parts' })}>
-              {areDerivatives ? '看中文和原本的單字，想衍生字' : '看中文和構詞，想單字'}
+              {areRelatedTerms ? '看中文和相關的單字，想這個字' : '看中文和構詞，想單字'}
             </Button>
-            {!areDerivatives && (
+            {!areRelatedTerms && (
               <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'sentence' })}>
                 看例句，想單字
               </Button>
@@ -224,7 +224,7 @@ function Round({ chosen, title, words: startingWords, leaveTo: usualLeaveTo = '/
           total={total}
           missed={words.filter(({ id }) => practice.missed.includes(id))}
           leaveTo={leaveTo}
-          canSchedule={!areDerivatives}
+          canSchedule={!areRelatedTerms}
           isScheduled={practice.scheduled ?? false}
           onScheduled={() => markScheduled(chosen)}
           onRepeat={(missed) => show({ ...startPractice(missed, clue), title })}
@@ -268,7 +268,7 @@ function Finished({ total, missed, leaveTo, canSchedule, isScheduled, onSchedule
         </ul>
       )}
       <p role="status" className="mt-3">
-        {isAskedForTomorrow ? '好，明天會先複習這幾個。' : canSchedule ? '練習不影響原本的複習安排，該複習時還是會出現。' : '一次就記得的不會再問，還不熟的下次練衍生字時會再出現。'}
+        {isAskedForTomorrow ? '好，明天會先複習這幾個。' : canSchedule ? '練習不影響原本的複習安排，該複習時還是會出現。' : '一次就記得的不會再問，還不熟的下次練習時會再出現。'}
       </p>
       {review.error && (
         <p role="alert" className="mt-3 text-destructive">

@@ -3,7 +3,7 @@ import type { StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
 import { withCopy } from '@/lib/copies'
 import { isWaiting, savedFirst } from '@/lib/outbox'
-import { derivativesOf } from './derivatives'
+import { relatedTermsOf } from './related-terms'
 
 export type ForgottenWord = StudiedWord & { times: number }
 export type LookalikeWord = StudiedWord & { looksLike: string }
@@ -28,7 +28,7 @@ export function chosenWords({ days, oftenForgotten, forgottenLately, lookalikes 
   return days.find(({ date }) => date === chosen)?.words ?? []
 }
 
-type WaitingDerivatives = {
+type WaitingTerms = {
   size: { headwords: number; derivatives: number; synonyms: number }
   remembered: number
   waiting: number
@@ -36,17 +36,17 @@ type WaitingDerivatives = {
   words: StudiedWord[]
 }
 
-export function derivativePath(term: string) {
-  return `/derivatives/${encodeURIComponent(term)}`
+export function relatedTermPath(term: string) {
+  return `/related-terms/${encodeURIComponent(term)}`
 }
 
-export function useDerivatives(enabled = true) {
+export function useRelatedTerms(enabled = true) {
   return useQuery({
-    queryKey: ['derivatives'],
+    queryKey: ['related-terms'],
     queryFn: async () => {
-      const { terms, words, ...counts } = await withCopy<WaitingDerivatives>('/derivatives', { load: () => savedFirst(() => api<WaitingDerivatives>('/derivatives')) })
-      const derivatives = derivativesOf(words).filter(({ headword }) => terms.includes(headword) && !isWaiting(derivativePath(headword)))
-      return { ...counts, derivatives }
+      const { terms, words, ...counts } = await withCopy<WaitingTerms>('/related-terms', { load: () => savedFirst(() => api<WaitingTerms>('/related-terms')) })
+      const related = relatedTermsOf(words).filter(({ headword }) => terms.includes(headword) && !isWaiting(relatedTermPath(headword)))
+      return { ...counts, related }
     },
     enabled,
     networkMode: 'always',
