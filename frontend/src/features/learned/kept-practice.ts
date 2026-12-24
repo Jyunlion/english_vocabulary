@@ -47,10 +47,15 @@ export function keepPractice(chosen: string, { clue, pending, ...practice }: Pra
 export function dropGoneWords(chosen: string, words: StudiedWord[]) {
   const { [chosen]: practice, ...others } = stored()
   if (!practice) return
+  const left = withoutGone(practice, words)
+  const isGone = practice.pending.length > 0 && left.pending.length === 0
+  keep(storageKey, isGone ? others : { ...others, [chosen]: left })
+}
+
+function withoutGone(practice: Stored, words: StudiedWord[]): Stored {
   const isHere = (id: number) => words.some((word) => word.id === id)
-  const pending = practice.pending.filter(isHere)
-  const isGone = practice.pending.length > 0 && pending.length === 0
-  keep(storageKey, isGone ? others : { ...others, [chosen]: { ...practice, pending, missed: practice.missed.filter(isHere) } })
+  const gone = new Set([...practice.pending, ...practice.missed].filter((id) => !isHere(id)))
+  return { ...practice, total: practice.total - gone.size, pending: practice.pending.filter(isHere), missed: practice.missed.filter(isHere) }
 }
 
 export function wasPractised(chosen: string) {
@@ -110,9 +115,11 @@ export function startPractice(words: StudiedWord[], clue: Clue | null = null): P
 }
 
 export function resumePractice(chosen: string, words: StudiedWord[], showsFinished = false): Practice {
-  const { pending: ids = [], ...practice } = stored()[chosen] ?? {}
+  const started = stored()[chosen]
+  if (!started) return startPractice(words)
+  const { pending: ids, ...practice } = withoutGone(started, words)
   const pending = ids.flatMap((id) => words.find((word) => word.id === id) ?? [])
-  const isWanted = pending.length > 0 || (showsFinished && isFinished(stored()[chosen]))
+  const isWanted = pending.length > 0 || (showsFinished && isFinished(started))
   if (!isWanted || !practice.clue) return { ...startPractice(words), asks: practice.asks }
   return { ...startPractice(words), ...practice, pending }
 }
