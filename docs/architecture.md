@@ -77,9 +77,10 @@ erDiagram
 | `study` | `remembered_terms` | 記得的衍生字、同義字與字首字根 |
 | `study` | `saved_words` | 讀文章時自己收的字 |
 | `study` | `activities` | 練習的每一題與讀完的每一篇 |
+| `study` | `exam_results` | 每次小考的日期、答對題數與總題數 |
 | `auth` | `sessions` | 只存 token 的雜湊 |
 
-- `words.detail` 是 JSONB，放音標、構詞、意義、例句與音檔起訖秒數。它們永遠跟著單字一起讀寫，不單獨查詢，所以不拆表。`readings.paragraphs` 也是同樣的理由。
+- `words.detail` 是 JSONB，放音標、構詞、意義、例句與音檔起訖秒數。它們永遠跟著單字一起讀寫，不單獨查詢，所以不拆表。`readings.paragraphs` 與 `readings.questions`（閱讀測驗題，預設空陣列）也是同樣的理由。
 - `cards` 有資料列代表已經看過，`last_reviewed_on` 有值才算學過；`already_known` 是自己說早就會的，不佔每天的新單字個數。
 - 音檔和頁面圖片用 `bytea`。音檔的雜湊由資料庫計算，用來略過沒變動的上傳和當作 ETag。
 - `affixes`、`new_sentences` 和 `remembered_terms` 用拼法對應單字或章節，不設外鍵，所以匯入先後沒有關係，重新匯入也不受影響。`remembered_terms` 的字首字根在主鍵前面加 `affix:`。
@@ -101,13 +102,16 @@ erDiagram
 | service worker | 只有網頁外殼，不存 API 內容 | 有新版時自動換掉 |
 | Cache Storage 的 `content-copies` | 每天存一份全部單字與短文，加上其他頁面讀過的回應；匯入後重存。連不上時才用，見 `frontend/src/lib/copies.ts` | 登出時 |
 | Cache Storage 的 `device-backup` | 每 7 天自動留一份學習進度；學過的單字比原本那份少時不覆蓋 | 登入過期時保留，自己按「登出」才刪 |
-| `localStorage` | 還沒送出的評分、當天這一輪與隔天的份、練習進度、裝置設定 | 這一輪的內容在登出時清掉；練習進度只存編號，登出後保留 |
+| Cache Storage 的 `shared-article` | 從別的 App 分享進來的文字，由 service worker 收下 | 打開貼文章的頁面時 |
+| `localStorage` | 還沒送出的評分、當天這一輪與隔天的份、當天的小考、練習進度、裝置設定 | 這一輪的內容和小考在登出時清掉；練習進度只存編號，登出後保留 |
 
 ## 設定、錯誤與日誌
 
 設定只來自環境變數，啟動時驗證，錯了就不啟動。日誌是輸出到 stdout 的 JSON。
 
 ## 部署
+
+`audit.yml` 每週一檢查一次前後端套件的已知漏洞，有問題時 GitHub 會寄信。
 
 `main` 更新時，`deploy-production.yml` 建置映像檔，用 Cloud Run job 執行 migration，再更新 Cloud Run 服務。新舊版本會短暫共用同一個資料庫，所以 migration 必須讓前一版程式仍能運作；要刪除欄位或資料表時分兩次上線。設定步驟見 [deploy.md](deploy.md)。
 
@@ -140,5 +144,5 @@ erDiagram
 | 2026-12-23 | 短文用瀏覽器內建的語音合成（Web Speech API） | 事先產生音檔、雲端語音服務 | 不用花錢，也不必產生和下載音檔 | 聲音因裝置而異，沒有英文語音的裝置會說明念不出來 |
 | 2026-12-23 | 每天提醒用手機行事曆（`.ics`） | 網頁推播、寄信 | 推播要另外管理金鑰與定時工作，寄信要付費或另外的帳號；行事曆不必等伺服器醒來 | 網站不知道有沒有加入，改時間要到行事曆改 |
 | 2026-12-23 | 自己寫 service worker（`frontend/public/service-worker.js`），只存網頁外殼，不存 API 內容 | `vite-plugin-pwa` | 需求只有斷網時能打開，幾十行就夠，不必多一個依賴 | 打開網頁先問伺服器，超過 4 秒才用存起來的版本；伺服器有新版時自動換掉 |
-| 2026-12-23 | 斷網用的內容由網頁程式存進 Cache Storage，每天整份更新一次 | 由 service worker 攔截 API；只存最近看過的 | 不必先打開過就能用，登出時一次清掉；登入狀態與錯誤處理留在同一處 | 每天多下載約 580 KB；學習狀態最多晚一天 |
+| 2026-12-23 | 斷網用的內容由網頁程式存進 Cache Storage，每天整份更新一次 | 由 service worker 攔截 API；只存最近看過的 | 不必先打開過就能用，登出時一次清掉；登入狀態與錯誤處理留在同一處 | 每天多下載約 800 KB；學習狀態最多晚一天 |
 | 2026-12-23 | 書裡的說明文章放原書頁面的圖片，加上自己寫的重點 | 逐字打成文字 | 文字辨識的錯字太多，圖片保證完整，重點可以用大字讀 | 圖片約 5.5 MB；內文不能搜尋，斷網時看不到 |
