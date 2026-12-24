@@ -18,11 +18,24 @@ type Question struct {
 }
 
 func (q Question) validate(paragraphCount int) error {
-	options := append([]string{q.Answer}, q.Distractors...)
-	if slices.ContainsFunc(append([]string{q.Question, q.Explanation}, options...), isBlank) {
-		return errors.New("question, answer, distractors and explanation are required")
+	if isBlank(q.Question) || isBlank(q.Explanation) {
+		return errors.New("question and explanation are required")
 	}
-	if len(q.Distractors) != distractorCount {
+	if err := validateOptions(q.Answer, q.Distractors); err != nil {
+		return err
+	}
+	if q.Paragraph < 1 || q.Paragraph > paragraphCount {
+		return fmt.Errorf("paragraph %d is not in the reading", q.Paragraph)
+	}
+	return nil
+}
+
+func validateOptions(answer string, distractors []string) error {
+	options := append([]string{answer}, distractors...)
+	if slices.ContainsFunc(options, isBlank) {
+		return errors.New("answer and distractors are required")
+	}
+	if len(distractors) != distractorCount {
 		return fmt.Errorf("%d distractors are required", distractorCount)
 	}
 	seen := map[string]bool{}
@@ -32,9 +45,6 @@ func (q Question) validate(paragraphCount int) error {
 			return fmt.Errorf("duplicate option %q", option)
 		}
 		seen[option] = true
-	}
-	if q.Paragraph < 1 || q.Paragraph > paragraphCount {
-		return fmt.Errorf("paragraph %d is not in the reading", q.Paragraph)
 	}
 	return nil
 }

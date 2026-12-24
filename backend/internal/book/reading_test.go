@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -110,6 +111,72 @@ func TestReadingQuestionsMustBeComplete(t *testing.T) {
 			question := penQuestion()
 			spoil(&question)
 			if _, err := book.Parse(strings.NewReader(fileWithQuestions(t, question))); err == nil {
+				t.Fatal("expected an error")
+			}
+		})
+	}
+}
+
+func fileWithGaps(t *testing.T, gaps ...book.Gap) string {
+	t.Helper()
+	content, err := json.Marshal(book.ImportFile{Readings: []book.ImportReading{{
+		Title: "Two Pens", Translation: "兩枝筆", Page: 1, Gaps: gaps, Paragraphs: []book.Paragraph{
+			{Text: "The pen is on its box, and it’s blue.", Translation: "筆在盒子上，是藍色的。"},
+			{Text: "I like the pen because the pen is mine.", Translation: "我喜歡這枝筆，因為是我的。"},
+		},
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(content)
+}
+
+func penGaps() []book.Gap {
+	return []book.Gap{
+		{Paragraph: 1, Answer: "on", Distractors: []string{"of", "to", "at"}, Explanation: "「在上面」用 on。"},
+		{Paragraph: 1, Answer: "its", Distractors: []string{"it’s", "it", "itself"}, Explanation: "後面是名詞，用所有格。"},
+		{Paragraph: 2, Answer: "because", Distractors: []string{"although", "unless", "so"}, Explanation: "後面說原因。"},
+	}
+}
+
+func TestReadingGapsAreReplacedOnReimport(t *testing.T) {
+	ctx := context.Background()
+	store := book.NewStore(postgrestest.New(t))
+	for _, gaps := range [][]book.Gap{penGaps(), penGaps()[1:], {}} {
+		file, err := book.Parse(strings.NewReader(fileWithGaps(t, gaps...)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := store.Import(ctx, file); err != nil {
+			t.Fatal(err)
+		}
+		reading, err := store.Reading(ctx, 1)
+		if err != nil || !reflect.DeepEqual(reading.Gaps, gaps) {
+			t.Fatalf("got %+v, %v", reading.Gaps, err)
+		}
+		whole, err := store.ReadingsWithWords(ctx)
+		if err != nil || len(whole) != 1 || !reflect.DeepEqual(whole[0].Gaps, gaps) {
+			t.Fatalf("got %+v, %v", whole, err)
+		}
+	}
+}
+
+func TestReadingGapsMustFitTheText(t *testing.T) {
+	for name, spoil := range map[string]func([]book.Gap){
+		"no explanation":           func(g []book.Gap) { g[0].Explanation = " " },
+		"two distractors":          func(g []book.Gap) { g[0].Distractors = g[0].Distractors[:2] },
+		"answer among distractors": func(g []book.Gap) { g[0].Distractors[0] = "on" },
+		"answer not in the text":   func(g []book.Gap) { g[0].Answer = "under" },
+		"answer inside a word":     func(g []book.Gap) { g[0].Answer = "bo" },
+		"answer appears twice":     func(g []book.Gap) { g[2].Answer = "pen" },
+		"paragraph after the end":  func(g []book.Gap) { g[2].Paragraph = 3 },
+		"out of order":             func(g []book.Gap) { g[0], g[1] = g[1], g[0] },
+		"overlapping":              func(g []book.Gap) { g[1].Answer = "on its box" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			gaps := penGaps()
+			spoil(gaps)
+			if _, err := book.Parse(strings.NewReader(fileWithGaps(t, gaps...))); err == nil {
 				t.Fatal("expected an error")
 			}
 		})
