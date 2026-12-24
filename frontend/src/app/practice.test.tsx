@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { section, word, summary, noRelatedTerms, replies, requests, changesSent, answersCounted, open, pastDoubleTap } from './app-test-kit'
 
-const wordPattern = { phrase: 'refillable at', meaning: '可以在……補充', text: 'The bottle is refillable at the station.', translation: '這個瓶子可以在車站補充。', focus: ['at'], wrong: ['into', 'among', 'over'] }
+const wordPattern = { phrase: 'refillable at', meaning: '可以在……補充', text: 'The bottle is refillable at the station.', translation: '這個瓶子可以在車站補充。', focus: ['at'], wrong: ['into', 'among', 'over'], again: { text: 'The jug is refillable at home.', translation: '水壺可以在家補充。', focus: ['at'] } }
 
 async function pickClue(name: string) {
   await userEvent.click(await screen.findByRole('button', { name: /^其他 \d 種練法$/ }))
@@ -399,6 +399,7 @@ test('the preposition after a word is picked out of four', async () => {
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: 'at' }))
   expect(screen.getByRole('status')).toHaveTextContent('答對了')
+  expect(screen.getByText(wordPattern.again.translation)).toBeInTheDocument()
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
   expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
