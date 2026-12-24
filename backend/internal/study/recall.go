@@ -59,6 +59,29 @@ func (s *Store) gainsSince(ctx context.Context, since time.Time) (learned, firm 
 	return learned, firm, nil
 }
 
+type RecalledAgain struct {
+	Asked    int `json:"asked"`
+	Recalled int `json:"recalled"`
+}
+
+func (s *Store) recalledAgainOn(ctx context.Context, day time.Time) (RecalledAgain, error) {
+	var again RecalledAgain
+	err := s.pool.QueryRow(ctx, `
+		WITH asked AS (
+			SELECT DISTINCT ON (word_id) word_id, rating, prior_last_reviewed_on AS before
+			FROM reviews WHERE reviewed_on = $1 ORDER BY word_id, reviewed_at
+		)
+		SELECT count(*), count(*) FILTER (WHERE rating <> 'forgot') FROM asked
+		WHERE before < $1 AND EXISTS (
+			SELECT 1 FROM reviews missed
+			WHERE missed.word_id = asked.word_id AND missed.reviewed_on = before AND missed.rating = 'forgot' AND missed.prior_last_reviewed_on < before)`,
+		day).Scan(&again.Asked, &again.Recalled)
+	if err != nil {
+		return RecalledAgain{}, fmt.Errorf("count words recalled again: %w", err)
+	}
+	return again, nil
+}
+
 type Overcome struct {
 	Headword string `json:"headword"`
 	Times    int    `json:"times"`

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cameBackAfterBreak, describeCatchingUp, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, type Summary } from './summary'
+import { cameBackAfterBreak, describeCatchingUp, describeBacklog, describeRecalledAgain, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, type Summary } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -56,4 +56,16 @@ test('words that used to be forgotten are named, the rest are counted', () => {
   const overcame = ['aa', 'bb', 'cc', 'dd', 'ee'].map((headword) => ({ headword, times: 3 }))
   expect(overcomeWords({ ...base, overcame })).toEqual({ named: ['aa', 'bb', 'cc'], others: 2 })
   expect(overcomeWords({ ...base, overcame: [] })).toBeNull()
+})
+
+test('the end of a round tells how many words missed last time came back', () => {
+  expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 3 } })).toBe('上次忘了的 5 個，今天想起 3 個。')
+  expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 5 } })).toBe('上次忘了的 5 個，今天都想起來了。')
+  expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 0 } })).toBeNull()
+  expect(describeRecalledAgain(base)).toBeNull()
+})
+
+test('a backlog still says how many new words come each day', () => {
+  expect(describeBacklog({ ...base, extraWordsPaused: true, newGoal: 3 })).toContain('每天仍有 3 個新單字')
+  expect(describeBacklog({ ...base, extraWordsPaused: false, newGoal: 10 })).not.toContain('新單字')
 })

@@ -74,8 +74,14 @@ export function marked({ questions, answers }: Exam) {
   }))
 }
 
-export function rememberedAbout(correct: number, { questions, learnedCount = 0 }: Exam) {
-  return learnedCount > questions.length ? Math.round((correct / questions.length) * learnedCount / 10) * 10 : 0
+export function rememberedBetween(correct: number, { questions, learnedCount = 0 }: Exam) {
+  const total = questions.length
+  if (learnedCount <= total) return null
+  const share = correct / total
+  const error = Math.sqrt((share * (1 - share)) / total)
+  const words = (part: number) => Math.round((Math.min(1, Math.max(0, part)) * learnedCount) / 10) * 10
+  const [fewest, most] = [words(share - error), Math.min(learnedCount, words(share + error))]
+  return fewest > 0 && fewest < most ? { fewest, most } : null
 }
 
 export function missedWordIds(exam: Exam | null) {

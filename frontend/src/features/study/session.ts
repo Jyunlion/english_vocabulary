@@ -94,6 +94,7 @@ export function returnsIn(rating: Rating, next: NextReview | null, lastTry = fal
   if (rating === 'forgot') return lastTry ? '明天再來' : '今天再來'
   if (!next) return null
   const days = next[rating]
+  if (days === 1) return '明天再來'
   if (days < 60) return `${days} 天後`
   return `約 ${Math.round(days / 30)} 個月後`
 }

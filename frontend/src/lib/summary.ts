@@ -35,6 +35,7 @@ export type Summary = {
   monthLearned?: number
   monthFirm?: number
   overcame?: { headword: string; times: number }[]
+  recalledAgain?: { asked: number; recalled: number }
   forgottenCount: number
   activeLately: number
   latelyDays: number
@@ -98,8 +99,14 @@ export function overcomeWords({ overcame = [] }: Summary) {
   return { named: overcame.slice(0, mostNamed).map(({ headword }) => headword), others: Math.max(0, overcame.length - mostNamed) }
 }
 
+export function describeRecalledAgain({ recalledAgain }: Summary) {
+  if (!recalledAgain || recalledAgain.recalled === 0) return null
+  const { asked, recalled } = recalledAgain
+  return recalled === asked ? `上次忘了的 ${asked} 個，今天都想起來了。` : `上次忘了的 ${asked} 個，今天想起 ${recalled} 個。`
+}
+
 export function describeBacklog(summary: Summary) {
-  const newWords = summary.extraWordsPaused ? '這段時間先不加學新單字。' : ''
+  const newWords = summary.extraWordsPaused ? `這段時間每天仍有 ${summary.newGoal} 個新單字，先不再多加。` : ''
   return `今天最該複習的都做完了，可以休息了。${describeCatchingUp(summary)}${newWords}`
 }
 

@@ -30,7 +30,7 @@ export function LearnedPage() {
       </Link>
       <h1 className="mb-6 text-3xl font-bold">學過的單字</h1>
       <QueryState query={learned}>
-        {({ today, days, oftenForgotten, lookalikes, nearSynonyms = [], patterns = [], wordForms = [], recall, recallBefore, firmCount, upcoming }) =>
+        {({ today, days, oftenForgotten, forgottenLately = [], lookalikes, nearSynonyms = [], patterns = [], wordForms = [], recall, recallBefore, firmCount, upcoming }) =>
           days.length === 0 ? (
             <>
               <p className="mb-6">還沒有學過的單字。</p>
@@ -49,7 +49,7 @@ export function LearnedPage() {
                   <Link to="/listen/recent">連續播放最近學的 {days.reduce((sum, { words }) => sum + words.length, 0)} 個</Link>
                 </Button>
               )}
-              {oftenForgotten.length + lookalikes.length + nearSynonyms.length + patterns.length + wordForms.length > 0 && <h2 className="mb-3 text-xl font-bold">想多練一點</h2>}
+              {oftenForgotten.length + forgottenLately.length + lookalikes.length + nearSynonyms.length + patterns.length + wordForms.length > 0 && <h2 className="mb-3 text-xl font-bold">想多練一點</h2>}
               <div className="border-t">
                 {oftenForgotten.length > 0 && (
                   <Fold
@@ -60,6 +60,13 @@ export function LearnedPage() {
                   >
                     {oftenForgotten.map((word) => (
                       <WordItem key={word.id} word={word} note={`忘過 ${word.times} 次`} player={player} />
+                    ))}
+                  </Fold>
+                )}
+                {forgottenLately.length > 0 && (
+                  <Fold title="最近 7 天忘過的" count={forgottenLately.length} practice="week" hasSound={canListen(forgottenLately)} hint="隔天以後複習時忘記的，學新單字當天忘的不算。">
+                    {forgottenLately.map((word) => (
+                      <WordItem key={word.id} word={word} player={player} />
                     ))}
                   </Fold>
                 )}

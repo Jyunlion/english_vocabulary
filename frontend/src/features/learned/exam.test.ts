@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
-import { choose, drawQuestions, examSize, gainOverLast, goTo, isExamDue, learnedOnce, marked, missedWordIds, nextPosition, rememberedAbout, startExam, unansweredIn } from './exam'
+import { choose, drawQuestions, examSize, gainOverLast, goTo, isExamDue, learnedOnce, marked, missedWordIds, nextPosition, rememberedBetween, startExam, unansweredIn } from './exam'
 
 const letters = [...'燈河椅匙窗雲鞋鼓鐘傘橋井帆繩箱罐鏡梯鍋碗杯盤刀叉毯枕門牆瓦磚']
 
@@ -97,7 +97,9 @@ test('words asked in the last exam come after all the others', () => {
 
 test('the share of right answers says about how many learned words are remembered', () => {
   const questions = drawQuestions(words)
-  expect(rememberedAbout(14, startExam(questions, 609))).toBe(430)
-  expect(rememberedAbout(14, startExam(questions, examSize))).toBe(0)
-  expect(rememberedAbout(14, startExam(questions))).toBe(0)
+  expect(rememberedBetween(14, startExam(questions, 609))).toEqual({ fewest: 360, most: 490 })
+  expect(rememberedBetween(14, startExam(questions, examSize))).toBeNull()
+  expect(rememberedBetween(14, startExam(questions))).toBeNull()
+  expect(rememberedBetween(0, startExam(questions, 609))).toBeNull()
+  expect(rememberedBetween(examSize, startExam(questions, 609))).toBeNull()
 })
