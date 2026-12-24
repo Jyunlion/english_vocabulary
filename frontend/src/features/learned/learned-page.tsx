@@ -58,6 +58,7 @@ export function LearnedPage() {
                     count={oftenForgotten.length}
                     practice="forgotten"
                     hasSound={canListen(oftenForgotten)}
+                    hint="總共忘過兩次以上，還沒記牢的。"
                   >
                     {oftenForgotten.map((word) => (
                       <WordItem key={word.id} word={word} note={`忘過 ${word.times} 次`} player={player} />
@@ -78,31 +79,32 @@ export function LearnedPage() {
                     ))}
                   </Fold>
                 )}
-                {nearSynonyms.length > 0 && (
-                  <Fold title="意思相近的" count={nearSynonyms.length} practice="near-synonyms" hasSound={canListen(nearSynonyms)} hint="中文意思很像，用的時候卻不能互換。看句子，選出對的那一個。">
-                    {nearSynonyms.map((word) => (
-                      <WordItem key={word.id} word={word} note={`和 ${word.nearSynonym?.others.map(({ headword }) => headword).join('、')} 相近`} player={player} />
-                    ))}
-                  </Fold>
-                )}
-                {wordForms.length > 0 && (
-                  <Fold title="選詞性" count={wordForms.length} practice="word-forms" hasSound={false} hint="同一個字的動詞、名詞、形容詞、副詞，選一個填進句子。從最近複習過的單字出題。">
-                    {wordForms.map((word) => (
-                      <WordItem key={word.id} word={word} player={player} />
-                    ))}
-                  </Fold>
-                )}
-                {patterns.length > 0 && (
-                  <Fold title="選介系詞" count={patterns.length} practice="patterns" hasSound={false} hint="單字後面該接哪個介系詞。從最近複習過的單字出題。">
-                    {patterns.map((word) => (
-                      <WordItem key={word.id} word={word} player={player} />
-                    ))}
-                  </Fold>
-                )}
                 <SavedWords />
-                <RelatedTerms />
-                <LearnedAffixes />
-                <UpcomingReviews upcoming={upcoming} today={today} />
+                <MoreKinds hasMore={nearSynonyms.length + wordForms.length + patterns.length > 0}>
+                  {nearSynonyms.length > 0 && (
+                    <Fold title="意思相近的" count={nearSynonyms.length} practice="near-synonyms" hasSound={canListen(nearSynonyms)} hint="中文意思很像，用的時候卻不能互換。看句子，選出對的那一個。">
+                      {nearSynonyms.map((word) => (
+                        <WordItem key={word.id} word={word} note={`和 ${word.nearSynonym?.others.map(({ headword }) => headword).join('、')} 相近`} player={player} />
+                      ))}
+                    </Fold>
+                  )}
+                  {wordForms.length > 0 && (
+                    <Fold title="選詞性" count={wordForms.length} practice="word-forms" hasSound={false} hint="同一個字的動詞、名詞、形容詞、副詞，選一個填進句子。從最近複習過的單字出題。">
+                      {wordForms.map((word) => (
+                        <WordItem key={word.id} word={word} player={player} />
+                      ))}
+                    </Fold>
+                  )}
+                  {patterns.length > 0 && (
+                    <Fold title="選介系詞" count={patterns.length} practice="patterns" hasSound={false} hint="單字後面該接哪個介系詞。從最近複習過的單字出題。">
+                      {patterns.map((word) => (
+                        <WordItem key={word.id} word={word} player={player} />
+                      ))}
+                    </Fold>
+                  )}
+                  <RelatedTerms />
+                  <LearnedAffixes />
+                </MoreKinds>
                 <h2 className="mt-10 border-b pb-3 text-xl font-bold">照學的日子</h2>
                 {days.map(({ date, words }, index) => (
                   <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date} hasSound={canListen(words)}>
@@ -111,6 +113,7 @@ export function LearnedPage() {
                     ))}
                   </Fold>
                 ))}
+                <UpcomingReviews upcoming={upcoming} today={today} />
                 <p className="mt-6 text-muted-foreground">只列出最近 7 個有學新單字的日子。更早的單字可以在「全書」找。</p>
                 {player.failure && (
                   <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
@@ -171,6 +174,22 @@ function SavedWords() {
         </div>
       ))}
     </Fold>
+  )
+}
+
+function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNode }) {
+  const { data: terms } = useRelatedTerms()
+  const { data: affixes = [] } = useAffixes()
+  if (!hasMore && !terms?.related.length && affixRound(affixes).length === 0) return null
+  return (
+    <details className="group/kinds border-b">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <h3 className="flex-1 text-lg group-open/kinds:font-bold">其他種類的練習</h3>
+        <ChevronDown aria-hidden className="size-5 shrink-0 group-open/kinds:rotate-180" />
+      </summary>
+      <p className="mb-4 ml-4">想換口味再打開。沒練也不影響每天的份。</p>
+      <div className="ml-4 border-t">{children}</div>
+    </details>
   )
 }
 

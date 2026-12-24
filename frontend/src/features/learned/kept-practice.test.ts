@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
-import { answer, dropGoneWords, keepPractice, markScheduled, onlyThoseWith, practiceLeft, resumePractice, practicesToday, startPractice, undoAnswer, withSkippedWords } from './kept-practice'
+import { answer, dropGoneWords, keepClue, keepPractice, lastClueFirst, markScheduled, onlyThoseWith, practiceLeft, resumePractice, practicesToday, startPractice, undoAnswer, withSkippedWords } from './kept-practice'
 
 const words = [1, 2, 3].map((id) => ({ id })) as StudiedWord[]
 
@@ -75,4 +75,13 @@ test('words without a preposition are skipped and come back with another kind of
   expect(changed).toMatchObject({ clue: null, total: 3, missed: [2] })
   expect(changed.pending.map(({ id }) => id).toSorted()).toEqual([1, 2, 3])
   expect(withSkippedWords(changed, mixed)).toEqual(changed)
+})
+
+test('the kind of practice used last is offered first, unless only some words have it', () => {
+  const choices = (['word', 'mixed', 'choice', 'preposition'] as const).map((clue) => ({ clue }))
+  expect(lastClueFirst(choices)).toEqual(choices)
+  keepClue('choice')
+  keepClue('preposition')
+  expect(lastClueFirst(choices).map(({ clue }) => clue)).toEqual(['choice', 'word', 'mixed', 'preposition'])
+  expect(lastClueFirst(choices.slice(0, 2)).map(({ clue }) => clue)).toEqual(['word', 'mixed'])
 })
