@@ -13,7 +13,7 @@ type AllStored = Record<string, Stored>
 
 const storageKey = 'practices'
 const clueKey = 'practice-clue'
-const cluesOfSomeWords: Clue[] = ['preposition', 'word-form', 'heard-sentence']
+const cluesOfSomeWords: Clue[] = ['preposition', 'collocation', 'word-form', 'heard-sentence']
 const mostSteps = 10
 
 export function readingPath(id: number | string) {

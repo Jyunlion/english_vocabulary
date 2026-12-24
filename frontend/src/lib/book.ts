@@ -34,6 +34,7 @@ export type Word = {
   story: { readingId: number; title: string; text: string; focus: string[]; paragraphTranslation: string } | null
   newSentence?: Pick<Example, 'text' | 'translation' | 'focus'> | null
   pattern?: Pattern | null
+  collocation?: Pattern | null
   wordForm?: WordForm | null
   nearSynonym?: NearSynonym | null
   pronunciations: string[]

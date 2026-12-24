@@ -760,3 +760,18 @@ test('the Chinese of a sentence can be read before choosing', async () => {
   await userEvent.click(screen.getByRole('button', { name: '看句子的中文' }))
   expect(screen.getByText(wordPattern.translation)).toBeInTheDocument()
 })
+
+test('a word is practised with the word it usually goes with, and its phrase shows on its card', async () => {
+  const collocation = { phrase: 'hold a refillable', meaning: '拿著可補充的', text: 'Please hold the refillable cup.', translation: '請拿著可以補充的杯子。', focus: ['hold'], wrong: ['do', 'say', 'run'], again: { text: 'I hold my refillable pen.', translation: '我拿著筆。', focus: ['hold'] } }
+  const learned = { ...word, status: 'learning', known: false, dueInDays: 7, collocation }
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], collocations: [learned] } }]
+  open('/practice/collocations')
+  expect(await screen.findByRole('heading', { name: '空格裡用哪一個字才對？' })).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'do' }))
+  expect(screen.getByRole('status')).toHaveTextContent('答錯了')
+  expect(screen.getByText('hold a refillable')).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(missedNow()).toMatchObject([{ wordId: 7, clue: 'collocation' }])
+})

@@ -5,14 +5,15 @@ import { wordIdsIn } from './kept-practice'
 
 export const missedUsesKey = 'missed-uses'
 
-export type UseClue = 'preposition' | 'word-form' | 'near-synonym' | 'heard-sentence'
+export type UseClue = 'preposition' | 'collocation' | 'word-form' | 'near-synonym' | 'heard-sentence'
+export const useNames: Record<UseClue, string> = { 'word-form': '選詞性', preposition: '選介系詞', collocation: '選搭配', 'near-synonym': '意思相近的', 'heard-sentence': '聽句子' }
 type MissedUse = { wordId: number; clue: UseClue; on: string }
 
 const mostKept = 60
 const longAgo = ''
 
 export function isUseClue(clue: string | null): clue is UseClue {
-  return clue === 'preposition' || clue === 'word-form' || clue === 'near-synonym' || clue === 'heard-sentence'
+  return clue !== null && Object.hasOwn(useNames, clue)
 }
 
 function stored(): MissedUse[] {
@@ -72,6 +73,6 @@ export function wordsMissedBefore(words: StudiedWord[]) {
 }
 
 function hasQuestion(word: StudiedWord, clue: UseClue) {
-  const { pattern, wordForm, nearSynonym } = word
-  return Boolean({ preposition: pattern, 'word-form': wordForm, 'near-synonym': nearSynonym, 'heard-sentence': heardSentence(word) }[clue])
+  const { pattern, collocation, wordForm, nearSynonym } = word
+  return Boolean({ preposition: pattern, collocation, 'word-form': wordForm, 'near-synonym': nearSynonym, 'heard-sentence': heardSentence(word) }[clue])
 }

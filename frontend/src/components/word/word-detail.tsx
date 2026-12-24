@@ -21,6 +21,7 @@ export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
   const [plain, setPlain] = useState<string | null>(null)
   const ownSentences = word.ownSentences?.filter(({ readingId }) => pathname !== `/readings/${readingId}`)
   const related = groupRelated(word.related)
+  const phrases = [word.pattern, word.collocation].filter((pattern) => pattern != null)
   return (
     <div className="space-y-7">
       <ul ref={meaningRef} className="space-y-1 text-xl font-bold">
@@ -31,14 +32,18 @@ export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
           </li>
         ))}
       </ul>
-      {word.pattern && (
-        <p>
-          <span className="mr-2 text-muted-foreground">常用搭配</span>
-          <span lang="en" className="mr-2 font-bold">
-            {word.pattern.phrase}
-          </span>
-          {word.pattern.meaning}
-        </p>
+      {phrases.length > 0 && (
+        <ul className="space-y-1">
+          {phrases.map(({ phrase, meaning }) => (
+            <li key={phrase}>
+              <span className="mr-2 text-muted-foreground">常用搭配</span>
+              <span lang="en" className="mr-2 font-bold">
+                {phrase}
+              </span>
+              {meaning}
+            </li>
+          ))}
+        </ul>
       )}
       {note && <WordNote note={note} onSave={setNote} />}
       <ul className="space-y-5">

@@ -31,7 +31,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
   const savedCount = waitingWords(saved.data ?? []).length
   const affixCount = affixRound(affixes.data ?? []).length
   const missedUses = missedUseCount()
-  const { wordForms = [], patterns = [], nearSynonyms = [] } = learned.data ?? {}
+  const { wordForms = [], patterns = [], collocations = [], nearSynonyms = [] } = learned.data ?? {}
   const terms = related.data ?? { related: [], waiting: 0 }
   const hasMoreTerms = terms.waiting > terms.related.length
   const hasStartedExam = keptExam()?.submitted === false
@@ -44,6 +44,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
   const uses = learnedCount < fewestForUses ? [] : [
     wordForms.length > 0 && { clue: 'word-form', name: 'word-forms', lead: '句子裡要用名詞、動詞還是形容詞？', action: `選詞性 ${wordForms.length} 題`, to: '/practice/word-forms' },
     patterns.length > 0 && { clue: 'preposition', name: 'patterns', lead: '學過的單字後面要接哪個介系詞？', action: `選介系詞 ${patterns.length} 題`, to: '/practice/patterns' },
+    collocations.length > 0 && { clue: 'collocation', name: 'collocations', lead: '學過的單字常和哪個字一起用？', action: `選搭配 ${collocations.length} 題`, to: '/practice/collocations' },
     nearSynonyms.length > 0 && { clue: 'near-synonym', name: 'near-synonyms', lead: '中文意思很像的單字，句子裡該用哪一個？', action: `選單字 ${nearSynonyms.length} 題`, to: '/practice/near-synonyms' },
     listening > 0 && { clue: 'heard-sentence', name: 'listening', lead: '方便開聲音的話，聽一句例句，選出聽到的單字。', action: `聽 ${listening} 句`, to: '/practice/listening' },
   ].filter((use) => use !== false)
@@ -54,14 +55,14 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
   const weakestUse = isMixFirst ? undefined : uses.find(({ clue }) => clue === weakest?.clue)
   const mixed = canMix && {
     name: mixedUsesKey,
-    lead: `詞性、介系詞、意思相近的混著考${weakestMixed ? `，「${weakestMixed.name}」最近錯得多，會多出幾題` : ''}。`,
+    lead: `詞性、介系詞、搭配、意思相近的混著考${weakestMixed ? `，「${weakestMixed.name}」最近錯得多，會多出幾題` : ''}。`,
     action: `混著考 ${mixedSize} 題`,
     to: '/practice/mixed-uses',
   }
 
   const offers = [
     hasStartedExam && { name: 'exam', lead: '小考還沒交卷。', action: '接著考', to: '/exam' },
-    missedUses > 0 && { name: 'missed-uses', lead: '上次選詞性、介系詞、相近的單字或聽句子時答錯的，再考一次。', action: `再考這 ${missedUses} 個`, to: '/practice/missed-uses' },
+    missedUses > 0 && { name: 'missed-uses', lead: '上次選詞性、介系詞、搭配、相近的單字或聽句子時答錯的，再考一次。', action: `再考這 ${missedUses} 個`, to: '/practice/missed-uses' },
     isMixFirst && mixed,
     weakest !== undefined && weakestUse !== undefined && { ...weakestUse, lead: `「${weakest.name}」最近錯得最多，${weakest.total} 題第一次就對 ${weakest.right} 題。` },
     savedCount > 0 && { name: 'saved', lead: wasPractised('saved') ? '讀文章時收的單字，還沒記得的還有。' : '讀文章時收的單字還沒練。', action: `練這 ${savedCount} 個`, to: '/practice/saved' },

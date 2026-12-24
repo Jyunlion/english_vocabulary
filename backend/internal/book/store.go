@@ -45,8 +45,11 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 		if err := importSentences(ctx, tx, file.Sentences); err != nil {
 			return fmt.Errorf("sentences: %w", err)
 		}
-		if err := importPatterns(ctx, tx, file.Patterns); err != nil {
+		if err := importPatterns(ctx, tx, patternTable, file.Patterns); err != nil {
 			return fmt.Errorf("patterns: %w", err)
+		}
+		if err := importPatterns(ctx, tx, collocationTable, file.Collocations); err != nil {
+			return fmt.Errorf("collocations: %w", err)
 		}
 		if err := importWordForms(ctx, tx, file.WordForms); err != nil {
 			return fmt.Errorf("word forms: %w", err)
