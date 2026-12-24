@@ -59,24 +59,18 @@
 | 日期 | 範圍 | 結果 |
 |------|------|------|
 | 2026-12-22 到 12-23 | 第一次自主開發：#1 到 #169，PR 3 到 103 | 2026-12-23 上線（[PR 104](https://github.com/Jyunlion/english_vocabulary/pull/104)） |
-| 2026-12-23 | 第二次自主開發：#170 到 #239，PR 105 到 139 | 已合併，尚未上線 |
+| 2026-12-23 | 第二次自主開發：#170 到 #239，PR 105 到 139 | 2026-12-23 上線（[PR 141](https://github.com/Jyunlion/english_vocabulary/pull/141)） |
 
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
 ## 需要你處理
-- 刪除已合併的舊分支。2026-12-23 核對過，除了 `main` 和 `develop`，GitHub 上的 139 個分支都已合併，這個環境沒有權限刪除。沒有開著的 PR 時，在自己電腦的 repo 執行：
-
-  ```bash
-  git ls-remote --heads origin | sed 's|.*refs/heads/||' | grep -vxE 'main|develop' | xargs -n 20 git push origin --delete
-  ```
-
-- 在 [GitHub 設定](https://github.com/Jyunlion/english_vocabulary/settings)勾選「Automatically delete head branches」，之後合併就會自動刪除分支。
+- 無
 
 ## 提案（未實作）
 - 無
 
 ## 執行摘要
-做到 PR 139，都已合併。2026-12-23 第一次上線的是 PR 104 以前的版本，之後的 PR 105 到 139 等擁有者說「上線」再發布。
+做到 PR 139，都已合併。2026-12-23 上線兩次：第一次是 PR 104 以前的版本，第二次是 PR 105 到 140（[PR 141](https://github.com/Jyunlion/english_vocabulary/pull/141)）。
 
 ### 目前有什麼
 - **每日學習**：先複習、再學新單字、最後回想。中途離開或斷網都能接著做，評分可以復原。
