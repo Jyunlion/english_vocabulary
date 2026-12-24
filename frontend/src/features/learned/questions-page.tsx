@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
-import { useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
+import { fromListening, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { saveLater } from '@/lib/outbox'
@@ -38,6 +38,8 @@ type QuizProps = { readingId: number; questions: Question[]; paragraphs: Paragra
 function Quiz({ readingId, questions, paragraphs, isFinished, leaveTo }: QuizProps) {
   const [attempt, setAttempt] = useState(() => keptAttempt(readingId, questions.length) ?? startAttempt(questions))
   const [turn, setTurn] = useState(0)
+  const { state } = useLocation() as { state: { from?: string } | null }
+  const isListening = state?.from === fromListening.from
   const { orders, answers, current } = attempt
   const markFinished = useMarkFinished()
   const total = questions.length
@@ -80,7 +82,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, leaveTo }: QuizPro
       {question ? (
         <>
           <Button asChild variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3">
-            <Link to={leaveTo}>回去看短文</Link>
+            <Link to={isListening ? `${leaveTo}/listening` : leaveTo}>{isListening ? '再聽一次' : '回去看短文'}</Link>
           </Button>
           <QuestionCard
             key={turn}
