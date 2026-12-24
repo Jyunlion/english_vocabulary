@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useAffixes } from '@/features/book/api'
 import { useSavedWords, useSaveWord } from '@/features/book/saved-words'
 import { WordItem } from '@/features/book/word-item'
-import { relationLabel } from '@/lib/book'
+import { allMeanings, relationLabel } from '@/lib/book'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { useRelatedTerms, useLearned } from './api'
@@ -49,6 +49,7 @@ export function LearnedPage() {
                   <Link to="/listen/recent">連續播放最近學的 {days.reduce((sum, { words }) => sum + words.length, 0)} 個</Link>
                 </Button>
               )}
+              {oftenForgotten.length + lookalikes.length + nearSynonyms.length > 0 && <h2 className="mb-3 text-xl font-bold">想多練一點</h2>}
               <div className="border-t">
                 {oftenForgotten.length > 0 && (
                   <Fold
@@ -80,6 +81,7 @@ export function LearnedPage() {
                 <RelatedTerms />
                 <LearnedAffixes />
                 <UpcomingReviews upcoming={upcoming} today={today} />
+                <h2 className="mt-10 border-b pb-3 text-xl font-bold">照學的日子</h2>
                 {days.map(({ date, words }, index) => (
                   <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date} hasSound={canListen(words)}>
                     {words.map((word) => (
@@ -143,7 +145,7 @@ function RelatedTerms() {
           <span lang="en" className="mr-3 text-lg font-bold break-words">
             {headword}
           </span>
-          {senses.map(({ meaning }) => meaning).join('；')}
+          {allMeanings(senses)}
           <span className="block text-muted-foreground">
             {relatedTo && relationLabel[relatedTo.relation]} <span lang="en">{relatedTo?.headword}</span>
           </span>
@@ -165,7 +167,7 @@ function LearnedAffixes() {
           <span lang="en" className="mr-3 text-lg font-bold">
             {headword}
           </span>
-          {senses.map(({ meaning }) => meaning).join('；')}
+          {allMeanings(senses)}
         </p>
       ))}
     </Fold>
@@ -179,7 +181,7 @@ function Fold({ title, count, practiceCount = count, startsOpen = false, practic
   return (
     <details open={startsOpen} className="group/fold border-b">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <h2 className="flex-1 text-lg group-open/fold:font-bold">{title}</h2>
+        <h3 className="flex-1 text-lg group-open/fold:font-bold">{title}</h3>
         <span className="text-muted-foreground">{count} 個</span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
       </summary>

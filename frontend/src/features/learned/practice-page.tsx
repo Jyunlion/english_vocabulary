@@ -8,6 +8,7 @@ import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { fromToday, learnedWords, rememberedAffixPath, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
 import { savedIn, savedWordPath, useSavedWords, waitingWords } from '@/features/book/saved-words'
+import { allMeanings } from '@/lib/book'
 import { answer, answerPath, dropGoneWords, relatedTermsPath, keepPractice, markScheduled, onlyWithPatterns, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, withSkippedWords, type Clue, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
@@ -219,6 +220,20 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
   const areSaved = words.every(({ isSaved }) => isSaved)
   const hasSaved = words.some(({ isSaved }) => isSaved)
 
+  const has = (test: (word: StudiedWord) => unknown) => pending.some(test)
+  const everyClue: (ClueChoice & { isOffered: unknown })[] = [
+    { clue: 'word', label: areAffixes ? '看拼法，想意思' : '看英文，想意思', isOffered: true },
+    { clue: 'mixed', label: '混著問，每個單字換一種問法', isOffered: has(fillIn) },
+    { clue: 'choice', label: has(fillIn) ? '四個選一個，選意思' : '四個選一個，像考試那樣', isOffered: has(({ options }) => options) },
+    { clue: 'parts', label: areRelatedTerms ? '看中文和相關的單字，想這個字' : areSaved ? '看中文，想單字' : '看中文和構詞，想單字', isOffered: !areAffixes },
+    { clue: 'sentence', label: '看例句，想單字', isOffered: !areRelatedTerms && has(({ examples }) => examples.length > 0) },
+    { clue: 'fill-in', label: '四個選一個，填進沒讀過的句子', isOffered: has(fillIn) },
+    { clue: 'preposition', label: '四個選一個，選介系詞', isOffered: has(({ pattern }) => pattern) },
+    { clue: 'new-sentence', label: '看沒讀過的句子，想單字', isOffered: has(({ newSentence }) => newSentence) },
+    { clue: 'sound', label: '聽發音，想單字', isOffered: has(({ audio }) => audio) },
+  ]
+  const clueChoices = everyClue.filter(({ isOffered }) => isOffered)
+
   useEffect(() => {
     const upcoming = pending.slice(0, preloadedWords).filter(({ audio }) => audio)
     void preloadAudio(
@@ -284,51 +299,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
       {current && !clue && (
         <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
           <h1 className="text-3xl font-bold">要怎麼練習？</h1>
-          <div className="mt-7 grid grid-cols-[minmax(0,1fr)] gap-3">
-            <Button className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'word' })}>
-              {areAffixes ? '看拼法，想意思' : '看英文，想意思'}
-            </Button>
-            {pending.some(fillIn) && (
-              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'mixed' })}>
-                混著問，每個單字換一種問法
-              </Button>
-            )}
-            {!areAffixes && (
-              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'parts' })}>
-                {areRelatedTerms ? '看中文和相關的單字，想這個字' : areSaved ? '看中文，想單字' : '看中文和構詞，想單字'}
-              </Button>
-            )}
-            {!areRelatedTerms && pending.some(({ examples }) => examples.length > 0) && (
-              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'sentence' })}>
-                看例句，想單字
-              </Button>
-            )}
-            {pending.some(({ options }) => options) && (
-              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'choice' })}>
-                {pending.some(fillIn) ? '四個選一個，選意思' : '四個選一個，像考試那樣'}
-              </Button>
-            )}
-            {pending.some(fillIn) && (
-              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'fill-in' })}>
-                四個選一個，填進沒讀過的句子
-              </Button>
-            )}
-            {pending.some(({ pattern }) => pattern) && (
-              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update(onlyWithPatterns(practice))}>
-                四個選一個，選介系詞
-              </Button>
-            )}
-            {pending.some(({ newSentence }) => newSentence) && (
-              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'new-sentence' })}>
-                看沒讀過的句子，想單字
-              </Button>
-            )}
-            {pending.some(({ audio }) => audio) && (
-              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'sound' })}>
-                聽發音，想單字
-              </Button>
-            )}
-          </div>
+          <ClueChoices choices={clueChoices} onChosen={(choice) => update(choice === 'preposition' ? onlyWithPatterns(practice) : { ...practice, clue: choice })} />
         </section>
       )}
       {current && asked && asked !== 'mixed' && (
@@ -372,6 +343,30 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
   )
 }
 
+type ClueChoice = { clue: Clue; label: string }
+
+const mostChoicesAtOnce = 5
+const firstChoices = 3
+
+function ClueChoices({ choices, onChosen }: { choices: ClueChoice[]; onChosen: (clue: Clue) => void }) {
+  const [showsAll, setShowsAll] = useState(choices.length <= mostChoicesAtOnce)
+  const shown = showsAll ? choices : choices.slice(0, firstChoices)
+  return (
+    <div className="mt-7 grid grid-cols-[minmax(0,1fr)] gap-3">
+      {shown.map(({ clue, label }, index) => (
+        <Button key={clue} variant={index === 0 ? 'default' : 'outline'} className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => onChosen(clue)}>
+          {label}
+        </Button>
+      ))}
+      {!showsAll && (
+        <Button variant="ghost" className="h-12 text-base" onClick={() => setShowsAll(true)}>
+          其他 {choices.length - firstChoices} 種練法
+        </Button>
+      )}
+    </div>
+  )
+}
+
 type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; canSchedule: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
 
 function Finished({ total, missed, leaveTo, canSchedule, isScheduled, onScheduled, onRepeat }: FinishedProps) {
@@ -393,7 +388,7 @@ function Finished({ total, missed, leaveTo, canSchedule, isScheduled, onSchedule
               <span lang="en" className="mr-3 text-lg font-bold break-words">
                 {headword}
               </span>
-              {[...new Set(senses.map(({ meaning }) => meaning))].join('；')}
+              {allMeanings(senses)}
             </li>
           ))}
         </ul>

@@ -69,6 +69,10 @@ export function shortMeaning(senses: Pick<Sense, 'meaning'>[]) {
   return [...new Set(meanings)].slice(0, mostMeanings).join('；')
 }
 
+export function allMeanings(senses: Pick<Sense, 'meaning'>[]) {
+  return [...new Set(senses.flatMap(({ meaning }) => meaning.split('；')))].join('；')
+}
+
 export function withoutRepeats(meaning: string) {
   return [...new Set(meaning.split(/[；，]/))].join('、')
 }

@@ -60,7 +60,7 @@ function RelatedProgress() {
   if (!data || total === 0) return null
   return (
     <p className="mt-3">
-      單字附的衍生字和同義字有 {total} 個，記得 {data.remembered} 個。
+      單字附的衍生字和同義字有 {total} 個{data.remembered > 0 && `，記得 ${data.remembered} 個`}。
       {data.remembered + data.waiting === 0 && '學過單字後就能練。'}
     </p>
   )

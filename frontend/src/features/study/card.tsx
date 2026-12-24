@@ -169,16 +169,18 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           </Button>
         )}
         {revealed && mode === 'learn' && (
-          <div className="flex flex-wrap gap-2">
-            {onKnown && (
-              <Button variant="outline" className="h-16 flex-1 flex-col gap-0.5 text-lg leading-tight" aria-keyshortcuts="3" onClick={unlessDoubleTap(onKnown)}>
-                <span>早就會了</span>
-                <span className="text-sm font-normal opacity-80">約半個月後確認</span>
+          <div className="@container">
+            <div className="flex flex-wrap gap-2">
+              {onKnown && (
+                <Button variant="outline" className="h-16 flex-1 flex-col gap-0.5 text-lg leading-tight @max-[15.25rem]:h-12 @max-[15.25rem]:px-1 @max-[15.25rem]:text-base" aria-keyshortcuts="3" onClick={unlessDoubleTap(onKnown)}>
+                  <span>早就會了</span>
+                  <span className="text-sm font-normal opacity-80 @max-[15.25rem]:hidden">約半個月後確認</span>
+                </Button>
+              )}
+              <Button className="h-16 flex-1 text-lg @max-[15.25rem]:h-12 @max-[15.25rem]:px-1 @max-[15.25rem]:text-base" onClick={unlessDoubleTap(onLearned)}>
+                下一個
               </Button>
-            )}
-            <Button className="h-16 flex-1 text-lg" onClick={unlessDoubleTap(onLearned)}>
-              下一個
-            </Button>
+            </div>
           </div>
         )}
         {revealed && mode === 'review' && (

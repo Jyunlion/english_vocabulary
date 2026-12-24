@@ -7,7 +7,7 @@ import { RelatedOrigin } from '@/components/word/related-prompt'
 import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
-import type { Example, Option, Word } from '@/lib/book'
+import { allMeanings, type Example, type Option, type Word } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
 import { useChoiceCard } from './use-choice-card'
@@ -64,7 +64,7 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
           {shown.map(({ term, meaning }) => (
             <li key={term}>
               {chosen ? (
-                <AnsweredOption term={term} meaning={sentence && term === word.headword ? word.senses.map((sense) => sense.meaning).join('；') : meaning} isAnswer={term === word.headword} isChosen={term === chosen} />
+                <AnsweredOption term={term} meaning={sentence && term === word.headword ? allMeanings(word.senses) : meaning} isAnswer={term === word.headword} isChosen={term === chosen} />
               ) : (
                 <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 text-left text-lg whitespace-normal" lang={asksTerm ? 'en' : undefined} onClick={() => onChosen(term)}>
                   {asksTerm ? term : meaning}

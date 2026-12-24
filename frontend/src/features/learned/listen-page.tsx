@@ -7,7 +7,7 @@ import { learnedWords, useSection } from '@/features/book/api'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { preloadAudio } from '@/lib/audio-cache'
-import type { Word } from '@/lib/book'
+import { allMeanings, type Word } from '@/lib/book'
 import { keep, kept } from '@/lib/kept-today'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { chosenWords, useLearned } from './api'
@@ -166,7 +166,7 @@ function Shown({ word: { headword, pronunciations, senses, examples } }: { word:
           {headword}
         </h1>
         <p className="mt-3 text-lg">{pronunciations.map((ipa) => `[${ipa}]`).join(' ')}</p>
-        <p className="mt-4 text-xl font-bold">{senses.map(({ meaning }) => meaning).join('；')}</p>
+        <p className="mt-4 text-xl font-bold">{allMeanings(senses)}</p>
       </section>
       <ul className="space-y-5 px-5 py-7 sm:px-8">
         {examples.map(({ text, translation }) => (

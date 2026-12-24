@@ -2,7 +2,7 @@ import { ChevronDown } from 'lucide-react'
 import { PlayButton } from '@/components/word/play-button'
 import { WordDetail } from '@/components/word/word-detail'
 import { WordParts } from '@/components/word/word-parts'
-import { relationLabel, type Related } from '@/lib/book'
+import { allMeanings, relationLabel, type Related } from '@/lib/book'
 import type { useClipPlayer } from '@/lib/use-clip-player'
 import type { StudiedWord } from './api'
 import { standingLabel } from './standing'
@@ -33,7 +33,7 @@ export function WordItem({ word, affix, note, showsPage, via, player }: WordItem
               </span>
             )}
             <span className="mt-1 line-clamp-2 text-muted-foreground group-open:hidden">
-              {[...new Set(word.senses.map((sense) => sense.meaning))].join('；')}
+              {allMeanings(word.senses)}
             </span>
           </span>
           {affix && !isLetter(affix) && (
