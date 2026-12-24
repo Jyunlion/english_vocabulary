@@ -11,6 +11,8 @@ type Stored = Omit<Practice, 'clue' | 'pending'> & { clue: Clue; pending: number
 type AllStored = Record<string, Stored>
 
 const storageKey = 'practices'
+const clueKey = 'practice-clue'
+const cluesOfSomeWords: Clue[] = ['preposition', 'word-form']
 const mostSteps = 10
 
 export function readingPath(id: number | string) {
@@ -73,6 +75,28 @@ export function practiceLeft(chosen: string) {
 
 export function practicesToday() {
   return Object.entries(stored()).map(([chosen, { pending, missed, title, scheduled = false }]) => ({ chosen, left: pending.length, missed: missed.length, title, scheduled }))
+}
+
+export function keepClue(clue: Clue) {
+  if (cluesOfSomeWords.includes(clue)) return
+  try {
+    localStorage.setItem(clueKey, clue)
+  } catch {
+    return
+  }
+}
+
+function lastClue() {
+  try {
+    return localStorage.getItem(clueKey)
+  } catch {
+    return null
+  }
+}
+
+export function lastClueFirst<Choice extends { clue: Clue }>(choices: Choice[]): Choice[] {
+  const last = lastClue()
+  return [...choices.filter(({ clue }) => clue === last), ...choices.filter(({ clue }) => clue !== last)]
 }
 
 export function startPractice(words: StudiedWord[], clue: Clue | null = null): Practice {

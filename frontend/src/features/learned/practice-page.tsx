@@ -9,7 +9,7 @@ import { RoundHeader } from '@/features/study/round-header'
 import { fromToday, learnedWords, rememberedAffixPath, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
 import { savedIn, savedWordPath, useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { allMeanings } from '@/lib/book'
-import { answer, answerPath, dropGoneWords, relatedTermsPath, keepPractice, markScheduled, onlyThoseWith, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, withSkippedWords, type Clue, type Practice } from './kept-practice'
+import { answer, answerPath, type Clue, dropGoneWords, keepClue, keepPractice, lastClueFirst, markScheduled, onlyThoseWith, type Practice, readingPath, relatedTermsPath, resumePractice, sectionPath, startPractice, undoAnswer, withSkippedWords } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater } from '@/lib/outbox'
@@ -212,6 +212,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
     return { ...resumed, clue: resumed.clue ?? onlyClue, title }
   })
   const [turn, setTurn] = useState(0)
+  const [isChanging, setIsChanging] = useState(false)
   const [restored, setRestored] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
   const { clue, total, pending, steps } = practice
@@ -239,7 +240,6 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
     { clue: 'new-sentence', label: '看沒讀過的句子，想單字', isOffered: has(({ newSentence }) => newSentence) },
     { clue: 'sound', label: '聽發音，想單字', isOffered: has(({ audio }) => audio) },
   ]
-  const clueChoices = everyClue.filter(({ isOffered }) => isOffered)
 
   useEffect(() => {
     const upcoming = pending.slice(0, preloadedWords).filter(({ audio }) => audio)
@@ -280,6 +280,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
 
   function changeClue() {
     setPicked(null)
+    setIsChanging(true)
     setPractice(withSkippedWords(practice, words))
   }
 
@@ -305,8 +306,14 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
       />
       {current && !clue && (
         <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
-          <h1 className="text-3xl font-bold">要怎麼練習？</h1>
-          <ClueChoices choices={clueChoices} onChosen={(choice) => update(startWith(choice, practice))} />
+          <ClueChoices
+            choices={lastClueFirst(everyClue.filter(({ isOffered }) => isOffered))}
+            startsWide={isChanging}
+            onChosen={(choice) => {
+              keepClue(choice)
+              update(startWith(choice, practice))
+            }}
+          />
         </section>
       )}
       {current && asked && asked !== 'mixed' && (
@@ -360,25 +367,30 @@ function startWith(clue: Clue, practice: Practice) {
 
 type ClueChoice = { clue: Clue; label: string }
 
-const mostChoicesAtOnce = 5
-const firstChoices = 3
+const mostChoicesAtOnce = 3
+const firstChoices = 1
 
-function ClueChoices({ choices, onChosen }: { choices: ClueChoice[]; onChosen: (clue: Clue) => void }) {
-  const [showsAll, setShowsAll] = useState(choices.length <= mostChoicesAtOnce)
+type ClueChoicesProps = { choices: ClueChoice[]; startsWide: boolean; onChosen: (clue: Clue) => void }
+
+function ClueChoices({ choices, startsWide, onChosen }: ClueChoicesProps) {
+  const [showsAll, setShowsAll] = useState(startsWide || choices.length <= mostChoicesAtOnce)
   const shown = showsAll ? choices : choices.slice(0, firstChoices)
   return (
-    <div className="mt-7 grid grid-cols-[minmax(0,1fr)] gap-3">
-      {shown.map(({ clue, label }, index) => (
-        <Button key={clue} variant={index === 0 ? 'default' : 'outline'} className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => onChosen(clue)}>
-          {label}
-        </Button>
-      ))}
-      {!showsAll && (
-        <Button variant="ghost" className="h-12 text-base" onClick={() => setShowsAll(true)}>
-          其他 {choices.length - firstChoices} 種練法
-        </Button>
-      )}
-    </div>
+    <>
+      <h1 className="text-3xl font-bold">{showsAll ? '要怎麼練習？' : '開始練習'}</h1>
+      <div className="mt-7 grid grid-cols-[minmax(0,1fr)] gap-3">
+        {shown.map(({ clue, label }, index) => (
+          <Button key={clue} variant={index === 0 ? 'default' : 'outline'} className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => onChosen(clue)}>
+            {label}
+          </Button>
+        ))}
+        {!showsAll && (
+          <Button variant="ghost" className="h-12 text-base" onClick={() => setShowsAll(true)}>
+            其他 {choices.length - firstChoices} 種練法
+          </Button>
+        )}
+      </div>
+    </>
   )
 }
 

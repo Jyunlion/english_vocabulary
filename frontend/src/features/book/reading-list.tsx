@@ -95,6 +95,7 @@ export function ReadingLink({ reading, learnedThroughPage = Infinity }: { readin
       {translation}
       {finished && <span className="block text-muted-foreground">讀過了</span>}
       {!finished && savedPlace(id) > 0 && <span className="block text-muted-foreground">讀到一半</span>}
+      {!finished && learnedThroughPage < Infinity && page <= learnedThroughPage && <span className="block font-bold">單字都學過了，現在就能讀</span>}
       {!finished && page > learnedThroughPage && (
         <span className="block text-muted-foreground">有些單字還沒學，學完第 {page} 頁再讀比較輕鬆</span>
       )}

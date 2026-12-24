@@ -1,10 +1,21 @@
-import type { ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 export function LookupPanel({ text, onClose, children }: { text: string; onClose: () => void; children: ReactNode }) {
+  const panel = useRef<HTMLElement>(null)
+  const close = useEffectEvent(onClose)
+  useEffect(() => {
+    function closeFromOutside({ target }: PointerEvent) {
+      if (!(target instanceof Element) || panel.current?.contains(target) || target.closest('button, a')) return
+      close()
+    }
+    document.addEventListener('pointerup', closeFromOutside)
+    return () => document.removeEventListener('pointerup', closeFromOutside)
+  }, [])
   return (
     <section
+      ref={panel}
       aria-label={`查「${text}」`}
       className="fixed inset-x-0 bottom-0 z-10 max-h-[55dvh] overflow-y-auto border-t-4 border-foreground bg-background pb-[env(safe-area-inset-bottom)]"
     >

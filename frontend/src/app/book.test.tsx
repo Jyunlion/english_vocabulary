@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { section, word, noRelatedTerms, replies, requests, open } from './app-test-kit'
@@ -29,11 +29,14 @@ test('a misspelled search offers words with a similar spelling', async () => {
 test('searching for a common word outside the book shows what it means', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [] } }]
   replies['GET /api/glosses'] = [{ status: 200, body: { glosses: { lamp: '燈' } } }]
+  replies['PUT /api/saved-words/lamp'] = [{ status: 204 }]
   replies['GET /api/words?q=lamps'] = [{ status: 200, body: { words: [{ ...word, status: 'new', known: false, dueInDays: null, affix: 're-' }], similar: true } }]
   open('/book?q=lamps')
   expect(await screen.findByText('「lamps」不是這本書的單字，一般的意思是：燈')).toBeInTheDocument()
   expect(screen.queryByText(/拼法接近/)).not.toBeInTheDocument()
   expect(screen.queryByText('refillable')).not.toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('button', { name: '收起來練' }))
+  await waitFor(() => expect(requests.find(({ key }) => key === 'PUT /api/saved-words/lamp')?.body).toEqual({ meaning: '燈', sentence: '', focus: '' }))
 })
 
 test('coming back to the book keeps the search', async () => {

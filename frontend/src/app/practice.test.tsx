@@ -5,12 +5,17 @@ import { section, word, summary, noRelatedTerms, replies, requests, changesSent,
 
 const wordPattern = { phrase: 'refillable at', meaning: '可以在……補充', text: 'The bottle is refillable at the station.', translation: '這個瓶子可以在車站補充。', focus: ['at'], wrong: ['into', 'among', 'over'] }
 
+async function pickClue(name: string) {
+  await userEvent.click(await screen.findByRole('button', { name: /^其他 \d 種練法$/ }))
+  await userEvent.click(screen.getByRole('button', { name }))
+}
+
 async function openPrepositionPractice() {
   const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
   const words = [{ ...learned, pattern: wordPattern }, { ...learned, id: 8, headword: 'lamp', pattern: null }, { ...learned, id: 9, headword: 'river' }]
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words }], oftenForgotten: [] } }]
   open('/practice/2026-03-09')
-  return screen.findByRole('button', { name: '四個選一個，選介系詞（1 個有題目）' })
+  await pickClue('四個選一個，選介系詞（1 個有題目）')
 }
 
 const nearSynonym = {
@@ -229,10 +234,9 @@ test('a sentence never read before is completed with one of four words', async (
   }))
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: forgotten } }]
   open('/practice/forgotten')
-  expect(await screen.findByRole('button', { name: '混著問，每個單字換一種問法' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: '看英文，想意思' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '四個選一個，填進沒讀過的句子' })).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: /^其他 \d 種練法$/ }))
-  await userEvent.click(screen.getByRole('button', { name: '四個選一個，填進沒讀過的句子' }))
+  await pickClue('四個選一個，填進沒讀過的句子')
   expect(screen.getByRole('heading', { name: '空格裡是哪一個單字？' })).toBeInTheDocument()
   expect(screen.getByRole('img', { name: '空格' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '看句子的中文' }))
@@ -291,7 +295,7 @@ test('often forgotten words can be picked out of four meanings', async () => {
   }))
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: forgotten } }]
   open('/practice/forgotten')
-  await userEvent.click(await screen.findByRole('button', { name: '四個選一個，像考試那樣' }))
+  await pickClue('四個選一個，像考試那樣')
   const asked = screen.getByRole('heading', { level: 1 }).textContent
   const answer = forgotten.find(({ headword }) => asked?.startsWith(headword))!
   await userEvent.click(screen.getByRole('button', { name: answer.senses[0].meaning }))
@@ -329,7 +333,7 @@ test('listening practice hides the word until the answer is shown', async () => 
   ]
   replies['GET /api/audio/1'] = [{ status: 404 }]
   open('/practice/2026-03-09')
-  await userEvent.click(await screen.findByRole('button', { name: '聽發音，想單字' }))
+  await pickClue('聽發音，想單字')
   expect(screen.getByRole('button', { name: '再聽一次' })).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('refillable')
   await userEvent.keyboard(' ')
@@ -366,7 +370,7 @@ test('a word can be recalled from a sentence that is not in the book', async () 
     { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], oftenForgotten: [] } },
   ]
   open('/practice/2026-03-09')
-  await userEvent.click(await screen.findByRole('button', { name: '看沒讀過的句子，想單字' }))
+  await pickClue('看沒讀過的句子，想單字')
   expect(screen.getByText('我的瓶子可以再裝。')).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('refillable')
   await userEvent.keyboard(' ')
@@ -374,7 +378,7 @@ test('a word can be recalled from a sentence that is not in the book', async () 
 })
 
 test('the preposition after a word is picked out of four', async () => {
-  await userEvent.click(await openPrepositionPractice())
+  await openPrepositionPractice()
   expect(screen.getByRole('heading', { name: '空格裡是哪一個介系詞？' })).toHaveFocus()
   expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('refillable at')
@@ -402,7 +406,7 @@ test('the preposition after a word is picked out of four', async () => {
 })
 
 test('a double tap neither answers nor skips a preposition question', async () => {
-  await userEvent.click(await openPrepositionPractice())
+  await openPrepositionPractice()
   await userEvent.click(screen.getByRole('button', { name: 'at' }))
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
   await pastDoubleTap()
@@ -424,7 +428,7 @@ test('the right form of a word is picked out of four', async () => {
   const words = [{ ...learned, wordForm }, { ...learned, id: 8, headword: 'lamp' }]
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words }], oftenForgotten: [] } }]
   open('/practice/2026-03-09')
-  await userEvent.click(await screen.findByRole('button', { name: '四個選一個，選詞性（1 個有題目）' }))
+  await pickClue('四個選一個，選詞性（1 個有題目）')
   expect(screen.getByRole('heading', { name: '空格裡要用哪一個詞性？' })).toHaveFocus()
   expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('副詞')
@@ -460,7 +464,7 @@ test('the questions of all learned words can be practised from one place', async
 })
 
 test('words without a pattern come back when the kind of practice changes', async () => {
-  await userEvent.click(await openPrepositionPractice())
+  await openPrepositionPractice()
   await userEvent.click(screen.getByRole('button', { name: '換練法' }))
   await userEvent.click(screen.getByRole('button', { name: '看英文，想意思' }))
   expect(screen.getByText('還剩 3 個')).toBeInTheDocument()
