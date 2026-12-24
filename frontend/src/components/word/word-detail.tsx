@@ -152,6 +152,26 @@ export function WordDetail({ word, player, meaningRef, newSentence, daysForgotte
           </ul>
         </section>
       )}
+      {word.mixUps && word.mixUps.length > 0 && (
+        <section>
+          <h2 className="text-muted-foreground">拼法很像，怎麼分</h2>
+          <ul className="mt-1 space-y-2">
+            {word.mixUps.map(({ tip, others }) => (
+              <li key={tip}>
+                {others.map(({ headword, meaning }) => (
+                  <span key={headword} className="mr-4">
+                    <span lang="en" className="mr-2 font-bold">
+                      {headword}
+                    </span>
+                    <span className="text-muted-foreground">{withoutRepeats(meaning)}</span>
+                  </span>
+                ))}
+                <span className="block">{tip}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {!note && !needsAnotherWay && <WordNote note="" onSave={setNote} />}
       <WordFamilies word={word} />
       {plain && <WordGloss word={plain} meaning={meaningOf(glosses, plain)} onClose={() => setPlain(null)} />}

@@ -39,6 +39,7 @@ export type Word = {
   collocation?: Pattern | null
   wordForm?: WordForm | null
   nearSynonym?: NearSynonym | null
+  mixUps?: { tip: string; others: { headword: string; meaning: string }[] }[]
   pronunciations: string[]
   audio: Clip | null
   parts: WordPart[] | null

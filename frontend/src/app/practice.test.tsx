@@ -600,6 +600,16 @@ test('how near synonyms differ shows only after the answer', async () => {
   expect(members.map(({ textContent }) => textContent)).toEqual([`refillable${nearSynonym.difference}`, `reusable可重複使用的${nearSynonym.others[0].difference}`])
 })
 
+test('how to tell a word from others spelled alike shows only after the answer', async () => {
+  const mixUps = [{ tip: '看字尾', others: [{ headword: 'refit', meaning: '整修' }] }]
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: { ...word, mixUps }, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  expect(document.body).not.toHaveTextContent('看字尾')
+  await userEvent.keyboard(' ')
+  expect(screen.getByRole('heading', { name: '拼法很像，怎麼分' }).parentElement).toHaveTextContent('refit整修看字尾')
+})
+
 test('learned words with sound can be stepped through on the listening page', async () => {
   const audible = { ...word, audio: { start: 0, end: 1 }, status: 'learning', known: false, dueInDays: 7 }
   const silent = { ...audible, id: 8, headword: 'refit', audio: null }

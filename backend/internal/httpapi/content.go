@@ -96,7 +96,7 @@ func (h contentHandler) importWords(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]int{
-		"wordCount": file.WordCount(), "readingCount": len(file.Readings), "affixCount": len(file.Affixes), "guideCount": len(file.Guides), "sentenceCount": len(file.Sentences), "patternCount": len(file.Patterns), "collocationCount": len(file.Collocations), "wordFormCount": len(file.WordForms), "nearSynonymCount": len(file.NearSynonyms), "glossCount": len(file.Glosses), "frequencyCount": len(file.Frequencies),
+		"wordCount": file.WordCount(), "readingCount": len(file.Readings), "affixCount": len(file.Affixes), "guideCount": len(file.Guides), "sentenceCount": len(file.Sentences), "patternCount": len(file.Patterns), "collocationCount": len(file.Collocations), "wordFormCount": len(file.WordForms), "nearSynonymCount": len(file.NearSynonyms), "mixUpCount": len(file.MixUps), "glossCount": len(file.Glosses), "frequencyCount": len(file.Frequencies),
 	})
 }
 

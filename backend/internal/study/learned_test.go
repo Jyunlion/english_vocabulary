@@ -210,3 +210,24 @@ func TestALongBreakEasesOnlyTheFirstDayBackAndCountsAllForgottenWords(t *testing
 		t.Fatal("the day after the break is still eased")
 	}
 }
+
+func TestATipOnSimilarSpellingsWaitsUntilTheOtherWordWasReviewed(t *testing.T) {
+	f := newFixture(t, 3)
+	file := book.ImportFile{MixUps: []book.ImportMixUp{{Headwords: []string{"word000", "word001"}, Tip: "看最後一個數字"}}}
+	if err := book.NewStore(f.pool).Import(context.Background(), file); err != nil {
+		t.Fatal(err)
+	}
+	items := f.queue()
+	if len(items[0].Word.MixUps)+len(items[1].Word.MixUps) != 0 {
+		t.Fatal("a tip names a word not met yet")
+	}
+	f.introduce(items[1].Word.ID)
+	f.review(items[1].Word.ID, study.Recalled)
+	got := f.queue()[0].Word
+	if got.Headword != "word000" || len(got.MixUps) != 1 || got.MixUps[0].Others[0].Headword != "word001" {
+		t.Fatalf("got %+v", got.MixUps)
+	}
+	if own := f.learned().Days[0].Words[0]; own.Headword != "word001" || len(own.MixUps) != 0 {
+		t.Fatalf("got %+v", own.MixUps)
+	}
+}
