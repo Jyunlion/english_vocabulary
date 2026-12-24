@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ReadingTitle } from './api'
-import { afterPassing, nextStory, storiesNamed, storySharedBy, suggestedStories } from './stories'
+import { afterPassing, nextStory, splitByKind, storiesNamed, storySharedBy, suggestedStories } from './stories'
 
 function story(id: number, page: number, finished = false): ReadingTitle {
   return { id, page, finished, title: `Story ${id}`, translation: '', extra: true, own: false }
@@ -36,4 +36,9 @@ test('the story with most of the forgotten words is offered once its words are l
   expect(storySharedBy(words, readings, 9)?.story.id).toBe(3)
   expect(storySharedBy(words, readings, 1)).toBeNull()
   expect(storySharedBy([], readings, 9)).toBeNull()
+})
+
+test('easy stories and everyday papers are listed apart from the longer stories', () => {
+  const stories = ['肚子餓的狗（簡單）', '電梯維修（公告）', '夜間教師'].map((translation, index) => ({ ...story(index, 1), translation }))
+  expect(splitByKind(stories).map(({ stories: [only] }) => only.translation)).toEqual(['肚子餓的狗（簡單）', '電梯維修（公告）', '夜間教師'])
 })

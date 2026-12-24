@@ -16,6 +16,7 @@ import { dayLabel } from './day-label'
 import { practiceLeft } from './kept-practice'
 import { canListen } from './clips'
 import { examSize, keptExam } from './exam'
+import { standingsByUse } from './use-results'
 import { RecallShare, UpcomingReviews } from './recall-summary'
 
 export function LearnedPage() {
@@ -187,9 +188,27 @@ function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNod
         <h3 className="flex-1 text-lg group-open/kinds:font-bold">其他種類的練習</h3>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/kinds:rotate-180" />
       </summary>
-      <p className="mb-4 ml-4">想換口味再打開。沒練也不影響每天的份。</p>
+      <p className="mb-4 ml-4">考的是單字怎麼用，或想換口味時打開。沒練也不影響每天的份。</p>
+      <UseStandings />
       <div className="ml-4 border-t">{children}</div>
     </details>
+  )
+}
+
+function UseStandings() {
+  const standings = standingsByUse()
+  if (standings.length === 0) return null
+  return (
+    <div className="mb-4 ml-4">
+      <p>最近第一次就答對的：</p>
+      <ul>
+        {standings.map(({ clue, name, right, total }) => (
+          <li key={clue} className="tabular-nums">
+            {name}：{total} 題對 {right} 題
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

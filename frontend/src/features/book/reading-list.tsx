@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { useSummary } from '@/lib/summary'
 import { savedPlace } from './reading-place'
+import { splitByKind } from './stories'
 import { useAffixes, useGuides, useReadings, type ReadingTitle } from './api'
 
 export function ReadingLists() {
@@ -47,7 +48,9 @@ export function ReadingLists() {
         </details>
       )}
       <ReadingList title="書裡的短文" readings={book} />
-      <ReadingList title="延伸短文" readings={extra} learnedThroughPage={summary?.learnedThroughPage} />
+      {splitByKind(extra).map(({ title, stories }) => (
+        <ReadingList key={title} title={title} readings={stories} learnedThroughPage={summary?.learnedThroughPage} />
+      ))}
       <ReadingList title="我的文章" readings={own} />
       <Link
         to="/articles/new"

@@ -25,6 +25,7 @@ import { mixedClue } from './mixed-clue'
 import { forgetMissedUse, isUseClue, markMissedUse, missedUseOf, restoreMissedUse, settleMissedUse, wordsMissedBefore } from './missed-uses'
 import { NearSynonymCard } from './near-synonym-card'
 import { relatedTermsOf } from './related-terms'
+import { countUseAnswer, uncountUseAnswer } from './use-results'
 import { WordFormCard } from './word-form-card'
 
 const preloadedWords = 4
@@ -295,6 +296,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
     const answerId = createUUID()
     saveLater(answerPath(answerId), 'PUT')
     const use = isUseClue(asked) ? asked : undefined
+    if (use && !practice.missed.includes(word.id)) countUseAnswer(use, !forgot)
     if (use && forgot) markMissedUse(word.id, use)
     const isSettled = use !== undefined && !forgot && settleMissedUse(word.id, use)
     const next = answer(practice, forgot, { answerId, use, isSettled })
@@ -316,6 +318,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
     const remembered = word && rememberedPath(word)
     if (remembered && !step?.forgot && !step?.wasMissed) saveLater(remembered, 'DELETE')
     if (step?.answerId) saveLater(answerPath(step.answerId), 'DELETE')
+    if (step?.use && !step.wasMissed) uncountUseAnswer(step.use)
     if (step?.use && step.forgot && !step.wasMissed) forgetMissedUse(step.wordId, step.use)
     if (step?.use && (step.isSettled || (step.forgot && !step.wasMissed && clue === 'missed-use'))) restoreMissedUse(step.wordId, step.use)
     show(undoAnswer(practice, words), true)

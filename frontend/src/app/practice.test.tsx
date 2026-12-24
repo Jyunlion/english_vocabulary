@@ -598,6 +598,7 @@ test('a preposition missed in practice waits until the next day', async () => {
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
   expect(missedNow()).toMatchObject([{ wordId: 7, clue: 'preposition' }])
+  expect(JSON.parse(localStorage.getItem('use-results')!)).toEqual({ preposition: [false] })
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: 'at' }))
   await pastDoubleTap()
