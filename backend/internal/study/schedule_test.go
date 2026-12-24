@@ -104,3 +104,13 @@ func TestTheLastWordsAreNotHeldBackByTheBacklog(t *testing.T) {
 		t.Fatalf("got %d with too many reviews waiting", got)
 	}
 }
+
+func TestTheFirstDayAfterALongBreakBringsFewNewWords(t *testing.T) {
+	for _, tc := range []struct{ goal, daysAway, backlog, want int }{
+		{10, 1, 60, 10}, {10, 6, 60, 10}, {10, 7, 60, 3}, {10, 21, 11, 3}, {10, 21, 10, 10}, {2, 21, 60, 2}, {0, 21, 60, 0},
+	} {
+		if got := easedAfterBreak(tc.goal, tc.daysAway, tc.backlog); got != tc.want {
+			t.Errorf("%d words after %d days with %d waiting: got %d, want %d", tc.goal, tc.daysAway, tc.backlog, got, tc.want)
+		}
+	}
+}

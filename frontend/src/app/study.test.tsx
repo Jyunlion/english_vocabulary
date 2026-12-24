@@ -343,6 +343,22 @@ test('plain words in an example can be looked up while studying', async () => {
   expect(screen.queryByRole('region', { name: '查「pen」' })).not.toBeInTheDocument()
 })
 
+test('reopening the app after a finished round stays on the finish, and another round starts when asked', async () => {
+  replies['PUT /api/words/7/reviews'] = [reviewed]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 3')
+  expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
+  cleanup()
+  open('/study')
+  expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'refillable' })).not.toBeInTheDocument()
+  cleanup()
+  open('/')
+  await userEvent.click(await screen.findByRole('link', { name: /再做一輪|開始/ }))
+  expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+})
+
 test('a rating from an earlier day is not offered for undoing', async () => {
   replies['PUT /api/words/7/reviews'] = [reviewed]
   open('/study')

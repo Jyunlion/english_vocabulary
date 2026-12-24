@@ -96,7 +96,7 @@ function Article({ reading, focus }: { reading: Reading; focus?: string }) {
         {title}
       </h1>
       {translation && <p className="mt-2 text-lg">{translation}</p>}
-      <p className="mt-2 text-muted-foreground">{hasBookWords ? `${origin}點有底線的單字，可以看完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && (own ? '其他的字也可以點，常用的字會有簡單的意思。' : '其他的字也可以點，看簡單的意思。')}</p>
+      <p className="mt-2 text-muted-foreground">{hasBookWords ? `${origin}點有底線的單字看意思，再展開有完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && (own ? '其他的字也可以點，常用的字會有簡單的意思。' : '其他的字也可以點，看簡單的意思。')}</p>
       {learnedCount > 0 && <p className="mt-2 text-lg">這篇有 {learnedCount} 個你學過的單字{notLearned.size > 0 && '，虛線的還沒學到'}。</p>}
       <ForgottenWords readingId={id} title="這兩週忘過的：" onLookup={lookUp} className="mt-4" />
       {canReadAloud && (

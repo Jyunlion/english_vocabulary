@@ -179,3 +179,34 @@ func TestReviewedWordsWithExercisesAreListedLatestFirst(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+func TestALongBreakEasesOnlyTheFirstDayBackAndCountsAllForgottenWords(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 60)
+	if err := f.service.AddExtraWords(ctx, 15); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range f.queue() {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	f.now = f.now.AddDate(0, 0, 21)
+	if got := f.summary().NewGoal; got != 3 {
+		t.Fatalf("got %d new words on the day back", got)
+	}
+	for _, item := range f.queue() {
+		if item.Mode == "review" {
+			f.review(item.Word.ID, study.Forgot)
+		}
+	}
+	if got := f.summary().NewGoal; got != 3 {
+		t.Fatalf("got %d new words later on the day back", got)
+	}
+	if got := f.learned(); len(got.ForgottenLately) != 20 || got.ForgottenCount != 25 {
+		t.Fatalf("got %d of %d forgotten words", len(got.ForgottenLately), got.ForgottenCount)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if got := f.summary().NewGoal; got == 3 {
+		t.Fatal("the day after the break is still eased")
+	}
+}

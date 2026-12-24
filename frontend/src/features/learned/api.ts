@@ -18,11 +18,17 @@ export type Learned = {
   collocations?: StudiedWord[]
   wordForms?: StudiedWord[]
   forgottenLately: ForgottenWord[]
+  forgottenLatelyCount?: number
   sectionsLately: { id: number; affix: string; count: number }[]
   recall: { reviewed: number; remembered: number }
   recallBefore: { reviewed: number; remembered: number }
   firmCount: number
   upcoming: { date: string; count: number }[]
+}
+
+export function describeForgottenLately({ forgottenLately = [], forgottenLatelyCount = 0 }: Pick<Learned, 'forgottenLately' | 'forgottenLatelyCount'>) {
+  const isCut = forgottenLatelyCount > forgottenLately.length
+  return `隔天以後複習時忘記的，學新單字當天忘的不算。${isCut ? `一共 ${forgottenLatelyCount} 個，先列忘過最多次和最近忘的 ${forgottenLately.length} 個，其他的複習時還是會問。` : ''}`
 }
 
 export function chosenWords({ days, oftenForgotten, forgottenLately, lookalikes, nearSynonyms, patterns, collocations, wordForms }: Learned, chosen: string): StudiedWord[] {

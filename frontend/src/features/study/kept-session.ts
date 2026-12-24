@@ -53,9 +53,10 @@ export async function keepTomorrow() {
   return queue.date
 }
 
-export async function loadSession() {
+export async function loadSession(isReopened = false) {
   const last = keptSession()
   if (!last) return fetchSession()
+  if (isReopened && last.pending.length === 0) return last
   try {
     const session = await (last.pending.length > 0 ? Promise.race([currentSession(), afterDelay(last)]) : currentSession())
     keepSession(session)

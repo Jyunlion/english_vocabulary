@@ -43,7 +43,7 @@
 
 | 路由 | 用途與規則 |
 |------|-----------|
-| `GET /api/learned` | 最近 7 個有學新單字的日子各學了哪些，以及忘過兩次以上、還沒記牢的單字（最多 20 個，次數多的在前）。`recall` 只算隔天以後的複習，每個單字每天看第一次的評分；`upcoming` 是接下來 7 天到期的個數，還沒做完的算在明天。`forgottenLately`（最多 20 個）和 `sectionsLately` 算最近 7 天，第一次學的當天按忘了不算。`nearSynonyms` 是同一組至少學過兩個的單字，最近複習過的組在前，最多 10 組。`wordForms`、`patterns` 和 `collocations` 是複習過、有詞性題、介系詞題或搭配題的單字，最近複習的在前，各最多 20 個 |
+| `GET /api/learned` | 最近 7 個有學新單字的日子各學了哪些，以及忘過兩次以上、還沒記牢的單字（最多 20 個，次數多的在前）。`recall` 只算隔天以後的複習，每個單字每天看第一次的評分；`upcoming` 是接下來 7 天到期的個數，還沒做完的算在明天。`forgottenLately`（最多 20 個，`forgottenLatelyCount` 是總數）和 `sectionsLately` 算最近 7 天，第一次學的當天按忘了不算。`nearSynonyms` 是同一組至少學過兩個的單字，最近複習過的組在前，最多 10 組。`wordForms`、`patterns` 和 `collocations` 是複習過、有詞性題、介系詞題或搭配題的單字，最近複習的在前，各最多 20 個 |
 | `GET /api/history` | 每個有學習的日子，各學了幾個新單字、複習了幾個以前學過的、練習幾題、讀完幾篇短文。前兩項由 `cards` 與 `reviews` 算出，後兩項來自 `activities` |
 | `PUT`、`DELETE /api/practice-answers/{id}` | 記下或收回練習的一題 |
 | `PUT /api/use-answers/{id}` | 記下用法題（選介系詞、選搭配、選詞性、意思相近的、聽句子）第一次作答的結果：`wordId`、`clue`、`isRight`，也算一題練習。重送不會重複；收回用 `DELETE /api/practice-answers/{id}` |

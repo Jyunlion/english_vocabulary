@@ -217,7 +217,11 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 		unseen += len(section.WordIDs)
 	}
 	backlog := len(p.reviews) + p.counts.reviewsDone
-	p.newGoal = newWordGoal(p.settings, backlog, unseen)
+	daysAway, err := s.store.daysAwayBefore(ctx, p.today)
+	if err != nil {
+		return p, err
+	}
+	p.newGoal = easedAfterBreak(newWordGoal(p.settings, backlog, unseen), daysAway, backlog)
 	p.paused = p.settings.newPerDay > 0 && backlog >= noNewWordsRounds*p.settings.reviewsPerRound && len(p.reviews) > pauseExtraWordsBeyond && unseen > lastWords
 	if p.paused {
 		p.extra = 0

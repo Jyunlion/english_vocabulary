@@ -111,6 +111,15 @@ func (s *Store) reviewDaysBefore(ctx context.Context, wordIDs []int64, day time.
 		GROUP BY word_id`, wordIDs, day)
 }
 
+func (s *Store) daysAwayBefore(ctx context.Context, day time.Time) (int, error) {
+	var days int
+	err := s.pool.QueryRow(ctx, `SELECT coalesce($1::date - max(reviewed_on), 0) FROM reviews WHERE reviewed_on < $1`, day).Scan(&days)
+	if err != nil {
+		return 0, fmt.Errorf("find the last day of study: %w", err)
+	}
+	return days, nil
+}
+
 func (s *Store) countByWord(ctx context.Context, query string, args ...any) (map[int64]int, error) {
 	rows, err := s.pool.Query(ctx, query, args...)
 	if err != nil {
