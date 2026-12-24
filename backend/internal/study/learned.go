@@ -269,6 +269,17 @@ func (s *Store) forgottenSince(ctx context.Context, since time.Time, limit int) 
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[forgotten])
 }
 
+func (s *Store) headwordsForgottenSince(ctx context.Context, since time.Time) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT DISTINCT lower(headword)
+		FROM reviews JOIN words ON words.id = word_id
+		WHERE rating = 'forgot' AND reviewed_on >= $1 AND prior_last_reviewed_on < reviewed_on`, since)
+	if err != nil {
+		return nil, fmt.Errorf("list headwords forgotten lately: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
 func (s *Store) sectionsLearnedSince(ctx context.Context, since time.Time) ([]LearnedSection, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT sections.id, affix, count(*)

@@ -388,3 +388,49 @@ test('a finished story leads to the next one and can be searched for', async () 
   expect(await screen.findByRole('heading', { name: '短文' })).toBeInTheDocument()
   expect(screen.queryByText(/這本書裡找不到/)).not.toBeInTheDocument()
 })
+
+const forgottenStory = {
+  id: 3,
+  title: 'Two Pens',
+  translation: '兩枝筆',
+  page: 5,
+  extra: true,
+  own: false,
+  finished: false,
+  paragraphs: [
+    { text: 'It was a cold day.', translation: '那天很冷。', focus: [] },
+    { text: 'Her pens were refillable.', translation: '她的筆可以補充。', focus: ['refillable'] },
+  ],
+}
+
+test('a story names the words forgotten lately, before and after reading', async () => {
+  const studied = { ...word, status: 'learning', known: false, dueInDays: 3 }
+  replies['GET /api/readings/3'] = [{ status: 200, body: forgottenStory }, { status: 200, body: { ...forgottenStory, finished: true } }]
+  replies['GET /api/readings/3/words'] = [{ status: 200, body: { words: [{ ...studied, forgottenLately: true }, { ...studied, id: 8, headword: 'replayable', forgottenLately: false }] } }]
+  replies['PUT /api/readings/3/finished'] = [{ status: 204 }]
+  open('/readings/3')
+  const before = await screen.findByRole('region', { name: '這兩週忘過的' })
+  expect(within(before).getAllByRole('button').map((button) => button.textContent)).toEqual(['refillable'])
+  await userEvent.click(screen.getByRole('button', { name: '讀完了' }))
+  expect(await screen.findByRole('region', { name: '再看一眼這兩週忘過的' })).toHaveTextContent(word.senses[0].meaning)
+})
+
+test('a word lists the other stories that use it', async () => {
+  const title = (id: number, name: string, finished: boolean) => ({ id, title: name, translation: '短文', page: 5, extra: true, own: false, finished })
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [title(3, 'Two Pens', false), title(4, 'Old Ink', true), title(5, 'No Pens', false)] } }]
+  const story = { readingId: 3, title: 'Two Pens', text: 'Her pens were refillable.', focus: ['refillable'], paragraphTranslation: '她的筆可以補充。' }
+  replies['GET /api/words?q=refillable'] = [{ status: 200, body: { words: [{ ...word, story, storyIds: [3, 4], status: 'learning', known: false, dueInDays: 3, affix: 'fill', via: null }], similar: false } }]
+  open('/book?q=refillable')
+  await userEvent.click(await screen.findByText('還有 1 篇短文用到這個單字'))
+  expect(screen.getByRole('link', { name: /Old Ink.*讀過了/ })).toHaveAttribute('href', '/readings/4')
+  expect(screen.queryByRole('link', { name: /No Pens/ })).not.toBeInTheDocument()
+})
+
+test('finished stories fold away once the list is long', async () => {
+  const titles = Array.from({ length: 11 }, (_, index) => ({ id: index + 1, title: `Story ${index + 1}`, translation: '短文', page: 1, extra: true, own: false, finished: index < 2 }))
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: titles } }]
+  open('/book')
+  const folded = (await screen.findByText('讀過的 2 篇')).closest('details') as HTMLElement
+  expect(within(folded).getAllByRole('link', { hidden: true })).toHaveLength(2)
+  expect(screen.getAllByRole('link', { name: /^Story/, hidden: true })).toHaveLength(11)
+})

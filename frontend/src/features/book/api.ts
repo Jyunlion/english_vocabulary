@@ -8,6 +8,7 @@ import type { AffixDetail, Related, Section, Word } from '@/lib/book'
 export type SectionProgress = Section & { wordCount: number; learnedCount: number; firmCount: number }
 export type WordStatus = 'new' | 'learning' | 'firm'
 export type StudiedWord = Word & { status: WordStatus; known: boolean; dueInDays: number | null }
+export type ReadingWord = StudiedWord & { forgottenLately?: boolean }
 export type SectionDetail = Section & { words: StudiedWord[] }
 export type SearchResult = StudiedWord & { affix: string; via: Related | null }
 export type SearchResults = { words: SearchResult[]; similar: boolean }
@@ -72,11 +73,13 @@ export function useGuides() {
 export const fromToday = { from: 'today' }
 export const fromLearned = { from: 'learned' }
 export const fromStudy = { from: 'study' }
+export type ReadingOrigin = { from?: string; focus?: string }
 export const fromQuestions = { from: 'questions' }
 export const fromListening = { from: 'listening' }
 
-export function useReadings() {
+export function useReadings(isWanted = true) {
   return useQuery({
+    enabled: isWanted,
     queryKey: ['readings'],
     queryFn: async () => (await withCopy<{ readings: ReadingTitle[] }>('/readings')).readings.map(withWaitingFinish),
     networkMode: 'always',
@@ -95,7 +98,7 @@ export function useReadingWords(id: string, isWanted = true) {
   return useQuery({
     enabled: isWanted,
     queryKey: ['readings', id, 'words'],
-    queryFn: async () => (await withCopy<{ words: StudiedWord[] }>(`/readings/${id}/words`, { otherwise: () => offlineReadingWords(id) })).words,
+    queryFn: async () => (await withCopy<{ words: ReadingWord[] }>(`/readings/${id}/words`, { otherwise: () => offlineReadingWords(id) })).words,
     staleTime: Infinity,
     networkMode: 'always',
   })

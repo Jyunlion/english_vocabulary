@@ -17,7 +17,7 @@ import { canLearnMore, describeBacklog, describeJourney, describeLaterReviews, d
 import { PracticeOffer } from '@/features/today/practice-offer'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
-import { keepSession, keepSteps, keptSession, keptSteps, loadSession } from './kept-session'
+import { forgetOpenCard, keepSession, keepSteps, keptSession, keptSteps, loadSession, wasCardOpen } from './kept-session'
 import { LeaveLink } from './leave-link'
 import { RoundHeader } from './round-header'
 import {
@@ -93,7 +93,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
   const [session, setSession] = useState(opening)
   const [turn, setTurn] = useState(0)
   const [steps, setSteps] = useState(keptSteps)
-  const [restored, setRestored] = useState(false)
+  const [restored, setRestored] = useState(() => wasCardOpen(opening.pending[0]?.word.id))
   const [style] = useState(reviewStyle)
   const [isQuiet, setIsQuiet] = useState(isTodayQuiet)
   const outbox = useOutbox()
@@ -104,6 +104,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
 
   useEffect(() => keepSession(session), [session])
   useEffect(() => keepSteps(steps), [steps])
+  useEffect(forgetOpenCard, [])
 
   useEffect(() => {
     shownAt.current = performance.now()
