@@ -4,7 +4,7 @@ import { createUUID } from '@/lib/uuid'
 import type { Piece } from './blank-filling'
 import { shuffled } from './kept-practice'
 
-export type GapAttempt = { options: string[][]; answers: (string | null)[]; answerIds: string[]; checked: boolean }
+export type GapAttempt = { options: string[][]; answers: (string | null)[]; answerIds: string[]; checked: boolean; seconds?: number }
 
 const storageKey = 'passage-gaps'
 

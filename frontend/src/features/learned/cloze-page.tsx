@@ -142,7 +142,7 @@ function Result({ cloze, attempt, paragraphs, leaveTo, onRepeat }: ResultProps) 
   return (
     <div className={cn(lookup && 'pb-[55dvh]')}>
       <BlankResult
-        hint="點有底線的單字，可以看完整的說明。"
+        hint={<p className="mt-3 text-lg">點有底線的單字，可以看完整的說明。</p>}
         paragraphs={piecesOf(cloze, paragraphs).map((pieces, index) => ({ pieces, translation: paragraphs[index].translation }))}
         right={cloze.blanks.map(({ form }) => form)}
         chosen={attempt.answers.map((answer) => (answer === null ? null : (forms.get(answer) ?? null)))}

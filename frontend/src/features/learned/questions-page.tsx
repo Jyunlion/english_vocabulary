@@ -10,6 +10,7 @@ import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { saveLater } from '@/lib/outbox'
 import { isProceedKey } from '@/lib/shortcuts'
+import { useStopwatch } from '@/lib/use-stopwatch'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
 import { createUUID } from '@/lib/uuid'
@@ -17,6 +18,7 @@ import { AnsweredOption } from './choice-card'
 import { answerPath, readingPath } from './kept-practice'
 import { isAnswerOption, keepAttempt, keptAttempt, missedQuestions, moveOn, optionsOf, pick, startAttempt, undoPick, type Attempt } from './kept-questions'
 import { saveReadingAnswer } from './reading-answers'
+import { TimeSpent } from './time-spent'
 
 export function QuestionsPage() {
   const { readingId = '' } = useParams()
@@ -48,6 +50,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, leave
   const [turn, setTurn] = useState(0)
   const [showsPassage, setShowsPassage] = useState(false)
   const queryClient = useQueryClient()
+  const takeSeconds = useStopwatch(attempt.answers.length === attempt.current && attempt.current < questions.length)
   const refreshReadings = () => queryClient.invalidateQueries({ queryKey: ['readings'], exact: true })
   const [withLookup, lookupPanel, closeLookup] = usePassageLookup()
   const { orders, answers, current } = attempt
@@ -70,7 +73,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, leave
   function choose(option: number) {
     const answerId = createUUID()
     saveReadingAnswer(answerId, { readingId, kind: 'reading-question', place: current + 1, isRight: isAnswerOption(option) }, left === 1 ? refreshReadings : undefined)
-    update(pick(attempt, option, answerId))
+    update({ ...pick(attempt, option, answerId), seconds: (attempt.seconds ?? 0) + takeSeconds() })
     if (left === 1 && !isFinished) markFinished(readingId)
   }
 
@@ -113,7 +116,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, leave
           />
         </BesidePassage>
       ) : (
-        <Result total={total} missed={missedQuestions(attempt, questions)} leaveTo={leaveTo} onRepeat={() => show(startAttempt(questions))} />
+        <Result total={total} seconds={isListening ? undefined : attempt.seconds} missed={missedQuestions(attempt, questions)} leaveTo={leaveTo} onRepeat={() => show(startAttempt(questions))} />
       )}
       {lookupPanel}
     </>
@@ -247,9 +250,9 @@ function QuestionCard({ question, order, evidence, isPassageBeside, chosen, isLa
   )
 }
 
-type ResultProps = { total: number; missed: Question[]; leaveTo: string; onRepeat: () => void }
+type ResultProps = { total: number; seconds?: number; missed: Question[]; leaveTo: string; onRepeat: () => void }
 
-function Result({ total, missed, leaveTo, onRepeat }: ResultProps) {
+function Result({ total, seconds, missed, leaveTo, onRepeat }: ResultProps) {
   const heading = useRef<HTMLHeadingElement>(null)
   const unlessDoubleTap = useDoubleTapGuard(total)
 
@@ -263,6 +266,7 @@ function Result({ total, missed, leaveTo, onRepeat }: ResultProps) {
       <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
         {missed.length === 0 ? `${total} 題都答對了` : `${total} 題答對 ${total - missed.length} 題`}
       </h1>
+      <TimeSpent seconds={seconds} count={total} unit="題" />
       {missed.length > 0 && (
         <>
           <p className="mt-3 text-lg">答錯的是：</p>

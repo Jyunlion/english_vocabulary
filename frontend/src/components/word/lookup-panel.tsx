@@ -1,10 +1,12 @@
 import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useCloseOnBack } from '@/lib/use-close-on-back'
 
 export function LookupPanel({ text, onClose, children }: { text: string; onClose: () => void; children: ReactNode }) {
   const panel = useRef<HTMLElement>(null)
   const close = useEffectEvent(onClose)
+  useCloseOnBack(onClose)
   useEffect(() => {
     function closeFromOutside({ target }: PointerEvent) {
       if (!(target instanceof Element) || panel.current?.contains(target) || target.closest('button, a')) return
