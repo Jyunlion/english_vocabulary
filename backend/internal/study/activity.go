@@ -35,7 +35,7 @@ func (s *Service) UndoPractice(ctx context.Context, id uuid.UUID) error {
 		if _, err := tx.Exec(ctx, `DELETE FROM use_answers WHERE id = $1`, id); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM reading_answers WHERE id = $1`, id); err != nil {
+		if err := undoReadingAnswer(ctx, tx, id); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `DELETE FROM activities WHERE id = $1 AND kind = $2`, id, Practice)

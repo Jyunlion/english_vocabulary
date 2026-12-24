@@ -33,10 +33,23 @@ func (f *fixture) useAnswers() study.UseAnswers {
 	return answers
 }
 
+func (f *fixture) giveQuestions() {
+	f.t.Helper()
+	_, err := f.pool.Exec(context.Background(), `
+		WITH patterns AS (INSERT INTO word_patterns SELECT headword, '{}' FROM words),
+		     collocations AS (INSERT INTO word_collocations SELECT headword, '{}' FROM words),
+		     forms AS (INSERT INTO word_forms SELECT headword, '{}' FROM words)
+		INSERT INTO near_synonyms SELECT headword, 1, '{}' FROM words`)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+}
+
 func TestMissedUseWaitsUntilItIsRightOnALaterDay(t *testing.T) {
 	f := newFixture(t, 2)
 	items := f.queue()
 	first, second := items[0].Word.ID, items[1].Word.ID
+	f.giveQuestions()
 	f.answerUse(first, "preposition", false)
 	f.answerUse(first, "preposition", true)
 	f.answerUse(first, "word-form", true)
@@ -59,6 +72,10 @@ func TestMissedUseWaitsUntilItIsRightOnALaterDay(t *testing.T) {
 	if got, want := f.useAnswers().Results["preposition"], []bool{false, true}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
+	if _, err := f.pool.Exec(context.Background(), `DELETE FROM word_patterns`); err != nil {
+		t.Fatal(err)
+	}
+	missed(study.MissedUse{WordID: second, Clue: "collocation", On: day})
 }
 
 func TestLatestThirtyUseResultsAreListedOldestFirst(t *testing.T) {
@@ -106,6 +123,7 @@ func TestBackupKeepsUseAnswers(t *testing.T) {
 		t.Fatal(err)
 	}
 	target.answerUse(target.queue()[0].Word.ID, "word-form", false)
+	target.giveQuestions()
 	for range 2 {
 		if err := target.service.Restore(context.Background(), backup); err != nil {
 			t.Fatal(err)
@@ -126,14 +144,62 @@ func TestBackupKeepsUseAnswers(t *testing.T) {
 func readingFixture(t *testing.T) (*fixture, int64) {
 	t.Helper()
 	f := newFixture(t, 1)
-	file := book.ImportFile{Readings: []book.ImportReading{{
+	f.importReading("Where is the pen?", "Where is the box?")
+	return f, f.readingTitles()[0].ID
+}
+
+func (f *fixture) importReading(prompts ...string) {
+	f.t.Helper()
+	reading := book.ImportReading{
 		Title: "A Pen", Translation: "一枝筆", Page: 1, Paragraphs: []book.Paragraph{{Text: "The pen is on the box.", Translation: "筆在盒子上。"}},
 		Gaps: []book.Gap{{Paragraph: 1, Answer: "on", Distractors: []string{"of", "to", "at"}, Explanation: "在上面用 on。"}},
-	}}}
-	if err := book.NewStore(f.pool).Import(context.Background(), file); err != nil {
+	}
+	for _, prompt := range prompts {
+		reading.Questions = append(reading.Questions, book.Question{
+			Question: prompt, Answer: "Here", Distractors: []string{"There", "Outside", "Nowhere"}, Paragraph: 1, Explanation: "第一段說了。",
+		})
+	}
+	if err := book.NewStore(f.pool).Import(context.Background(), book.ImportFile{Readings: []book.ImportReading{reading}}); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func TestImportForgetsAnswersToQuestionsThatChanged(t *testing.T) {
+	f, reading := readingFixture(t)
+	f.answerReading(reading, "passage-gap", 1, false)
+	f.answerReading(reading, "reading-question", 1, false)
+	f.answerReading(reading, "reading-question", 2, false)
+	missed := func(gaps, questions int) {
+		t.Helper()
+		if got := f.readingTitles()[0]; got.GapsMissed != gaps || got.QuestionsMissed != questions {
+			t.Fatalf("got %d, %d, want %d, %d", got.GapsMissed, got.QuestionsMissed, gaps, questions)
+		}
+	}
+	missed(1, 2)
+	f.importReading("Where is the pen?", "Where is the box?")
+	missed(1, 2)
+	f.importReading("Where is the pen now?", "Where is the box?")
+	missed(1, 1)
+	f.importReading("Where is the pen now?")
+	missed(1, 0)
+	f.answerReading(reading, "reading-question", 2, false)
+	missed(1, 0)
+}
+
+func TestUndoingARedoneReadingAnswerKeepsItMissed(t *testing.T) {
+	f, reading := readingFixture(t)
+	f.answerReading(reading, "passage-gap", 1, false)
+	f.now = f.now.AddDate(0, 0, 3)
+	redone := f.answerReading(reading, "passage-gap", 1, true)
+	if got := f.readingTitles()[0].GapsMissed; got != 0 {
+		t.Fatalf("got %d", got)
+	}
+	if err := f.service.UndoPractice(context.Background(), redone); err != nil {
 		t.Fatal(err)
 	}
-	return f, f.readingTitles()[0].ID
+	if got := f.readingTitles()[0]; got.GapsMissed != 1 || got.MissedOn == nil || *got.MissedOn != "2026-03-10" {
+		t.Fatalf("got %+v", got)
+	}
 }
 
 func (f *fixture) readingTitles() []book.ReadingTitle {

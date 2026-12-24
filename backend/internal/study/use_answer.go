@@ -87,8 +87,14 @@ func (s *Service) UseAnswers(ctx context.Context) (UseAnswers, error) {
 			       max(answered_on) FILTER (WHERE NOT is_right) AS missed_on,
 			       max(answered_on) FILTER (WHERE is_right) AS right_on
 			FROM use_answers GROUP BY word_id, clue
-		) latest
+		) latest JOIN words ON words.id = word_id
 		WHERE missed_on IS NOT NULL AND (right_on IS NULL OR right_on <= missed_on)
+		  AND CASE clue
+		      WHEN 'preposition' THEN headword IN (SELECT headword FROM word_patterns)
+		      WHEN 'collocation' THEN headword IN (SELECT headword FROM word_collocations)
+		      WHEN 'word-form' THEN headword IN (SELECT headword FROM word_forms)
+		      WHEN 'near-synonym' THEN headword IN (SELECT headword FROM near_synonyms)
+		      ELSE true END
 		ORDER BY missed_on DESC, word_id, clue LIMIT $1`, listedMissedUses)
 	if err != nil {
 		return UseAnswers{}, fmt.Errorf("list missed uses: %w", err)

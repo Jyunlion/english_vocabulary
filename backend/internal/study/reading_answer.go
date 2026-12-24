@@ -48,9 +48,10 @@ func (s *Service) RecordReadingAnswer(ctx context.Context, id uuid.UUID, answer 
 	err := s.recordAnswer(ctx, id, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `
 			INSERT INTO reading_answers (id, reading_id, kind, place, is_right, answered_on, answered_at)
-			SELECT $1, id, $3, $4, $5, $6, $7 FROM readings WHERE id = $2
+			SELECT $1, id, $3, $4, $5, $6, $7 FROM readings
+			WHERE id = $2 AND $4 <= jsonb_array_length(CASE WHEN $3 = 'passage-gap' THEN gaps ELSE questions END)
 			ON CONFLICT (reading_id, kind, place) DO UPDATE
-			SET redone_on = excluded.answered_on, redone_right = excluded.is_right
+			SET redone_on = excluded.answered_on, redone_right = excluded.is_right, redone_id = excluded.id
 			WHERE NOT reading_answers.is_right AND reading_answers.answered_on < excluded.answered_on`,
 			id, answer.ReadingID, answer.Kind, answer.Place, answer.IsRight, s.Today(), s.now())
 		return err
@@ -59,6 +60,15 @@ func (s *Service) RecordReadingAnswer(ctx context.Context, id uuid.UUID, answer 
 		return fmt.Errorf("record reading answer: %w", err)
 	}
 	return nil
+}
+
+func undoReadingAnswer(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM reading_answers WHERE id = $1`, id); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `
+		UPDATE reading_answers SET redone_on = NULL, redone_right = false, redone_id = NULL WHERE redone_id = $1`, id)
+	return err
 }
 
 func backupReadingAnswers(ctx context.Context, tx pgx.Tx) ([]BackupReadingAnswer, error) {
