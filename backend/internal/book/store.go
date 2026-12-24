@@ -60,6 +60,9 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 		if err := importGlosses(ctx, tx, file.Glosses); err != nil {
 			return fmt.Errorf("glosses: %w", err)
 		}
+		if err := importFrequencies(ctx, tx, file.Frequencies); err != nil {
+			return fmt.Errorf("frequencies: %w", err)
+		}
 		if err := recordImport(ctx, tx); err != nil {
 			return fmt.Errorf("record import: %w", err)
 		}
@@ -158,6 +161,9 @@ func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 		return nil, err
 	}
 	if err := s.addNearSynonyms(ctx, words); err != nil {
+		return nil, err
+	}
+	if err := s.addFrequencies(ctx, words); err != nil {
 		return nil, err
 	}
 	if err := s.addRelatedMeanings(ctx, words); err != nil {
