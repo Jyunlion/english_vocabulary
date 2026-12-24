@@ -78,6 +78,15 @@ func importReading(ctx context.Context, tx pgx.Tx, reading ImportReading) error 
 		gaps = []Gap{}
 	}
 	_, err := tx.Exec(ctx, `
+		DELETE FROM reading_answers USING readings
+		WHERE readings.id = reading_id AND title = $1 AND NOT is_own
+		  AND CASE kind WHEN 'passage-gap' THEN gaps -> (place - 1) IS DISTINCT FROM $3::jsonb -> (place - 1)
+		      ELSE questions -> (place - 1) IS DISTINCT FROM $2::jsonb -> (place - 1) END`,
+		reading.Title, questions, gaps)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `
 		INSERT INTO readings (title, translation, page, is_extra, paragraphs, questions, gaps)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		ON CONFLICT (title) DO UPDATE
