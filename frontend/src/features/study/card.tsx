@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { AffixDetail } from '@/components/word/affix-detail'
 import { RelatedDetail, RelatedPrompt } from '@/components/word/related-prompt'
@@ -13,6 +14,7 @@ import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { WordParts } from '@/components/word/word-parts'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import type { Section } from '@/lib/book'
+import { isProceedKey } from '@/lib/shortcuts'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
@@ -86,7 +88,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
     function onKeyDown(event: KeyboardEvent) {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
       if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) return
-      if (event.key === ' ' && !(event.target instanceof HTMLElement && event.target.closest('button, a, summary'))) {
+      if (isProceedKey(event)) {
         event.preventDefault()
         if (!revealed) setRevealed(true)
         else if (mode === 'learn') onLearned()
@@ -196,9 +198,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
                 >
                   <span>
                     {label}
-                    <kbd aria-hidden className="ml-2 hidden font-sans text-sm opacity-70 [@media(hover:hover)]:inline">
-                      {shortcut}
-                    </kbd>
+                    <KeyHint className="ml-2">{shortcut}</KeyHint>
                   </span>
                   {hint && <span className="text-sm font-normal opacity-80">{hint}</span>}
                 </Button>

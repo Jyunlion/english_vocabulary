@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { Highlighted } from '@/components/word/highlighted'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
@@ -48,13 +49,14 @@ export function BlankCard({ sentence, question, options, answer, areShort = fals
             {question}
           </h1>
         </section>
-        <ul className={cn('grid gap-3 px-5 py-6 sm:px-8', areShort ? 'grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))]' : 'grid-cols-[minmax(0,1fr)]')}>
-          {shown.map(({ term, meaning }) => (
+        <ul className={cn('grid gap-3 px-5 py-6 sm:px-8', areShort ? 'grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] sm:grid-cols-2' : 'grid-cols-[minmax(0,1fr)]')}>
+          {shown.map(({ term, meaning }, index) => (
             <li key={term}>
               {chosen ? (
                 <AnsweredOption term={term} meaning={meaning} isAnswer={term === answer} isChosen={term === chosen} />
               ) : (
                 <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 text-left text-lg whitespace-normal" lang="en" onClick={unlessDoubleTap(() => onChosen(term))}>
+                  <KeyHint>{index + 1}</KeyHint>
                   {term}
                 </Button>
               )}

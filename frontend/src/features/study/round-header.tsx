@@ -1,5 +1,7 @@
 import { Undo2 } from 'lucide-react'
+import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
+import { useRoundShortcuts } from '@/lib/shortcuts'
 import { LeaveLink } from './leave-link'
 
 type RoundHeaderProps = {
@@ -12,7 +14,8 @@ type RoundHeaderProps = {
   onUndo: (() => void) | null
 }
 
-export function RoundHeader({ leaveTo, label, done, total, remaining, undoLabel = '復原', onUndo }: RoundHeaderProps) {
+export function RoundHeader({ leaveTo = '/', label, done, total, remaining, undoLabel = '復原', onUndo }: RoundHeaderProps) {
+  useRoundShortcuts(leaveTo, onUndo)
   return (
     <header className="flex flex-wrap items-center gap-x-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:gap-x-4 sm:px-5">
       <LeaveLink to={leaveTo} />
@@ -21,9 +24,10 @@ export function RoundHeader({ leaveTo, label, done, total, remaining, undoLabel 
       </div>
       {remaining && <p className="shrink-0 px-2 tabular-nums">{remaining}</p>}
       {onUndo && (
-        <Button variant="ghost" className="ml-auto h-11 shrink-0 px-3" aria-label={undoLabel === '復原' ? '復原上一次評分' : '回到上一個單字'} onClick={onUndo}>
+        <Button variant="ghost" className="ml-auto h-11 shrink-0 px-3" aria-label={undoLabel === '復原' ? '復原上一次評分' : '回到上一個單字'} aria-keyshortcuts="Z" onClick={onUndo}>
           <Undo2 className="size-5" />
           {undoLabel}
+          <KeyHint>Z</KeyHint>
         </Button>
       )}
     </header>

@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
+import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { fromListening, fromQuestions, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { saveLater } from '@/lib/outbox'
+import { isProceedKey } from '@/lib/shortcuts'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
+import { cn } from '@/lib/utils'
 import { createUUID } from '@/lib/uuid'
 import { AnsweredOption } from './choice-card'
 import { answerPath, readingPath } from './kept-practice'
@@ -16,11 +19,13 @@ export function QuestionsPage() {
   const { readingId = '' } = useParams()
   const reading = useReading(readingId)
   const leaveTo = readingPath(readingId)
+  const { state } = useLocation() as { state: { from?: string } | null }
+  const isListening = state?.from === fromListening.from
   const { id, paragraphs = [], questions = [], finished = false } = reading.data ?? {}
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+    <main className={cn('mx-auto flex min-h-dvh max-w-2xl flex-col', !isListening && 'lg:max-w-6xl')}>
       {id && questions.length > 0 ? (
-        <Quiz key={JSON.stringify(questions)} readingId={id} questions={questions} paragraphs={paragraphs} isFinished={finished} leaveTo={leaveTo} />
+        <Quiz key={JSON.stringify(questions)} readingId={id} questions={questions} paragraphs={paragraphs} isFinished={finished} isListening={isListening} leaveTo={leaveTo} />
       ) : (
         <div className="px-5 py-6">
           <LeaveLink to={leaveTo} />
@@ -33,13 +38,11 @@ export function QuestionsPage() {
   )
 }
 
-type QuizProps = { readingId: number; questions: Question[]; paragraphs: Paragraph[]; isFinished: boolean; leaveTo: string }
+type QuizProps = { readingId: number; questions: Question[]; paragraphs: Paragraph[]; isFinished: boolean; isListening: boolean; leaveTo: string }
 
-function Quiz({ readingId, questions, paragraphs, isFinished, leaveTo }: QuizProps) {
+function Quiz({ readingId, questions, paragraphs, isFinished, isListening, leaveTo }: QuizProps) {
   const [attempt, setAttempt] = useState(() => keptAttempt(readingId, questions.length) ?? startAttempt(questions))
   const [turn, setTurn] = useState(0)
-  const { state } = useLocation() as { state: { from?: string } | null }
-  const isListening = state?.from === fromListening.from
   const { orders, answers, current } = attempt
   const markFinished = useMarkFinished()
   const total = questions.length
@@ -80,7 +83,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, leaveTo }: QuizPro
         onUndo={answers.length > 0 ? undo : null}
       />
       {question ? (
-        <>
+        <BesidePassage paragraphs={isListening ? null : paragraphs}>
           <Button asChild variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3">
             <Link to={isListening ? `${leaveTo}/listening` : leaveTo} state={isListening ? null : fromQuestions}>{isListening ? '再聽一次' : '回去看短文'}</Link>
           </Button>
@@ -94,11 +97,25 @@ function Quiz({ readingId, questions, paragraphs, isFinished, leaveTo }: QuizPro
             onChosen={choose}
             onNext={() => show(moveOn(attempt))}
           />
-        </>
+        </BesidePassage>
       ) : (
         <Result total={total} missed={missedQuestions(attempt, questions)} leaveTo={leaveTo} onRepeat={() => show(startAttempt(questions))} />
       )}
     </>
+  )
+}
+
+function BesidePassage({ paragraphs, children }: { paragraphs: Paragraph[] | null; children: ReactNode }) {
+  if (!paragraphs) return children
+  return (
+    <div className="flex flex-1 flex-col lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+      <section aria-label="短文" tabIndex={0} lang="en" className="hidden space-y-5 overflow-y-auto px-8 pb-10 text-lg leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 lg:sticky lg:top-0 lg:block lg:max-h-dvh">
+        {paragraphs.map(({ text }, index) => (
+          <p key={index}>{text}</p>
+        ))}
+      </section>
+      <div className="flex flex-1 flex-col">{children}</div>
+    </div>
   )
 }
 
@@ -143,7 +160,7 @@ function QuestionCard({ question, order, evidence, chosen, isLast, onChosen, onN
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
       const picked = order[Number(event.key) - 1]
       if (!isAnswered && picked !== undefined) onChosen(picked)
-      if (isAnswered && event.key === ' ' && !(event.target instanceof HTMLElement && event.target.closest('button, a, summary'))) {
+      if (isAnswered && isProceedKey(event)) {
         event.preventDefault()
         onNext()
       }
@@ -161,7 +178,7 @@ function QuestionCard({ question, order, evidence, chosen, isLast, onChosen, onN
           </h1>
         </section>
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 px-5 py-6 sm:px-8">
-          {options.map(({ option, text, isAnswer }) => (
+          {options.map(({ option, text, isAnswer }, index) => (
             <li key={option}>
               {isAnswered ? (
                 <AnsweredOption term={text} meaning="" isAnswer={isAnswer} isChosen={option === chosen} />
@@ -172,6 +189,7 @@ function QuestionCard({ question, order, evidence, chosen, isLast, onChosen, onN
                   lang="en"
                   onClick={unlessDoubleTap(() => onChosen(option))}
                 >
+                  <KeyHint>{index + 1}</KeyHint>
                   <span className="min-w-0 break-words">{text}</span>
                 </Button>
               )}

@@ -32,6 +32,13 @@ export function PracticeOffer({ summary }: { summary: Summary }) {
             換一個
           </Button>
         )}
+        {offers.length > 1 && (
+          <Button asChild variant="ghost" className="h-12 text-base">
+            <Link to="/learned" state={{ opensKinds: true }}>
+              看全部的練習
+            </Link>
+          </Button>
+        )}
       </div>
     </div>
   )

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check, X } from 'lucide-react'
+import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { AffixExplanation } from '@/components/word/affix-detail'
 import { Highlighted } from '@/components/word/highlighted'
@@ -61,12 +62,13 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
           )}
         </section>
         <ul className="grid gap-3 px-5 py-6 sm:px-8">
-          {shown.map(({ term, meaning }) => (
+          {shown.map(({ term, meaning }, index) => (
             <li key={term}>
               {chosen ? (
                 <AnsweredOption term={term} meaning={sentence && term === word.headword ? allMeanings(word.senses) : meaning} isAnswer={term === word.headword} isChosen={term === chosen} />
               ) : (
                 <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 text-left text-lg whitespace-normal" lang={asksTerm ? 'en' : undefined} onClick={() => onChosen(term)}>
+                  <KeyHint>{index + 1}</KeyHint>
                   {asksTerm ? term : meaning}
                 </Button>
               )}

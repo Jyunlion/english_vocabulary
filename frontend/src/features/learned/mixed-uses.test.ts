@@ -39,3 +39,9 @@ test('a new round is drawn once the last one is finished, unless its result is l
   keep('practices', { 'mixed-uses': { clue: 'mixed-use', total: 10, pending: [5], missed: [3], steps: [] } })
   expect(mixedUses(lists).words.map(({ id }) => id)).toEqual([5, 3])
 })
+
+test('a word missed and still waiting is listed once after coming back', () => {
+  const lists = learned({ patterns: wordsFrom(1, 20), wordForms: wordsFrom(21, 20) })
+  keep('practices', { 'mixed-uses': { clue: 'mixed-use', total: 10, pending: [5, 3], missed: [3], steps: [] } })
+  expect(mixedUses(lists).words.map(({ id }) => id)).toEqual([5, 3])
+})

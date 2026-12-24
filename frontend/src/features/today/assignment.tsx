@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { Button } from '@/components/ui/button'
 import { minutesFor } from '@/lib/pace'
+import { useEnterToOpen } from '@/lib/shortcuts'
 import { cameBackAfterBreak, canLearnMore, describeBacklog, describeCatchingUp, inRound, isExtra, stepsInRound, type Summary } from '@/lib/summary'
 import { PracticeOffer } from './practice-offer'
 
@@ -78,9 +79,18 @@ export function Assignment({ summary }: { summary: Summary }) {
       {!started && summary.learnedCount > 0 && summary.reviewsDue + summary.toRecall === 0 && <p className="mt-3">今天沒有要複習的。{askedAgainLater}</p>}
       {recalledToday > 0 && <p className="mt-3">今天已經回想 {recalledToday} 個。</p>}
       {summary.newInRound > 0 && <p className="mt-3">新單字先看一遍，最後再回想一遍。</p>}
-      <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
-        <Link to="/study">{started ? '繼續' : '開始'}</Link>
-      </Button>
+      <StartButton>{started ? '繼續' : '開始'}</StartButton>
     </section>
+  )
+}
+
+function StartButton({ children }: { children: string }) {
+  useEnterToOpen('/study')
+  return (
+    <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
+      <Link to="/study" aria-keyshortcuts="Enter">
+        {children}
+      </Link>
+    </Button>
   )
 }

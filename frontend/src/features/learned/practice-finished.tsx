@@ -4,10 +4,13 @@ import type { StudiedWord } from '@/features/book/api'
 import { allMeanings } from '@/lib/book'
 import { useReviewTomorrow } from './api'
 import { readingPath } from './kept-practice'
+import { usePaths, weakestUse } from './use-results'
+import { UseStandings } from './use-standings'
 
-type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; asksUse: boolean; canSchedule: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
+type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; asksUse: boolean; clue: string | null; canSchedule: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
 
-export function PracticeFinished({ total, missed, leaveTo, asksUse, canSchedule, isScheduled, onScheduled, onRepeat }: FinishedProps) {
+export function PracticeFinished({ total, missed, leaveTo, asksUse, clue, canSchedule, isScheduled, onScheduled, onRepeat }: FinishedProps) {
+  const weakest = asksUse && total > 0 ? weakestUse() : undefined
   const missedInBook = missed.filter(({ isSaved }) => !isSaved)
   const review = useReviewTomorrow(onScheduled)
   const isAskedForTomorrow = isScheduled || review.isSuccess
@@ -34,6 +37,7 @@ export function PracticeFinished({ total, missed, leaveTo, asksUse, canSchedule,
       <p role="status" className="mt-3">
         {asksUse ? (missed.length > 0 ? '答錯的，明天做完今天的份後會用同一種題目再考一次。' : '練習不影響原本的複習安排，該複習時還是會出現。') : isAskedForTomorrow ? '好，明天會先複習這幾個。答錯表示還不熟，先不算記牢。' : canSchedule ? '練習不影響原本的複習安排，該複習時還是會出現。' : '一次就記得的過一個月再問一次，還不熟的下次練習就會再出現。'}
       </p>
+      {asksUse && total > 0 && <UseStandings className="mt-5" />}
       {review.error && (
         <p role="alert" className="mt-3 text-destructive">
           {review.error.message}
@@ -43,6 +47,11 @@ export function PracticeFinished({ total, missed, leaveTo, asksUse, canSchedule,
         {missed.length > 0 && (
           <Button className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" onClick={() => onRepeat(missed)}>
             再練這 {missed.length} 個
+          </Button>
+        )}
+        {weakest && weakest.clue !== clue && (
+          <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
+            <Link to={usePaths[weakest.clue]}>練錯得最多的：{weakest.name}</Link>
           </Button>
         )}
         {canSchedule && missedInBook.length > 0 && !isAskedForTomorrow && (
