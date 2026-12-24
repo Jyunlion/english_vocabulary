@@ -357,3 +357,19 @@ test('a rating from an earlier day is not offered for undoing', async () => {
   expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '復原上一次評分' })).not.toBeInTheDocument()
 })
+
+test('a word forgotten on several days asks for another way to remember it until a note is written', async () => {
+  const hardWord = { ...word, id: 71, note: '' }
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'review', word: hardWord, section, next: null, daysForgotten: 3 }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
+  replies['PUT /api/words/71/note'] = [{ status: 204 }]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  expect(screen.queryByText(/換個方法記/)).not.toBeInTheDocument()
+  await userEvent.keyboard(' ')
+  expect(screen.getByText(/這個單字有 3 天沒想起來/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '寫自己的記法' }))
+  await userEvent.type(screen.getByRole('textbox', { name: '我的記法' }), '再倒滿一杯')
+  await userEvent.click(screen.getByRole('button', { name: '存起來' }))
+  expect(screen.getByText('再倒滿一杯')).toBeInTheDocument()
+  expect(screen.queryByText(/換個方法記/)).not.toBeInTheDocument()
+})

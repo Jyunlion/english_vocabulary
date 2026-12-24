@@ -12,15 +12,18 @@ import { meaningOf, useGlosses } from '@/lib/glosses'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { useWordNote } from '@/lib/use-word-note'
 
-type Props = { word: Word; player: ClipPlayer; meaningRef?: Ref<HTMLUListElement>; newSentence?: Word['newSentence'] }
+type Props = { word: Word; player: ClipPlayer; meaningRef?: Ref<HTMLUListElement>; newSentence?: Word['newSentence']; daysForgotten?: number }
 
-export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
+const hardToKeepDays = 3
+
+export function WordDetail({ word, player, meaningRef, newSentence, daysForgotten = 0 }: Props) {
   const [note, setNote] = useWordNote(word)
   const { pathname } = useLocation()
   const glosses = useGlosses()
   const [plain, setPlain] = useState<string | null>(null)
   const ownSentences = word.ownSentences?.filter(({ readingId }) => pathname !== `/readings/${readingId}`)
   const related = groupRelated(word.related)
+  const needsAnotherWay = !note && daysForgotten >= hardToKeepDays
   const phrases = [word.pattern, word.collocation].filter((pattern) => pattern != null)
   return (
     <div className="space-y-7">
@@ -46,6 +49,12 @@ export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
         </ul>
       )}
       {note && <WordNote note={note} onSave={setNote} />}
+      {needsAnotherWay && (
+        <section aria-label="換個方法記">
+          <p className="leading-relaxed">這個單字有 {daysForgotten} 天沒想起來。換個方法記：寫下你聯想到的畫面、諧音，或在哪裡看過它。</p>
+          <WordNote note="" onSave={setNote} />
+        </section>
+      )}
       <ul className="space-y-5">
         {newSentence && (
           <li>
@@ -137,7 +146,7 @@ export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
           </ul>
         </section>
       )}
-      {!note && <WordNote note="" onSave={setNote} />}
+      {!note && !needsAnotherWay && <WordNote note="" onSave={setNote} />}
       <WordFamilies word={word} />
       {plain && <WordGloss word={plain} meaning={meaningOf(glosses, plain)} onClose={() => setPlain(null)} />}
     </div>

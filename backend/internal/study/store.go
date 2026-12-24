@@ -93,22 +93,33 @@ func (s *Store) dueWordIDs(ctx context.Context, today time.Time) ([]int64, error
 }
 
 func (s *Store) missesOn(ctx context.Context, day time.Time) (map[int64]int, error) {
-	rows, err := s.pool.Query(ctx, `
+	return s.countByWord(ctx, `
 		SELECT word_id, count(*) FROM reviews WHERE reviewed_on = $1 AND rating = $2 GROUP BY word_id`, day, Forgot)
+}
+
+func (s *Store) daysForgotten(ctx context.Context, wordIDs []int64) (map[int64]int, error) {
+	return s.countByWord(ctx, `
+		SELECT word_id, count(DISTINCT reviewed_on) FROM reviews
+		WHERE word_id = ANY($1) AND rating = $2 AND prior_last_reviewed_on < reviewed_on
+		GROUP BY word_id`, wordIDs, Forgot)
+}
+
+func (s *Store) countByWord(ctx context.Context, query string, args ...any) (map[int64]int, error) {
+	rows, err := s.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("count misses: %w", err)
+		return nil, fmt.Errorf("count forgotten reviews: %w", err)
 	}
-	misses := map[int64]int{}
+	counts := map[int64]int{}
 	var id int64
 	var count int
 	_, err = pgx.ForEachRow(rows, []any{&id, &count}, func() error {
-		misses[id] = count
+		counts[id] = count
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("read misses: %w", err)
+		return nil, fmt.Errorf("read forgotten reviews: %w", err)
 	}
-	return misses, nil
+	return counts, nil
 }
 
 func (s *Store) countsOn(ctx context.Context, day time.Time) (dayCounts, error) {

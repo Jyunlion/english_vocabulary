@@ -615,6 +615,24 @@ func TestAWordForgottenThreeTimesInADayWaitsUntilTomorrow(t *testing.T) {
 	}
 }
 
+func TestQueueCountsTheDaysAWordWasForgotten(t *testing.T) {
+	f := newFixture(t, 1)
+	id := f.queue()[0].Word.ID
+	f.introduce(id)
+	f.review(id, study.Forgot)
+	f.review(id, study.Recalled)
+	for range 2 {
+		f.now = f.now.AddDate(0, 0, 60)
+		f.review(id, study.Forgot)
+		f.review(id, study.Forgot)
+		f.review(id, study.Recalled)
+	}
+	f.now = f.now.AddDate(0, 0, 60)
+	if items := f.queue(); len(items) != 1 || items[0].DaysForgotten != 2 {
+		t.Fatalf("got %+v", items)
+	}
+}
+
 func TestAForgottenWordStaysInTheRoundAfterLeaving(t *testing.T) {
 	ctx := context.Background()
 	f := newFixture(t, 60)
