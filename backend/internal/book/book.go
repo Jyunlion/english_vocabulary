@@ -64,6 +64,7 @@ type Word struct {
 	WordForm     *WordForm       `json:"wordForm"`
 	NearSynonym  *NearSynonym    `json:"nearSynonym"`
 	MixUps       []MixUp         `json:"mixUps,omitempty"`
+	Origin       string          `json:"origin,omitempty"`
 	OwnSentences []StorySentence `json:"ownSentences"`
 	Detail
 }

@@ -61,6 +61,9 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 		if err := importMixUps(ctx, tx, file.MixUps); err != nil {
 			return fmt.Errorf("mix-ups: %w", err)
 		}
+		if err := importOrigins(ctx, tx, file.Origins); err != nil {
+			return fmt.Errorf("word origins: %w", err)
+		}
 		if err := importGlosses(ctx, tx, file.Glosses); err != nil {
 			return fmt.Errorf("glosses: %w", err)
 		}
@@ -168,6 +171,9 @@ func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 		return nil, err
 	}
 	if err := s.addMixUps(ctx, words); err != nil {
+		return nil, err
+	}
+	if err := s.addOrigins(ctx, words); err != nil {
 		return nil, err
 	}
 	if err := s.addFrequencies(ctx, words); err != nil {

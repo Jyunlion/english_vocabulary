@@ -30,7 +30,12 @@ export function WordDetail({ word, player, meaningRef, showsMeaning = true, newS
   const phrases = [word.pattern, word.collocation].filter((pattern) => pattern != null)
   return (
     <div className="space-y-7">
-      {showsMeaning && <Meaning ref={meaningRef} senses={word.senses} />}
+      {(showsMeaning || word.origin) && (
+        <div className="space-y-2">
+          {showsMeaning && <Meaning ref={meaningRef} senses={word.senses} />}
+          {word.origin && <p className="leading-relaxed">{word.origin}</p>}
+        </div>
+      )}
       {phrases.length > 0 && (
         <ul className="space-y-1">
           {phrases.map(({ phrase, meaning }) => (
