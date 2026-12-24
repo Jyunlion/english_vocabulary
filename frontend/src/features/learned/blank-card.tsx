@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Highlighted } from '@/components/word/highlighted'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
+import { TranslationOnDemand } from '@/components/word/translation-on-demand'
 import type { Option } from '@/lib/book'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
@@ -36,7 +37,12 @@ export function BlankCard({ sentence, question, options, answer, areShort = fals
               <Highlighted example={sentence} />
             </p>
           ) : (
-            (prompt ?? <BlankedSentence example={sentence} />)
+            (prompt ?? (
+              <>
+                <BlankedSentence example={sentence} />
+                <TranslationOnDemand>{sentence.translation}</TranslationOnDemand>
+              </>
+            ))
           )}
           <h1 ref={heading} tabIndex={-1} className="mt-6 text-xl leading-snug font-bold outline-none">
             {question}

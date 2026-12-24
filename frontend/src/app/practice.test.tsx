@@ -629,7 +629,8 @@ test('all recently learned words can be played in one go', async () => {
   expect(await screen.findByText('第 1 個，共 2 個')).toBeInTheDocument()
 })
 
-const doneToday = { ...summary, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 }
+const doneToday = { ...summary, learnedCount: 30, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 }
+const examTakenToday = { status: 200, body: { results: [{ id: 'exam', date: '2026-03-10', correct: 15, total: 20 }] } }
 const missedOn = (day: string) => localStorage.setItem('missed-uses', JSON.stringify([{ wordId: 7, clue: 'preposition', on: day }]))
 const missedNow = () => JSON.parse(localStorage.getItem('missed-uses') ?? '[]') as { wordId: number; clue: string; on: string }[]
 
@@ -694,6 +695,7 @@ test('the kind missed most is offered first with the reason, and listening is of
   localStorage.setItem('use-results', JSON.stringify({ preposition: [...Array(8).fill(false), true, true], 'word-form': Array(10).fill(true) }))
   const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
   const heard = { ...learned, examples: [{ text: 'It is refillable.', translation: '可以補充。', focus: ['refillable'], audio: { start: 0, end: 1 } }] }
+  replies['GET /api/exam-results'] = [examTakenToday]
   replies['GET /api/summary'] = [{ status: 200, body: { ...doneToday, forgottenCount: 6 } }]
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [heard] }], oftenForgotten: [], lookalikes: [], patterns: [learned], wordForms: [learned] } }]
   open('/')
@@ -708,6 +710,7 @@ test('the kind missed most is offered first with the reason, and listening is of
 
 test('a finished day offers the kinds of questions that test how words are used', async () => {
   const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
+  replies['GET /api/exam-results'] = [examTakenToday]
   replies['GET /api/summary'] = [{ status: 200, body: doneToday }]
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [], patterns: [learned], wordForms: [learned] } }]
   open('/')
@@ -720,6 +723,7 @@ test('ten mixed questions keep their kinds when left halfway', async () => {
   const wordForm = { text: 'They refilled it quickly.', translation: '很快。', focus: ['quickly'], reason: '理由。', forms: ['quickly', 'quick', 'quickness', 'quicken'].map((term) => ({ term, partOfSpeech: '副', meaning: '快' })) }
   const learned = Array.from({ length: 10 }, (_, place) => ({ ...word, id: 20 + place, status: 'learning', known: false, dueInDays: 7, pattern: wordPattern, wordForm }))
   const body = { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [], patterns: learned, wordForms: learned }
+  replies['GET /api/exam-results'] = [examTakenToday]
   replies['GET /api/summary'] = [{ status: 200, body: doneToday }]
   replies['GET /api/learned'] = [{ status: 200, body }]
   open('/')
@@ -739,4 +743,20 @@ test('ten mixed questions keep their kinds when left halfway', async () => {
   open('/practice/mixed-uses')
   expect(await screen.findByText('還剩 9 個')).toBeInTheDocument()
   expect(isPreposition()).toBe(wasPreposition)
+})
+
+test('questions about grammar wait until thirty words are learned', async () => {
+  const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...doneToday, learnedCount: 10, forgottenCount: 2 } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [], patterns: [learned], wordForms: [learned] } }]
+  open('/')
+  expect(await screen.findByRole('link', { name: '練常忘的 2 個' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '換一個' })).not.toBeInTheDocument()
+})
+
+test('the Chinese of a sentence can be read before choosing', async () => {
+  await openPrepositionPractice()
+  expect(screen.queryByText(wordPattern.translation)).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '看句子的中文' }))
+  expect(screen.getByText(wordPattern.translation)).toBeInTheDocument()
 })
