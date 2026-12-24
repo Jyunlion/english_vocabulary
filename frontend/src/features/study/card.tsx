@@ -14,10 +14,10 @@ import { WordParts } from '@/components/word/word-parts'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import type { Section } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
+import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
 import { AffixIntroduction } from './affix-introduction'
 import type { QueueItem, Rating } from './session'
-import { useDoubleTapGuard } from './use-double-tap-guard'
 
 const spaceAboveFooter = 40
 const partsSpreadMs = 300

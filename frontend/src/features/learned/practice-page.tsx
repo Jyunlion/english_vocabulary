@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
@@ -11,12 +11,13 @@ import { savedIn, savedWordPath, useSavedWords, waitingWords } from '@/features/
 import { answer, answerPath, dropGoneWords, relatedTermsPath, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
-import { api } from '@/lib/api'
 import { saveLater } from '@/lib/outbox'
 import { createUUID } from '@/lib/uuid'
 import { affixQuestions, affixRound } from './affix-practice'
 import { ChoiceCard } from './choice-card'
-import { allLearned, chosenWords, relatedTermPath, useRelatedTerms, useLearned } from './api'
+import { allLearned, chosenWords, relatedTermPath, useRelatedTerms, useLearned, useReviewTomorrow } from './api'
+import { keptExam, learnedOnce, missedWordIds } from './exam'
+import { useExamWords } from './exam-api'
 import { fillIn, withMeaningOptions, withOtherOptions } from './meaning-options'
 import { relatedTermsOf } from './related-terms'
 
@@ -82,6 +83,25 @@ export function AffixPracticePage() {
           <LeaveLink to="/affixes" />
           <div className="mt-6">
             <QueryState query={affixes}>{() => null}</QueryState>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
+export function ExamPracticePage() {
+  const words = useExamWords()
+  const missed = missedWordIds(keptExam())
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      {words.isSuccess ? (
+        <Round chosen="exam" words={words.data.filter(({ id }) => missed.includes(id))} others={learnedOnce(words.data)} leaveTo="/exam" />
+      ) : (
+        <div className="px-5 py-6">
+          <LeaveLink to="/exam" />
+          <div className="mt-6">
+            <QueryState query={words}>{() => null}</QueryState>
           </div>
         </div>
       )}
@@ -332,16 +352,8 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
 type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; canSchedule: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
 
 function Finished({ total, missed, leaveTo, canSchedule, isScheduled, onScheduled, onRepeat }: FinishedProps) {
-  const queryClient = useQueryClient()
   const missedInBook = missed.filter(({ isSaved }) => !isSaved)
-  const review = useMutation({
-    mutationFn: () => api('/reviews/tomorrow', 'POST', { wordIds: missedInBook.map(({ id }) => id) }),
-    onSuccess: () => {
-      onScheduled()
-      void queryClient.invalidateQueries({ queryKey: ['summary'] })
-      void queryClient.invalidateQueries({ queryKey: ['sections'] })
-    },
-  })
+  const review = useReviewTomorrow(onScheduled)
   const isAskedForTomorrow = isScheduled || review.isSuccess
   return (
     <section className="mx-5 mt-6 mb-10 bg-field px-5 py-10 sm:mx-8 sm:px-8">
@@ -378,7 +390,7 @@ function Finished({ total, missed, leaveTo, canSchedule, isScheduled, onSchedule
           </Button>
         )}
         {canSchedule && missedInBook.length > 0 && !isAskedForTomorrow && (
-          <Button variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" disabled={review.isPending} onClick={() => review.mutate()}>
+          <Button variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" disabled={review.isPending} onClick={() => review.mutate(missedInBook.map(({ id }) => id))}>
             明天複習這 {missedInBook.length} 個
           </Button>
         )}
@@ -387,7 +399,7 @@ function Finished({ total, missed, leaveTo, canSchedule, isScheduled, onSchedule
         </Button>
         {leaveTo !== '/' && (
           <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
-            <Link to={leaveTo}>{leaveTo === '/learned' ? '練別組' : leaveTo === '/calendar' ? '回到學習紀錄' : leaveTo === '/affixes' ? '回到一覽表' : leaveTo.startsWith(readingPath('')) ? '回到短文' : '回到這一組'}</Link>
+            <Link to={leaveTo}>{leaveTo === '/learned' ? '練別組' : leaveTo === '/calendar' ? '回到學習紀錄' : leaveTo === '/affixes' ? '回到一覽表' : leaveTo === '/exam' ? '回到小考' : leaveTo.startsWith(readingPath('')) ? '回到短文' : '回到這一組'}</Link>
           </Button>
         )}
       </div>

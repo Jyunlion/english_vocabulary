@@ -94,7 +94,7 @@ func (c *client) signIn() {
 
 func TestBookContentNeedsSignIn(t *testing.T) {
 	c := newClient(t)
-	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/queue/tomorrow", "/api/sections", "/api/sections/1", "/api/words?q=alpha", "/api/audio", "/api/audio/1", "/api/backup", "/api/readings", "/api/readings/1", "/api/readings/1/words", "/api/words/1/families", "/api/saved-words"} {
+	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/queue/tomorrow", "/api/sections", "/api/sections/1", "/api/words?q=alpha", "/api/audio", "/api/audio/1", "/api/backup", "/api/readings", "/api/readings/1", "/api/readings/1/words", "/api/words/1/families", "/api/saved-words", "/api/exam-results"} {
 		c.expect(http.StatusUnauthorized, "GET", path, "")
 	}
 	c.expect(http.StatusUnauthorized, "PUT", "/api/settings", `{"newPerDay":5}`)
@@ -236,6 +236,21 @@ func TestPracticeAnswersCanBeSentTwiceAndUndone(t *testing.T) {
 		c.expect(http.StatusNoContent, method, path, "")
 	}
 	c.expect(http.StatusBadRequest, "PUT", "/api/practice-answers/first", "")
+}
+
+func TestExamResultCanBeSentTwice(t *testing.T) {
+	c := newClient(t)
+	path := "/api/exam-results/0191f8a4-0000-7000-8000-000000000001"
+	c.expect(http.StatusUnauthorized, "PUT", path, `{"correct":15,"total":20}`)
+	c.signIn()
+	for range 2 {
+		c.expect(http.StatusNoContent, "PUT", path, `{"correct":15,"total":20}`)
+	}
+	if got := c.expect(http.StatusOK, "GET", "/api/exam-results", "").Body.String(); strings.Count(got, `"correct":15,"total":20`) != 1 {
+		t.Fatalf("got %s", got)
+	}
+	c.expect(http.StatusUnprocessableEntity, "PUT", path, `{"correct":21,"total":20}`)
+	c.expect(http.StatusBadRequest, "PUT", "/api/exam-results/first", `{"correct":15,"total":20}`)
 }
 
 func TestSavedWordsAreListedUntilRemoved(t *testing.T) {

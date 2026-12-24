@@ -2,15 +2,15 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import type { Related } from '@/lib/book'
 import { allowedTypos, typosBetween } from '@/lib/typos'
-import { copySavedOn, saveCopy, savedCopy } from '@/lib/copies'
+import { copySavedOn, saveCopy, savedCopy, withFallback } from '@/lib/copies'
 import { baseForms } from '@/lib/glosses'
 import { studyDay } from '@/lib/kept-today'
-import type { Reading, SearchResult, SearchResults, SectionDetail, SectionProgress } from './api'
+import type { Reading, SearchResult, SearchResults, SectionDetail, SectionProgress, StudiedWord } from './api'
 
 export type OfflineCopy = { words: SearchResult[]; readings: (Reading & { wordIds: number[] })[] }
 
 const path = '/offline-copy'
-const listPaths = ['/sections', '/affixes', '/learned', '/related-terms', '/history', '/saved-words']
+const listPaths = ['/sections', '/affixes', '/learned', '/related-terms', '/history', '/saved-words', '/exam-results']
 const mostResults = 30
 const mostSimilar = 5
 const sharedOpening = 3
@@ -33,8 +33,19 @@ async function keepOfflineCopy() {
   return today
 }
 
-export function renewOfflineCopy() {
-  return api<OfflineCopy>(path).then((copy) => saveCopy(path, copy, studyDay()))
+export async function renewOfflineCopy() {
+  const copy = await api<OfflineCopy>(path)
+  await saveCopy(path, copy, studyDay()).catch(() => undefined)
+  return copy
+}
+
+export async function everyWord(isEnough: (words: StudiedWord[]) => boolean): Promise<StudiedWord[]> {
+  const saved = () => savedCopy<OfflineCopy>(path)
+  if ('caches' in window) {
+    const copy = await withFallback(keepOfflineCopy().then(saved), saved)
+    if (copy && isEnough(copy.words)) return copy.words
+  }
+  return (await withFallback(renewOfflineCopy(), saved)).words
 }
 
 export async function offlineReading(id: string) {

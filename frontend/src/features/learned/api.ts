@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
 import { shortMeaning, type Option } from '@/lib/book'
@@ -62,6 +62,18 @@ export function useRelatedTerms(enabled = true) {
     },
     enabled,
     networkMode: 'always',
+  })
+}
+
+export function useReviewTomorrow(onScheduled: () => void) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (wordIds: number[]) => api('/reviews/tomorrow', 'POST', { wordIds }),
+    onSuccess: () => {
+      onScheduled()
+      void queryClient.invalidateQueries({ queryKey: ['summary'] })
+      void queryClient.invalidateQueries({ queryKey: ['sections'] })
+    },
   })
 }
 

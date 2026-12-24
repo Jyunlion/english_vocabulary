@@ -17,7 +17,7 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
     mutationFn: ({ file }: BackupFile) => api('/backup', 'PUT', file),
     onSuccess: () => {
       setBackup(null)
-      for (const key of ['summary', 'sections', 'readings', 'learned']) void queryClient.invalidateQueries({ queryKey: [key] })
+      for (const key of ['summary', 'sections', 'readings', 'learned', 'exam-results']) void queryClient.invalidateQueries({ queryKey: [key] })
     },
   })
 

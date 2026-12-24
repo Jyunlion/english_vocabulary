@@ -2,6 +2,7 @@ import { act, cleanup, render, screen, waitFor, waitForElementToBeRemoved } from
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
+import { keptExam, missedWordIds } from '@/features/learned/exam'
 import { answer, keepPractice, readingPath, startPractice } from '@/features/learned/kept-practice'
 import { keepSession } from '@/features/study/kept-session'
 import { startSession, type Queue } from '@/features/study/session'
@@ -85,6 +86,7 @@ beforeEach(() => {
     'GET /api/readings': [{ status: 200, body: { readings: [] } }],
     'GET /api/glosses': [{ status: 200, body: { glosses: { pen: '筆' } } }],
     'GET /api/saved-words': [{ status: 200, body: { words: [] } }],
+    'GET /api/exam-results': [{ status: 200, body: { results: [] } }],
     'GET /api/guides': [{ status: 200, body: { guides: [] } }],
     'GET /api/related-terms': [{ status: 200, body: noRelatedTerms }],
     'GET /api/affixes': [{ status: 200, body: { affixes: [] } }],
@@ -94,7 +96,7 @@ beforeEach(() => {
   vi.spyOn(Math, 'random').mockReturnValue(0)
   Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = { method: 'GET' }) => {
-    const key = `${init.method} ${url.replace(/(reviews|known|practice-answers)\/.+/, '$1')}`
+    const key = `${init.method} ${url.replace(/(reviews|known|practice-answers|exam-results)\/.+/, '$1')}`
     requests.push({ key: `${init.method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
     const queue = replies[key]
     if (!queue) throw new Error(`unexpected request ${key}`)
@@ -1540,4 +1542,113 @@ test('opening offline after signing out asks to sign in', async () => {
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
   open('/')
   expect(screen.getByLabelText('密碼')).toBeInTheDocument()
+})
+
+const examLetters = [...'燈河椅匙窗雲鞋鼓鐘傘橋井帆繩箱罐鏡梯鍋碗杯盤']
+const examWords = examLetters.map((meaning, index) => {
+  const headword = `item${String.fromCharCode(97 + index)}`
+  const newSentence = index % 2 ? { text: `Her ${headword} is old.`, translation: '她的很舊。', focus: [headword] } : null
+  return { ...word, id: 100 + index, headword, senses: [{ partOfSpeech: '名', meaning }], newSentence, status: 'learning', known: false, dueInDays: 3, affix: 're-', via: null }
+})
+
+function pickAnswer(isRight: boolean) {
+  const { questions, position } = keptExam()!
+  const { headword, meaning, sentence } = questions[position]
+  if (!sentence) expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(headword)
+  const right = screen.getByRole('radio', { name: sentence ? headword : meaning })
+  return isRight ? right : screen.getAllByRole('radio').find((radio) => radio !== right)!
+}
+
+function press(name: string | RegExp) {
+  screen.getByRole('button', { name }).focus()
+  return userEvent.keyboard('{Enter}')
+}
+
+test('an exam gives no feedback until it is handed in, can be left and lists what was missed', async () => {
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords, readings: [] } }]
+  replies['PUT /api/exam-results'] = [{ status: 204 }]
+  replies['POST /api/reviews'] = [{ status: 204 }]
+  replies['GET /api/exam-results'] = [{ status: 200, body: { results: [{ id: 'before', date: '2026-03-01', correct: 12, total: 20 }] } }]
+  open('/exam')
+  expect(await screen.findByText('20 題答對 12 題')).toBeInTheDocument()
+  await press('開始')
+  expect(screen.getByText('第 1 題，共 20 題')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '上一題' })).not.toBeInTheDocument()
+  act(() => pickAnswer(true).click())
+  act(() => pickAnswer(false).click())
+  expect(screen.getAllByRole('radio', { checked: true })).toEqual([pickAnswer(false)])
+  expect(document.body).not.toHaveTextContent(/答對|答錯/)
+  await press('下一題')
+  await press('下一題')
+  const third = document.querySelector('main')!.textContent
+  cleanup()
+  open('/exam')
+  await screen.findByText('第 3 題，共 20 題')
+  expect(document.querySelector('main')!.textContent).toBe(third)
+  for (let index = 2; index < 20; index += 1) {
+    act(() => pickAnswer(true).click())
+    await press('下一題')
+  }
+  expect(screen.getByRole('heading', { name: '還有 1 題沒答' })).toBeInTheDocument()
+  await press('第 2 題')
+  await press('回去交卷')
+  await press('交卷')
+  expect(screen.getByRole('heading', { name: '20 題答對 18 題' })).toBeInTheDocument()
+  expect(screen.getByText('這題沒有作答')).toBeInTheDocument()
+  expect(screen.getByText(/你選的是/)).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '答對的 18 個' })).toBeInTheDocument()
+  await waitFor(() => expect(changesSent()).toHaveLength(1))
+  expect(changesSent()[0]).toMatch(/^PUT \/api\/exam-results\/[0-9a-f-]{36}$/)
+  expect(requests.find(({ key }) => key.startsWith('PUT'))?.body).toEqual({ correct: 18, total: 20 })
+  await userEvent.click(screen.getByRole('button', { name: '明天複習這 2 個' }))
+  expect(await screen.findByText('好，明天會先複習這幾個。')).toBeInTheDocument()
+  expect(requests.find(({ key }) => key.startsWith('POST'))?.body).toEqual({ wordIds: missedWordIds(keptExam()) })
+  await userEvent.click(screen.getByRole('link', { name: '練這 2 個' }))
+  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
+  expect(screen.getByText('還剩 2 個')).toBeInTheDocument()
+})
+
+test('a double tap does not answer the next exam question', async () => {
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords, readings: [] } }]
+  open('/exam')
+  await userEvent.click(await screen.findByRole('button', { name: '開始' }))
+  await userEvent.click(screen.getAllByText(/./, { selector: 'label span' })[0])
+  await userEvent.click(screen.getByRole('button', { name: '下一題' }))
+  expect(screen.getByText('第 1 題，共 20 題')).toBeInTheDocument()
+  expect(screen.queryByRole('radio', { checked: true })).not.toBeInTheDocument()
+})
+
+test('an exam that cannot be sent still shows its result and is kept for later', async () => {
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords, readings: [] } }]
+  replies['PUT /api/exam-results'] = [{ status: 503, body: { detail: '暫時無法使用。' } }]
+  open('/exam')
+  await screen.findByRole('button', { name: '開始' })
+  await press('開始')
+  for (let index = 0; index < 20; index += 1) await press('下一題')
+  await press('交卷')
+  expect(screen.getByRole('heading', { name: '20 題答對 0 題' })).toBeInTheDocument()
+  expect(screen.queryByText(/上次/)).not.toBeInTheDocument()
+  expect(localStorage.getItem('unsaved-study')).toContain('/exam-results/')
+})
+
+test('an exam is not offered before twenty words are learned', async () => {
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords.map((item, index) => ({ ...item, status: index < 19 ? 'learning' : 'new' })), readings: [] } }]
+  open('/exam')
+  expect(await screen.findByText('學過 20 個單字後就可以考，現在學過 19 個。')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '開始' })).not.toBeInTheDocument()
+})
+
+test('a finished day offers an exam only when the last one is a week ago', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsInRound: 0, reviewsDue: 0, reviewedToday: 3, learnedCount: 20 } }]
+  replies['GET /api/exam-results'] = [{ status: 200, body: { results: [{ id: 'before', date: '2026-03-03', correct: 12, total: 20 }] } }]
+  open('/')
+  expect(await screen.findByRole('link', { name: '小考 20 題' })).toHaveAttribute('href', '/exam')
+  cleanup()
+  replies['GET /api/exam-results'] = [{ status: 200, body: { results: [{ id: 'before', date: '2026-03-04', correct: 12, total: 20 }] } }]
+  requests = []
+  open('/')
+  await screen.findByRole('heading', { name: '今天的份做完了' })
+  await waitFor(() => expect(requests.map(({ key }) => key)).toContain('GET /api/exam-results'))
+  await act(async () => {})
+  expect(screen.queryByRole('link', { name: '小考 20 題' })).not.toBeInTheDocument()
 })

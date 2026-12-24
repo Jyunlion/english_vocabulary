@@ -53,6 +53,10 @@ export function wasPractised(chosen: string) {
   return stored()[chosen] !== undefined
 }
 
+export function forgetPractice(chosen: string) {
+  keep(storageKey, Object.fromEntries(Object.entries(stored()).filter(([key]) => key !== chosen)))
+}
+
 export function markScheduled(chosen: string) {
   const practices = stored()
   if (practices[chosen]) keep(storageKey, { ...practices, [chosen]: { ...practices[chosen], scheduled: true } })
