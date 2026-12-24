@@ -66,6 +66,7 @@ test('the end of a round tells how many words missed last time came back', () =>
 })
 
 test('a backlog still says how many new words come each day', () => {
-  expect(describeBacklog({ ...base, extraWordsPaused: true, newGoal: 3 })).toContain('每天仍有 3 個新單字')
+  expect(describeBacklog({ ...base, extraWordsPaused: true, newPerDay: 10, newGoal: 3 })).toContain('每天先學 3 個新單字，等複習變少就會回到 10 個')
+  expect(describeBacklog({ ...base, extraWordsPaused: true, newPerDay: 10, newGoal: 10 })).toContain('每天仍有 10 個新單字')
   expect(describeBacklog({ ...base, extraWordsPaused: false, newGoal: 10 })).not.toContain('新單字')
 })

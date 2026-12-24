@@ -9,7 +9,7 @@ import { RoundHeader } from '@/features/study/round-header'
 import { fromToday, learnedWords, rememberedAffixPath, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
 import { savedIn, savedWordPath, useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { allMeanings } from '@/lib/book'
-import { answer, answerPath, type Clue, dropGoneWords, keepClue, keepPractice, lastClueFirst, markScheduled, onlyThoseWith, type Practice, readingPath, relatedTermsPath, resumePractice, sectionPath, startPractice, undoAnswer, withSkippedWords } from './kept-practice'
+import { answer, answerPath, type Clue, dropGoneWords, keepClue, keepPractice, lastClueFirst, markScheduled, onlyThoseWith, type Practice, type SingleClue, readingPath, relatedTermsPath, resumePractice, sectionPath, startPractice, undoAnswer, withSkippedWords } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater } from '@/lib/outbox'
@@ -22,6 +22,7 @@ import { keptExam, learnedOnce, missedWordIds } from './exam'
 import { useExamWords } from './exam-api'
 import { fillIn, withMeaningOptions, withOtherOptions } from './meaning-options'
 import { mixedClue } from './mixed-clue'
+import { forgetMissedUse, isUseClue, markMissedUse, missedUseOf, restoreMissedUse, settleMissedUse, wordsMissedBefore } from './missed-uses'
 import { NearSynonymCard } from './near-synonym-card'
 import { relatedTermsOf } from './related-terms'
 import { WordFormCard } from './word-form-card'
@@ -106,6 +107,24 @@ export function ExamPracticePage() {
       ) : (
         <div className="px-5 py-6">
           <LeaveLink to="/exam" />
+          <div className="mt-6">
+            <QueryState query={words}>{() => null}</QueryState>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
+export function MissedUsesPage() {
+  const words = useExamWords()
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      {words.isSuccess ? (
+        <Round chosen="missed-uses" words={wordsMissedBefore(words.data)} onlyClue="missed-use" />
+      ) : (
+        <div className="px-5 py-6">
+          <LeaveLink to="/learned" />
           <div className="mt-6">
             <QueryState query={words}>{() => null}</QueryState>
           </div>
@@ -217,7 +236,10 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
   const [picked, setPicked] = useState<string | null>(null)
   const { clue, total, pending, steps } = practice
   const current = pending.at(0)
-  const asked = clue === 'mixed' && current ? mixedClue(current, practice.missed.includes(current.id)) : clue
+  const isMissed = current !== undefined && practice.missed.includes(current.id)
+  const asked = current ? askedClue(current, clue, isMissed) : null
+  const isAskedAgain = isMissed !== (clue === 'missed-use')
+  const asksUse = onlyClue !== null
   const areRelatedTerms = words.some(({ relatedTo }) => relatedTo)
   const areAffixes = words.some(({ listedAffix }) => listedAffix)
   const areSaved = words.every(({ isSaved }) => isSaved)
@@ -272,7 +294,10 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
     if (remembered && !forgot && !practice.missed.includes(word.id)) saveLater(remembered, 'PUT')
     const answerId = createUUID()
     saveLater(answerPath(answerId), 'PUT')
-    const next = answer(practice, forgot, answerId)
+    const use = isUseClue(asked) ? asked : undefined
+    if (use && forgot) markMissedUse(word.id, use)
+    const isSettled = use !== undefined && !forgot && settleMissedUse(word.id, use)
+    const next = answer(practice, forgot, { answerId, use, isSettled })
     if (!forgot) return show(next)
     const askedAgain = withOtherOptions(word, [...words, ...others])
     show({ ...next, pending: next.pending.map((pending) => (pending.id === word.id ? askedAgain : pending)) })
@@ -291,6 +316,8 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
     const remembered = word && rememberedPath(word)
     if (remembered && !step?.forgot && !step?.wasMissed) saveLater(remembered, 'DELETE')
     if (step?.answerId) saveLater(answerPath(step.answerId), 'DELETE')
+    if (step?.use && step.forgot && !step.wasMissed) forgetMissedUse(step.wordId, step.use)
+    if (step?.use && (step.isSettled || (step.forgot && !step.wasMissed && clue === 'missed-use'))) restoreMissedUse(step.wordId, step.use)
     show(undoAnswer(practice, words), true)
   }
 
@@ -316,7 +343,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
           />
         </section>
       )}
-      {current && asked && asked !== 'mixed' && (
+      {current && asked && (
         <>
           {!onlyClue && (
             <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3" onClick={changeClue}>
@@ -326,18 +353,18 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
           {(asked === 'choice' || asked === 'fill-in') && current.options ? (
             <ChoiceCard key={turn} word={current} origin={current.relatedTo} sentence={asked === 'fill-in' ? fillIn(current) : null} options={current.options} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'preposition' && current.pattern ? (
-            <PrepositionCard key={turn} pattern={current.pattern} isAskedAgain={practice.missed.includes(current.id)} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+            <PrepositionCard key={turn} pattern={current.pattern} isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'word-form' && current.wordForm ? (
-            <WordFormCard key={turn} wordForm={current.wordForm} isAskedAgain={practice.missed.includes(current.id)} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+            <WordFormCard key={turn} wordForm={current.wordForm} isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'near-synonym' && current.nearSynonym ? (
-            <NearSynonymCard key={turn} headword={current.headword} nearSynonym={current.nearSynonym} isAskedAgain={practice.missed.includes(current.id)} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+            <NearSynonymCard key={turn} headword={current.headword} nearSynonym={current.nearSynonym} isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : (
             <Card
               key={turn}
               item={{ mode: 'review', word: current }}
               choices={choices}
               startRevealed={restored}
-              clue={asked === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : asked === 'choice' || asked === 'fill-in' || asked === 'preposition' || asked === 'word-form' || asked === 'near-synonym' ? 'word' : asked}
+              clue={asked === 'new-sentence' && isMissed ? 'sentence' : asked === 'choice' || asked === 'fill-in' || isUseClue(asked) ? 'word' : asked}
               onLearned={() => rate(current, false)}
               onRated={(rating) => rate(current, rating === 'forgot')}
             />
@@ -349,7 +376,8 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
           total={total}
           missed={words.filter(({ id }) => practice.missed.includes(id))}
           leaveTo={leaveTo}
-          canSchedule={words.length === 0 || (!areRelatedTerms && !areSaved && !areAffixes)}
+          asksUse={asksUse}
+          canSchedule={words.length === 0 || (!areRelatedTerms && !areSaved && !areAffixes && !asksUse)}
           isScheduled={practice.scheduled ?? false}
           onScheduled={() => markScheduled(chosen)}
           onRepeat={(missed) => show({ ...startPractice(missed, clue), title })}
@@ -357,6 +385,12 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
       )}
     </>
   )
+}
+
+function askedClue(word: StudiedWord, clue: Clue | null, isMissed: boolean): SingleClue | null {
+  if (clue === 'mixed') return mixedClue(word, isMissed)
+  if (clue === 'missed-use') return missedUseOf(word) ?? 'word'
+  return clue
 }
 
 function startWith(clue: Clue, practice: Practice) {
@@ -394,9 +428,9 @@ function ClueChoices({ choices, startsWide, onChosen }: ClueChoicesProps) {
   )
 }
 
-type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; canSchedule: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
+type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; asksUse: boolean; canSchedule: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
 
-function Finished({ total, missed, leaveTo, canSchedule, isScheduled, onScheduled, onRepeat }: FinishedProps) {
+function Finished({ total, missed, leaveTo, asksUse, canSchedule, isScheduled, onScheduled, onRepeat }: FinishedProps) {
   const missedInBook = missed.filter(({ isSaved }) => !isSaved)
   const review = useReviewTomorrow(onScheduled)
   const isAskedForTomorrow = isScheduled || review.isSuccess
@@ -421,7 +455,7 @@ function Finished({ total, missed, leaveTo, canSchedule, isScheduled, onSchedule
         </ul>
       )}
       <p role="status" className="mt-3">
-        {isAskedForTomorrow ? '好，明天會先複習這幾個。答錯表示還不熟，先不算記牢。' : canSchedule ? '練習不影響原本的複習安排，該複習時還是會出現。' : '一次就記得的過一個月再問一次，還不熟的下次練習就會再出現。'}
+        {asksUse ? (missed.length > 0 ? '答錯的，明天做完今天的份後會用同一種題目再考一次。' : '練習不影響原本的複習安排，該複習時還是會出現。') : isAskedForTomorrow ? '好，明天會先複習這幾個。答錯表示還不熟，先不算記牢。' : canSchedule ? '練習不影響原本的複習安排，該複習時還是會出現。' : '一次就記得的過一個月再問一次，還不熟的下次練習就會再出現。'}
       </p>
       {review.error && (
         <p role="alert" className="mt-3 text-destructive">

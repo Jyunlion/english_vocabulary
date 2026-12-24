@@ -106,8 +106,13 @@ export function describeRecalledAgain({ recalledAgain }: Summary) {
 }
 
 export function describeBacklog(summary: Summary) {
-  const newWords = summary.extraWordsPaused ? `這段時間每天仍有 ${summary.newGoal} 個新單字，先不再多加。` : ''
-  return `今天最該複習的都做完了，可以休息了。${describeCatchingUp(summary)}${newWords}`
+  return `今天最該複習的都做完了，可以休息了。${describeCatchingUp(summary)}${describeFewerNewWords(summary)}`
+}
+
+function describeFewerNewWords({ extraWordsPaused, newGoal, newPerDay }: Summary) {
+  if (!extraWordsPaused) return ''
+  if (newGoal < newPerDay) return `複習多的時候每天先學 ${newGoal} 個新單字，等複習變少就會回到 ${newPerDay} 個。`
+  return `這段時間每天仍有 ${newGoal} 個新單字，先不再多加。`
 }
 
 const longBacklogDays = 21

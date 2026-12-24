@@ -585,3 +585,55 @@ test('all recently learned words can be played in one go', async () => {
   await userEvent.click(await screen.findByRole('link', { name: '連續播放最近學的 2 個' }))
   expect(await screen.findByText('第 1 個，共 2 個')).toBeInTheDocument()
 })
+
+const doneToday = { ...summary, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 }
+const missedOn = (day: string) => localStorage.setItem('missed-uses', JSON.stringify([{ wordId: 7, clue: 'preposition', on: day }]))
+const missedNow = () => JSON.parse(localStorage.getItem('missed-uses') ?? '[]') as { wordId: number; clue: string; on: string }[]
+
+test('a preposition missed in practice waits until the next day', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: doneToday }]
+  await openPrepositionPractice()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'among' }))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(missedNow()).toMatchObject([{ wordId: 7, clue: 'preposition' }])
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'at' }))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(missedNow()).toHaveLength(1)
+  await userEvent.click(screen.getByRole('link', { name: '回到今天' }))
+  await screen.findByRole('heading', { name: '今天的練習' })
+  expect(screen.queryByRole('link', { name: '再考這 1 個' })).not.toBeInTheDocument()
+})
+
+test('what was missed the day before is asked again in the same way with another sentence', async () => {
+  missedOn('2026-03-01')
+  const learned = { ...word, pattern: wordPattern, status: 'learning', known: false, dueInDays: 7, affix: 're-', via: null }
+  replies['GET /api/summary'] = [{ status: 200, body: doneToday }]
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [learned, { ...learned, id: 8, headword: 'lamp' }], readings: [] } }]
+  open('/')
+  await userEvent.click(await screen.findByRole('link', { name: '再考這 1 個' }))
+  expect(await screen.findByRole('heading', { name: '空格裡是哪一個介系詞？' })).toBeInTheDocument()
+  expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'at' }))
+  expect(screen.getByText(wordPattern.again.translation)).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(missedNow()).toEqual([])
+  await userEvent.click(screen.getByRole('button', { name: /復原/ }))
+  expect(missedNow()).toHaveLength(1)
+  expect(screen.getByRole('heading', { name: '空格裡是哪一個介系詞？' })).toBeInTheDocument()
+})
+
+test('a finished day offers the kinds of questions that test how words are used', async () => {
+  const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
+  replies['GET /api/summary'] = [{ status: 200, body: doneToday }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [], patterns: [learned], wordForms: [learned] } }]
+  open('/')
+  expect(await screen.findByRole('link', { name: '選詞性 1 題' })).toHaveAttribute('href', '/practice/word-forms')
+  await userEvent.click(screen.getByRole('button', { name: '換一個' }))
+  expect(screen.getByRole('link', { name: '選介系詞 1 題' })).toHaveAttribute('href', '/practice/patterns')
+})

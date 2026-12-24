@@ -1,5 +1,7 @@
 import { finishDate, type Summary } from '@/lib/summary'
 
+const msPerDay = 86_400_000
+
 export type Option = { count: number; days: number; learnedByTarget?: number }
 export type FinishOptions = { newPerDay: Option[]; reviewsPerRound: Option[] }
 
@@ -16,8 +18,16 @@ export function describeTarget({ newPerDay, reviewsPerRound }: FinishOptions, su
   const moreReviews = reviewsPerRound.find(finishesInTime)
   if (moreReviews) return { text: `${left}每輪複習改成 ${moreReviews.count} 個就學得完整本。`, change: { reviewsPerRound: moreReviews.count } }
   const possible = [...newPerDay, ...reviewsPerRound].map(({ days }) => days).filter((days) => days > 0)
-  const soonest = finishDate(summary.date, Math.min(...possible))
+  const soonest = describeFinish(summary.date, Math.min(...possible), daysUntil(summary.date, target))
   return { text: `${left}只調其中一個個數，${day} 前還學不完整本${soonest === '三年以上' ? '' : `，最早大約 ${soonest}學完`}。` }
+}
+
+const fewDaysLate = 45
+
+function describeFinish(date: string, days: number, daysToTarget: number) {
+  if (days - daysToTarget > fewDaysLate) return finishDate(date, days)
+  const day = new Date(Date.parse(date) + days * msPerDay).toISOString().slice(0, 10)
+  return `${shortDate(day)} `
 }
 
 export function shortDate(day: string) {
@@ -25,5 +35,5 @@ export function shortDate(day: string) {
 }
 
 export function daysUntil(date: string, target: string) {
-  return (Date.parse(target) - Date.parse(date)) / 86_400_000
+  return (Date.parse(target) - Date.parse(date)) / msPerDay
 }

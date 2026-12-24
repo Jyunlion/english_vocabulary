@@ -22,10 +22,11 @@ test('offers the change it names', () => {
 })
 
 test('says so when no single change is enough', () => {
-  expect(describeTarget({ newPerDay: [now, { count: 20, days: 40 }], reviewsPerRound: [] }, summary, target).text).toMatch(/4\/1 前還學不完整本，最早大約 2026 年 4 月中旬學完。$/)
+  expect(describeTarget({ newPerDay: [now, { count: 20, days: 40 }], reviewsPerRound: [] }, summary, target).text).toMatch(/4\/1 前還學不完整本，最早大約 4\/19 學完。$/)
+  expect(describeTarget({ newPerDay: [{ ...now, days: 120 }], reviewsPerRound: [] }, summary, target).text).toMatch(/最早大約 2026 年 7 月上旬學完。$/)
   expect(describeTarget({ newPerDay: [{ ...now, days: 1095 }], reviewsPerRound: [] }, summary, target).text).toMatch(/4\/1 前還學不完整本。$/)
 })
 
 test('an amount that never finishes is not suggested', () => {
-  expect(describeTarget({ newPerDay: [{ count: 10, days: 40 }], reviewsPerRound: [{ count: 40, days: 0 }] }, { ...summary, newPerDay: 0 }, target).text).toBe('只調其中一個個數，4/1 前還學不完整本，最早大約 2026 年 4 月中旬學完。')
+  expect(describeTarget({ newPerDay: [{ count: 10, days: 40 }], reviewsPerRound: [{ count: 40, days: 0 }] }, { ...summary, newPerDay: 0 }, target).text).toBe('只調其中一個個數，4/1 前還學不完整本，最早大約 4/19 學完。')
 })
