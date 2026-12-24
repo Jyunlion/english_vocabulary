@@ -1,14 +1,9 @@
 import { Link, useNavigate } from 'react-router'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { Button } from '@/components/ui/button'
-import { fromToday } from '@/features/book/api'
-import { AffixesLink } from '@/features/learned/affixes-link'
-import { ExamLink } from '@/features/learned/exam-link'
-import { RelatedTermsLink } from '@/features/learned/related-terms-link'
-import { SavedWordsLink } from '@/features/learned/saved-words-link'
-import { practiceLeft } from '@/features/learned/kept-practice'
 import { minutesFor } from '@/lib/pace'
 import { cameBackAfterBreak, canLearnMore, describeBacklog, describeCatchingUp, inRound, isExtra, stepsInRound, type Summary } from '@/lib/summary'
+import { PracticeOffer } from './practice-offer'
 
 const askedAgainLater = '學過的單字會在快忘記時再問你，通常隔幾天。'
 
@@ -29,11 +24,7 @@ export function Assignment({ summary }: { summary: Summary }) {
             <ExtraWordsButton summary={summary} onAdded={() => void navigate('/study')} />
           </div>
         )}
-        <ForgottenPractice summary={summary} />
-        <SavedWordsLink />
-        <RelatedTermsLink />
-        <AffixesLink />
-        <ExamLink summary={summary} />
+        <PracticeOffer summary={summary} />
       </section>
     )
   }
@@ -50,11 +41,7 @@ export function Assignment({ summary }: { summary: Summary }) {
             <ExtraWordsButton summary={summary} onAdded={() => void navigate('/study')} />
           </div>
         )}
-        <ForgottenPractice summary={summary} />
-        <SavedWordsLink />
-        <RelatedTermsLink />
-        <AffixesLink />
-        <ExamLink summary={summary} />
+        <PracticeOffer summary={summary} />
       </section>
     )
   }
@@ -95,17 +82,5 @@ export function Assignment({ summary }: { summary: Summary }) {
         <Link to="/study">{started ? '繼續' : '開始'}</Link>
       </Button>
     </section>
-  )
-}
-
-function ForgottenPractice({ summary }: { summary: Summary }) {
-  if (summary.forgottenCount === 0 || practiceLeft('forgotten') > 0) return null
-  return (
-    <p className="mt-5">
-      還有力氣的話，
-      <Link to="/practice/forgotten" state={fromToday} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        練一練忘過兩次以上的 {summary.forgottenCount} 個
-      </Link>
-    </p>
   )
 }

@@ -20,6 +20,7 @@ import { allLearned, chosenWords, relatedTermPath, useRelatedTerms, useLearned, 
 import { keptExam, learnedOnce, missedWordIds } from './exam'
 import { useExamWords } from './exam-api'
 import { fillIn, withMeaningOptions, withOtherOptions } from './meaning-options'
+import { mixedClue } from './mixed-clue'
 import { relatedTermsOf } from './related-terms'
 
 const preloadedWords = 4
@@ -208,6 +209,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
   const [picked, setPicked] = useState<string | null>(null)
   const { clue, total, pending, steps } = practice
   const current = pending.at(0)
+  const asked = clue === 'mixed' && current ? mixedClue(current, practice.missed.includes(current.id)) : clue
   const areRelatedTerms = words.some(({ relatedTo }) => relatedTo)
   const areAffixes = words.some(({ listedAffix }) => listedAffix)
   const areSaved = words.every(({ isSaved }) => isSaved)
@@ -282,6 +284,11 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
             <Button className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'word' })}>
               {areAffixes ? '看拼法，想意思' : '看英文，想意思'}
             </Button>
+            {pending.some(fillIn) && (
+              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'mixed' })}>
+                混著問，每個單字換一種問法
+              </Button>
+            )}
             {!areAffixes && (
               <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'parts' })}>
                 {areRelatedTerms ? '看中文和相關的單字，想這個字' : areSaved ? '看中文，想單字' : '看中文和構詞，想單字'}
@@ -320,14 +327,14 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
           </div>
         </section>
       )}
-      {current && clue && (
+      {current && asked && asked !== 'mixed' && (
         <>
           <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3" onClick={changeClue}>
             換練法
           </Button>
-          {(clue === 'choice' || clue === 'fill-in') && current.options ? (
-            <ChoiceCard key={turn} word={current} origin={current.relatedTo} sentence={clue === 'fill-in' ? fillIn(current) : null} options={current.options} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
-          ) : clue === 'preposition' && current.pattern ? (
+          {(asked === 'choice' || asked === 'fill-in') && current.options ? (
+            <ChoiceCard key={turn} word={current} origin={current.relatedTo} sentence={asked === 'fill-in' ? fillIn(current) : null} options={current.options} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+          ) : asked === 'preposition' && current.pattern ? (
             <PrepositionCard key={turn} pattern={current.pattern} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : (
             <Card
@@ -335,7 +342,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
               item={{ mode: 'review', word: current }}
               choices={choices}
               startRevealed={restored}
-              clue={clue === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : clue === 'choice' || clue === 'fill-in' || clue === 'preposition' ? 'word' : clue}
+              clue={asked === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : asked === 'choice' || asked === 'fill-in' || asked === 'preposition' ? 'word' : asked}
               onLearned={() => rate(current, false)}
               onRated={(rating) => rate(current, rating === 'forgot')}
             />

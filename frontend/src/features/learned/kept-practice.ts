@@ -2,7 +2,8 @@ import type { StudiedWord } from '@/features/book/api'
 import type { Clue as CardClue } from '@/features/study/card'
 import { keep, kept } from '@/lib/kept-today'
 
-export type Clue = CardClue | 'choice' | 'fill-in' | 'preposition'
+export type SingleClue = CardClue | 'choice' | 'fill-in' | 'preposition'
+export type Clue = SingleClue | 'mixed'
 type Step = { wordId: number; forgot: boolean; wasMissed: boolean; answerId?: string }
 
 export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[]; missed: number[]; skipped?: number[]; steps: Step[]; title?: string; scheduled?: boolean }
