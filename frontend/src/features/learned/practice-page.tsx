@@ -8,13 +8,14 @@ import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { fromToday, learnedWords, rememberedAffixPath, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
 import { savedIn, savedWordPath, useSavedWords, waitingWords } from '@/features/book/saved-words'
-import { answer, answerPath, dropGoneWords, relatedTermsPath, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
+import { answer, answerPath, dropGoneWords, relatedTermsPath, keepPractice, markScheduled, onlyWithPatterns, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, withSkippedWords, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater } from '@/lib/outbox'
 import { createUUID } from '@/lib/uuid'
 import { affixQuestions, affixRound } from './affix-practice'
 import { ChoiceCard } from './choice-card'
+import { PrepositionCard } from './preposition-card'
 import { allLearned, chosenWords, relatedTermPath, useRelatedTerms, useLearned, useReviewTomorrow } from './api'
 import { keptExam, learnedOnce, missedWordIds } from './exam'
 import { useExamWords } from './exam-api'
@@ -251,7 +252,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
 
   function changeClue() {
     setPicked(null)
-    setPractice({ ...practice, clue: null })
+    setPractice(withSkippedWords(practice, words))
   }
 
   function undo() {
@@ -301,6 +302,11 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
                 四個選一個，填進沒讀過的句子
               </Button>
             )}
+            {pending.some(({ pattern }) => pattern) && (
+              <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update(onlyWithPatterns(practice))}>
+                四個選一個，選介系詞
+              </Button>
+            )}
             {pending.some(({ newSentence }) => newSentence) && (
               <Button variant="outline" className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => update({ ...practice, clue: 'new-sentence' })}>
                 看沒讀過的句子，想單字
@@ -321,13 +327,15 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
           </Button>
           {(clue === 'choice' || clue === 'fill-in') && current.options ? (
             <ChoiceCard key={turn} word={current} origin={current.relatedTo} sentence={clue === 'fill-in' ? fillIn(current) : null} options={current.options} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+          ) : clue === 'preposition' && current.pattern ? (
+            <PrepositionCard key={turn} pattern={current.pattern} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : (
             <Card
               key={turn}
               item={{ mode: 'review', word: current }}
               choices={choices}
               startRevealed={restored}
-              clue={clue === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : clue === 'choice' || clue === 'fill-in' ? 'word' : clue}
+              clue={clue === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : clue === 'choice' || clue === 'fill-in' || clue === 'preposition' ? 'word' : clue}
               onLearned={() => rate(current, false)}
               onRated={(rating) => rate(current, rating === 'forgot')}
             />

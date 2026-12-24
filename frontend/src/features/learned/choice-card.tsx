@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AffixExplanation } from '@/components/word/affix-detail'
@@ -10,40 +10,18 @@ import { BlankedSentence } from '@/components/word/sentence-prompt'
 import type { Example, Option, Word } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
+import { useChoiceCard } from './use-choice-card'
 
 type Origin = NonNullable<Word['relatedTo']>
 type ChoiceCardProps = { word: StudiedWord; origin?: Origin; sentence?: Word['newSentence']; options: Option[]; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
 
 export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, onAnswered }: ChoiceCardProps) {
   const [shown] = useState(() => shuffled(options))
-  const heading = useRef<HTMLHeadingElement>(null)
   const [showsTranslation, setShowsTranslation] = useState(false)
   const relation = origin && origin.relation !== 'derivative' ? origin : null
   const asksTerm = Boolean(sentence || relation)
   const isRight = chosen === word.headword
-
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true })
-    window.scrollTo(0, 0)
-  }, [])
-
-  useEffect(() => {
-    if (chosen) window.scrollTo(0, document.documentElement.scrollHeight)
-  }, [chosen])
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
-      const option = shown[Number(event.key) - 1]
-      if (!chosen && option) onChosen(option.term)
-      if (chosen && event.key === ' ' && !(event.target instanceof HTMLElement && event.target.closest('button, a, summary'))) {
-        event.preventDefault()
-        onAnswered(isRight)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  })
+  const heading = useChoiceCard({ terms: shown.map(({ term }) => term), chosen, onChosen, onNext: () => onAnswered(isRight) })
 
   return (
     <>

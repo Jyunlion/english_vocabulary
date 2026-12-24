@@ -20,6 +20,7 @@ export function relatedTermsOf(words: StudiedWord[]): StudiedWord[] {
         examples: [],
         story: null,
         newSentence: null,
+        pattern: null,
         ownSentences: [],
         note: '',
       })),

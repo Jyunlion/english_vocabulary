@@ -2,10 +2,10 @@ import type { StudiedWord } from '@/features/book/api'
 import type { Clue as CardClue } from '@/features/study/card'
 import { keep, kept } from '@/lib/kept-today'
 
-export type Clue = CardClue | 'choice' | 'fill-in'
+export type Clue = CardClue | 'choice' | 'fill-in' | 'preposition'
 type Step = { wordId: number; forgot: boolean; wasMissed: boolean; answerId?: string }
 
-export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[]; missed: number[]; steps: Step[]; title?: string; scheduled?: boolean }
+export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[]; missed: number[]; skipped?: number[]; steps: Step[]; title?: string; scheduled?: boolean }
 type Stored = Omit<Practice, 'clue' | 'pending'> & { clue: Clue; pending: number[] }
 type AllStored = Record<string, Stored>
 
@@ -95,6 +95,17 @@ export function answer(practice: Practice, forgot: boolean, answerId?: string): 
     missed: forgot && !wasMissed ? [...practice.missed, current.id] : practice.missed,
     steps: [...practice.steps, { wordId: current.id, forgot, wasMissed, answerId }].slice(-mostSteps),
   }
+}
+
+export function onlyWithPatterns(practice: Practice): Practice {
+  const pending = practice.pending.filter(({ pattern }) => pattern)
+  const skipped = practice.pending.filter(({ pattern }) => !pattern).map(({ id }) => id)
+  return { ...practice, clue: 'preposition', pending, skipped, total: practice.total - skipped.length }
+}
+
+export function withSkippedWords({ skipped = [], ...practice }: Practice, words: StudiedWord[]): Practice {
+  const returning = words.filter(({ id }) => skipped.includes(id))
+  return { ...practice, clue: null, pending: [...practice.pending, ...returning], total: practice.total + returning.length }
 }
 
 export function undoAnswer(practice: Practice, words: StudiedWord[]): Practice {

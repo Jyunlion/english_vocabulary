@@ -16,7 +16,7 @@ import { runUploads, sortFiles, type Upload } from './uploads'
 type AudioTrack = { track: number; hash: string }
 type LastImport = { glossCount: number; importedAt: string | null }
 type Failure = { upload: Upload; message: string }
-type Run = { total: number; finished: number; words: number; readings: number; affixes: number; guides: number; sentences: number; glosses: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
+type Run = { total: number; finished: number; words: number; readings: number; affixes: number; guides: number; sentences: number; patterns: number; glosses: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
 
 const maxListedFiles = 20
 const importDay = new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -94,7 +94,7 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
   }, [uploading])
 
   async function start(uploads: Upload[], ignored: string[] = []) {
-    setRun({ total: uploads.length, finished: 0, words: 0, readings: 0, affixes: 0, guides: 0, sentences: 0, glosses: 0, audio: 0, unchanged: 0, failures: [], ignored })
+    setRun({ total: uploads.length, finished: 0, words: 0, readings: 0, affixes: 0, guides: 0, sentences: 0, patterns: 0, glosses: 0, audio: 0, unchanged: 0, failures: [], ignored })
     const savedHashes = new Map(tracks.map(({ track, hash }) => [track, hash]))
     await runUploads(uploads, savedHashes, leaving.current.signal, (upload, outcome) =>
       setRun((previous) => {
@@ -109,6 +109,7 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
           next.affixes += outcome.affixCount
           next.guides += outcome.guideCount
           next.sentences += outcome.sentenceCount
+          next.patterns += outcome.patternCount
           next.glosses += outcome.glossCount
         }
         return next
@@ -208,6 +209,7 @@ function describe(run: Run) {
     run.affixes > 0 && `${run.affixes} 個字首字根`,
     run.guides > 0 && `${run.guides} 篇說明`,
     run.sentences > 0 && `${run.sentences} 個練習用的新句子`,
+    run.patterns > 0 && `${run.patterns} 個介系詞搭配`,
     run.glosses > 0 && `${run.glosses} 個常用字的意思`,
     run.audio > 0 && `${run.audio} 個音檔`,
   ].filter(Boolean)

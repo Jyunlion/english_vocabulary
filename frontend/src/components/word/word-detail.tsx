@@ -31,6 +31,15 @@ export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
           </li>
         ))}
       </ul>
+      {word.pattern && (
+        <p>
+          <span className="mr-2 text-muted-foreground">常用搭配</span>
+          <span lang="en" className="mr-2 font-bold">
+            {word.pattern.phrase}
+          </span>
+          {word.pattern.meaning}
+        </p>
+      )}
       {note && <WordNote note={note} onSave={setNote} />}
       <ul className="space-y-5">
         {newSentence && (

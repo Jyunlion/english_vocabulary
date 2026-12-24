@@ -1348,6 +1348,78 @@ test('a word can be recalled from a sentence that is not in the book', async () 
   expect(document.body).toHaveTextContent('My bottle is refillable.')
 })
 
+const wordPattern = { phrase: 'refillable at', meaning: '可以在……補充', text: 'The bottle is refillable at the station.', translation: '這個瓶子可以在車站補充。', focus: ['at'], wrong: ['into', 'among', 'over'] }
+
+async function openPrepositionPractice() {
+  const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
+  const words = [{ ...learned, pattern: wordPattern }, { ...learned, id: 8, headword: 'lamp', pattern: null }, { ...learned, id: 9, headword: 'river' }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words }], oftenForgotten: [] } }]
+  open('/practice/2026-03-09')
+  return screen.findByRole('button', { name: '四個選一個，選介系詞' })
+}
+
+test('the preposition after a word is picked out of four', async () => {
+  await userEvent.click(await openPrepositionPractice())
+  expect(screen.getByRole('heading', { name: '空格裡是哪一個介系詞？' })).toHaveFocus()
+  expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
+  expect(document.body).not.toHaveTextContent('refillable at')
+  expect(document.body).not.toHaveTextContent(wordPattern.meaning)
+  expect(document.body).not.toHaveTextContent(wordPattern.translation)
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'among' }))
+  expect(screen.getByRole('status')).toHaveTextContent('答錯了')
+  expect(screen.getByLabelText('正確答案').parentElement).toHaveTextContent('at')
+  expect(screen.getByText('refillable at')).toBeInTheDocument()
+  expect(screen.getByText(wordPattern.meaning)).toBeInTheDocument()
+  expect(screen.getByText(wordPattern.translation)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /復原/ }))
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  await userEvent.keyboard(String(screen.getAllByRole('listitem').findIndex(({ textContent }) => textContent === 'over') + 1))
+  expect(screen.getByRole('status')).toHaveTextContent('答錯了')
+  await userEvent.keyboard(' ')
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'at' }))
+  expect(screen.getByRole('status')).toHaveTextContent('答對了')
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(screen.getByText(/1 個裡，一次就記得 0 個/)).toBeInTheDocument()
+})
+
+test('a double tap neither answers nor skips a preposition question', async () => {
+  await userEvent.click(await openPrepositionPractice())
+  await userEvent.click(screen.getByRole('button', { name: 'at' }))
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'at' }))
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(screen.getByRole('status')).toHaveTextContent('答對了')
+})
+
+test('words without a pattern come back when the kind of practice changes', async () => {
+  await userEvent.click(await openPrepositionPractice())
+  await userEvent.click(screen.getByRole('button', { name: '換練法' }))
+  await userEvent.click(screen.getByRole('button', { name: '看英文，想意思' }))
+  expect(screen.getByText('還剩 3 個')).toBeInTheDocument()
+})
+
+test('the preposition practice is not offered without patterns', async () => {
+  const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], oftenForgotten: [] } }]
+  open('/practice/2026-03-09')
+  await screen.findByRole('button', { name: '看英文，想意思' })
+  expect(screen.queryByRole('button', { name: '四個選一個，選介系詞' })).not.toBeInTheDocument()
+})
+
+test('the usual pattern of a word shows only after its answer', async () => {
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: { ...word, pattern: wordPattern }, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  expect(screen.queryByText('常用搭配')).not.toBeInTheDocument()
+  await userEvent.keyboard(' ')
+  expect(screen.getByText('常用搭配').parentElement).toHaveTextContent('常用搭配refillable at可以在……補充')
+})
+
 test('a note that was not saved explicitly is kept when the word is rated', async () => {
   replies['PUT /api/words/7/note'] = [{ status: 204 }]
   replies['PUT /api/words/7/reviews'] = [reviewed]

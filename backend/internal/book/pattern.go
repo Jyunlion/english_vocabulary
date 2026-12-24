@@ -1,0 +1,87 @@
+package book
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+)
+
+const wrongPrepositions = 3
+
+type Pattern struct {
+	Phrase      string   `json:"phrase"`
+	Meaning     string   `json:"meaning"`
+	Text        string   `json:"text"`
+	Translation string   `json:"translation"`
+	Focus       []string `json:"focus"`
+	Wrong       []string `json:"wrong"`
+}
+
+type ImportPattern struct {
+	Headword string `json:"headword"`
+	Pattern
+}
+
+func (p ImportPattern) validate() error {
+	if p.Headword == "" || p.Phrase == "" || p.Meaning == "" || len(p.Focus) != 1 || p.Focus[0] == "" {
+		return errors.New("headword, phrase, meaning and one focus are required")
+	}
+	answer := strings.ToLower(p.Focus[0])
+	if !slices.Contains(strings.Fields(p.Phrase), answer) {
+		return fmt.Errorf("%q is not in the phrase", answer)
+	}
+	options := map[string]bool{answer: true}
+	for _, wrong := range p.Wrong {
+		if wrong != "" {
+			options[strings.ToLower(wrong)] = true
+		}
+	}
+	if len(p.Wrong) != wrongPrepositions || len(options) != wrongPrepositions+1 {
+		return fmt.Errorf("%d different wrong prepositions are required", wrongPrepositions)
+	}
+	return validateText(p.Text, p.Translation, p.Focus)
+}
+
+func importPatterns(ctx context.Context, tx pgx.Tx, patterns []ImportPattern) error {
+	if len(patterns) == 0 {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM word_patterns`); err != nil {
+		return err
+	}
+	_, err := tx.CopyFrom(ctx, pgx.Identifier{"word_patterns"}, []string{"headword", "detail"},
+		pgx.CopyFromSlice(len(patterns), func(i int) ([]any, error) {
+			return []any{patterns[i].Headword, patterns[i].Pattern}, nil
+		}))
+	return err
+}
+
+func (s *Store) addPatterns(ctx context.Context, words []Word) error {
+	headwords := make([]string, len(words))
+	for i, word := range words {
+		headwords[i] = word.Headword
+	}
+	rows, err := s.pool.Query(ctx, `SELECT headword, detail FROM word_patterns WHERE headword = ANY ($1)`, headwords)
+	if err != nil {
+		return fmt.Errorf("list patterns: %w", err)
+	}
+	found, err := pgx.CollectRows(rows, pgx.RowToStructByPos[struct {
+		Headword string
+		Detail   Pattern
+	}])
+	if err != nil {
+		return fmt.Errorf("read patterns: %w", err)
+	}
+	patterns := make(map[string]*Pattern, len(found))
+	for i := range found {
+		patterns[found[i].Headword] = &found[i].Detail
+	}
+	for i := range words {
+		words[i].Pattern = patterns[words[i].Headword]
+	}
+	return nil
+}
