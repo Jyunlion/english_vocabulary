@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -144,6 +145,11 @@ type WordProgress struct {
 type SectionDetail struct {
 	book.Section
 	Words []WordProgress `json:"words"`
+}
+
+type ReadingWord struct {
+	WordProgress
+	ForgottenLately bool `json:"forgottenLately"`
 }
 
 type SearchResult struct {
@@ -649,7 +655,7 @@ func (s *Service) Readings(ctx context.Context) ([]ReadingTitle, error) {
 	if err != nil {
 		return nil, err
 	}
-	forgotten, err := s.store.forgottenSince(ctx, s.Today().AddDate(0, 0, 1-recentDays), forgottenForStories)
+	forgotten, err := s.store.forgottenSince(ctx, s.forgottenLatelySince(), forgottenForStories)
 	if err != nil {
 		return nil, err
 	}
@@ -668,7 +674,11 @@ func (s *Service) Readings(ctx context.Context) ([]ReadingTitle, error) {
 	return readings, nil
 }
 
-func (s *Service) ReadingWords(ctx context.Context, readingID int64) ([]WordProgress, error) {
+func (s *Service) forgottenLatelySince() time.Time {
+	return s.Today().AddDate(0, 0, 1-recentDays)
+}
+
+func (s *Service) ReadingWords(ctx context.Context, readingID int64) ([]ReadingWord, error) {
 	ids, err := s.book.ReadingWordIDs(ctx, readingID)
 	if err != nil {
 		return nil, err
@@ -681,9 +691,14 @@ func (s *Service) ReadingWords(ctx context.Context, readingID int64) ([]WordProg
 	if err != nil {
 		return nil, err
 	}
-	results := make([]WordProgress, 0, len(words))
+	forgotten, err := s.store.headwordsForgottenSince(ctx, s.forgottenLatelySince())
+	if err != nil {
+		return nil, err
+	}
+	results := make([]ReadingWord, 0, len(words))
 	for _, word := range words {
-		results = append(results, standings.of(word))
+		isForgotten := slices.Contains(forgotten, strings.ToLower(word.Headword))
+		results = append(results, ReadingWord{WordProgress: standings.of(word), ForgottenLately: isForgotten})
 	}
 	return results, nil
 }

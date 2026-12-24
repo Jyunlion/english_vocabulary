@@ -32,6 +32,7 @@ export type Word = {
   note: string
   ownSentences?: { readingId: number; title: string; text: string; focus: string[] }[]
   story: { readingId: number; title: string; text: string; focus: string[]; paragraphTranslation: string } | null
+  storyIds?: number[]
   frequency?: 'common' | 'rare' | ''
   newSentence?: Pick<Example, 'text' | 'translation' | 'focus'> | null
   pattern?: Pattern | null

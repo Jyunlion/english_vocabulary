@@ -63,22 +63,41 @@ export function ReadingLists() {
   )
 }
 
+const longListSize = 10
+
 type ReadingListProps = { title: string; readings: ReadingTitle[]; learnedThroughPage?: number }
 
 function ReadingList({ title, readings, learnedThroughPage = Infinity }: ReadingListProps) {
   if (readings.length === 0) return null
-  const finishedCount = readings.filter((reading) => reading.finished).length
+  const finished = readings.filter((reading) => reading.finished)
+  const foldsFinished = readings.length > longListSize && finished.length > 0
+  const listed = foldsFinished ? readings.filter((reading) => !reading.finished) : readings
   return (
     <details className="group border-b">
       <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
         <h2 className="min-w-[5em] flex-1 group-open:font-bold">{title}</h2>
         <span className="text-muted-foreground">
-          讀過 {finishedCount} / {readings.length} 篇
+          讀過 {finished.length} / {readings.length} 篇
         </span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
       </summary>
+      {foldsFinished && (
+        <details className="group/finished ml-4 border-t">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <span className="flex-1 group-open/finished:font-bold">讀過的 {finished.length} 篇</span>
+            <ChevronDown aria-hidden className="size-5 shrink-0 group-open/finished:rotate-180" />
+          </summary>
+          <ul className="ml-4 border-t">
+            {finished.map((reading) => (
+              <li key={reading.id} className="border-b last:border-b-0">
+                <ReadingLink reading={reading} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <ul className="mb-4 ml-4 border-t">
-        {readings.map((reading) => (
+        {listed.map((reading) => (
           <li key={reading.id} className="border-b last:border-b-0">
             <ReadingLink reading={reading} learnedThroughPage={learnedThroughPage} />
           </li>

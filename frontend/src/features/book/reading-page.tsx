@@ -17,8 +17,9 @@ import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { sentenceWith } from './saved-words'
 import { DeleteArticle } from './delete-article'
-import { fromLearned, fromQuestions, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type StudiedWord } from './api'
+import { fromLearned, fromQuestions, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type StudiedWord } from './api'
 import { savedPlace, savePlace } from './reading-place'
+import { ForgottenWords } from './forgotten-words'
 import { nextStory, passedStories, suggestedStories } from './stories'
 import { LookupText } from './lookup-text'
 import { WordLookup } from './word-lookup'
@@ -34,8 +35,8 @@ const maxTranslatedLength = 4000
 
 export function ReadingPage() {
   const { readingId = '' } = useParams()
-  const { state } = useLocation() as { state: { from: string } | null }
-  const back = (state && origins[state.from]) ?? { to: '/book', label: '全書' }
+  const { state } = useLocation() as { state: ReadingOrigin | null }
+  const back = origins[state?.from ?? ''] ?? { to: '/book', label: '全書' }
   const reading = useReading(readingId)
   return (
     <>
@@ -43,12 +44,12 @@ export function ReadingPage() {
         <ChevronLeft className="size-5" />
         {back.label}
       </Link>
-      <QueryState query={reading}>{(data) => <Article key={data.id} reading={data} />}</QueryState>
+      <QueryState query={reading}>{(data) => <Article key={data.id} reading={data} focus={state?.focus} />}</QueryState>
     </>
   )
 }
 
-function Article({ reading }: { reading: Reading }) {
+function Article({ reading, focus }: { reading: Reading; focus?: string }) {
   const { id, title, translation, page, extra, own, paragraphs } = reading
   const glosses = useGlosses()
   const { learnedCount, notLearned } = useOwnArticleWords(reading)
@@ -60,9 +61,15 @@ function Article({ reading }: { reading: Reading }) {
   const [place] = useState(() => savedPlace(id))
   const body = useRef<HTMLDivElement>(null)
   const { read, stop, reading: readingAloud, failed } = useReadAloud()
+  const focusedParagraph = focus ? paragraphs.findIndex((paragraph) => paragraph.focus?.includes(focus)) : -1
   const texts = paragraphs.map(({ text }) => text)
 
   useEffect(() => {
+    if (focusedParagraph > 0) body.current?.children[focusedParagraph].scrollIntoView({ block: 'start' })
+  }, [focusedParagraph])
+
+  useEffect(() => {
+    if (focusedParagraph > 0) return
     function rememberPlace() {
       const current = [...(body.current?.children ?? [])].findIndex((paragraph) => paragraph.getBoundingClientRect().bottom > topMargin)
       if (current >= 0) savePlace(id, current)
@@ -77,7 +84,13 @@ function Article({ reading }: { reading: Reading }) {
       window.clearTimeout(settling)
       window.removeEventListener('scroll', onScroll)
     }
-  }, [id])
+  }, [id, focusedParagraph])
+
+  const lookUp = (text: string) => {
+    stop()
+    setPlain(null)
+    setLookup(text)
+  }
 
   return (
     <article className={cn((lookup || plain) && 'pb-[55dvh]')}>
@@ -87,6 +100,7 @@ function Article({ reading }: { reading: Reading }) {
       {translation && <p className="mt-2 text-lg">{translation}</p>}
       <p className="mt-2 text-muted-foreground">{hasBookWords ? `${origin}點有底線的單字，可以看完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && (own ? '其他的字也可以點，常用的字會有簡單的意思。' : '其他的字也可以點，看簡單的意思。')}</p>
       {learnedCount > 0 && <p className="mt-2 text-lg">這篇有 {learnedCount} 個你學過的單字{notLearned.size > 0 && '，虛線的還沒學到'}。</p>}
+      <ForgottenWords readingId={id} title="這兩週忘過的：" onLookup={lookUp} className="mt-4" />
       {canReadAloud && (
         <Button
           variant="outline"
@@ -127,11 +141,7 @@ function Article({ reading }: { reading: Reading }) {
             glosses={glosses}
             isReadAloud={readingAloud === index}
             onReadAloud={() => (readingAloud === index ? stop() : read(texts, index))}
-            onLookup={(text) => {
-              stop()
-              setPlain(null)
-              setLookup(text)
-            }}
+            onLookup={lookUp}
             onPlainLookup={(word) => {
               stop()
               setLookup(null)
@@ -142,13 +152,14 @@ function Article({ reading }: { reading: Reading }) {
       </div>
       <FinishReading
         reading={reading}
+        onLookup={lookUp}
         onFinished={() => {
           setLookup(null)
           setPlain(null)
         }}
       />
       {own && <DeleteArticle id={id} />}
-      {!lookup && !plain && <BackToQuestions reading={reading} />}
+      {!lookup && !plain && <WayBack reading={reading} isPartWay={focusedParagraph > 0} />}
       {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
       {plain && <WordGloss word={plain.word} meaning={meaningOf(glosses, plain.word)} sentence={plain.sentence} onClose={() => setPlain(null)} />}
     </article>
@@ -167,7 +178,7 @@ function useOwnArticleWords({ id, own }: Reading) {
   return { learnedCount: learned.size, notLearned: headwordsOf(notLearned) }
 }
 
-function FinishReading({ reading, onFinished }: { reading: Reading; onFinished: () => void }) {
+function FinishReading({ reading, onLookup, onFinished }: { reading: Reading; onLookup: (text: string) => void; onFinished: () => void }) {
   const { stuck } = useOutbox()
   const markFinished = useMarkFinished()
 
@@ -185,6 +196,7 @@ function FinishReading({ reading, onFinished }: { reading: Reading; onFinished: 
           讀過了
         </p>
         {stuck && <p className="mt-2">現在連不上，紀錄先存在這台裝置，連上後會自動儲存。</p>}
+        <ForgottenWords readingId={reading.id} title="再看一眼這兩週忘過的：" onLookup={onLookup} withMeanings className="mt-4" />
         <div className="mt-4 flex flex-wrap gap-3">
           <Button asChild className="h-12 text-base">
             <Link to={`${practice}/practice`}>{left > 0 ? `接著練習，還剩 ${left} 個` : '練習這篇的單字'}</Link>
@@ -211,13 +223,14 @@ function FinishReading({ reading, onFinished }: { reading: Reading; onFinished: 
   )
 }
 
-function BackToQuestions({ reading }: { reading: Reading }) {
-  const { state } = useLocation() as { state: { from?: string } | null }
-  if (state?.from !== fromQuestions.from) return null
+function WayBack({ reading, isPartWay }: { reading: Reading; isPartWay: boolean }) {
+  const { state } = useLocation() as { state: ReadingOrigin | null }
+  const isFromCard = state?.from === fromStudy.from && isPartWay
+  if (state?.from !== fromQuestions.from && !isFromCard) return null
   return (
     <div className="sticky bottom-0 bg-background pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <Button asChild className="h-14 w-full text-lg">
-        <Link to={`${readingPath(reading.id)}/questions`}>回到題目</Link>
+        {isFromCard ? <Link to="/study">回到單字卡</Link> : <Link to={`${readingPath(reading.id)}/questions`}>回到題目</Link>}
       </Button>
     </div>
   )

@@ -669,6 +669,26 @@ func TestReviewsShowTheReadableStoriesInTurn(t *testing.T) {
 	}
 }
 
+func (f *fixture) forgottenIn(title string) []string {
+	f.t.Helper()
+	readings, err := f.service.Readings(context.Background())
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	at := slices.IndexFunc(readings, func(reading study.ReadingTitle) bool { return reading.Title == title })
+	words, err := f.service.ReadingWords(context.Background(), readings[at].ID)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	var forgotten []string
+	for _, word := range words {
+		if word.ForgottenLately {
+			forgotten = append(forgotten, word.Headword)
+		}
+	}
+	return forgotten
+}
+
 func TestStoriesCountTheWordsForgottenLately(t *testing.T) {
 	ctx := context.Background()
 	f := newFixture(t, 3)
@@ -711,7 +731,13 @@ func TestStoriesCountTheWordsForgottenLately(t *testing.T) {
 	if got, want := counts(), map[string]int{"Both": 2, "One": 1, "Read": 0}; !maps.Equal(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
+	if got, want := f.forgottenIn("Read"), []string{"word000", "word001"}; !slices.Equal(got, want) {
+		t.Fatalf("forgotten words of the story: got %v, want %v", got, want)
+	}
 	f.now = f.now.AddDate(0, 0, 14)
+	if got := f.forgottenIn("Read"); len(got) != 0 {
+		t.Fatalf("forgotten words of the story two weeks later: %v", got)
+	}
 	if got := counts(); got["Both"] != 0 {
 		t.Fatalf("two weeks later: %v", got)
 	}

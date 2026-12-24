@@ -77,6 +77,7 @@
 
 單字資料裡這幾個欄位在讀取時才算出來，不另外存：
 
+- `storyIds`：所有用到它的延伸短文，沒有時不帶這個欄位。
 - `story`：延伸短文裡第一個用到它的句子，優先選這個單字學完就能讀的那一篇。`GET /api/queue` 裡，有兩篇以上讀得懂（頁數不超過已學完的頁數）時，依之前複習過幾天輪流給，同一天不會換。不到 10 個字時連同前一句（沒有就後一句）一起給，合計不超過 30 個字。
 - `ownSentences`：自己貼的文章裡用到它的句子，最多兩篇各一句。
 - `newSentence`：練習用的新句子，沒有就是 null。
@@ -94,7 +95,7 @@
 |------|-----------|
 | `GET /api/readings` | 書裡的短文、延伸短文（`extra` 為 true）與自己貼的文章。`page` 是用到的單字最後在第幾頁，`gapCount` 是段落填空有幾格，`gapsRight` 是第一次做對幾格（還沒做是 null），`gapsMissed` 與 `questionsMissed` 是第一次錯、之後的日子還沒做對的格數與題數，`missedOn` 是最後錯的那天（沒有是 null），`forgottenCount` 是還沒讀的延伸短文裡，有幾個最近 14 天忘過的單字 |
 | `GET /api/readings/{id}` | 全文、逐段翻譯、可以查的單字與閱讀測驗題（`questions`）與段落填空（`gaps`），沒有時都是空陣列。書裡有的單字在讀取時才比對，不存起來，網址裡的字不比對 |
-| `GET /api/readings/{id}/words` | 文章裡標出的單字。同一個字在書裡出現多次時，取這篇用到的頁碼以前最後一次 |
+| `GET /api/readings/{id}/words` | 文章裡標出的單字。同一個字在書裡出現多次時，取這篇用到的頁碼以前最後一次。`forgottenLately` 是最近 14 天忘過 |
 | `PUT /api/readings/{id}/finished` | 記錄讀完，重送不會改變時間。第一次讀完時也在 `activities` 加一筆，刪掉文章後仍保留 |
 | `POST /api/readings` | 存一篇自己貼的文章。標題空白時取第一行英文，重複就加編號 |
 | `DELETE /api/readings/{id}` | 只能刪自己貼的 |

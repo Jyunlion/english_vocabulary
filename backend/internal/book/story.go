@@ -40,6 +40,7 @@ func (s *Store) addStorySentences(ctx context.Context, words []Word) error {
 		next := max(0, slices.IndexFunc(found, func(sentence StorySentence) bool { return sentence.Page >= word.Page }))
 		words[i].Story = &found[next]
 		words[i].LaterStories = fromOtherReadings(found[next+1:], found[next].ReadingID)
+		words[i].StoryIDs = readingIDsOf(found)
 	}
 	return nil
 }
@@ -108,6 +109,15 @@ func fromOtherReadings(sentences []StorySentence, readingID int64) []StorySenten
 		}
 	}
 	return others
+}
+
+func readingIDsOf(sentences []StorySentence) []int64 {
+	ids := make([]int64, 0, len(sentences))
+	for _, sentence := range sentences {
+		ids = append(ids, sentence.ReadingID)
+	}
+	slices.Sort(ids)
+	return slices.Compact(ids)
 }
 
 func markedSentences(stories []Reading) map[string][]StorySentence {

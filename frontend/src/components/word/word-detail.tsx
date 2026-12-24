@@ -7,6 +7,8 @@ import { WordFamilies } from '@/components/word/word-families'
 import { WordGloss } from '@/components/word/word-gloss'
 import { WordNote } from '@/components/word/word-note'
 import { fromStudy } from '@/features/book/api'
+import { OtherStories } from '@/features/book/other-stories'
+import { keepCardOpen } from '@/features/study/kept-session'
 import { groupRelated, relationLabel, withoutRepeats, type Word } from '@/lib/book'
 import { meaningOf, useGlosses } from '@/lib/glosses'
 import type { ClipPlayer } from '@/lib/use-clip-player'
@@ -23,6 +25,7 @@ export function WordDetail({ word, player, meaningRef, newSentence, daysForgotte
   const [plain, setPlain] = useState<string | null>(null)
   const ownSentences = word.ownSentences?.filter(({ readingId }) => pathname !== `/readings/${readingId}`)
   const related = groupRelated(word.related)
+  const isStudying = pathname === '/study'
   const needsAnotherWay = !note && daysForgotten >= hardToKeepDays
   const phrases = [word.pattern, word.collocation].filter((pattern) => pattern != null)
   return (
@@ -83,7 +86,8 @@ export function WordDetail({ word, player, meaningRef, newSentence, daysForgotte
             </p>
             <Link
               to={`/readings/${word.story.readingId}`}
-              state={pathname === '/study' ? fromStudy : null}
+              state={{ ...(isStudying && fromStudy), focus: word.story.focus[0] }}
+              onClick={() => isStudying && keepCardOpen(word.id)}
               className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               延伸短文：
@@ -97,6 +101,7 @@ export function WordDetail({ word, player, meaningRef, newSentence, daysForgotte
             </details>
           </li>
         )}
+        {!isStudying && word.storyIds && <OtherStories ids={word.storyIds.filter((id) => id !== word.story?.readingId && pathname !== `/readings/${id}`)} />}
         {ownSentences?.map((sentence) => (
           <li key={sentence.readingId}>
             <p lang="en" className="text-lg leading-relaxed">
@@ -104,7 +109,8 @@ export function WordDetail({ word, player, meaningRef, newSentence, daysForgotte
             </p>
             <Link
               to={`/readings/${sentence.readingId}`}
-              state={pathname === '/study' ? fromStudy : null}
+              state={{ ...(isStudying && fromStudy), focus: sentence.focus[0] }}
+              onClick={() => isStudying && keepCardOpen(word.id)}
               className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               你貼的文章：{sentence.title}
