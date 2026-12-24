@@ -96,8 +96,8 @@ test('a group names the other groups of the same root', async () => {
   replies['GET /api/sections/1'] = [{ status: 200, body: { ...section, id: 1, words: [{ ...word, status: 'learning', known: false, dueInDays: 7 }] } }]
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...progress, id: 1 }, { ...progress, id: 9, part: 4 }, { ...progress, id: 10, affix: 'other-' }] } }]
   open('/book/1')
-  const other = await screen.findByRole('link', { name: /Part 4/ })
+  const other = await screen.findByRole('link', { name: section.affix })
   expect(other).toHaveAttribute('href', '/book/9')
-  expect(other.closest('p')).toHaveTextContent('學過 2，共 5。')
+  expect(other.closest('p')).toHaveTextContent(/Part 4.*學過 2，共 5。/)
   expect(screen.getAllByText(/書裡還有另一組/)).toHaveLength(1)
 })

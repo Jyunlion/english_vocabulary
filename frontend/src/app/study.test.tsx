@@ -86,6 +86,16 @@ test('the first new word of a prefix introduces the prefix', async () => {
   expect(screen.queryByText(/開始學新的字首/)).not.toBeInTheDocument()
 })
 
+test('how the parts lead to the meaning is told with the answer', async () => {
+  const origin = '再裝滿一次，所以是可補充的。'
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'review', word: { ...word, origin }, section, missedToday: 0, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  expect(screen.queryByText(origin)).not.toBeInTheDocument()
+  await userEvent.keyboard(' ')
+  expect(screen.getByText(origin)).toBeInTheDocument()
+})
+
 test('the answer stays hidden until asked for', async () => {
   open('/study')
   expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()

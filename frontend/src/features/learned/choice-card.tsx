@@ -99,11 +99,12 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
 
 type ExplanationProps = { word: StudiedWord; example?: Pick<Example, 'text' | 'translation' | 'focus'> }
 
-function Explanation({ word: { parts, headword, listedAffix }, example }: ExplanationProps) {
+function Explanation({ word: { parts, headword, origin, listedAffix }, example }: ExplanationProps) {
   if (listedAffix) return <AffixExplanation affix={listedAffix} />
   return (
     <div className="space-y-5 pt-2">
       <WordParts parts={parts} headword={headword} />
+      {origin && <p className="leading-relaxed">{origin}</p>}
       {example && (
         <div>
           <p lang="en" className="text-lg leading-relaxed">
