@@ -1,6 +1,7 @@
 import { fireEvent, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
+import { answer, keepPractice, startPractice } from '@/features/learned/kept-practice'
 import { section, word, summary, replies, requests, open } from './app-test-kit'
 
 test('signing in shows why a password was refused, then opens today', async () => {
@@ -65,19 +66,31 @@ test('extra new words are not offered while there is work left', async () => {
   expect(screen.queryByRole('button', { name: /再學/ })).not.toBeInTheDocument()
 })
 
+test('only the latest practices of the day are listed at first', async () => {
+  const words = [word, { ...word, id: word.id + 1 }] as never[]
+  for (const chosen of ['patterns', 'collocations', 'affixes']) keepPractice(chosen, answer(startPractice(words, 'word'), false))
+  open('/')
+  expect(await screen.findByRole('link', { name: /字首字根/ })).toBeVisible()
+  expect(screen.getByRole('link', { name: /選搭配/ })).toBeVisible()
+  expect(screen.getByText('選介系詞')).not.toBeVisible()
+  await userEvent.click(screen.getByText('更早的 1 個，不做也沒關係'))
+  expect(screen.getByText('選介系詞')).toBeVisible()
+})
+
 test('importing again shows what is there now and since when', async () => {
   replies['GET /api/audio'] = [{ status: 200, body: { tracks: [{ track: 1, hash: 'a' }] } }]
   replies['GET /api/imports'] = [
     { status: 200, body: { glossCount: 0, importedAt: null } },
     { status: 200, body: { glossCount: 8, importedAt: '2026-03-10T04:00:00Z' } },
   ]
-  replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 0, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 0, glossCount: 8 } }]
+  replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 1, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 0, glossCount: 8 } }]
   open('/import')
   expect(await screen.findByText(/目前有/)).toHaveTextContent('1 個音檔。')
   expect(screen.queryByText(/單字檔上次在/)).not.toBeInTheDocument()
   await userEvent.upload(screen.getByLabelText('單字檔和音檔'), new File(['{}'], 'glosses.json', { type: 'application/json' }))
   expect(await screen.findByText(/單字檔上次在 3月10日/)).toBeInTheDocument()
   expect(screen.getByText(/目前有/)).toHaveTextContent('8 個常用字的意思')
+  expect(screen.getByText('學習紀錄和設定都沒有變。')).toBeInTheDocument()
 })
 
 test('restoring a backup asks first, then replaces the progress', async () => {
