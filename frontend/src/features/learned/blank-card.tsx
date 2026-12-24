@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { AnsweredOption } from './choice-card'
 import { shuffled } from './kept-practice'
 import { useChoiceCard } from './use-choice-card'
+import { RightAnswer } from './right-answer'
 
 export type BlankCardProps = { isLastTry: boolean; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
 
@@ -68,6 +69,7 @@ export function BlankCard({ sentence, question, options, answer, areShort = fals
             <p role="status" className="mb-3 text-xl font-bold">
               {isRight ? '答對了' : isLastTry ? '答錯了，明天再問一次' : '答錯了，等一下再問一次'}
             </p>
+            {!isRight && <RightAnswer term={answer} meaning={options.find(({ term }) => term === answer)?.meaning} />}
             {children}
             <p className="mt-3 leading-relaxed text-muted-foreground">{sentence.translation}</p>
           </div>

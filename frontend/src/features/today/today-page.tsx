@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
+import { TextSizeSelect } from '@/components/text-size-select'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { useOfflineCopy } from '@/features/book/offline-copy'
@@ -73,6 +74,7 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
   return (
     <div className="space-y-10">
       <Assignment summary={summary} />
+      {summary.learnedCount === 0 && <TextSizeSelect />}
       <NextReading summary={summary} />
       <Attendance summary={summary} />
       <BookProgress summary={summary} />
