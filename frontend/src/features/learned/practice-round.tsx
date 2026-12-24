@@ -8,6 +8,7 @@ import { Card, type Choice, type Clue as CardClue } from '@/features/study/card'
 import { RoundHeader } from '@/features/study/round-header'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
+import { studyDay } from '@/lib/kept-today'
 import { saveLater } from '@/lib/outbox'
 import { createUUID } from '@/lib/uuid'
 import { relatedTermPath } from './api'
@@ -51,6 +52,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     const resumed = resumePractice(chosen, words, state?.showsFinished)
     return { ...resumed, clue: resumed.clue ?? onlyClue, title, asks: { ...resumed.asks, ...asks } }
   })
+  const [startedOn] = useState(() => studyDay())
   const [turn, setTurn] = useState(0)
   const [isChanging, setIsChanging] = useState(false)
   const [restored, setRestored] = useState(false)
@@ -58,7 +60,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
   const { clue, total, pending, steps } = practice
   const current = pending.at(0)
   const isMissed = current !== undefined && practice.missed.includes(current.id)
-  const asked = current ? askedClue(current, practice, isMissed) : null
+  const asked = current ? askedClue(current, practice, isMissed, startedOn) : null
   const isAskedAgain = isMissed !== (clue === 'missed-use')
   const asksUse = onlyClue !== null
   const areRelatedTerms = words.some(({ relatedTo }) => relatedTo)
@@ -228,8 +230,8 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
   )
 }
 
-function askedClue(word: StudiedWord, { clue, asks }: Practice, isMissed: boolean): SingleClue | null {
-  if (clue === 'mixed') return mixedClue(word, isMissed)
+function askedClue(word: StudiedWord, { clue, asks }: Practice, isMissed: boolean, startedOn: string): SingleClue | null {
+  if (clue === 'mixed') return mixedClue(word, isMissed, startedOn)
   if (clue === 'mixed-use') return asks?.[word.id] ?? 'word'
   if (clue === 'missed-use') return missedUseOf(word) ?? 'word'
   return clue
