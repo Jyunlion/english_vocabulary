@@ -6,6 +6,7 @@ import { examSize, isExamDue, keptExam } from '@/features/learned/exam'
 import { useExamResults } from '@/features/learned/exam-api'
 import { practiceLeft, wasPractised } from '@/features/learned/kept-practice'
 import { missedUseCount } from '@/features/learned/missed-uses'
+import { standingsByUse } from '@/features/learned/use-results'
 import { keep, kept } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
 import type { Summary } from '@/lib/summary'
@@ -33,15 +34,19 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
   const hasStartedExam = keptExam()?.submitted === false
   const isExamOffered = hasStartedExam || (canTakeExam && results.data !== undefined && isExamDue(results.data, date))
 
+  const uses = [
+    wordForms.length > 0 && { clue: 'word-form', name: 'word-forms', lead: '句子裡要用名詞、動詞還是形容詞？', action: `選詞性 ${wordForms.length} 題`, to: '/practice/word-forms' },
+    patterns.length > 0 && { clue: 'preposition', name: 'patterns', lead: '學過的單字後面要接哪個介系詞？', action: `選介系詞 ${patterns.length} 題`, to: '/practice/patterns' },
+    nearSynonyms.length > 0 && { clue: 'near-synonym', name: 'near-synonyms', lead: '中文意思很像的單字，句子裡該用哪一個？', action: `選單字 ${nearSynonyms.length} 題`, to: '/practice/near-synonyms' },
+  ].filter((use) => use !== false)
+
   const offers = [
     hasStartedExam && { name: 'exam', lead: '小考還沒交卷。', action: '接著考', to: '/exam' },
     missedUses > 0 && { name: 'missed-uses', lead: '上次選詞性、介系詞或相近的單字時答錯的，換個句子再考。', action: `再考這 ${missedUses} 個`, to: '/practice/missed-uses' },
     savedCount > 0 && { name: 'saved', lead: wasPractised('saved') ? '讀文章時收的單字，還沒記得的還有。' : '讀文章時收的單字還沒練。', action: `練這 ${savedCount} 個`, to: '/practice/saved' },
     forgottenCount > 0 && { name: 'forgotten', lead: '有些單字忘過兩次以上。', action: `練常忘的 ${forgottenCount} 個`, to: '/practice/forgotten' },
     isExamOffered && !hasStartedExam && { name: 'exam', lead: '想知道還記得多少？', action: `小考 ${examSize} 題`, to: '/exam' },
-    wordForms.length > 0 && { name: 'word-forms', lead: '句子裡要用名詞、動詞還是形容詞？', action: `選詞性 ${wordForms.length} 題`, to: '/practice/word-forms' },
-    patterns.length > 0 && { name: 'patterns', lead: '學過的單字後面要接哪個介系詞？', action: `選介系詞 ${patterns.length} 題`, to: '/practice/patterns' },
-    nearSynonyms.length > 0 && { name: 'near-synonyms', lead: '中文意思很像的單字，句子裡該用哪一個？', action: `選單字 ${nearSynonyms.length} 題`, to: '/practice/near-synonyms' },
+    ...weakestFirst(uses),
     terms.related.length > 0 && {
       name: 'related',
       lead: `${wasPractised('related') ? '還沒記得的衍生字和同義字還有' : '學過的單字還附了衍生字和同義字'}${hasMoreTerms ? `，有 ${terms.waiting} 個可以練` : ''}。`,
@@ -51,6 +56,12 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
     affixCount > 0 && { name: 'affixes', lead: wasPractised('affixes') ? '還沒記得的字首字根還有。' : '考考自己學過的字首字根。', action: `練 ${affixCount} 個`, to: '/practice/affixes' },
   ]
   return offers.filter((offer) => offer !== false).filter(({ name }) => practiceLeft(name) === 0 || name === 'exam')
+}
+
+function weakestFirst<Use extends { clue: string }>(uses: Use[]): Use[] {
+  const order = standingsByUse().map(({ clue }) => clue as string)
+  const placeOf = ({ clue }: Use) => (order.includes(clue) ? order.indexOf(clue) : order.length)
+  return uses.toSorted((a, b) => placeOf(a) - placeOf(b))
 }
 
 export function firstNotPassed(offers: Offer[], passed: string[]) {

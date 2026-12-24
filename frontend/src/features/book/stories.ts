@@ -23,6 +23,19 @@ export function suggestedStories(readings: ReadingTitle[], learnedThroughPage: n
   return readings.filter(({ extra, finished, page }) => extra && !finished && page <= learnedThroughPage).reverse()
 }
 
+const easyEnding = '（簡單）'
+const workEnding = /（[^）]+）$/
+
+export function splitByKind(stories: ReadingTitle[]) {
+  const isEasy = ({ translation }: ReadingTitle) => translation.endsWith(easyEnding)
+  const isFromWork = (story: ReadingTitle) => !isEasy(story) && workEnding.test(story.translation)
+  return [
+    { title: '簡單的短文', stories: stories.filter(isEasy) },
+    { title: '信件與公告', stories: stories.filter(isFromWork) },
+    { title: '延伸短文', stories: stories.filter((story) => !isEasy(story) && !isFromWork(story)) },
+  ]
+}
+
 const fewestShared = 2
 
 export function storySharedBy(words: Pick<Word, 'headword' | 'story'>[], readings: ReadingTitle[], learnedThroughPage: number) {

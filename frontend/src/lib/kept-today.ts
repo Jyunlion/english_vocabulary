@@ -28,6 +28,7 @@ export function forget(key: string) {
 export function forgetKept() {
   localStorage.removeItem('article-draft')
   localStorage.removeItem('missed-uses')
+  localStorage.removeItem('use-results')
   forgetRounds()
 }
 
