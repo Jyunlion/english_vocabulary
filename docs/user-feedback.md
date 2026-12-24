@@ -92,6 +92,25 @@
 | 2 | 12-22 | 第一次使用、不熟電腦的人 | 3e17e77 |
 | 1 | 12-22 | 通勤學單字的上班族 | 2b2566d |
 
+## 2026-12-24 第 34 輪：第一次使用、不熟電腦的人
+- 測試版本：PR 148
+- 嘗試的目標：把字放大後學新單字、看考試前學不學得完、練意思相近的單字
+
+| # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
+|---|------|------|---------|--------|------|----------|
+| 1 | 卡住 | 學新單字（字體兩倍） | 「按鈕把單字蓋住了，我不知道現在在學哪一個」 | 嚴重 | 採納：按鈕縮小並排 | [PR 149](https://github.com/Jyunlion/english_vocabulary/pull/149) |
+| 2 | 困惑 | 目標日期 | 「列了一堆數字，到底來不來得及？」 | 嚴重 | 採納：先用一句話說結論 | [PR 149](https://github.com/Jyunlion/english_vocabulary/pull/149) |
+| 3 | 困惑 | 要怎麼練習 | 「九個按鈕，我不敢選」 | 嚴重 | 採納：先列三種，其他收起來 | [PR 149](https://github.com/Jyunlion/english_vocabulary/pull/149) |
+| 4 | 錯誤 | 查單字 | 「同一個意思寫了兩次」 | 輕微 | 採納 | [PR 149](https://github.com/Jyunlion/english_vocabulary/pull/149) |
+| 5 | 困惑 | 還有時間的話 | 「剛練完還說我沒練」 | 輕微 | 採納 | [PR 149](https://github.com/Jyunlion/english_vocabulary/pull/149) |
+| 6 | 錯誤 | 新句子 | 「句子裡的意思和書上寫的不一樣」 | 輕微 | 採納：換掉句子，另改三處不順的中文與英文 | 內容檔 |
+| 7 | 困惑 | 進度 | 「記得 0 個，看了洩氣」 | 輕微 | 部分採納：0 個時不寫；頁面長度維持 | [PR 149](https://github.com/Jyunlion/english_vocabulary/pull/149) |
+| 8 | 困惑 | 目標日期 | 「說明那行看不懂」 | 輕微 | 採納：改寫 | [PR 149](https://github.com/Jyunlion/english_vocabulary/pull/149) |
+| 9 | 錯誤 | 最近兩週（字體兩倍） | 「星期幾黏在一起」 | 輕微 | 採納：排成兩列 | [PR 149](https://github.com/Jyunlion/english_vocabulary/pull/149) |
+| 10 | 困惑 | 學過的單字 | 「分類太多，不知道差別」 | 輕微 | 部分採納：分成「想多練一點」和「照學的日子」 | [PR 149](https://github.com/Jyunlion/english_vocabulary/pull/149) |
+| 11 | 喜歡 | 學習途中 | 「按錯可以復原，每天做多少很清楚」 |  |  |  |
+| 12 | 喜歡 | 短文與相近的單字 | 「差在哪裡一句就懂」 |  |  |  |
+
 ## 2026-12-24 第 33 輪：通勤學單字的上班族
 - 測試版本：PR 147 合併前，WebKit、iPhone 15 尺寸，已學約 630 個單字
 - 嘗試的目標：做兩天的份、做完後的零碎時間、不看文章用聽的、練最近學的單字
