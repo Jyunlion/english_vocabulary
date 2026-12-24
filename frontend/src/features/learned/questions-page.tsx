@@ -92,6 +92,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, leave
             question={question}
             order={orders[current]}
             evidence={paragraphs[question.paragraph - 1]?.text}
+            isPassageBeside={!isListening}
             chosen={answers.at(current)?.option ?? null}
             isLast={current === total - 1}
             onChosen={choose}
@@ -123,13 +124,14 @@ type QuestionCardProps = {
   question: Question
   order: number[]
   evidence?: string
+  isPassageBeside: boolean
   chosen: number | null
   isLast: boolean
   onChosen: (option: number) => void
   onNext: () => void
 }
 
-function QuestionCard({ question, order, evidence, chosen, isLast, onChosen, onNext }: QuestionCardProps) {
+function QuestionCard({ question, order, evidence, isPassageBeside, chosen, isLast, onChosen, onNext }: QuestionCardProps) {
   const options = optionsOf(question, order)
   const isAnswered = chosen !== null
   const isRight = options.some(({ option, isAnswer }) => isAnswer && option === chosen)
@@ -205,7 +207,7 @@ function QuestionCard({ question, order, evidence, chosen, isLast, onChosen, onN
             {evidence && (
               <Button
                 variant="ghost"
-                className="mt-2 -ml-4 h-11 text-base text-muted-foreground"
+                className={cn('mt-2 -ml-4 h-11 text-base text-muted-foreground', isPassageBeside && 'lg:hidden')}
                 aria-expanded={showsEvidence}
                 onClick={() => setShowsEvidence(!showsEvidence)}
               >

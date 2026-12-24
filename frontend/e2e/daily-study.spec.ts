@@ -65,7 +65,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expect(page.getByRole('status')).toHaveText('答錯了')
   await expect(page.getByRole('status')).toBeInViewport()
   await page.getByRole('button', { name: '看原文這一段' }).click()
-  await expect(page.getByText('I found samplea on the table.')).toBeVisible()
+  await expect(page.getByRole('paragraph').filter({ hasText: 'I found samplea on the table.' })).toBeVisible()
   await press(page, '看結果')
   await expect(page.getByRole('heading', { name: '1 題答對 0 題' })).toBeVisible()
   await page.getByRole('link', { name: '回到短文' }).click()
