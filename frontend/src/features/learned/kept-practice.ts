@@ -24,6 +24,10 @@ export function relatedTermsPath(id: number | string) {
   return `${sectionPath(id)}/related`
 }
 
+export function answerPath(id: string) {
+  return `/practice-answers/${id}`
+}
+
 function stored() {
   return kept<AllStored>(storageKey) ?? {}
 }

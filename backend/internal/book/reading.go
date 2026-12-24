@@ -27,6 +27,7 @@ type ReadingTitle struct {
 type Reading struct {
 	ReadingTitle
 	Paragraphs []Paragraph `json:"paragraphs"`
+	Questions  []Question  `json:"questions"`
 }
 
 type ReadingWithWords struct {
@@ -40,6 +41,7 @@ type ImportReading struct {
 	Page        int         `json:"page"`
 	Extra       bool        `json:"extra"`
 	Paragraphs  []Paragraph `json:"paragraphs"`
+	Questions   []Question  `json:"questions"`
 }
 
 func (r ImportReading) validate() error {
@@ -51,18 +53,28 @@ func (r ImportReading) validate() error {
 			return err
 		}
 	}
+	for i, question := range r.Questions {
+		if err := question.validate(len(r.Paragraphs)); err != nil {
+			return fmt.Errorf("question %d: %w", i+1, err)
+		}
+	}
 	return nil
 }
 
 func importReading(ctx context.Context, tx pgx.Tx, reading ImportReading) error {
+	questions := reading.Questions
+	if questions == nil {
+		questions = []Question{}
+	}
 	_, err := tx.Exec(ctx, `
-		INSERT INTO readings (title, translation, page, is_extra, paragraphs)
-		VALUES ($1, $2, $3, $4, $5)
+		INSERT INTO readings (title, translation, page, is_extra, paragraphs, questions)
+		VALUES ($1, $2, $3, $4, $5, $6)
 		ON CONFLICT (title) DO UPDATE
 		SET translation = excluded.translation, page = excluded.page,
-		    is_extra = excluded.is_extra, paragraphs = excluded.paragraphs
+		    is_extra = excluded.is_extra, paragraphs = excluded.paragraphs,
+		    questions = excluded.questions
 		WHERE NOT readings.is_own`,
-		reading.Title, reading.Translation, reading.Page, reading.Extra, reading.Paragraphs)
+		reading.Title, reading.Translation, reading.Page, reading.Extra, reading.Paragraphs, questions)
 	return err
 }
 
@@ -79,9 +91,9 @@ func (s *Store) Readings(ctx context.Context) ([]ReadingTitle, error) {
 func (s *Store) Reading(ctx context.Context, id int64) (Reading, error) {
 	var reading Reading
 	err := s.pool.QueryRow(ctx, `
-		SELECT id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, paragraphs
+		SELECT id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, paragraphs, questions
 		FROM readings WHERE id = $1`, id).
-		Scan(&reading.ID, &reading.Title, &reading.Translation, &reading.Page, &reading.Extra, &reading.Own, &reading.Finished, &reading.Paragraphs)
+		Scan(&reading.ID, &reading.Title, &reading.Translation, &reading.Page, &reading.Extra, &reading.Own, &reading.Finished, &reading.Paragraphs, &reading.Questions)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Reading{}, ErrNotFound
 	}
@@ -134,14 +146,14 @@ func (s *Store) ReadingsWithWords(ctx context.Context) ([]ReadingWithWords, erro
 		return nil, err
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, paragraphs
+		SELECT id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, paragraphs, questions
 		FROM readings ORDER BY page, id`)
 	if err != nil {
 		return nil, fmt.Errorf("list whole readings: %w", err)
 	}
 	readings, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ReadingWithWords, error) {
 		var reading Reading
-		err := row.Scan(&reading.ID, &reading.Title, &reading.Translation, &reading.Page, &reading.Extra, &reading.Own, &reading.Finished, &reading.Paragraphs)
+		err := row.Scan(&reading.ID, &reading.Title, &reading.Translation, &reading.Page, &reading.Extra, &reading.Own, &reading.Finished, &reading.Paragraphs, &reading.Questions)
 		if reading.Own {
 			markBookWords(reading.Paragraphs, headwords)
 		}
