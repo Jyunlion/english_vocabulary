@@ -373,16 +373,24 @@ func (h studyHandler) useAnswers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h studyHandler) recordUse(w http.ResponseWriter, r *http.Request) {
+	recordAnswer(w, r, h.study.RecordUse)
+}
+
+func (h studyHandler) recordReadingAnswer(w http.ResponseWriter, r *http.Request) {
+	recordAnswer(w, r, h.study.RecordReadingAnswer)
+}
+
+func recordAnswer[Answer any](w http.ResponseWriter, r *http.Request, record func(context.Context, uuid.UUID, Answer) error) {
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
 		writeProblem(w, http.StatusBadRequest, "練習編號格式不正確。")
 		return
 	}
-	var body study.UseAnswer
+	var body Answer
 	if !readJSON(w, r, &body) {
 		return
 	}
-	if err := h.study.RecordUse(r.Context(), id, body); err != nil {
+	if err := record(r.Context(), id, body); err != nil {
 		writeStudyError(w, r, err)
 		return
 	}

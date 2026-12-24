@@ -246,6 +246,8 @@ func TestUseAnswersAreRecordedAndListed(t *testing.T) {
 	c.signIn()
 	c.expect(http.StatusNoContent, "PUT", path, `{"wordId":1,"clue":"word-form","isRight":true}`)
 	c.expect(http.StatusUnprocessableEntity, "PUT", path, `{"wordId":1,"clue":"spelling","isRight":true}`)
+	c.expect(http.StatusNoContent, "PUT", "/api/reading-answers/0191f8a4-0000-7000-8000-000000000003", `{"readingId":1,"kind":"passage-gap","place":1,"isRight":true}`)
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/reading-answers/0191f8a4-0000-7000-8000-000000000004", `{"readingId":1,"kind":"word-form","place":1,"isRight":true}`)
 	c.expect(http.StatusBadRequest, "PUT", "/api/use-answers/first", `{"wordId":1,"clue":"word-form","isRight":true}`)
 	if got := strings.TrimSpace(c.expect(http.StatusOK, "GET", "/api/use-answers", "").Body.String()); !strings.HasPrefix(got, `{"missed":[],"results":{`) {
 		t.Fatalf("got %s", got)
@@ -444,7 +446,7 @@ func TestFinishedReadingSurvivesReimport(t *testing.T) {
 	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
 	c.expect(http.StatusOK, "POST", "/api/imports", file)
 	got := strings.TrimSpace(c.expect(http.StatusOK, "GET", "/api/readings", "").Body.String())
-	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"finished":true}]}`
+	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"finished":true,"gapCount":0,"gapsRight":null}]}`
 	if got != want {
 		t.Fatalf("got %s", got)
 	}

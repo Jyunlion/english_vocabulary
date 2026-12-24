@@ -47,7 +47,8 @@
 | `GET /api/history` | 每個有學習的日子，各學了幾個新單字、複習了幾個以前學過的、練習幾題、讀完幾篇短文。前兩項由 `cards` 與 `reviews` 算出，後兩項來自 `activities` |
 | `PUT`、`DELETE /api/practice-answers/{id}` | 記下或收回練習的一題 |
 | `PUT /api/use-answers/{id}` | 記下用法題（選介系詞、選搭配、選詞性、意思相近的、聽句子）第一次作答的結果：`wordId`、`clue`、`isRight`，也算一題練習。重送不會重複；收回用 `DELETE /api/practice-answers/{id}` |
-| `GET /api/use-answers` | `missed` 是答錯後還沒在之後的日子答對的題目（最多 60 個），`results` 是每種最近 30 題第一次有沒有答對，舊的在前 |
+| `PUT /api/reading-answers/{id}` | 記下閱讀測驗（`kind` 是 `reading-question`）與段落填空（`passage-gap`）的作答：`readingId`、`kind`、`place`（第幾題，從 1 開始）、`isRight`，也算一題練習。同一題只留第一次的對錯，之後重做只算練習；收回用 `DELETE /api/practice-answers/{id}` |
+| `GET /api/use-answers` | `missed` 是答錯後還沒在之後的日子答對的題目（最多 60 個），`results` 是每種最近 30 題第一次有沒有答對，舊的在前，包含閱讀測驗與段落填空 |
 | `GET /api/exam-results` | 最近 10 次小考的日期、答對題數與總題數，新的在前 |
 | `PUT /api/exam-results/{id}` | 記下一次小考（`correct`、`total`，總題數 1 到 100），編號由前端產生。重送不會改變第一次的結果；日期是伺服器收到的學習日。第一次記下時，也在 `activities` 依題數加入練習紀錄 |
 | `GET /api/related-terms` | 書裡各種字的個數（`size`，不重複計算）、已經記得和還沒記得的衍生字與同義字個數，以及接下來要練的最多 20 個（`terms`）與所屬的單字；沒有中文意思的不列入 |
@@ -91,7 +92,7 @@
 
 | 路由 | 用途與規則 |
 |------|-----------|
-| `GET /api/readings` | 書裡的短文、延伸短文（`extra` 為 true）與自己貼的文章。`page` 是用到的單字最後在第幾頁 |
+| `GET /api/readings` | 書裡的短文、延伸短文（`extra` 為 true）與自己貼的文章。`page` 是用到的單字最後在第幾頁，`gapCount` 是段落填空有幾格，`gapsRight` 是第一次做對幾格（還沒做是 null） |
 | `GET /api/readings/{id}` | 全文、逐段翻譯、可以查的單字與閱讀測驗題（`questions`）與段落填空（`gaps`），沒有時都是空陣列。書裡有的單字在讀取時才比對，不存起來，網址裡的字不比對 |
 | `GET /api/readings/{id}/words` | 文章裡標出的單字。同一個字在書裡出現多次時，取這篇用到的頁碼以前最後一次 |
 | `PUT /api/readings/{id}/finished` | 記錄讀完，重送不會改變時間。第一次讀完時也在 `activities` 加一筆，刪掉文章後仍保留 |
@@ -133,7 +134,7 @@
 
 ### 備份檔
 
-- 用章節與單字辨識單字，用標題辨識讀過的短文。包含設定、評分紀錄、自己的文章、記法、配對、記得的衍生字與字首字根、練習紀錄、用法題的作答、小考成績和自己收的字；不含書的內容與音檔。
+- 用章節與單字辨識單字，用標題辨識讀過的短文。包含設定、評分紀錄、自己的文章、記法、配對、記得的衍生字與字首字根、練習紀錄、用法題與閱讀題的作答、小考成績和自己收的字；不含書的內容與音檔。
 - 有單字還沒匯入或內容不正確時，整份不還原。
 - 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities`、`savedWords` 或 `examResults` 時，保留現有的；沒有 `reviewsPerRound` 時還原成 40。
 - 下載與還原都會記下日期。加上 `?automatic=true` 時不記，給裝置每週自動留一份用。

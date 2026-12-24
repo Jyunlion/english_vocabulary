@@ -22,6 +22,8 @@ type ReadingTitle struct {
 	Extra       bool   `json:"extra"`
 	Own         bool   `json:"own"`
 	Finished    bool   `json:"finished"`
+	GapCount    int    `json:"gapCount"`
+	GapsRight   *int   `json:"gapsRight"`
 }
 
 type Reading struct {
@@ -84,9 +86,16 @@ func importReading(ctx context.Context, tx pgx.Tx, reading ImportReading) error 
 	return err
 }
 
+const titleColumns = `id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, jsonb_array_length(gaps),
+	(SELECT count(*) FILTER (WHERE is_right) FROM reading_answers WHERE reading_id = readings.id AND kind = 'passage-gap' HAVING count(*) > 0)`
+
+func (t *ReadingTitle) columns() []any {
+	return []any{&t.ID, &t.Title, &t.Translation, &t.Page, &t.Extra, &t.Own, &t.Finished, &t.GapCount, &t.GapsRight}
+}
+
 func (s *Store) Readings(ctx context.Context) ([]ReadingTitle, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL
+		SELECT `+titleColumns+`
 		FROM readings ORDER BY page, id`)
 	if err != nil {
 		return nil, fmt.Errorf("list readings: %w", err)
@@ -97,9 +106,9 @@ func (s *Store) Readings(ctx context.Context) ([]ReadingTitle, error) {
 func (s *Store) Reading(ctx context.Context, id int64) (Reading, error) {
 	var reading Reading
 	err := s.pool.QueryRow(ctx, `
-		SELECT id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, paragraphs, questions, gaps
+		SELECT `+titleColumns+`, paragraphs, questions, gaps
 		FROM readings WHERE id = $1`, id).
-		Scan(&reading.ID, &reading.Title, &reading.Translation, &reading.Page, &reading.Extra, &reading.Own, &reading.Finished, &reading.Paragraphs, &reading.Questions, &reading.Gaps)
+		Scan(append(reading.columns(), &reading.Paragraphs, &reading.Questions, &reading.Gaps)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Reading{}, ErrNotFound
 	}
@@ -152,14 +161,14 @@ func (s *Store) ReadingsWithWords(ctx context.Context) ([]ReadingWithWords, erro
 		return nil, err
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, paragraphs, questions, gaps
+		SELECT `+titleColumns+`, paragraphs, questions, gaps
 		FROM readings ORDER BY page, id`)
 	if err != nil {
 		return nil, fmt.Errorf("list whole readings: %w", err)
 	}
 	readings, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ReadingWithWords, error) {
 		var reading Reading
-		err := row.Scan(&reading.ID, &reading.Title, &reading.Translation, &reading.Page, &reading.Extra, &reading.Own, &reading.Finished, &reading.Paragraphs, &reading.Questions, &reading.Gaps)
+		err := row.Scan(append(reading.columns(), &reading.Paragraphs, &reading.Questions, &reading.Gaps)...)
 		if reading.Own {
 			markBookWords(reading.Paragraphs, headwords)
 		}

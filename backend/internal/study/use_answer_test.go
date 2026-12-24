@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
 
@@ -117,6 +118,90 @@ func TestBackupKeepsUseAnswers(t *testing.T) {
 	}
 	backup = source.backup()
 	backup.UseAnswers = append(backup.UseAnswers, backup.UseAnswers[0])
+	if err := target.service.Restore(context.Background(), backup); !errors.Is(err, study.ErrInvalidBackup) {
+		t.Fatalf("a repeated answer: got %v", err)
+	}
+}
+
+func readingFixture(t *testing.T) (*fixture, int64) {
+	t.Helper()
+	f := newFixture(t, 1)
+	file := book.ImportFile{Readings: []book.ImportReading{{
+		Title: "A Pen", Translation: "一枝筆", Page: 1, Paragraphs: []book.Paragraph{{Text: "The pen is on the box.", Translation: "筆在盒子上。"}},
+		Gaps: []book.Gap{{Paragraph: 1, Answer: "on", Distractors: []string{"of", "to", "at"}, Explanation: "在上面用 on。"}},
+	}}}
+	if err := book.NewStore(f.pool).Import(context.Background(), file); err != nil {
+		t.Fatal(err)
+	}
+	return f, f.readingTitles()[0].ID
+}
+
+func (f *fixture) readingTitles() []book.ReadingTitle {
+	f.t.Helper()
+	titles, err := book.NewStore(f.pool).Readings(context.Background())
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return titles
+}
+
+func (f *fixture) answerReading(readingID int64, kind string, place int, isRight bool) uuid.UUID {
+	f.t.Helper()
+	id := uuid.New()
+	answer := study.ReadingAnswer{ReadingID: readingID, Kind: kind, Place: place, IsRight: isRight}
+	if err := f.service.RecordReadingAnswer(context.Background(), id, answer); err != nil {
+		f.t.Fatal(err)
+	}
+	f.now = f.now.Add(time.Second)
+	return id
+}
+
+func TestOnlyTheFirstAnswerToAReadingCounts(t *testing.T) {
+	f, reading := readingFixture(t)
+	if got := f.readingTitles()[0]; got.GapCount != 1 || got.GapsRight != nil {
+		t.Fatalf("got %+v", got)
+	}
+	first := f.answerReading(reading, "passage-gap", 1, false)
+	f.answerReading(reading, "passage-gap", 1, true)
+	f.answerReading(reading, "reading-question", 1, true)
+	want := map[string][]bool{"passage-gap": {false}, "reading-question": {true}}
+	if got := f.useAnswers().Results; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	if got := f.readingTitles()[0].GapsRight; got == nil || *got != 0 {
+		t.Fatalf("got %v", got)
+	}
+	if err := f.service.UndoPractice(context.Background(), first); err != nil {
+		t.Fatal(err)
+	}
+	f.answerReading(reading, "passage-gap", 1, true)
+	if got := f.useAnswers().Results["passage-gap"]; !reflect.DeepEqual(got, []bool{true}) {
+		t.Fatalf("got %v", got)
+	}
+	for _, answer := range []study.ReadingAnswer{{ReadingID: reading, Kind: "spelling", Place: 1}, {ReadingID: reading, Kind: "passage-gap"}, {Kind: "passage-gap", Place: 1}} {
+		if err := f.service.RecordReadingAnswer(context.Background(), uuid.New(), answer); !errors.Is(err, study.ErrInvalidUse) {
+			t.Fatalf("%+v: got %v", answer, err)
+		}
+	}
+}
+
+func TestBackupKeepsReadingAnswers(t *testing.T) {
+	source, reading := readingFixture(t)
+	source.answerReading(reading, "passage-gap", 1, true)
+	target, other := readingFixture(t)
+	target.answerReading(other, "reading-question", 1, false)
+	backup := source.backup()
+	for range 2 {
+		if err := target.service.Restore(context.Background(), backup); err != nil {
+			t.Fatal(err)
+		}
+		if got, want := target.useAnswers().Results, map[string][]bool{"passage-gap": {true}}; !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+		backup.ReadingAnswers = nil
+	}
+	backup = source.backup()
+	backup.ReadingAnswers = append(backup.ReadingAnswers, backup.ReadingAnswers[0])
 	if err := target.service.Restore(context.Background(), backup); !errors.Is(err, study.ErrInvalidBackup) {
 		t.Fatalf("a repeated answer: got %v", err)
 	}
