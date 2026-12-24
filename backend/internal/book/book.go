@@ -56,6 +56,7 @@ type Word struct {
 	Note         string          `json:"note"`
 	Story        *StorySentence  `json:"story"`
 	NewSentence  *NewSentence    `json:"newSentence"`
+	Pattern      *Pattern        `json:"pattern"`
 	OwnSentences []StorySentence `json:"ownSentences"`
 	Detail
 }

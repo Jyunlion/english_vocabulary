@@ -13,6 +13,8 @@ export type Option = { term: string; meaning: string }
 
 export type Marked = Pick<Example, 'text' | 'focus'>
 
+export type Pattern = { phrase: string; meaning: string; text: string; translation: string; focus: string[]; wrong: string[] }
+
 export type Word = {
   id: number
   sectionId: number
@@ -23,6 +25,7 @@ export type Word = {
   ownSentences?: { readingId: number; title: string; text: string; focus: string[] }[]
   story: { readingId: number; title: string; text: string; focus: string[]; paragraphTranslation: string } | null
   newSentence?: Pick<Example, 'text' | 'translation' | 'focus'> | null
+  pattern?: Pattern | null
   pronunciations: string[]
   audio: Clip | null
   parts: WordPart[] | null

@@ -15,6 +15,7 @@ type ImportFile struct {
 	Affixes   []Affix          `json:"affixes"`
 	Guides    []ImportGuide    `json:"guides"`
 	Sentences []ImportSentence `json:"sentences"`
+	Patterns  []ImportPattern  `json:"patterns"`
 	Glosses   []Gloss          `json:"glosses"`
 }
 
@@ -59,8 +60,8 @@ func (f ImportFile) WordCount() int {
 }
 
 func (f ImportFile) validate() error {
-	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 && len(f.Guides) == 0 && len(f.Sentences) == 0 && len(f.Glosses) == 0 {
-		return errors.New("content has no sections, readings, affixes, guides, sentences or glosses")
+	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 && len(f.Guides) == 0 && len(f.Sentences) == 0 && len(f.Patterns) == 0 && len(f.Glosses) == 0 {
+		return errors.New("content has no sections, readings, affixes, guides, sentences, patterns or glosses")
 	}
 	var problems []error
 	for _, section := range f.Sections {
@@ -106,6 +107,16 @@ func (f ImportFile) validate() error {
 		seenSentences[sentence.Headword] = true
 		if err := sentence.validate(); err != nil {
 			problems = append(problems, fmt.Errorf("sentence for %q: %w", sentence.Headword, err))
+		}
+	}
+	seenPatterns := map[string]bool{}
+	for _, pattern := range f.Patterns {
+		if seenPatterns[pattern.Headword] {
+			problems = append(problems, fmt.Errorf("duplicate pattern for %q", pattern.Headword))
+		}
+		seenPatterns[pattern.Headword] = true
+		if err := pattern.validate(); err != nil {
+			problems = append(problems, fmt.Errorf("pattern for %q: %w", pattern.Headword, err))
 		}
 	}
 	seenGlosses := map[string]bool{}
