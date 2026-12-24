@@ -64,13 +64,7 @@
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
 ## 需要你處理
-- 刪除已合併的舊分支。2026-12-23 核對過，除了 `main` 和 `develop`，GitHub 上的 141 個分支都已合併，這個環境沒有權限刪除。沒有開著的 PR 時，在自己電腦的 repo 執行：
-
-  ```bash
-  git ls-remote --heads origin | sed 's|.*refs/heads/||' | grep -vxE 'main|develop' | xargs -n 20 git push origin --delete
-  ```
-
-- 在 [GitHub 設定](https://github.com/Jyunlion/english_vocabulary/settings)勾選「Automatically delete head branches」，之後合併就會自動刪除分支。
+- 無
 
 ## 提案（未實作）
 - 無

@@ -91,7 +91,7 @@ Applies to new projects and components. An existing project keeps its stack; nev
 ## Engineering rules
 
 - No code comments. Make code self-explanatory through clear naming, small functions and types. Only exceptions: comments a tool requires to work (shebangs, lint/type-checker directives, license headers, doc comments a public API generator needs). Put explanations in the plan, commit message or PR. Leave existing comments alone unless the code they describe changes.
-- Tests: add or update tests for every behavior change. Bug fix = failing test first, then the fix.
+- Tests: add or update tests for every behavior change. Bug fix = failing test first, then the fix. Cover wording, validation and edge cases in unit tests; extend an existing e2e journey before adding a new spec, and update the e2e specs of a screen in the change that alters it.
 - Keep diffs minimal and reviewable. One logical change per commit.
 - Never commit secrets, `.env` files, credentials, or large generated artifacts.
 - Subagents: use one only for sizeable, independent work (parallel features, a wide multi-file investigation, a simulated user), never for what you can finish in a handful of tool calls or to double-check your own work. Run them on the session's model and set effort to match the work.
@@ -101,9 +101,9 @@ Applies to new projects and components. An existing project keeps its stack; nev
 ## Git and releases
 
 - **`main` is production; `develop` is staging** (every update deploys staging). `develop` is long-lived: never delete it, never use it as a PR head; if missing, create it from `main`. Do not rely on branch protection: GitHub Free does not enforce it on private repositories.
-- **Every change:** its own branch from the latest `origin/develop` → related local checks → PR into `develop` → merge it yourself once CI passes, without asking → delete the branch locally and on the remote (`wf-ship`).
+- **Every change:** its own branch from the latest `origin/develop` → related local checks → PR into `develop` → merge it yourself once CI passes, without asking → delete the branch locally and on the remote (`wf-ship`). Autopilot collects several items into one PR (`wf-autopilot`).
 - **Going live:** only via `wf-release`: a temporary `release/YYYY-MM-DD` branch from `develop`, a PR into `main`, merged by the owner, or by you if the Project section says the owner's 「上線」 approves the merge.
-- **Never commit directly to `main` or `develop`**, except on `develop`: syncing `main` back after a release, Autopilot bookkeeping in `docs/autopilot.md` and `docs/user-feedback.md`, and the squash merge of a fully verified branch when you have no PR access (`wf-ship`).
+- **Never commit directly to `main` or `develop`**, except on `develop`: syncing `main` back after a release, Autopilot bookkeeping in `docs/autopilot.md` and `docs/user-feedback.md`, and the merge of a fully verified branch when you have no PR access (`wf-ship`).
 - **Branch names:** `<type>/<short-kebab-description>`, 2–5 lowercase English words that say what the branch changes (e.g. `feat/user-login`, `fix/null-avatar`). Never generic or opaque names (`feat/update`, `fix/bug`, `wip`, `task-1`, dates, random or session suffixes, tool prefixes like `claude/`). Only exception: `release/YYYY-MM-DD` (add `-2`, `-3` for further releases the same day).
 - **Working with branches:** create, split, switch and commit on your own branches freely, and merge `develop` into them to stay current. Never switch with uncommitted changes (commit or stash; never discard work), only rewrite or delete branches you created, never force-push. List the branches you created in the briefing.
 - **Commits:** Conventional Commits, subject in zh-TW, ≤ 72 chars: `fix(auth): 修正 token 過期未重新整理`.
