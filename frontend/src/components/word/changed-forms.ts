@@ -14,11 +14,28 @@ export function changedForms(parts: WordPart[], headword: string): ChangedForm[]
 }
 
 function spellingBetween(word: string, forms: string[], isChanged: boolean[], index: number) {
-  if (isChanged[index - 1] || isChanged[index + 1]) return null
-  const start = index === 0 ? 0 : endOf(word, forms[index - 1])
-  const end = index === forms.length - 1 ? word.length : startOf(word, forms[index + 1], start)
-  const spelling = word.slice(start, end)
-  return start >= 0 && end > start && spelling.length <= forms[index].length + 1 ? spelling : null
+  const start = startOfPart(word, forms, isChanged, index)
+  const end = endOfPart(word, forms, isChanged, index, start ?? 0)
+  if (start === null || end === null || start < 0 || end <= start) return null
+  const spelling = word.slice(start, end).split(' ').at(-1)
+  return spelling && spelling.length <= forms[index].length + 1 ? spelling : null
+}
+
+function startOfPart(word: string, forms: string[], isChanged: boolean[], index: number) {
+  if (index === 0) return 0
+  if (!isChanged[index - 1]) return endOf(word, forms[index - 1])
+  return index === 1 ? endOfBlendedPrefix(word, forms[0]) : null
+}
+
+function endOfPart(word: string, forms: string[], isChanged: boolean[], index: number, start: number) {
+  if (index === forms.length - 1) return word.length
+  if (!isChanged[index + 1]) return startOf(word, forms[index + 1], start)
+  return index === 0 ? endOfBlendedPrefix(word, forms[0]) : null
+}
+
+function endOfBlendedPrefix(word: string, prefix: string) {
+  const blended = { ad: /^a([b-z])\1/, in: /^(im[bmp]|ill|irr)/ }[prefix]
+  return blended?.test(word) ? 2 : null
 }
 
 function startOf(word: string, form: string, from: number) {
