@@ -1,0 +1,18 @@
+import { expect, test } from 'vitest'
+import { articleFrom, withShared } from './article-draft'
+
+const shared = (text: string, title = '') => articleFrom({ title, text, url: '' })
+
+test('the link and quotation marks a browser adds to shared text are left out', () => {
+  expect(shared('"The clock tower stopped."\n https://example.com/clock#:~:text=The', 'Clock news')).toEqual({ title: 'Clock news', text: 'The clock tower stopped.' })
+})
+
+test('sharing only a page gives no text', () => {
+  expect(shared('https://example.com/clock', 'Clock news').text).toBe('')
+  expect(shared('Clock news https://example.com/clock', 'Clock news').text).toBe('')
+})
+
+test('shared text is added after an article that was not saved', () => {
+  expect(withShared({ title: 'Mine', text: 'First part.\n' }, { title: 'Clock news', text: 'Second part.' })).toEqual({ title: 'Mine', text: 'First part.\n\nSecond part.' })
+  expect(withShared({ title: '', text: '' }, { title: 'Clock news', text: 'Only part.' })).toEqual({ title: 'Clock news', text: 'Only part.' })
+})

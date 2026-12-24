@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api, isUnreachable } from '@/lib/api'
-import { keepArticleDraft, keptArticleDraft } from './article-draft'
+import { keepArticleDraft, keptArticleDraft, takeSharedArticle, withShared } from './article-draft'
 
 const maxTitleLength = 200
 const maxTextLength = 50_000
@@ -15,8 +15,8 @@ export function NewArticlePage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [unsaved] = useState(keptArticleDraft)
-  const [title, setTitle] = useState(unsaved?.title ?? '')
-  const [text, setText] = useState(unsaved?.text ?? '')
+  const [{ title, text }, setDraft] = useState(unsaved ?? { title: '', text: '' })
+  const [shared, setShared] = useState<'text' | 'link' | null>(null)
   const isRestored = unsaved !== null && (title !== '' || text !== '')
   const add = useMutation({
     mutationFn: () => api<{ id: number }>('/readings', 'POST', { title, text }),
@@ -31,9 +31,17 @@ export function NewArticlePage() {
     if (!add.isSuccess) keepArticleDraft({ title, text })
   }, [title, text, add.isSuccess])
 
+  useEffect(() => {
+    void takeSharedArticle().then((article) => {
+      if (!article) return
+      setDraft((draft) => withShared(draft, article))
+      setShared(article.text === '' ? 'link' : 'text')
+    }, () => undefined)
+  }, [])
+
   function clear() {
-    setTitle('')
-    setText('')
+    setDraft({ title: '', text: '' })
+    setShared(null)
   }
 
   function submit(event: FormEvent) {
@@ -49,6 +57,11 @@ export function NewArticlePage() {
       </Link>
       <h1 className="text-3xl font-bold">貼上英文文章</h1>
       <p className="mt-3">網站會標出書裡有的單字，點了就能查。文章只存在這個網站，登入才看得到。</p>
+      {shared && (
+        <p role="status" className="mt-5 border-l-4 border-foreground pl-4">
+          {shared === 'text' ? '分享過來的文字已經放進內文，檢查一下再存。' : '分享過來的只有網址，沒有文章內容。請回到原本的網頁，選取文字後再分享。'}
+        </p>
+      )}
       {isRestored && (
         <p role="status" className="mt-5 flex flex-wrap items-center gap-x-3 border-l-4 border-foreground pl-4">
           上次還沒存的內容幫你留著。
@@ -68,7 +81,7 @@ export function NewArticlePage() {
             autoComplete="off"
             className="h-12 text-base md:text-base"
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            onChange={(event) => setDraft({ title: event.target.value, text })}
           />
         </div>
         <div>
@@ -82,7 +95,7 @@ export function NewArticlePage() {
             lang="en"
             className="w-full rounded-md border bg-background px-3 py-3 text-base leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => setDraft({ title, text: event.target.value })}
           />
           {text.length > maxTextLength && (
             <p role="alert" className="mt-2 text-destructive">
