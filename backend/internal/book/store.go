@@ -15,7 +15,8 @@ import (
 const foreignKeyViolation = "23503"
 
 type Store struct {
-	pool *pgxpool.Pool
+	pool    *pgxpool.Pool
+	stories storyCache
 }
 
 func NewStore(pool *pgxpool.Pool) *Store {
