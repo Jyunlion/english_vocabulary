@@ -8,14 +8,14 @@ import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
 import { finishDate, type Summary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
-import { daysUntil, describeTarget, shortDate, type FinishOptions, type Option } from './finish-target'
+import { daysUntil, describeTarget, shortDate, type Change, type FinishOptions, type Option } from './finish-target'
 
 const noticeableDays = 21
 const everyDay = 7
 const targetKey = 'target-date'
 const weeks = [everyDay, 5, 3, 2]
 
-export function FinishComparison({ summary }: { summary: Summary }) {
+export function FinishComparison({ summary, onChange }: { summary: Summary; onChange: (change: Change) => void }) {
   const { date, newPerDay, reviewsPerRound } = summary
   const [isOpen, setIsOpen] = useState(false)
   const [daysPerWeek, setDaysPerWeek] = useState(everyDay)
@@ -37,7 +37,7 @@ export function FinishComparison({ summary }: { summary: Summary }) {
   return (
     <details className="group/fold mt-3 border-y" onToggle={(event) => setIsOpen(event.currentTarget.open)}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <span className="flex-1 group-open/fold:font-bold">比較不同個數多久學完</span>
+        <span className="flex-1 group-open/fold:font-bold">{upcoming ? `看 ${shortDate(upcoming)} 前學不學得完` : '比較不同個數，或填考試日期'}</span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
       </summary>
       {isOpen && (
@@ -81,7 +81,7 @@ export function FinishComparison({ summary }: { summary: Summary }) {
           <QueryState query={options}>
             {(data) => (
               <>
-                {upcoming && <p className="text-lg">{describeTarget(data, summary, upcoming)}</p>}
+                {upcoming && <TargetVerdict {...describeTarget(data, summary, upcoming)} day={shortDate(upcoming)} onChange={onChange} />}
                 <Comparison title="每天新單字" options={data.newPerDay} chosen={newPerDay} date={date} target={upcoming} minutes={(count) => minutesFor(reviewsPerRound + count * 2)} />
                 {addingWordsHardlyHelps(data.newPerDay, newPerDay) ? (
                   <p>每天學更多新單字，學完的時間也差不多，因為複習變多時，新單字會先減少。想早點學完，可以調多每輪複習。</p>
@@ -99,6 +99,22 @@ export function FinishComparison({ summary }: { summary: Summary }) {
         </div>
       )}
     </details>
+  )
+}
+
+type TargetVerdictProps = ReturnType<typeof describeTarget> & { day: string; onChange: (change: Change) => void }
+
+function TargetVerdict({ text, change, day, onChange }: TargetVerdictProps) {
+  return (
+    <div>
+      <p className="text-lg">{text}</p>
+      {change && (
+        <Button className="mt-3 h-12 text-base" onClick={() => onChange(change)}>
+          {'newPerDay' in change ? `每天新單字改成 ${change.newPerDay} 個` : `每輪複習改成 ${change.reviewsPerRound} 個`}
+        </Button>
+      )}
+      <p className="mt-3">有些單字會排到 {day} 以後才再問，是因為預計到那時大多還想得起來。</p>
+    </div>
   )
 }
 

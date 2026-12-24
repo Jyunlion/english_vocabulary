@@ -30,7 +30,7 @@ export function LearnedPage() {
       </Link>
       <h1 className="mb-6 text-3xl font-bold">學過的單字</h1>
       <QueryState query={learned}>
-        {({ today, days, oftenForgotten, lookalikes, nearSynonyms = [], recall, recallBefore, firmCount, upcoming }) =>
+        {({ today, days, oftenForgotten, lookalikes, nearSynonyms = [], patterns = [], wordForms = [], recall, recallBefore, firmCount, upcoming }) =>
           days.length === 0 ? (
             <>
               <p className="mb-6">還沒有學過的單字。</p>
@@ -49,7 +49,7 @@ export function LearnedPage() {
                   <Link to="/listen/recent">連續播放最近學的 {days.reduce((sum, { words }) => sum + words.length, 0)} 個</Link>
                 </Button>
               )}
-              {oftenForgotten.length + lookalikes.length + nearSynonyms.length > 0 && <h2 className="mb-3 text-xl font-bold">想多練一點</h2>}
+              {oftenForgotten.length + lookalikes.length + nearSynonyms.length + patterns.length + wordForms.length > 0 && <h2 className="mb-3 text-xl font-bold">想多練一點</h2>}
               <div className="border-t">
                 {oftenForgotten.length > 0 && (
                   <Fold
@@ -74,6 +74,20 @@ export function LearnedPage() {
                   <Fold title="意思相近的" count={nearSynonyms.length} practice="near-synonyms" hasSound={canListen(nearSynonyms)} hint="中文意思很像，用的時候卻不能互換。看句子，選出對的那一個。">
                     {nearSynonyms.map((word) => (
                       <WordItem key={word.id} word={word} note={`和 ${word.nearSynonym?.others.map(({ headword }) => headword).join('、')} 相近`} player={player} />
+                    ))}
+                  </Fold>
+                )}
+                {wordForms.length > 0 && (
+                  <Fold title="選詞性" count={wordForms.length} practice="word-forms" hasSound={false} hint="同一個字的動詞、名詞、形容詞、副詞，選一個填進句子。從最近複習過的單字出題。">
+                    {wordForms.map((word) => (
+                      <WordItem key={word.id} word={word} player={player} />
+                    ))}
+                  </Fold>
+                )}
+                {patterns.length > 0 && (
+                  <Fold title="選介系詞" count={patterns.length} practice="patterns" hasSound={false} hint="單字後面該接哪個介系詞。從最近複習過的單字出題。">
+                    {patterns.map((word) => (
+                      <WordItem key={word.id} word={word} player={player} />
                     ))}
                   </Fold>
                 )}

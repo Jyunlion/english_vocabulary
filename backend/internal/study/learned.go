@@ -19,6 +19,7 @@ const (
 	oftenForgottenLimit = 20
 	lookalikePairLimit  = 10
 	nearSynonymLimit    = 10
+	exerciseLimit       = 20
 	latelyDays          = 7
 )
 
@@ -43,6 +44,8 @@ type Learned struct {
 	OftenForgotten  []ForgottenWord  `json:"oftenForgotten"`
 	Lookalikes      []LookalikeWord  `json:"lookalikes"`
 	NearSynonyms    []WordProgress   `json:"nearSynonyms"`
+	Patterns        []WordProgress   `json:"patterns"`
+	WordForms       []WordProgress   `json:"wordForms"`
 	ForgottenLately []ForgottenWord  `json:"forgottenLately"`
 	SectionsLately  []LearnedSection `json:"sectionsLately"`
 	Recall          Recall           `json:"recall"`
@@ -119,7 +122,15 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	if err != nil {
 		return Learned{}, err
 	}
-	ids = append(ids, nearSynonyms...)
+	withPatterns, err := s.book.WordsWithPatterns(ctx, reviewed, exerciseLimit)
+	if err != nil {
+		return Learned{}, err
+	}
+	withForms, err := s.book.WordsWithForms(ctx, reviewed, exerciseLimit)
+	if err != nil {
+		return Learned{}, err
+	}
+	ids = slices.Concat(ids, nearSynonyms, withPatterns, withForms)
 	standings, err := s.standings(ctx)
 	if err != nil {
 		return Learned{}, err
@@ -132,7 +143,7 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, word := range words {
 		progress[word.ID] = standings.of(word)
 	}
-	learned := Learned{Today: s.Today().Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, ForgottenLately: []ForgottenWord{}, NearSynonyms: []WordProgress{}}
+	learned := Learned{Today: s.Today().Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, ForgottenLately: []ForgottenWord{}, NearSynonyms: []WordProgress{}, Patterns: []WordProgress{}, WordForms: []WordProgress{}}
 	for _, word := range recent {
 		date := word.On.Format(time.DateOnly)
 		if last := len(learned.Days) - 1; last < 0 || learned.Days[last].Date != date {
@@ -153,6 +164,12 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	learned.Lookalikes = lookalikeWords(pairs, progress)
 	for _, id := range nearSynonyms {
 		learned.NearSynonyms = append(learned.NearSynonyms, progress[id])
+	}
+	for _, id := range withPatterns {
+		learned.Patterns = append(learned.Patterns, progress[id])
+	}
+	for _, id := range withForms {
+		learned.WordForms = append(learned.WordForms, progress[id])
 	}
 	recallStart := s.Today().AddDate(0, 0, 1-recallDays)
 	if learned.Recall, err = s.store.recall(ctx, recallStart, s.Today()); err != nil {

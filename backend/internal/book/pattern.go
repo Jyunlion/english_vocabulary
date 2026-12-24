@@ -60,6 +60,22 @@ func importPatterns(ctx context.Context, tx pgx.Tx, patterns []ImportPattern) er
 	return err
 }
 
+func (s *Store) WordsWithPatterns(ctx context.Context, wordIDs []int64, limit int) ([]int64, error) {
+	return s.wordsAmong(ctx, `SELECT headword FROM word_patterns`, wordIDs, limit)
+}
+
+func (s *Store) wordsAmong(ctx context.Context, headwords string, wordIDs []int64, limit int) ([]int64, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id FROM (
+			SELECT DISTINCT ON (headword) id, array_position($1, id) AS place FROM words
+			WHERE id = ANY ($1) AND headword IN (`+headwords+`) ORDER BY headword, place
+		) AS found ORDER BY place LIMIT $2`, wordIDs, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list words with exercises: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[int64])
+}
+
 func (s *Store) addPatterns(ctx context.Context, words []Word) error {
 	headwords := make([]string, len(words))
 	for i, word := range words {

@@ -27,6 +27,7 @@ import { relatedTermsOf } from './related-terms'
 import { WordFormCard } from './word-form-card'
 
 const preloadedWords = 4
+const onlyClueOf: Record<string, Clue | undefined> = { 'near-synonyms': 'near-synonym', patterns: 'preposition', 'word-forms': 'word-form' }
 
 const choices: Choice[] = [
   { value: 'forgot', label: '還不熟', shortcut: '1', hint: '等一下再來' },
@@ -46,7 +47,7 @@ export function PracticePage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       {learned.isSuccess ? (
-        <Round chosen={chosen} words={chosenWords(learned.data, chosen)} others={allLearned(learned.data)} leaveTo={leaveTo} onlyClue={chosen === 'near-synonyms' ? 'near-synonym' : null} />
+        <Round chosen={chosen} words={chosenWords(learned.data, chosen)} others={allLearned(learned.data)} leaveTo={leaveTo} onlyClue={onlyClueOf[chosen] ?? null} />
       ) : (
         <div className="px-5 py-6">
           <LeaveLink to={leaveTo} />
@@ -222,6 +223,10 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
   const hasSaved = words.some(({ isSaved }) => isSaved)
 
   const has = (test: (word: StudiedWord) => unknown) => pending.some(test)
+  const howMany = (test: (word: StudiedWord) => unknown) => {
+    const count = pending.filter(test).length
+    return count < pending.length ? `（${count} 個有題目）` : ''
+  }
   const everyClue: (ClueChoice & { isOffered: unknown })[] = [
     { clue: 'word', label: areAffixes ? '看拼法，想意思' : '看英文，想意思', isOffered: true },
     { clue: 'mixed', label: '混著問，每個單字換一種問法', isOffered: has(fillIn) },
@@ -229,8 +234,8 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
     { clue: 'parts', label: areRelatedTerms ? '看中文和相關的單字，想這個字' : areSaved ? '看中文，想單字' : '看中文和構詞，想單字', isOffered: !areAffixes },
     { clue: 'sentence', label: '看例句，想單字', isOffered: !areRelatedTerms && has(({ examples }) => examples.length > 0) },
     { clue: 'fill-in', label: '四個選一個，填進沒讀過的句子', isOffered: has(fillIn) },
-    { clue: 'preposition', label: '四個選一個，選介系詞', isOffered: has(({ pattern }) => pattern) },
-    { clue: 'word-form', label: '四個選一個，選詞性', isOffered: has(({ wordForm }) => wordForm) },
+    { clue: 'preposition', label: `四個選一個，選介系詞${howMany(({ pattern }) => pattern)}`, isOffered: has(({ pattern }) => pattern) },
+    { clue: 'word-form', label: `四個選一個，選詞性${howMany(({ wordForm }) => wordForm)}`, isOffered: has(({ wordForm }) => wordForm) },
     { clue: 'new-sentence', label: '看沒讀過的句子，想單字', isOffered: has(({ newSentence }) => newSentence) },
     { clue: 'sound', label: '聽發音，想單字', isOffered: has(({ audio }) => audio) },
   ]
