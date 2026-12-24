@@ -6,6 +6,15 @@ export type UseStanding = { clue: UseClue; name: string; right: number; total: n
 export const useResultsKey = 'use-results'
 const mostKept = 30
 const enoughToTell = 10
+const enoughToAdvise = 5
+
+export const usePaths: Record<UseClue, string> = {
+  'word-form': '/practice/word-forms',
+  preposition: '/practice/patterns',
+  collocation: '/practice/collocations',
+  'near-synonym': '/practice/near-synonyms',
+  'heard-sentence': '/practice/listening',
+}
 
 function stored(): UseResults {
   try {
@@ -35,10 +44,16 @@ export function uncountUseAnswer(clue: UseClue) {
   store(clue, (stored()[clue] ?? []).slice(0, -1))
 }
 
-export function standingsByUse(): UseStanding[] {
+export function weakestUse(): UseStanding | undefined {
+  const standings = standingsByUse(enoughToAdvise)
+  const [weakest] = standings
+  return standings.length > 1 && weakest.right < weakest.total ? weakest : undefined
+}
+
+export function standingsByUse(fewest = enoughToTell): UseStanding[] {
   const results = stored()
   return (Object.keys(useNames) as UseClue[])
     .map((clue) => ({ clue, name: useNames[clue], right: (results[clue] ?? []).filter(Boolean).length, total: results[clue]?.length ?? 0 }))
-    .filter(({ total }) => total >= enoughToTell)
+    .filter(({ total }) => total >= fewest)
     .toSorted((a, b) => a.right / a.total - b.right / b.total)
 }

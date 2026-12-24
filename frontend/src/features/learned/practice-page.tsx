@@ -49,7 +49,7 @@ export function PracticePage() {
   const leaveTo = chosen === 'week' ? '/calendar' : '/learned'
   return (
     <RoundPage query={learned} leaveTo={leaveTo}>
-      {(days) => <PracticeRound chosen={chosen} words={chosenWords(days, chosen)} others={allLearned(days)} leaveTo={leaveTo} onlyClue={onlyClueOf[chosen] ?? null} />}
+      {(days) => <PracticeRound key={chosen} chosen={chosen} words={chosenWords(days, chosen)} others={allLearned(days)} leaveTo={leaveTo} onlyClue={onlyClueOf[chosen] ?? null} />}
     </RoundPage>
   )
 }

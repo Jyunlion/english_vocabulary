@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ChevronDown, ChevronLeft } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { fromLearned, useAffixes, useReadings, type StudiedWord } from '@/features/book/api'
@@ -18,8 +18,7 @@ import { canListen } from './clips'
 import { examSize, keptExam } from './exam'
 import { listeningCount, listeningKey } from './listening-words'
 import { canMixUses, mixedSize, mixedUsesKey } from './mixed-uses'
-import { useSyncedUses } from './synced-uses'
-import { standingsByUse } from './use-results'
+import { UseStandings } from './use-standings'
 import { RecallShare, UpcomingReviews } from './recall-summary'
 
 export function LearnedPage() {
@@ -193,35 +192,18 @@ function SavedWords() {
 function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNode }) {
   const { data: terms } = useRelatedTerms()
   const { data: affixes = [] } = useAffixes()
+  const state = useLocation().state as { opensKinds?: boolean } | null
   if (!hasMore && !terms?.related.length && affixRound(affixes).length === 0) return null
   return (
-    <details className="group/kinds border-b">
+    <details open={state?.opensKinds} className="group/kinds border-b">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
         <h3 className="flex-1 text-lg group-open/kinds:font-bold">其他種類的練習</h3>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/kinds:rotate-180" />
       </summary>
       <p className="mb-4 ml-4">考的是單字怎麼用，或想換口味時打開。沒練也不影響每天的份。</p>
-      <UseStandings />
+      <UseStandings className="mb-4 ml-4" />
       <div className="ml-4 border-t">{children}</div>
     </details>
-  )
-}
-
-function UseStandings() {
-  useSyncedUses()
-  const standings = standingsByUse()
-  if (standings.length === 0) return null
-  return (
-    <div className="mb-4 ml-4">
-      <p>最近第一次就答對的：</p>
-      <ul>
-        {standings.map(({ clue, name, right, total }) => (
-          <li key={clue} className="tabular-nums">
-            {name}：{total} 題對 {right} 題
-          </li>
-        ))}
-      </ul>
-    </div>
   )
 }
 

@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest'
-import { countUseAnswer, standingsByUse, uncountUseAnswer } from './use-results'
+import { countUseAnswer, standingsByUse, uncountUseAnswer, weakestUse } from './use-results'
 
 beforeEach(() => localStorage.clear())
 
@@ -24,4 +24,15 @@ test('only the latest answers count and an undone answer is taken back', () => {
   countUseAnswer('preposition', false)
   uncountUseAnswer('preposition')
   expect(standingsByUse()).toMatchObject([{ right: 29, total: 29 }])
+})
+
+test('the kind to work on is named once two kinds have a few answers and one has misses', () => {
+  answer('preposition', 2, 3)
+  expect(weakestUse()).toBeUndefined()
+  answer('word-form', 4, 1)
+  expect(weakestUse()).toMatchObject({ clue: 'preposition', right: 2, total: 5 })
+  localStorage.clear()
+  answer('preposition', 5, 0)
+  answer('word-form', 5, 0)
+  expect(weakestUse()).toBeUndefined()
 })

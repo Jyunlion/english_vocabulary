@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { isProceedKey } from '@/lib/shortcuts'
 
 type ChoiceCardState = { terms: string[]; chosen: string | null; onChosen: (term: string) => void; onNext: () => void }
 
@@ -19,7 +20,7 @@ export function useChoiceCard({ terms, chosen, onChosen, onNext }: ChoiceCardSta
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
       const term = terms[Number(event.key) - 1]
       if (!chosen && term) onChosen(term)
-      if (chosen && event.key === ' ' && !(event.target instanceof HTMLElement && event.target.closest('button, a, summary'))) {
+      if (chosen && isProceedKey(event)) {
         event.preventDefault()
         onNext()
       }

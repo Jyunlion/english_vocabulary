@@ -373,3 +373,18 @@ test('a word forgotten on several days asks for another way to remember it until
   expect(screen.getByText('再倒滿一杯')).toBeInTheDocument()
   expect(screen.queryByText(/換個方法記/)).not.toBeInTheDocument()
 })
+
+test('a round is started, undone and left from the keyboard', async () => {
+  replies['PUT /api/words/7/reviews'] = [reviewed]
+  replies['DELETE /api/words/7/reviews'] = [{ status: 204 }]
+  open('/')
+  await screen.findByRole('link', { name: '開始' })
+  await userEvent.keyboard('{Enter}')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard('{Enter}2')
+  expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
+  await userEvent.keyboard('{Control>}z{/Control}')
+  expect(await screen.findByText('可重新裝填的')).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  expect(await screen.findByRole('link', { name: /開始|繼續/ })).toBeInTheDocument()
+})

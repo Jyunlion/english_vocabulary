@@ -116,3 +116,15 @@ test('a finished day offers an exam only when the last one is a week ago', async
   await act(async () => {})
   expect(screen.queryByRole('link', { name: '小考 20 題' })).not.toBeInTheDocument()
 })
+
+test('an exam can be answered and moved on from the keyboard, but not skipped by accident', async () => {
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords, readings: [] } }]
+  open('/exam')
+  await userEvent.click(await screen.findByRole('button', { name: '開始' }))
+  await userEvent.keyboard(' ')
+  expect(screen.getByText('第 1 題，共 20 題')).toBeInTheDocument()
+  await userEvent.keyboard('2 ')
+  expect(screen.getByText('第 2 題，共 20 題')).toBeInTheDocument()
+  await userEvent.keyboard('3{Enter}')
+  expect(screen.getByText('第 3 題，共 20 題')).toBeInTheDocument()
+})

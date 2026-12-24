@@ -76,7 +76,7 @@ export function practiceLeft(chosen: string) {
 
 export function wordIdsIn(chosen: string) {
   const { pending = [], missed = [] } = stored()[chosen] ?? {}
-  return [...pending, ...missed]
+  return [...new Set([...pending, ...missed])]
 }
 
 export function practicesToday() {

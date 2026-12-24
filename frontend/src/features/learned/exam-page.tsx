@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { QueryState } from '@/components/query-state'
+import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { Highlighted } from '@/components/word/highlighted'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
@@ -10,6 +11,7 @@ import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { studyDay } from '@/lib/kept-today'
 import { cn } from '@/lib/utils'
+import { isProceedKey } from '@/lib/shortcuts'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useReviewTomorrow } from './api'
 import { TranslationOnDemand } from '@/components/word/translation-on-demand'
@@ -146,6 +148,10 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
       const option = options[Number(event.key) - 1]
       if (option) onChanged(choose(exam, option.term))
+      if (chosen && isProceedKey(event)) {
+        event.preventDefault()
+        onChanged(goTo(exam, next))
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -175,7 +181,7 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
           </h1>
         </section>
         <div role="radiogroup" aria-labelledby="question" className={cn('grid grid-cols-[minmax(0,1fr)] px-5 sm:px-8', sentence ? 'gap-2 py-4' : 'gap-3 py-6')}>
-          {options.map(({ term, meaning }) => (
+          {options.map(({ term, meaning }, index) => (
             <label
               key={term}
               className={cn(
@@ -187,6 +193,7 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
               }}
             >
               <input type="radio" name="answer" checked={chosen === term} onChange={() => onChanged(choose(exam, term))} className="size-5 shrink-0 accent-foreground outline-none" />
+              <KeyHint>{index + 1}</KeyHint>
               <span lang={sentence ? 'en' : undefined} className="min-w-0 break-words">
                 {sentence ? term : meaning}
               </span>
