@@ -146,8 +146,8 @@ test('a plain word in a pasted article can be kept and practised', async () => {
   open('/readings/9')
   expect(await screen.findByText('這篇有 1 個你學過的單字。')).toBeInTheDocument()
   await userEvent.click(await screen.findByText('pen'))
-  await userEvent.click(await screen.findByRole('button', { name: '收起來練' }))
-  expect(screen.getByText(/收好了/)).toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('button', { name: '加入練習' }))
+  expect(screen.getByText(/已加入/)).toBeInTheDocument()
   await waitFor(() => expect(requests.find(({ key }) => key === 'PUT /api/saved-words/pen')?.body).toEqual({ meaning: '筆', sentence: 'My pen is refillable.', focus: 'pen' }))
   cleanup()
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]

@@ -1,7 +1,10 @@
 import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { showTappedAbove } from '@/lib/last-tapped'
 import { useCloseOnBack } from '@/lib/use-close-on-back'
+
+const loadingMs = 1500
 
 export function LookupPanel({ text, onClose, children }: { text: string; onClose: () => void; children: ReactNode }) {
   const panel = useRef<HTMLElement>(null)
@@ -15,6 +18,17 @@ export function LookupPanel({ text, onClose, children }: { text: string; onClose
     document.addEventListener('pointerup', closeFromOutside)
     return () => document.removeEventListener('pointerup', closeFromOutside)
   }, [])
+  useEffect(() => {
+    const shown = panel.current
+    if (!shown) return
+    const growing = new ResizeObserver(() => showTappedAbove(shown))
+    growing.observe(shown)
+    const loaded = window.setTimeout(() => growing.disconnect(), loadingMs)
+    return () => {
+      window.clearTimeout(loaded)
+      growing.disconnect()
+    }
+  }, [text])
   return (
     <section
       ref={panel}

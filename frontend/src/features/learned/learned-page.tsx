@@ -165,7 +165,7 @@ function SavedWords() {
   if (words.length === 0) return null
   const waiting = words.filter(({ isWaiting }) => isWaiting).length
   return (
-    <Fold title="自己收的單字" count={words.length} practice="saved" practiceCount={waiting} hasSound={false} hint="讀文章時點一個字，按「收起來練」就會放在這裡。記得的過一個月再問一次。">
+    <Fold title="自己收的單字" count={words.length} practice="saved" practiceCount={waiting} hasSound={false} hint="讀文章時點一個字，按「加入練習」就會放在這裡。記得的過一個月再問一次。">
       {words.map(({ id, term, meaning, sentence, isWaiting }) => (
         <div key={id} className="flex items-start gap-3 py-3">
           <p className="min-w-0 flex-1">

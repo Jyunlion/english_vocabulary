@@ -12,13 +12,14 @@ export function SaveWord({ term, focus, meaning, sentence }: SaveWordProps) {
   const { data: words } = useSavedWords()
   const { save, remove } = useSaveWord()
   const [own, setOwn] = useState('')
+  const [isWriting, setIsWriting] = useState(false)
   if (!words) return null
   if (words.some((word) => word.term === term)) {
     return (
       <p role="status" className="flex flex-wrap items-center gap-x-3 pb-2">
-        收好了，在「學過的單字」可以練。
+        已加入，在「學過的單字」可以練。
         <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" onClick={() => remove(term)}>
-          不收了
+          拿掉
         </Button>
       </p>
     )
@@ -26,7 +27,14 @@ export function SaveWord({ term, focus, meaning, sentence }: SaveWordProps) {
   if (meaning) {
     return (
       <Button variant="outline" className="mb-2 h-12 text-base" onClick={() => save(term, meaning, sentence, focus)}>
-        收起來練
+        加入練習
+      </Button>
+    )
+  }
+  if (!isWriting) {
+    return (
+      <Button variant="ghost" className="-ml-4 mb-2 h-11 text-base text-muted-foreground" onClick={() => setIsWriting(true)}>
+        自己寫意思，加入練習
       </Button>
     )
   }
@@ -40,12 +48,12 @@ export function SaveWord({ term, focus, meaning, sentence }: SaveWordProps) {
     >
       <div className="min-w-0 flex-1">
         <Label htmlFor="own-meaning" className="mb-1 text-base font-normal">
-          自己寫意思，就能收起來練
+          這個字的意思
         </Label>
-        <Input id="own-meaning" className="h-12 text-base" maxLength={longestMeaning} value={own} onChange={(event) => setOwn(event.target.value)} />
+        <Input id="own-meaning" autoFocus className="h-12 text-base" maxLength={longestMeaning} value={own} onChange={(event) => setOwn(event.target.value)} />
       </div>
       <Button type="submit" variant="outline" className="h-12 text-base" disabled={!own.trim()}>
-        收起來
+        加入練習
       </Button>
     </form>
   )

@@ -12,6 +12,7 @@ import { allMeanings, type Example, type Option, type Word } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
 import { useChoiceCard } from './use-choice-card'
+import { RightAnswer } from './right-answer'
 
 type Origin = NonNullable<Word['relatedTo']>
 type ChoiceCardProps = { word: StudiedWord; origin?: Origin; sentence?: Word['newSentence']; options: Option[]; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
@@ -80,6 +81,7 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
             <p role="status" className="mb-3 text-xl font-bold">
               {isRight ? '答對了' : '答錯了，等一下再問一次'}
             </p>
+            {!isRight && <RightAnswer term={word.headword} meaning={allMeanings(word.senses)} />}
             {origin ? <RelatedOrigin term={word.headword} origin={origin} /> : <Explanation word={word} example={sentence ?? word.examples.at(0)} />}
           </div>
         )}

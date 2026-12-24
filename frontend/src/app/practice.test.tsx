@@ -783,6 +783,7 @@ test('a word is practised with the word it usually goes with, and its phrase sho
   await userEvent.click(screen.getByRole('button', { name: 'do' }))
   expect(screen.getByRole('status')).toHaveTextContent('答錯了')
   expect(screen.getByText('hold a refillable')).toBeInTheDocument()
+  expect(screen.getByText(/^正確答案：/)).toHaveTextContent('正確答案：hold')
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
   expect(missedNow()).toMatchObject([{ wordId: 7, clue: 'collocation' }])

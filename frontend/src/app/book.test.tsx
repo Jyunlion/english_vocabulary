@@ -35,7 +35,7 @@ test('searching for a common word outside the book shows what it means', async (
   expect(await screen.findByText('「lamps」不是這本書的單字，一般的意思是：燈')).toBeInTheDocument()
   expect(screen.queryByText(/拼法接近/)).not.toBeInTheDocument()
   expect(screen.queryByText('refillable')).not.toBeInTheDocument()
-  await userEvent.click(await screen.findByRole('button', { name: '收起來練' }))
+  await userEvent.click(await screen.findByRole('button', { name: '加入練習' }))
   await waitFor(() => expect(requests.find(({ key }) => key === 'PUT /api/saved-words/lamp')?.body).toEqual({ meaning: '燈', sentence: '', focus: '' }))
 })
 
