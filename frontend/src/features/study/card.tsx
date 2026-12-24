@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { AffixDetail } from '@/components/word/affix-detail'
@@ -8,7 +8,7 @@ import { SavedDetail } from '@/components/word/saved-detail'
 import { SoundPrompt } from '@/components/word/sound-prompt'
 import { Highlighted } from '@/components/word/highlighted'
 import { SentencePrompt } from '@/components/word/sentence-prompt'
-import { WordDetail } from '@/components/word/word-detail'
+import { Meaning, WordDetail } from '@/components/word/word-detail'
 import { WordHeading } from '@/components/word/word-heading'
 import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { WordParts } from '@/components/word/word-parts'
@@ -44,9 +44,15 @@ function exampleWithFocus({ examples }: QueueItem['word']) {
   return examples.find(({ focus }) => focus && focus.length > 0) ?? null
 }
 
+function hiddenBelow(content: HTMLElement | null, footer: HTMLElement | null) {
+  if (!content || !footer) return 0
+  return content.getBoundingClientRect().bottom - footer.getBoundingClientRect().top
+}
+
 export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, onShowWord, onLearned, onKnown, onRated }: CardProps) {
   const { word, section, mode, introduction, learnedOnPage, daysForgotten } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
+  const [meaningFirst, setMeaningFirst] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const meaning = useRef<HTMLUListElement>(null)
   const footer = useRef<HTMLElement>(null)
@@ -74,11 +80,14 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
     window.scrollTo(0, 0)
   }, [])
 
+  useLayoutEffect(() => {
+    if (mode === 'learn' && meaning.current?.offsetHeight && hiddenBelow(meaning.current, footer.current) > -spaceAboveFooter) setMeaningFirst(true)
+  }, [mode])
+
   useEffect(() => {
     if (!revealed || mode === 'learn') return
     const timer = window.setTimeout(() => {
-      if (!meaning.current || !footer.current) return
-      const hidden = meaning.current.getBoundingClientRect().bottom - footer.current.getBoundingClientRect().top
+      const hidden = hiddenBelow(meaning.current, footer.current)
       if (hidden > 0) window.scrollBy(0, hidden + spaceAboveFooter)
     }, partsSpreadMs)
     return () => window.clearTimeout(timer)
@@ -123,6 +132,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           {!hidesHeading && (
             <>
               <WordHeading ref={heading} word={word} player={player} offersAutoPlay />
+              {meaningFirst && <Meaning senses={word.senses} />}
               {revealed && <WordParts parts={word.parts} headword={word.headword} />}
               {context && (
                 <p lang="en" className="text-xl leading-relaxed">
@@ -142,7 +152,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
             ) : word.isSaved ? (
               <SavedDetail word={word} />
             ) : (
-              <WordDetail word={word} player={player} meaningRef={meaning} newSentence={newSentence} daysForgotten={daysForgotten} />
+              <WordDetail word={word} player={player} meaningRef={meaning} showsMeaning={!meaningFirst} newSentence={newSentence} daysForgotten={daysForgotten} />
             )}
             {isIntroduced && <p>例句裡看不懂的字，點一下就看得到意思。</p>}
             {isIntroduced && <WordPartsGuide opens="first-time" />}

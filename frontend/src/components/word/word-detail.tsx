@@ -14,11 +14,11 @@ import { meaningOf, useGlosses } from '@/lib/glosses'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { useWordNote } from '@/lib/use-word-note'
 
-type Props = { word: Word; player: ClipPlayer; meaningRef?: Ref<HTMLUListElement>; newSentence?: Word['newSentence']; daysForgotten?: number }
+type Props = { word: Word; player: ClipPlayer; meaningRef?: Ref<HTMLUListElement>; showsMeaning?: boolean; newSentence?: Word['newSentence']; daysForgotten?: number }
 
 const hardToKeepDays = 3
 
-export function WordDetail({ word, player, meaningRef, newSentence, daysForgotten = 0 }: Props) {
+export function WordDetail({ word, player, meaningRef, showsMeaning = true, newSentence, daysForgotten = 0 }: Props) {
   const [note, setNote] = useWordNote(word)
   const { pathname } = useLocation()
   const glosses = useGlosses()
@@ -30,14 +30,7 @@ export function WordDetail({ word, player, meaningRef, newSentence, daysForgotte
   const phrases = [word.pattern, word.collocation].filter((pattern) => pattern != null)
   return (
     <div className="space-y-7">
-      <ul ref={meaningRef} className="space-y-1 text-xl font-bold">
-        {word.senses.map((sense, index) => (
-          <li key={index}>
-            <PartOfSpeech value={sense.partOfSpeech} />
-            {sense.meaning}
-          </li>
-        ))}
-      </ul>
+      {showsMeaning && <Meaning ref={meaningRef} senses={word.senses} />}
       {phrases.length > 0 && (
         <ul className="space-y-1">
           {phrases.map(({ phrase, meaning }) => (
@@ -176,6 +169,19 @@ export function WordDetail({ word, player, meaningRef, newSentence, daysForgotte
       <WordFamilies word={word} />
       {plain && <WordGloss word={plain} meaning={meaningOf(glosses, plain)} onClose={() => setPlain(null)} />}
     </div>
+  )
+}
+
+export function Meaning({ senses, ref }: { senses: Word['senses']; ref?: Ref<HTMLUListElement> }) {
+  return (
+    <ul ref={ref} className="space-y-1 text-xl font-bold">
+      {senses.map((sense, index) => (
+        <li key={index}>
+          <PartOfSpeech value={sense.partOfSpeech} />
+          {sense.meaning}
+        </li>
+      ))}
+    </ul>
   )
 }
 

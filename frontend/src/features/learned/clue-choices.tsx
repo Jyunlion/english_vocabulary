@@ -14,7 +14,7 @@ export function ClueChoices({ choices, startsWide, onChosen }: ClueChoicesProps)
   const shown = showsAll ? choices : choices.slice(0, firstChoices)
   return (
     <>
-      <h1 className="text-3xl font-bold">{showsAll ? '要怎麼練習？' : '開始練習'}</h1>
+      <h1 className="text-3xl font-bold">要怎麼練習？</h1>
       <div className="mt-7 grid grid-cols-[minmax(0,1fr)] gap-3">
         {shown.map(({ clue, label }, index) => (
           <Button key={clue} variant={index === 0 ? 'default' : 'outline'} className="h-auto min-h-14 py-2 text-lg whitespace-normal" onClick={() => onChosen(clue)}>

@@ -21,6 +21,43 @@ test('a new word that is already known skips the recall', async () => {
   expect(requests.filter(({ key }) => key.startsWith('PUT /api/words/7/'))).toHaveLength(1)
 })
 
+test('a new word that is already known tells that another takes its place', async () => {
+  const spare = [{ mode: 'learn', word: { ...word, id: 8, headword: 'refit' }, section, next: null }]
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'learn', word, section, next: null }], learnedToday: 0, recalledToday: 0, spare, knownToday: 0 } }]
+  replies['PUT /api/words/7/known'] = [{ status: 204 }]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard('3')
+  expect(await screen.findByRole('heading', { name: 'refit' })).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('refillable 記成早就會了，換一個新的單字。')
+})
+
+test('the meaning of a new word comes before its parts when the buttons would cover it', async () => {
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'learn', word, section, next: null }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
+  const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(30)
+  const place = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return new DOMRect(0, this.tagName === 'FOOTER' ? 500 : 520, 300, 30)
+  })
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  const meanings = screen.getAllByText(word.senses[0].meaning)
+  expect(meanings).toHaveLength(1)
+  expect(meanings[0].compareDocumentPosition(screen.getByText(word.parts![0].meaning)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  height.mockRestore()
+  place.mockRestore()
+})
+
+test('a word given up for today at the very end says when it returns', async () => {
+  const item = { mode: 'review', word, section, missedToday: 2, next: { recalled: 3, easy: 9 } }
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [item], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
+  replies['PUT /api/words/7/reviews'] = [reviewed]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 1')
+  expect(await screen.findByRole('heading', { name: /做完了/ })).toBeInTheDocument()
+  expect(screen.getByText(/明天會再問一次/)).toHaveTextContent('refillable 明天會再問一次。')
+})
+
 test('the first new word of a prefix introduces the prefix', async () => {
   const introduction = { translation: '再，重新', wordCount: 4 }
   const items = [
