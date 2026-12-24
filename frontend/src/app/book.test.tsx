@@ -90,3 +90,14 @@ test('a word in the book can be marked as known and questioned again', async () 
   expect(screen.queryByRole('button', { name: '其實不會，明天考我', hidden: true })).not.toBeInTheDocument()
   expect(requests.find(({ key }) => key === 'POST /api/reviews/tomorrow')?.body).toEqual({ wordIds: [7] })
 })
+
+test('a group names the other groups of the same root', async () => {
+  const progress = { ...section, wordCount: 5, learnedCount: 2, firmCount: 0 }
+  replies['GET /api/sections/1'] = [{ status: 200, body: { ...section, id: 1, words: [{ ...word, status: 'learning', known: false, dueInDays: 7 }] } }]
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...progress, id: 1 }, { ...progress, id: 9, part: 4 }, { ...progress, id: 10, affix: 'other-' }] } }]
+  open('/book/1')
+  const other = await screen.findByRole('link', { name: /Part 4/ })
+  expect(other).toHaveAttribute('href', '/book/9')
+  expect(other.closest('p')).toHaveTextContent('學過 2，共 5。')
+  expect(screen.getAllByText(/書裡還有另一組/)).toHaveLength(1)
+})

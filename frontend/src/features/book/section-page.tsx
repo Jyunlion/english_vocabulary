@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { AffixSample } from '@/components/word/affix-sample'
 import { learnedWords, useAffixes, useSection, type SectionDetail } from './api'
 import { groupLink } from './groups'
+import { OtherSections } from './other-sections'
 import { SharedStory } from './shared-story'
 import { WordItem } from './word-item'
 
@@ -44,6 +45,7 @@ export function SectionPage() {
                 </li>
               ))}
             </ul>
+            <OtherSections section={data} />
             {player.failure && (
               <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
                 {player.failure}

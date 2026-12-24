@@ -15,7 +15,7 @@ export type Marked = Pick<Example, 'text' | 'focus'>
 
 type FilledSentence = { text: string; translation: string; focus: string[] }
 
-export type Pattern = FilledSentence & { phrase: string; meaning: string; wrong: string[]; again?: FilledSentence }
+export type Pattern = FilledSentence & { phrase: string; meaning: string; wrong: string[]; tip?: string; again?: FilledSentence }
 
 export type FormQuestion = FilledSentence & { reason: string }
 
