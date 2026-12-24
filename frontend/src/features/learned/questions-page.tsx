@@ -18,6 +18,7 @@ import { createUUID } from '@/lib/uuid'
 import { AnsweredOption } from './choice-card'
 import { answerPath, readingPath } from './kept-practice'
 import { isAnswerOption, keepAttempt, keptAttempt, missedQuestions, moveOn, optionsOf, pick, startAttempt, undoPick, type Attempt } from './kept-questions'
+import { RedoNotice } from './redo-notice'
 import { saveReadingAnswer } from './reading-answers'
 import { TimeSpent } from './time-spent'
 
@@ -286,6 +287,7 @@ function Result({ total, isEasy, seconds, missed, leaveTo, onRepeat }: ResultPro
               </li>
             ))}
           </ul>
+          <RedoNotice />
         </>
       )}
       <div className="mt-7 flex flex-wrap gap-3">

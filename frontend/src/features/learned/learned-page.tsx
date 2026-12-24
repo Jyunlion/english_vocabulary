@@ -180,7 +180,7 @@ function SavedWords() {
               </span>
             )}
           </p>
-          <Button variant="ghost" className="-mr-2 h-11 shrink-0 text-base text-muted-foreground" aria-label={`不收 ${term}`} onClick={() => remove(term)}>
+          <Button variant="ghost" className="-mr-2 h-11 shrink-0 text-base text-muted-foreground" aria-label={`不收了，${term}`} onClick={() => remove(term)}>
             不收了
           </Button>
         </div>
