@@ -34,10 +34,15 @@ const topMargin = 80
 const scrollSettledMs = 200
 const maxTranslatedLength = 4000
 
+function originOf(from = '') {
+  if (from.startsWith('/book/')) return { to: from, label: '這一組單字' }
+  return origins[from] ?? { to: '/book', label: '全書' }
+}
+
 export function ReadingPage() {
   const { readingId = '' } = useParams()
   const { state } = useLocation() as { state: ReadingOrigin | null }
-  const back = origins[state?.from ?? ''] ?? { to: '/book', label: '全書' }
+  const back = originOf(state?.from)
   const reading = useReading(readingId)
   return (
     <>

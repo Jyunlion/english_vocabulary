@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { AffixSample } from '@/components/word/affix-sample'
 import { learnedWords, useAffixes, useSection, type SectionDetail } from './api'
 import { groupLink } from './groups'
+import { SharedStory } from './shared-story'
 import { WordItem } from './word-item'
 
 export function SectionPage() {
@@ -35,6 +36,7 @@ export function SectionPage() {
             {listed?.translation && <p className="mt-1 text-lg">{listed.translation}</p>}
             {listed && <AffixSample sample={listed.sample} />}
             <SectionPractice section={data} />
+            <SharedStory words={learnedWords(data)} label="同一篇短文用到" origin={{ from: `/book/${data.id}` }} className="mt-4 mb-0" />
             <ul className="mt-6 border-t">
               {data.words.map((word) => (
                 <li key={word.id} className="border-b">
