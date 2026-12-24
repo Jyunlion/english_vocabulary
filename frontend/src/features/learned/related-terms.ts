@@ -21,6 +21,7 @@ export function relatedTermsOf(words: StudiedWord[]): StudiedWord[] {
         story: null,
         newSentence: null,
         pattern: null,
+        nearSynonym: null,
         ownSentences: [],
         note: '',
       })),

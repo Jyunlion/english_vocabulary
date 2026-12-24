@@ -39,3 +39,9 @@ test('a derivative does not borrow the preposition of the word it comes from', (
   const [term] = relatedTermsOf([{ ...word(1, 'refill', [derivative('refillable', '形', '可補充的')]), pattern }])
   expect(term.pattern).toBeNull()
 })
+
+test('a derivative does not borrow the near synonyms of the word it comes from', () => {
+  const nearSynonym = { difference: '再裝滿', text: 'Refill the pen.', translation: '把筆裝滿。', focus: ['refill'], others: [] }
+  const [term] = relatedTermsOf([{ ...word(1, 'refill', [derivative('refillable', '形', '可補充的')]), nearSynonym }])
+  expect(term.nearSynonym).toBeNull()
+})

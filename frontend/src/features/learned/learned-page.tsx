@@ -30,7 +30,7 @@ export function LearnedPage() {
       </Link>
       <h1 className="mb-6 text-3xl font-bold">學過的單字</h1>
       <QueryState query={learned}>
-        {({ today, days, oftenForgotten, lookalikes, recall, recallBefore, firmCount, upcoming }) =>
+        {({ today, days, oftenForgotten, lookalikes, nearSynonyms = [], recall, recallBefore, firmCount, upcoming }) =>
           days.length === 0 ? (
             <>
               <p className="mb-6">還沒有學過的單字。</p>
@@ -66,6 +66,13 @@ export function LearnedPage() {
                   <Fold title="容易搞混的" count={lookalikes.length} practice="lookalikes" hasSound={canListen(lookalikes)} hint="想加別的單字：打開任何一個單字，展開「同字根、容易搞混的單字」，按「加一個我會搞混的單字」。">
                     {lookalikes.map((word) => (
                       <WordItem key={word.id} word={word} note={`像 ${word.looksLike}`} player={player} />
+                    ))}
+                  </Fold>
+                )}
+                {nearSynonyms.length > 0 && (
+                  <Fold title="意思相近的" count={nearSynonyms.length} practice="near-synonyms" hasSound={canListen(nearSynonyms)} hint="中文意思很像，用的時候卻不能互換。看句子，選出對的那一個。">
+                    {nearSynonyms.map((word) => (
+                      <WordItem key={word.id} word={word} note={`和 ${word.nearSynonym?.others.map(({ headword }) => headword).join('、')} 相近`} player={player} />
                     ))}
                   </Fold>
                 )}

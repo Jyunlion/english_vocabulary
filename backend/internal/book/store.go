@@ -48,6 +48,9 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 		if err := importPatterns(ctx, tx, file.Patterns); err != nil {
 			return fmt.Errorf("patterns: %w", err)
 		}
+		if err := importNearSynonyms(ctx, tx, file.NearSynonyms); err != nil {
+			return fmt.Errorf("near synonyms: %w", err)
+		}
 		if err := importGlosses(ctx, tx, file.Glosses); err != nil {
 			return fmt.Errorf("glosses: %w", err)
 		}
@@ -143,6 +146,9 @@ func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 		return nil, err
 	}
 	if err := s.addPatterns(ctx, words); err != nil {
+		return nil, err
+	}
+	if err := s.addNearSynonyms(ctx, words); err != nil {
 		return nil, err
 	}
 	if err := s.addRelatedMeanings(ctx, words); err != nil {

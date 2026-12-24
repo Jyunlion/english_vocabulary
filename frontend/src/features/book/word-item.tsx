@@ -41,7 +41,7 @@ export function WordItem({ word, affix, note, showsPage, via, player }: WordItem
               {affix}
             </span>
           )}
-          <span className="shrink-0">{showsPage && `第 ${word.page} 頁，`}{note ?? standingLabel(word)}</span>
+          <span className="max-w-full shrink-0">{showsPage && `第 ${word.page} 頁，`}{note ?? standingLabel(word)}</span>
         </span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
       </summary>

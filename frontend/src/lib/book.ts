@@ -15,6 +15,8 @@ export type Marked = Pick<Example, 'text' | 'focus'>
 
 export type Pattern = { phrase: string; meaning: string; text: string; translation: string; focus: string[]; wrong: string[] }
 
+export type NearSynonym = { difference: string; text: string; translation: string; focus: string[]; others: { headword: string; meaning: string; difference: string }[] }
+
 export type Word = {
   id: number
   sectionId: number
@@ -26,6 +28,7 @@ export type Word = {
   story: { readingId: number; title: string; text: string; focus: string[]; paragraphTranslation: string } | null
   newSentence?: Pick<Example, 'text' | 'translation' | 'focus'> | null
   pattern?: Pattern | null
+  nearSynonym?: NearSynonym | null
   pronunciations: string[]
   audio: Clip | null
   parts: WordPart[] | null
@@ -64,6 +67,10 @@ const mostMeanings = 2
 export function shortMeaning(senses: Pick<Sense, 'meaning'>[]) {
   const meanings = senses.flatMap(({ meaning }) => meaning.replace(/（書上[^）]*）/g, '').split('；'))
   return [...new Set(meanings)].slice(0, mostMeanings).join('；')
+}
+
+export function withoutRepeats(meaning: string) {
+  return [...new Set(meaning.split(/[；，]/))].join('、')
 }
 
 export function groupRelated(related: Related[] | null) {

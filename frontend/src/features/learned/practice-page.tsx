@@ -8,7 +8,7 @@ import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { fromToday, learnedWords, rememberedAffixPath, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
 import { savedIn, savedWordPath, useSavedWords, waitingWords } from '@/features/book/saved-words'
-import { answer, answerPath, dropGoneWords, relatedTermsPath, keepPractice, markScheduled, onlyWithPatterns, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, withSkippedWords, type Practice } from './kept-practice'
+import { answer, answerPath, dropGoneWords, relatedTermsPath, keepPractice, markScheduled, onlyWithPatterns, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, withSkippedWords, type Clue, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater } from '@/lib/outbox'
@@ -21,6 +21,7 @@ import { keptExam, learnedOnce, missedWordIds } from './exam'
 import { useExamWords } from './exam-api'
 import { fillIn, withMeaningOptions, withOtherOptions } from './meaning-options'
 import { mixedClue } from './mixed-clue'
+import { NearSynonymCard } from './near-synonym-card'
 import { relatedTermsOf } from './related-terms'
 
 const preloadedWords = 4
@@ -43,7 +44,7 @@ export function PracticePage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       {learned.isSuccess ? (
-        <Round chosen={chosen} words={chosenWords(learned.data, chosen)} others={allLearned(learned.data)} leaveTo={leaveTo} />
+        <Round chosen={chosen} words={chosenWords(learned.data, chosen)} others={allLearned(learned.data)} leaveTo={leaveTo} onlyClue={chosen === 'near-synonyms' ? 'near-synonym' : null} />
       ) : (
         <div className="px-5 py-6">
           <LeaveLink to={leaveTo} />
@@ -196,14 +197,17 @@ function SectionRound({ sectionId, chosen, wordsOf, titleOf }: SectionRoundProps
   )
 }
 
-type RoundProps = { chosen: string; title?: string; words: StudiedWord[]; leaveTo?: string; others?: StudiedWord[] }
+type RoundProps = { chosen: string; title?: string; words: StudiedWord[]; leaveTo?: string; others?: StudiedWord[]; onlyClue?: Clue | null }
 
-function Round({ chosen, title, words: startingWords, others = [], leaveTo: usualLeaveTo = '/learned' }: RoundProps) {
+function Round({ chosen, title, words: startingWords, others = [], leaveTo: usualLeaveTo = '/learned', onlyClue = null }: RoundProps) {
   const queryClient = useQueryClient()
   const state = useLocation().state as { from?: string; showsFinished?: boolean } | null
   const leaveTo = state?.from === fromToday.from ? '/' : usualLeaveTo
   const [words] = useState(() => withMeaningOptions(startingWords, others))
-  const [practice, setPractice] = useState<Practice>(() => ({ ...resumePractice(chosen, words, state?.showsFinished), title }))
+  const [practice, setPractice] = useState<Practice>(() => {
+    const resumed = resumePractice(chosen, words, state?.showsFinished)
+    return { ...resumed, clue: resumed.clue ?? onlyClue, title }
+  })
   const [turn, setTurn] = useState(0)
   const [restored, setRestored] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
@@ -329,20 +333,24 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
       )}
       {current && asked && asked !== 'mixed' && (
         <>
-          <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3" onClick={changeClue}>
-            換練法
-          </Button>
+          {!onlyClue && (
+            <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3" onClick={changeClue}>
+              換練法
+            </Button>
+          )}
           {(asked === 'choice' || asked === 'fill-in') && current.options ? (
             <ChoiceCard key={turn} word={current} origin={current.relatedTo} sentence={asked === 'fill-in' ? fillIn(current) : null} options={current.options} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'preposition' && current.pattern ? (
             <PrepositionCard key={turn} pattern={current.pattern} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+          ) : asked === 'near-synonym' && current.nearSynonym ? (
+            <NearSynonymCard key={turn} headword={current.headword} nearSynonym={current.nearSynonym} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : (
             <Card
               key={turn}
               item={{ mode: 'review', word: current }}
               choices={choices}
               startRevealed={restored}
-              clue={asked === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : asked === 'choice' || asked === 'fill-in' || asked === 'preposition' ? 'word' : asked}
+              clue={asked === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : asked === 'choice' || asked === 'fill-in' || asked === 'preposition' || asked === 'near-synonym' ? 'word' : asked}
               onLearned={() => rate(current, false)}
               onRated={(rating) => rate(current, rating === 'forgot')}
             />
