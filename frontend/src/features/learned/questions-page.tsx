@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { fromListening, fromQuestions, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
+import { usePassageLookup } from '@/features/book/use-passage-lookup'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { saveLater } from '@/lib/outbox'
@@ -45,6 +47,9 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, leave
   const [attempt, setAttempt] = useState(() => keptAttempt(readingId, questions.length) ?? startAttempt(questions))
   const [turn, setTurn] = useState(0)
   const [showsPassage, setShowsPassage] = useState(false)
+  const queryClient = useQueryClient()
+  const refreshReadings = () => queryClient.invalidateQueries({ queryKey: ['readings'], exact: true })
+  const [withLookup, lookupPanel, closeLookup] = usePassageLookup()
   const { orders, answers, current } = attempt
   const markFinished = useMarkFinished()
   const total = questions.length
@@ -59,11 +64,12 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, leave
   function show(next: Attempt) {
     update(next)
     setTurn((previous) => previous + 1)
+    closeLookup()
   }
 
   function choose(option: number) {
     const answerId = createUUID()
-    saveReadingAnswer(answerId, { readingId, kind: 'reading-question', place: current + 1, isRight: isAnswerOption(option) })
+    saveReadingAnswer(answerId, { readingId, kind: 'reading-question', place: current + 1, isRight: isAnswerOption(option) }, left === 1 ? refreshReadings : undefined)
     update(pick(attempt, option, answerId))
     if (left === 1 && !isFinished) markFinished(readingId)
   }
@@ -85,7 +91,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, leave
         onUndo={answers.length > 0 ? undo : null}
       />
       {question ? (
-        <BesidePassage paragraphs={isListening ? null : paragraphs} isOpen={showsPassage}>
+        <BesidePassage paragraphs={isListening ? null : paragraphs} isOpen={showsPassage} renderText={answers.length > current ? withLookup : ({ text }) => text}>
           {!isListening && (
             <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3 lg:hidden" aria-expanded={showsPassage} onClick={() => setShowsPassage(!showsPassage)}>
               {showsPassage ? '收起短文' : '看短文'}
@@ -98,7 +104,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, leave
             key={turn}
             question={question}
             order={orders[current]}
-            evidence={paragraphs[question.paragraph - 1]?.text}
+            evidence={paragraphs[question.paragraph - 1] && withLookup(paragraphs[question.paragraph - 1])}
             isPassageBeside={!isListening}
             chosen={answers.at(current)?.option ?? null}
             isLast={current === total - 1}
@@ -109,17 +115,18 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, leave
       ) : (
         <Result total={total} missed={missedQuestions(attempt, questions)} leaveTo={leaveTo} onRepeat={() => show(startAttempt(questions))} />
       )}
+      {lookupPanel}
     </>
   )
 }
 
-function BesidePassage({ paragraphs, isOpen, children }: { paragraphs: Paragraph[] | null; isOpen: boolean; children: ReactNode }) {
+function BesidePassage({ paragraphs, isOpen, renderText, children }: { paragraphs: Paragraph[] | null; isOpen: boolean; renderText: (paragraph: Paragraph) => ReactNode; children: ReactNode }) {
   if (!paragraphs) return children
   return (
     <div className="flex flex-1 flex-col lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
       <section aria-label="短文" tabIndex={0} lang="en" className={cn('sticky top-0 z-10 max-h-[45dvh] space-y-5 overflow-y-auto overscroll-contain border-b-4 border-foreground bg-background px-5 pt-3 pb-5 text-lg leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-8 lg:block lg:max-h-dvh lg:border-b-0 lg:px-8 lg:pt-0 lg:pb-10', !isOpen && 'hidden')}>
-        {paragraphs.map(({ text }, index) => (
-          <p key={index}>{text}</p>
+        {paragraphs.map((paragraph, index) => (
+          <p key={index}>{renderText(paragraph)}</p>
         ))}
       </section>
       <div className="flex flex-1 flex-col">{children}</div>
@@ -130,7 +137,7 @@ function BesidePassage({ paragraphs, isOpen, children }: { paragraphs: Paragraph
 type QuestionCardProps = {
   question: Question
   order: number[]
-  evidence?: string
+  evidence?: ReactNode
   isPassageBeside: boolean
   chosen: number | null
   isLast: boolean
@@ -221,7 +228,7 @@ function QuestionCard({ question, order, evidence, isPassageBeside, chosen, isLa
                 {showsEvidence ? '收起原文' : '看原文這一段'}
               </Button>
             )}
-            {showsEvidence && (
+            {showsEvidence && evidence && (
               <p ref={evidenceText} lang="en" className="mt-2 scroll-mt-4 scroll-mb-28 text-lg leading-relaxed break-words">
                 {evidence}
               </p>

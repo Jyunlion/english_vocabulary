@@ -68,3 +68,17 @@ export function storiesNamed(readings: ReadingTitle[], text: string) {
   if (typed.length < 2) return []
   return readings.filter(({ title, translation }) => title.toLowerCase().includes(typed) || translation.includes(typed))
 }
+
+const daysBeforeRedoing = 3
+const dayMs = 86_400_000
+
+export function missedPassage(readings: ReadingTitle[], today: string) {
+  const [longest] = readings
+    .flatMap((reading) => (reading.missedOn && Date.parse(today) - Date.parse(reading.missedOn) >= daysBeforeRedoing * dayMs ? [{ ...reading, missedOn: reading.missedOn }] : []))
+    .toSorted((a, b) => a.missedOn.localeCompare(b.missedOn))
+  if (!longest) return undefined
+  const { id, title, gapsMissed = 0, questionsMissed = 0 } = longest
+  return gapsMissed > 0
+    ? { id, title, kind: '段落填空', missed: gapsMissed, unit: '格', path: 'gaps' }
+    : { id, title, kind: '閱讀測驗', missed: questionsMissed, unit: '題', path: 'questions' }
+}
