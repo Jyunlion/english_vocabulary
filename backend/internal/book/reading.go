@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -183,36 +182,32 @@ func (s *Store) CountInUnfinishedStories(ctx context.Context, wordIDs []int64) (
 	if len(wordIDs) == 0 {
 		return counts, nil
 	}
-	headwords, err := s.headwords(ctx)
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT lower(headword) FROM words WHERE id = ANY ($1)`, wordIDs)
+	if err != nil {
+		return nil, fmt.Errorf("list wanted words: %w", err)
+	}
+	headwords, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("read wanted words: %w", err)
+	}
+	stories, err := s.readStories(ctx)
 	if err != nil {
 		return nil, err
 	}
-	wanted := map[string]bool{}
-	for headword, places := range headwords {
-		wanted[headword] = slices.ContainsFunc(places, func(place headwordPlace) bool { return slices.Contains(wordIDs, place.id) })
-	}
-	rows, err := s.pool.Query(ctx, `
-		SELECT id, ARRAY(SELECT jsonb_path_query(paragraphs, '$[*].focus[*]') #>> '{}')
-		FROM readings WHERE is_extra AND finished_at IS NULL`)
+	rows, err = s.pool.Query(ctx, `SELECT id FROM readings WHERE is_extra AND finished_at IS NULL`)
 	if err != nil {
-		return nil, fmt.Errorf("list words in stories: %w", err)
+		return nil, fmt.Errorf("list unfinished stories: %w", err)
 	}
-	var id int64
-	var marked []string
-	_, err = pgx.ForEachRow(rows, []any{&id, &marked}, func() error {
-		used := map[string]bool{}
-		for _, focus := range marked {
-			for _, form := range lookupForms(focus) {
-				if wanted[form] {
-					used[form] = true
-				}
+	unfinished, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, fmt.Errorf("read unfinished stories: %w", err)
+	}
+	for _, id := range unfinished {
+		for _, headword := range headwords {
+			if stories.forms[id][headword] {
+				counts[id]++
 			}
 		}
-		counts[id] = len(used)
-		return nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("read words in stories: %w", err)
 	}
 	return counts, nil
 }

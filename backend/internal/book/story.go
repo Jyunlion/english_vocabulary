@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -27,21 +28,12 @@ func (s *Store) addStorySentences(ctx context.Context, words []Word) error {
 	if len(words) == 0 {
 		return nil
 	}
-	rows, err := s.pool.Query(ctx, `SELECT id, title, page, paragraphs FROM readings WHERE is_extra ORDER BY page, id`)
+	stories, err := s.readStories(ctx)
 	if err != nil {
-		return fmt.Errorf("list stories: %w", err)
+		return err
 	}
-	stories, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Reading, error) {
-		var story Reading
-		err := row.Scan(&story.ID, &story.Title, &story.Page, &story.Paragraphs)
-		return story, err
-	})
-	if err != nil {
-		return fmt.Errorf("read stories: %w", err)
-	}
-	marked := markedSentences(stories)
 	for i, word := range words {
-		found := marked[strings.ToLower(word.Headword)]
+		found := stories.sentences[strings.ToLower(word.Headword)]
 		if len(found) == 0 {
 			continue
 		}
@@ -50,6 +42,62 @@ func (s *Store) addStorySentences(ctx context.Context, words []Word) error {
 		words[i].LaterStories = fromOtherReadings(found[next+1:], found[next].ReadingID)
 	}
 	return nil
+}
+
+type storyCache struct {
+	sync.Mutex
+	version string
+	stories *markedStories
+}
+
+type markedStories struct {
+	sentences map[string][]StorySentence
+	forms     map[int64]map[string]bool
+}
+
+func (s *Store) readStories(ctx context.Context) (*markedStories, error) {
+	var version string
+	err := s.pool.QueryRow(ctx, `
+		SELECT coalesce(md5(string_agg(md5(row(id, title, page, paragraphs)::text), '' ORDER BY id)), '')
+		FROM readings WHERE is_extra`).Scan(&version)
+	if err != nil {
+		return nil, fmt.Errorf("check for new stories: %w", err)
+	}
+	s.stories.Lock()
+	defer s.stories.Unlock()
+	if s.stories.stories != nil && s.stories.version == version {
+		return s.stories.stories, nil
+	}
+	rows, err := s.pool.Query(ctx, `SELECT id, title, page, paragraphs FROM readings WHERE is_extra ORDER BY page, id`)
+	if err != nil {
+		return nil, fmt.Errorf("list stories: %w", err)
+	}
+	stories, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Reading, error) {
+		var story Reading
+		err := row.Scan(&story.ID, &story.Title, &story.Page, &story.Paragraphs)
+		return story, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read stories: %w", err)
+	}
+	s.stories.version, s.stories.stories = version, &markedStories{sentences: markedSentences(stories), forms: markedForms(stories)}
+	return s.stories.stories, nil
+}
+
+func markedForms(stories []Reading) map[int64]map[string]bool {
+	marked := map[int64]map[string]bool{}
+	for _, story := range stories {
+		forms := map[string]bool{}
+		for _, paragraph := range story.Paragraphs {
+			for _, focus := range paragraph.Focus {
+				for _, form := range lookupForms(focus) {
+					forms[form] = true
+				}
+			}
+		}
+		marked[story.ID] = forms
+	}
+	return marked
 }
 
 func fromOtherReadings(sentences []StorySentence, readingID int64) []StorySentence {

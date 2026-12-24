@@ -59,3 +59,28 @@ func TestWordsCarryTheirSentenceFromAStory(t *testing.T) {
 		}
 	}
 }
+
+func TestStorySentencesFollowANewImport(t *testing.T) {
+	ctx := context.Background()
+	store := book.NewStore(postgrestest.New(t))
+	file := booktest.File("lantern")
+	for _, text := range []string{"We carried one old lantern up the long hill that night.", "Nobody had seen the green lantern since the end of winter."} {
+		file.Readings = []book.ImportReading{{Title: "Camp", Translation: "露營", Page: 1, Extra: true, Paragraphs: []book.Paragraph{{Text: text, Translation: "燈籠。", Focus: []string{"lantern"}}}}}
+		if err := store.Import(ctx, file); err != nil {
+			t.Fatal(err)
+		}
+		sections, err := store.Sections(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for range 2 {
+			words, err := store.Words(ctx, sections[0].WordIDs)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if words[0].Story.Text != text {
+				t.Fatalf("got %q, want %q", words[0].Story.Text, text)
+			}
+		}
+	}
+}
