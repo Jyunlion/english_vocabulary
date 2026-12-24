@@ -17,7 +17,7 @@ import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { sentenceWith } from './saved-words'
 import { DeleteArticle } from './delete-article'
-import { fromLearned, fromStudy, fromToday, lookupText, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type StudiedWord } from './api'
+import { fromLearned, fromQuestions, fromStudy, fromToday, lookupText, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type StudiedWord } from './api'
 import { savedPlace, savePlace } from './reading-place'
 import { nextStory, passedStories, suggestedStories } from './stories'
 import { WordLookup } from './word-lookup'
@@ -146,6 +146,7 @@ function Article({ reading }: { reading: Reading }) {
         }}
       />
       {own && <DeleteArticle id={id} />}
+      {!lookup && !plain && <BackToQuestions reading={reading} />}
       {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
       {plain && <WordGloss word={plain.word} meaning={meaningOf(glosses, plain.word)} sentence={plain.sentence} onClose={() => setPlain(null)} />}
     </article>
@@ -203,6 +204,18 @@ function FinishReading({ reading, onFinished }: { reading: Reading; onFinished: 
       </Button>
       <QuestionsLink reading={reading} />
       <ClozeLink reading={reading} />
+    </div>
+  )
+}
+
+function BackToQuestions({ reading }: { reading: Reading }) {
+  const { state } = useLocation() as { state: { from?: string } | null }
+  if (state?.from !== fromQuestions.from) return null
+  return (
+    <div className="sticky bottom-0 bg-background pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <Button asChild className="h-14 w-full text-lg">
+        <Link to={`${readingPath(reading.id)}/questions`}>回到題目</Link>
+      </Button>
     </div>
   )
 }

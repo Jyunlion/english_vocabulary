@@ -16,6 +16,7 @@ import { dayLabel } from './day-label'
 import { practiceLeft } from './kept-practice'
 import { canListen } from './clips'
 import { examSize, keptExam } from './exam'
+import { listeningCount, listeningKey } from './listening-words'
 import { standingsByUse } from './use-results'
 import { RecallShare, UpcomingReviews } from './recall-summary'
 
@@ -89,6 +90,7 @@ export function LearnedPage() {
                       ))}
                     </Fold>
                   )}
+                  <ListeningPractice />
                   {wordForms.length > 0 && (
                     <Fold title="選詞性" count={wordForms.length} practice="word-forms" hasSound={false} hint="同一個字的動詞、名詞、形容詞、副詞，選一個填進句子。從最近複習過的單字出題。">
                       {wordForms.map((word) => (
@@ -212,6 +214,13 @@ function UseStandings() {
   )
 }
 
+function ListeningPractice() {
+  const { data } = useLearned()
+  const count = data ? listeningCount(data) : 0
+  if (count === 0) return null
+  return <Fold title="聽句子" count={count} practice={listeningKey} hasSound={false} hint="聽一句例句，選出聽到的單字。從最近學的和常忘記的單字出題，要開聲音。" />
+}
+
 function RelatedTerms() {
   const { data } = useRelatedTerms()
   if (!data || data.related.length === 0) return null
@@ -252,9 +261,9 @@ function LearnedAffixes() {
   )
 }
 
-type FoldProps = { title: string; count: number; practiceCount?: number; startsOpen?: boolean; practice: string; hasSound: boolean; hint?: string; extra?: ReactNode; children: ReactNode[] }
+type FoldProps = { title: string; count: number; practiceCount?: number; startsOpen?: boolean; practice: string; hasSound: boolean; hint?: string; extra?: ReactNode; children?: ReactNode[] }
 
-function Fold({ title, count, practiceCount = count, startsOpen = false, practice, hasSound, hint, extra, children }: FoldProps) {
+function Fold({ title, count, practiceCount = count, startsOpen = false, practice, hasSound, hint, extra, children = [] }: FoldProps) {
   const left = practiceLeft(practice)
   return (
     <details open={startsOpen} className="group/fold border-b">
@@ -277,13 +286,15 @@ function Fold({ title, count, practiceCount = count, startsOpen = false, practic
       </div>
       {hint && <p className="mb-4 ml-4">{hint}</p>}
       {extra}
-      <ul className="mb-4 ml-4 border-t">
-        {children.map((child, index) => (
-          <li key={index} className="border-b last:border-b-0">
-            {child}
-          </li>
-        ))}
-      </ul>
+      {children.length > 0 && (
+        <ul className="mb-4 ml-4 border-t">
+          {children.map((child, index) => (
+            <li key={index} className="border-b last:border-b-0">
+              {child}
+            </li>
+          ))}
+        </ul>
+      )}
     </details>
   )
 }

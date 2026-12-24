@@ -31,7 +31,7 @@ export function splitByKind(stories: ReadingTitle[]) {
   const isFromWork = (story: ReadingTitle) => !isEasy(story) && workEnding.test(story.translation)
   return [
     { title: '簡單的短文', stories: stories.filter(isEasy) },
-    { title: '信件與公告', stories: stories.filter(isFromWork) },
+    { title: '信件、公告與對話', stories: stories.filter(isFromWork) },
     { title: '延伸短文', stories: stories.filter((story) => !isEasy(story) && !isFromWork(story)) },
   ]
 }

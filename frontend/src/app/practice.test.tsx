@@ -658,6 +658,40 @@ test('what was missed the day before is asked again in the same way with another
   expect(screen.getByRole('heading', { name: '空格裡是哪一個介系詞？' })).toBeInTheDocument()
 })
 
+test('missed questions asked again can be left halfway without losing the ones missed twice', async () => {
+  localStorage.setItem('missed-uses', JSON.stringify([7, 8].map((wordId) => ({ wordId, clue: 'preposition', on: '2026-03-01' }))))
+  const learned = { ...word, pattern: wordPattern, status: 'learning', known: false, dueInDays: 7, affix: 're-', via: null }
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [learned, { ...learned, id: 8 }], readings: [] } }]
+  open('/practice/missed-uses')
+  await screen.findByText('還剩 2 個')
+  for (const wrong of ['among', 'among']) {
+    await pastDoubleTap()
+    await userEvent.click(screen.getByRole('button', { name: wrong }))
+    await pastDoubleTap()
+    await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  }
+  cleanup()
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [learned, { ...learned, id: 8 }], readings: [] } }]
+  open('/practice/missed-uses')
+  expect(await screen.findByText('還剩 2 個')).toBeInTheDocument()
+})
+
+test('the kind missed most is offered first with the reason, and listening is offered too', async () => {
+  localStorage.setItem('use-results', JSON.stringify({ preposition: [...Array(8).fill(false), true, true], 'word-form': Array(10).fill(true) }))
+  const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
+  const heard = { ...learned, examples: [{ text: 'It is refillable.', translation: '可以補充。', focus: ['refillable'], audio: { start: 0, end: 1 } }] }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...doneToday, forgottenCount: 6 } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [heard] }], oftenForgotten: [], lookalikes: [], patterns: [learned], wordForms: [learned] } }]
+  open('/')
+  expect(await screen.findByText('「選介系詞」最近錯得最多，10 題第一次就對 2 題。')).toBeInTheDocument()
+  const seen: (string | null)[] = []
+  for (let turn = 0; turn < 4; turn += 1) {
+    await userEvent.click(screen.getByRole('button', { name: '換一個' }))
+    seen.push(screen.getByRole('heading', { name: '還有時間的話' }).parentElement!.querySelector('a')!.textContent)
+  }
+  expect(seen).toEqual(['練常忘的 6 個', '選詞性 1 題', '聽 1 句', '選介系詞 1 題'])
+})
+
 test('a finished day offers the kinds of questions that test how words are used', async () => {
   const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
   replies['GET /api/summary'] = [{ status: 200, body: doneToday }]

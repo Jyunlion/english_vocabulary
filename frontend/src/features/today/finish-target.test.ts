@@ -30,3 +30,7 @@ test('says so when no single change is enough', () => {
 test('an amount that never finishes is not suggested', () => {
   expect(describeTarget({ newPerDay: [{ count: 10, days: 40 }], reviewsPerRound: [{ count: 40, days: 0 }] }, { ...summary, newPerDay: 0 }, target).text).toBe('只調其中一個個數，4/1 前還學不完整本，最早大約 4/19 學完。')
 })
+
+test('finishing on the very day is said as such', () => {
+  expect(describeTarget({ newPerDay: [{ count: 10, days: 22 }], reviewsPerRound: [] }, { ...summary, date: '2026-03-10' }, '2026-04-01').text).toBe('只調其中一個個數，最早也要到 4/1 當天才學完。')
+})

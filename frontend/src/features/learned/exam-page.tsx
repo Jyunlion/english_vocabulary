@@ -133,6 +133,7 @@ type QuestionScreenProps = { exam: Exam; question: Question; onChanged: (exam: E
 
 function QuestionScreen({ exam, question: { headword, sentence, options }, onChanged }: QuestionScreenProps) {
   const heading = useTopOfScreen()
+  const [showsTranslation, setShowsTranslation] = useState(false)
   const isDoubleTap = useDoubleTap(exam.position)
   const unlessDoubleTap = useDoubleTapGuard(exam.position)
   const chosen = exam.answers[exam.position]
@@ -156,7 +157,13 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
           {sentence && (
             <div className="mb-6">
               <BlankedSentence example={sentence} />
-              <p className="mt-3 text-lg">{sentence.translation}</p>
+              {showsTranslation ? (
+                <p className="mt-3 text-lg">{sentence.translation}</p>
+              ) : (
+                <Button variant="ghost" className="mt-2 -ml-4 h-11 text-base text-muted-foreground" onClick={() => setShowsTranslation(true)}>
+                  看句子的中文
+                </Button>
+              )}
             </div>
           )}
           <h1 id="question" ref={heading} tabIndex={-1} className="text-xl leading-snug font-bold outline-none">
