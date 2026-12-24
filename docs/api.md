@@ -46,6 +46,8 @@
 | `GET /api/learned` | 最近 7 個有學新單字的日子各學了哪些，以及忘過兩次以上、還沒記牢的單字（最多 20 個，次數多的在前）。`recall` 只算隔天以後的複習，每個單字每天看第一次的評分；`upcoming` 是接下來 7 天到期的個數，還沒做完的算在明天。`forgottenLately`（最多 20 個）和 `sectionsLately` 算最近 7 天，第一次學的當天按忘了不算。`nearSynonyms` 是同一組至少學過兩個的單字，最近複習過的組在前，最多 10 組。`wordForms`、`patterns` 和 `collocations` 是複習過、有詞性題、介系詞題或搭配題的單字，最近複習的在前，各最多 20 個 |
 | `GET /api/history` | 每個有學習的日子，各學了幾個新單字、複習了幾個以前學過的、練習幾題、讀完幾篇短文。前兩項由 `cards` 與 `reviews` 算出，後兩項來自 `activities` |
 | `PUT`、`DELETE /api/practice-answers/{id}` | 記下或收回練習的一題 |
+| `PUT /api/use-answers/{id}` | 記下用法題（選介系詞、選搭配、選詞性、意思相近的、聽句子）第一次作答的結果：`wordId`、`clue`、`isRight`，也算一題練習。重送不會重複；收回用 `DELETE /api/practice-answers/{id}` |
+| `GET /api/use-answers` | `missed` 是答錯後還沒在之後的日子答對的題目（最多 60 個），`results` 是每種最近 30 題第一次有沒有答對，舊的在前 |
 | `GET /api/exam-results` | 最近 10 次小考的日期、答對題數與總題數，新的在前 |
 | `PUT /api/exam-results/{id}` | 記下一次小考（`correct`、`total`，總題數 1 到 100），編號由前端產生。重送不會改變第一次的結果；日期是伺服器收到的學習日。第一次記下時，也在 `activities` 依題數加入練習紀錄 |
 | `GET /api/related-terms` | 書裡各種字的個數（`size`，不重複計算）、已經記得和還沒記得的衍生字與同義字個數，以及接下來要練的最多 20 個（`terms`）與所屬的單字；沒有中文意思的不列入 |
@@ -128,7 +130,7 @@
 
 ### 備份檔
 
-- 用章節與單字辨識單字，用標題辨識讀過的短文。包含設定、評分紀錄、自己的文章、記法、配對、記得的衍生字與字首字根、練習紀錄、小考成績和自己收的字；不含書的內容與音檔。
+- 用章節與單字辨識單字，用標題辨識讀過的短文。包含設定、評分紀錄、自己的文章、記法、配對、記得的衍生字與字首字根、練習紀錄、用法題的作答、小考成績和自己收的字；不含書的內容與音檔。
 - 有單字還沒匯入或內容不正確時，整份不還原。
 - 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities`、`savedWords` 或 `examResults` 時，保留現有的；沒有 `reviewsPerRound` 時還原成 40。
 - 下載與還原都會記下日期。加上 `?automatic=true` 時不記，給裝置每週自動留一份用。

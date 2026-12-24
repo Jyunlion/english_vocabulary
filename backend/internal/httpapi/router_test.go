@@ -238,6 +238,20 @@ func TestPracticeAnswersCanBeSentTwiceAndUndone(t *testing.T) {
 	c.expect(http.StatusBadRequest, "PUT", "/api/practice-answers/first", "")
 }
 
+func TestUseAnswersAreRecordedAndListed(t *testing.T) {
+	c := newClient(t)
+	path := "/api/use-answers/0191f8a4-0000-7000-8000-000000000002"
+	c.expect(http.StatusUnauthorized, "GET", "/api/use-answers", "")
+	c.expect(http.StatusUnauthorized, "PUT", path, `{"wordId":1,"clue":"word-form","isRight":true}`)
+	c.signIn()
+	c.expect(http.StatusNoContent, "PUT", path, `{"wordId":1,"clue":"word-form","isRight":true}`)
+	c.expect(http.StatusUnprocessableEntity, "PUT", path, `{"wordId":1,"clue":"spelling","isRight":true}`)
+	c.expect(http.StatusBadRequest, "PUT", "/api/use-answers/first", `{"wordId":1,"clue":"word-form","isRight":true}`)
+	if got := strings.TrimSpace(c.expect(http.StatusOK, "GET", "/api/use-answers", "").Body.String()); !strings.HasPrefix(got, `{"missed":[],"results":{`) {
+		t.Fatalf("got %s", got)
+	}
+}
+
 func TestExamResultCanBeSentTwice(t *testing.T) {
 	c := newClient(t)
 	path := "/api/exam-results/0191f8a4-0000-7000-8000-000000000001"

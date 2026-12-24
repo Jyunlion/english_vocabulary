@@ -14,6 +14,7 @@ import { listeningKey, listeningWords } from './listening-words'
 import { missedUsesKey, wordsMissedBefore } from './missed-uses'
 import { mixedUses, mixedUsesKey } from './mixed-uses'
 import { PracticeRound } from './practice-round'
+import { useSyncedUses } from './synced-uses'
 import { relatedTermsOf } from './related-terms'
 
 const onlyClueOf: Record<string, Clue | undefined> = { 'near-synonyms': 'near-synonym', patterns: 'preposition', collocations: 'collocation', 'word-forms': 'word-form' }
@@ -103,8 +104,9 @@ export function MixedUsesPage() {
 
 export function MissedUsesPage() {
   const words = useExamWords()
+  const synced = useSyncedUses()
   return (
-    <RoundPage query={words} leaveTo="/learned">
+    <RoundPage query={words} isReady={synced.isFetchedAfterMount} leaveTo="/learned">
       {(asked) => <PracticeRound chosen={missedUsesKey} words={wordsMissedBefore(asked)} onlyClue="missed-use" />}
     </RoundPage>
   )

@@ -1,26 +1,30 @@
 import { useNames, type UseClue } from './missed-uses'
 
-type Results = Partial<Record<UseClue, boolean[]>>
+export type UseResults = Partial<Record<UseClue, boolean[]>>
 export type UseStanding = { clue: UseClue; name: string; right: number; total: number }
 
-const storageKey = 'use-results'
+export const useResultsKey = 'use-results'
 const mostKept = 30
 const enoughToTell = 10
 
-function stored(): Results {
+function stored(): UseResults {
   try {
-    return JSON.parse(localStorage.getItem(storageKey) ?? '{}') as Results
+    return JSON.parse(localStorage.getItem(useResultsKey) ?? '{}') as UseResults
   } catch {
     return {}
   }
 }
 
-function store(clue: UseClue, results: boolean[]) {
+export function replaceUseResults(results: UseResults) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ ...stored(), [clue]: results.slice(-mostKept) }))
+    localStorage.setItem(useResultsKey, JSON.stringify(results))
   } catch {
     return
   }
+}
+
+function store(clue: UseClue, results: boolean[]) {
+  replaceUseResults({ ...stored(), [clue]: results.slice(-mostKept) })
 }
 
 export function countUseAnswer(clue: UseClue, isRight: boolean) {

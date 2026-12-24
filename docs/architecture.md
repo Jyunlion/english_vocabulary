@@ -77,6 +77,7 @@ erDiagram
 | `study` | `remembered_terms` | 記得的衍生字、同義字與字首字根 |
 | `study` | `saved_words` | 讀文章時自己收的字 |
 | `study` | `activities` | 練習的每一題與讀完的每一篇 |
+| `study` | `use_answers` | 用法題每次第一次作答的結果，待考的題目和各題型成績由它算出來 |
 | `study` | `exam_results` | 每次小考的日期、答對題數與總題數 |
 | `auth` | `sessions` | 只存 token 的雜湊 |
 
@@ -103,7 +104,7 @@ erDiagram
 | Cache Storage 的 `content-copies` | 每天存一份全部單字與短文，加上其他頁面讀過的回應；匯入後重存。連不上時才用，見 `frontend/src/lib/copies.ts` | 登出時 |
 | Cache Storage 的 `device-backup` | 每 7 天自動留一份學習進度；學過的單字比原本那份少時不覆蓋 | 登入過期時保留，自己按「登出」才刪 |
 | Cache Storage 的 `shared-article` | 從別的 App 分享進來的文字，由 service worker 收下 | 打開貼文章的頁面時 |
-| `localStorage` | 還沒送出的評分、當天這一輪與隔天的份、當天的小考、練習進度、裝置設定 | 這一輪的內容和小考在登出時清掉；練習進度只存編號，登出後保留 |
+| `localStorage` | 還沒送出的評分、當天這一輪與隔天的份、當天的小考、練習進度、待考的用法題與各題型成績（打開時和伺服器對齊）、裝置設定 | 這一輪的內容和小考在登出時清掉；練習進度只存編號，登出後保留 |
 
 ## 設定、錯誤與日誌
 

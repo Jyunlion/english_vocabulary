@@ -70,18 +70,19 @@ export let replies: Record<string, Reply[]>
 
 export let requests: { key: string; body: unknown }[]
 
-export const practiceAnswers = '/api/practice-answers/'
+const practiceAnswers = /\/api\/(practice|use)-answers\//
 
 export function changesSent() {
-  return requests.map(({ key }) => key).filter((key) => !key.startsWith('GET') && !key.includes(practiceAnswers))
+  return requests.map(({ key }) => key).filter((key) => !key.startsWith('GET') && !practiceAnswers.test(key))
 }
 
 export function answersCounted() {
   const answers = new Set<string>()
-  for (const { key } of requests.filter(({ key }) => key.includes(practiceAnswers))) {
-    const [method, path] = key.split(' ')
-    if (method === 'PUT') answers.add(path)
-    else expect(answers.delete(path)).toBe(true)
+  for (const { key } of requests.filter(({ key }) => !key.startsWith('GET') && practiceAnswers.test(key))) {
+    const method = key.split(' ')[0]
+    const id = key.split('/').at(-1)!
+    if (method === 'PUT') answers.add(id)
+    else expect(answers.delete(id)).toBe(true)
   }
   return answers.size
 }
@@ -116,6 +117,7 @@ beforeEach(() => {
   replies = {
     'GET /api/session': [{ status: 204 }],
     'PUT /api/practice-answers': [{ status: 204 }],
+    'PUT /api/use-answers': [{ status: 204 }],
     'DELETE /api/practice-answers': [{ status: 204 }],
     'GET /api/summary': [{ status: 200, body: summary }],
     'GET /api/readings': [{ status: 200, body: { readings: [] } }],
@@ -132,7 +134,7 @@ beforeEach(() => {
   vi.spyOn(Math, 'random').mockReturnValue(0)
   Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = { method: 'GET' }) => {
-    const key = `${init.method} ${url.replace(/(reviews|known|practice-answers|exam-results)\/.+/, '$1')}`
+    const key = `${init.method} ${url.replace(/(reviews|known|practice-answers|use-answers|exam-results)\/.+/, '$1')}`
     requests.push({ key: `${init.method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
     const queue = replies[key]
     if (!queue) throw new Error(`unexpected request ${key}`)

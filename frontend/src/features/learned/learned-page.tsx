@@ -18,6 +18,7 @@ import { canListen } from './clips'
 import { examSize, keptExam } from './exam'
 import { listeningCount, listeningKey } from './listening-words'
 import { canMixUses, mixedSize, mixedUsesKey } from './mixed-uses'
+import { useSyncedUses } from './synced-uses'
 import { standingsByUse } from './use-results'
 import { RecallShare, UpcomingReviews } from './recall-summary'
 
@@ -207,6 +208,7 @@ function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNod
 }
 
 function UseStandings() {
+  useSyncedUses()
   const standings = standingsByUse()
   if (standings.length === 0) return null
   return (

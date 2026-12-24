@@ -24,6 +24,7 @@ import { NearSynonymCard } from './near-synonym-card'
 import { PracticeFinished } from './practice-finished'
 import { PatternCard } from './pattern-card'
 import { countUseAnswer, uncountUseAnswer } from './use-results'
+import { useAnswersPath } from './synced-uses'
 import { WordFormCard } from './word-form-card'
 
 const preloadedWords = 4
@@ -110,6 +111,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     setPicked(null)
     setTurn((previous) => previous + 1)
     if (next.pending.length === 0) void queryClient.invalidateQueries({ queryKey: ['learned'] })
+    if (next.pending.length === 0 && asksUse) void queryClient.invalidateQueries({ queryKey: ['use-answers'] })
     if (next.pending.length === 0 && areAffixes) void queryClient.invalidateQueries({ queryKey: ['affixes'] })
     if (next.pending.length === 0 && hasSaved) void queryClient.invalidateQueries({ queryKey: ['saved-words'] })
   }
@@ -119,9 +121,11 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     if (remembered && forgot) saveLater(remembered, 'DELETE')
     if (remembered && !forgot && !practice.missed.includes(word.id)) saveLater(remembered, 'PUT')
     const answerId = createUUID()
-    saveLater(answerPath(answerId), 'PUT')
     const use = isUseClue(asked) ? asked : undefined
-    if (use && !practice.missed.includes(word.id)) countUseAnswer(use, !forgot)
+    const isFirstTry = use !== undefined && !practice.missed.includes(word.id)
+    if (isFirstTry) saveLater(`${useAnswersPath}/${answerId}`, 'PUT', { wordId: word.id, clue: use, isRight: !forgot })
+    else saveLater(answerPath(answerId), 'PUT')
+    if (isFirstTry) countUseAnswer(use, !forgot)
     if (use && forgot) markMissedUse(word.id, use)
     const isSettled = use !== undefined && !forgot && settleMissedUse(word.id, use)
     const next = answer(practice, forgot, { answerId, use, isSettled })
