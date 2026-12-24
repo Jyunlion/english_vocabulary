@@ -77,6 +77,7 @@
 - `story`：延伸短文裡第一個用到它的句子，優先選這個單字學完就能讀的那一篇。不到 10 個字時連同前一句（沒有就後一句）一起給，合計不超過 30 個字。
 - `ownSentences`：自己貼的文章裡用到它的句子，最多兩篇各一句。
 - `newSentence`：練習用的新句子，沒有就是 null。
+- `pattern`：單字常接的介系詞，有 `phrase`、`meaning`、`text`、`translation`、`focus`（只有一個，就是正確的介系詞）與 `wrong`（三個錯的介系詞），沒有就是 null。舊的離線資料沒有這個欄位。
 - `related` 缺中文意思時（書上的同義字），用 `glosses` 補上。
 - 構詞的 `translation` 是自己寫的中文意思，可以省略；沒有的話畫面只顯示英文。
 
@@ -113,6 +114,7 @@
 | `guides` | 書裡的說明，圖片用 base64 | 同標題取代全部頁面 |
 | `affixes` | 附錄的字首字根表 | 整份取代 |
 | `sentences` | 練習用的新句子，每個單字最多一句 | 整份取代 |
+| `patterns` | 單字常接的介系詞，每個單字最多一個。`focus` 要出現在 `phrase` 和 `text` 裡，`wrong` 剛好 3 個，彼此和答案都不同 | 整份取代 |
 | `glosses` | 常用字的簡單意思，字一律小寫 | 整份取代 |
 
 `questions` 每題有 `question`、`answer`、`distractors`（剛好 3 個，彼此和答案都不同）、`paragraph`（從 1 開始的段落編號，要在這篇裡）與 `explanation`（中文解釋），都必填。
