@@ -49,43 +49,44 @@ type Day struct {
 }
 
 type Summary struct {
-	Date               string     `json:"date"`
-	ReviewsDue         int        `json:"reviewsDue"`
-	ReviewsInRound     int        `json:"reviewsInRound"`
-	RoundFinished      bool       `json:"roundFinished"`
-	NewInRound         int        `json:"newInRound"`
-	RepeatsInRound     int        `json:"repeatsInRound"`
-	ToRecall           int        `json:"toRecall"`
-	ExtraWordsPaused   bool       `json:"extraWordsPaused"`
-	NewGoal            int        `json:"newGoal"`
-	IntroducedToday    int        `json:"introducedToday"`
-	KnownToday         int        `json:"knownToday"`
-	ReviewedToday      int        `json:"reviewedToday"`
-	DueTomorrow        int        `json:"dueTomorrow"`
-	NewPerDay          int        `json:"newPerDay"`
-	ReviewsPerRound    int        `json:"reviewsPerRound"`
-	Streak             int        `json:"streak"`
-	Days               []Day      `json:"days"`
-	WordCount          int        `json:"wordCount"`
-	LearnedCount       int        `json:"learnedCount"`
-	NotIntroduced      int        `json:"notIntroduced"`
-	LearnedThroughPage int        `json:"learnedThroughPage"`
-	BackupOverdue      bool       `json:"backupOverdue"`
-	SectionsFinished   []string   `json:"sectionsFinished"`
-	StartedOn          string     `json:"startedOn"`
-	ActiveDayCount     int        `json:"activeDayCount"`
-	FirmCount          int        `json:"firmCount"`
-	WeekLearned        int        `json:"weekLearned"`
-	WeekFirm           int        `json:"weekFirm"`
-	MonthLearned       int        `json:"monthLearned"`
-	MonthFirm          int        `json:"monthFirm"`
-	Overcame           []Overcome `json:"overcame"`
-	ForgottenCount     int        `json:"forgottenCount"`
-	DaysToFinish       int        `json:"daysToFinish"`
-	ActiveLately       int        `json:"activeLately"`
-	LatelyDays         int        `json:"latelyDays"`
-	DaysToFinishAtPace int        `json:"daysToFinishAtPace"`
-	DaysToCatchUp      int        `json:"daysToCatchUp"`
+	Date               string        `json:"date"`
+	ReviewsDue         int           `json:"reviewsDue"`
+	ReviewsInRound     int           `json:"reviewsInRound"`
+	RoundFinished      bool          `json:"roundFinished"`
+	NewInRound         int           `json:"newInRound"`
+	RepeatsInRound     int           `json:"repeatsInRound"`
+	ToRecall           int           `json:"toRecall"`
+	ExtraWordsPaused   bool          `json:"extraWordsPaused"`
+	NewGoal            int           `json:"newGoal"`
+	IntroducedToday    int           `json:"introducedToday"`
+	KnownToday         int           `json:"knownToday"`
+	ReviewedToday      int           `json:"reviewedToday"`
+	DueTomorrow        int           `json:"dueTomorrow"`
+	NewPerDay          int           `json:"newPerDay"`
+	ReviewsPerRound    int           `json:"reviewsPerRound"`
+	Streak             int           `json:"streak"`
+	Days               []Day         `json:"days"`
+	WordCount          int           `json:"wordCount"`
+	LearnedCount       int           `json:"learnedCount"`
+	NotIntroduced      int           `json:"notIntroduced"`
+	LearnedThroughPage int           `json:"learnedThroughPage"`
+	BackupOverdue      bool          `json:"backupOverdue"`
+	SectionsFinished   []string      `json:"sectionsFinished"`
+	StartedOn          string        `json:"startedOn"`
+	ActiveDayCount     int           `json:"activeDayCount"`
+	FirmCount          int           `json:"firmCount"`
+	WeekLearned        int           `json:"weekLearned"`
+	WeekFirm           int           `json:"weekFirm"`
+	MonthLearned       int           `json:"monthLearned"`
+	MonthFirm          int           `json:"monthFirm"`
+	Overcame           []Overcome    `json:"overcame"`
+	RecalledAgain      RecalledAgain `json:"recalledAgain"`
+	ForgottenCount     int           `json:"forgottenCount"`
+	DaysToFinish       int           `json:"daysToFinish"`
+	ActiveLately       int           `json:"activeLately"`
+	LatelyDays         int           `json:"latelyDays"`
+	DaysToFinishAtPace int           `json:"daysToFinishAtPace"`
+	DaysToCatchUp      int           `json:"daysToCatchUp"`
 }
 
 type QueueItem struct {
@@ -355,6 +356,9 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		return Summary{}, err
 	}
 	if summary.Overcame, err = s.store.overcameOn(ctx, p.today); err != nil {
+		return Summary{}, err
+	}
+	if summary.RecalledAgain, err = s.store.recalledAgainOn(ctx, p.today); err != nil {
 		return Summary{}, err
 	}
 	often, err := s.store.oftenForgotten(ctx, oftenForgottenTimes, oftenForgottenLimit)

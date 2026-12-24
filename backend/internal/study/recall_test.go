@@ -151,3 +151,29 @@ func TestWordsThatUsedToBeForgottenAreNamedOnceRemembered(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+func TestWordsMissedLastTimeAreCountedWhenAskedAgain(t *testing.T) {
+	f := newFixture(t, 3)
+	items := f.queue()
+	missed, stillMissed, remembered := items[0].Word.ID, items[1].Word.ID, items[2].Word.ID
+	for _, id := range []int64{missed, stillMissed, remembered} {
+		f.learn(id)
+	}
+	f.now = f.now.AddDate(0, 0, 10)
+	for _, id := range []int64{missed, stillMissed} {
+		f.review(id, study.Forgot)
+		f.review(id, study.Recalled)
+	}
+	f.review(remembered, study.Recalled)
+	if got := f.summary().RecalledAgain; got != (study.RecalledAgain{}) {
+		t.Fatalf("got %+v on the day they were missed", got)
+	}
+	f.now = f.now.AddDate(0, 0, 60)
+	f.review(missed, study.Recalled)
+	f.review(stillMissed, study.Forgot)
+	f.review(stillMissed, study.Recalled)
+	f.review(remembered, study.Recalled)
+	if got := f.summary().RecalledAgain; got != (study.RecalledAgain{Asked: 2, Recalled: 1}) {
+		t.Fatalf("got %+v", got)
+	}
+}

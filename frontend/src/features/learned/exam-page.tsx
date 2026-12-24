@@ -12,7 +12,7 @@ import { studyDay } from '@/lib/kept-today'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useReviewTomorrow } from './api'
 import { dayLabel } from './day-label'
-import { choose, drawQuestions, examSize, gainOverLast, goTo, keepExam, keptExam, learnedOnce, marked, nextPosition, rememberedAbout, startExam, unansweredIn, type Exam, type Question } from './exam'
+import { choose, drawQuestions, examSize, gainOverLast, goTo, keepExam, keptExam, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type Question } from './exam'
 import { useExamResults, useExamWords, useSubmitExam } from './exam-api'
 import { forgetPractice } from './kept-practice'
 
@@ -262,7 +262,7 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
   const answers = marked(exam)
   const right = answers.filter(({ isRight }) => isRight)
   const wrong = answers.filter(({ isRight }) => !isRight)
-  const remembered = rememberedAbout(right.length, exam)
+  const remembered = rememberedBetween(right.length, exam)
   const review = useReviewTomorrow(onScheduled)
   const position = results.findIndex(({ id }) => id === exam.id)
   const gain = position < 0 ? null : gainOverLast(results.slice(position))
@@ -274,7 +274,11 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
           {answers.length} 題答對 {right.length} 題
         </h1>
         {gain !== null && <p className="mt-3 text-lg">{gain > 0 ? `比上次多答對 ${gain} 題。` : '和上次一樣。'}</p>}
-        {remembered > 0 && <p className="mt-3">照這個比例，學過的 {exam.learnedCount} 個大約記得 {remembered} 個。只考 {answers.length} 題，會有誤差。</p>}
+        {remembered && (
+          <p className="mt-3">
+            只考 {answers.length} 題抓不準，學過的 {exam.learnedCount} 個大約記得 {remembered.fewest} 到 {remembered.most} 個。
+          </p>
+        )}
         {wrong.length > 0 && (
           <>
             <h2 className="mt-7 text-xl font-bold">可以再看看的 {wrong.length} 個</h2>

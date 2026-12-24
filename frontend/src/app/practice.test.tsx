@@ -94,7 +94,7 @@ test('practicing forgotten words repeats the unsure ones and leaves the reviews 
   await userEvent.click(screen.getByRole('link', { name: '回到今天' }))
   await userEvent.click(await screen.findByRole('link', { name: '常忘記的這一輪做完了，其中還不熟的有 1 個' }))
   await userEvent.click(await screen.findByRole('button', { name: '明天複習這 1 個' }))
-  expect(await screen.findByText('好，明天會先複習這幾個。')).toBeInTheDocument()
+  expect(await screen.findByText('好，明天會先複習這幾個。答錯表示還不熟，先不算記牢。')).toBeInTheDocument()
   expect(requests.at(-1)?.body).toEqual({ wordIds: [word.id] })
 })
 
