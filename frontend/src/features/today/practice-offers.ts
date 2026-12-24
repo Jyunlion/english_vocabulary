@@ -5,7 +5,7 @@ import { useLearned, useRelatedTerms } from '@/features/learned/api'
 import { examSize, isExamDue, keptExam } from '@/features/learned/exam'
 import { useExamResults } from '@/features/learned/exam-api'
 import { practiceLeft, wasPractised } from '@/features/learned/kept-practice'
-import { listeningCount } from '@/features/learned/listening-words'
+import { listeningCount, listeningKey } from '@/features/learned/listening-words'
 import { canMixUses, mixedSize, mixedUsesKey, weakestInMix } from '@/features/learned/mixed-uses'
 import { missedUseCount } from '@/features/learned/missed-uses'
 import { standingsByUse } from '@/features/learned/use-results'
@@ -41,13 +41,13 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
   const standings = standingsByUse()
   const weakest = standings.length > 1 ? standings[0] : undefined
 
-  const uses = learnedCount < fewestForUses ? [] : [
+  const uses = [
     wordForms.length > 0 && { clue: 'word-form', name: 'word-forms', lead: '句子裡要用名詞、動詞還是形容詞？', action: `選詞性 ${wordForms.length} 題`, to: '/practice/word-forms' },
     patterns.length > 0 && { clue: 'preposition', name: 'patterns', lead: '學過的單字後面要接哪個介系詞？', action: `選介系詞 ${patterns.length} 題`, to: '/practice/patterns' },
     collocations.length > 0 && { clue: 'collocation', name: 'collocations', lead: '學過的單字常和哪個字一起用？', action: `選搭配 ${collocations.length} 題`, to: '/practice/collocations' },
     nearSynonyms.length > 0 && { clue: 'near-synonym', name: 'near-synonyms', lead: '中文意思很像的單字，句子裡該用哪一個？', action: `選單字 ${nearSynonyms.length} 題`, to: '/practice/near-synonyms' },
     listening > 0 && { clue: 'heard-sentence', name: 'listening', lead: '方便開聲音的話，聽一句例句，選出聽到的單字。', action: `聽 ${listening} 句`, to: '/practice/listening' },
-  ].filter((use) => use !== false)
+  ].filter((use) => use !== false).filter(({ name }) => learnedCount >= fewestForUses || name === listeningKey)
 
   const canMix = learnedCount >= fewestForUses && learned.data !== undefined && canMixUses(learned.data)
   const weakestMixed = learned.data && canMix ? weakestInMix(learned.data) : undefined
