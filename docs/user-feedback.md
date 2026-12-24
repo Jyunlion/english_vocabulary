@@ -102,7 +102,7 @@
 | 2 | 困惑 | 考試日期 | 「下次複習排到考試以後，會不會忘光？」 | 嚴重 | 部分採納：說明原因；不改複習安排，因為排在那天就是預計那時還想得起來 | [PR 151](https://github.com/Jyunlion/english_vocabulary/pull/151) |
 | 3 | 困惑 | 選詞性 | 「答錯了，但不知道為什麼」 | 嚴重 | 採納：每題寫一句理由 | [PR 151](https://github.com/Jyunlion/english_vocabulary/pull/151) |
 | 4 | 困惑 | 選詞性入口 | 「藏在其他練法裡，題數也對不上」 | 輕微 | 採納：加入口，按鈕寫明幾個有題目 | [PR 151](https://github.com/Jyunlion/english_vocabulary/pull/151) |
-| 5 | 困惑 | 選詞性重問 | 「又是同一句，靠記答案就過」 | 輕微 | 採納，之後做：需要另外寫第二句。結果列主單字維持不變 | #267 |
+| 5 | 困惑 | 選詞性重問 | 「又是同一句，靠記答案就過」 | 輕微 | 採納：重問時換第二句。結果列主單字維持不變 | [PR 152](https://github.com/Jyunlion/english_vocabulary/pull/152) |
 | 6 | 困惑 | 考試日期 | 「設完就看不到了」 | 輕微 | 採納：標題寫出日期 | [PR 151](https://github.com/Jyunlion/english_vocabulary/pull/151) |
 | 7 | 困惑 | 改每天個數 | 「5 個改 10 個，為什麼今天多 4 個？」 | 輕微 | 不採納：複習累積時會少排，畫面已有說明 |  |
 | 8 | 想要 | 考試日期 | 「建議的個數想直接按」 | 輕微 | 採納 | [PR 151](https://github.com/Jyunlion/english_vocabulary/pull/151) |
