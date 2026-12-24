@@ -3,7 +3,7 @@ import type { Clue as CardClue } from '@/features/study/card'
 import { keep, kept } from '@/lib/kept-today'
 import type { UseClue } from './missed-uses'
 
-export type SingleClue = CardClue | 'choice' | 'fill-in' | UseClue
+export type SingleClue = CardClue | 'choice' | 'fill-in' | 'heard-sentence' | UseClue
 export type Clue = SingleClue | 'mixed' | 'missed-use'
 type Step = { wordId: number; forgot: boolean; wasMissed: boolean; answerId?: string; use?: UseClue; isSettled?: boolean }
 
@@ -13,7 +13,7 @@ type AllStored = Record<string, Stored>
 
 const storageKey = 'practices'
 const clueKey = 'practice-clue'
-const cluesOfSomeWords: Clue[] = ['preposition', 'word-form']
+const cluesOfSomeWords: Clue[] = ['preposition', 'word-form', 'heard-sentence']
 const mostSteps = 10
 
 export function readingPath(id: number | string) {
@@ -123,9 +123,9 @@ export function answer(practice: Practice, forgot: boolean, details: Pick<Step, 
   }
 }
 
-export function onlyThoseWith(material: 'pattern' | 'wordForm', clue: SingleClue, practice: Practice): Practice {
-  const pending = practice.pending.filter((word) => word[material])
-  const skipped = practice.pending.filter((word) => !word[material]).map(({ id }) => id)
+export function onlyThoseWith(material: (word: StudiedWord) => unknown, clue: SingleClue, practice: Practice): Practice {
+  const pending = practice.pending.filter(material)
+  const skipped = practice.pending.filter((word) => !material(word)).map(({ id }) => id)
   return { ...practice, clue, pending, skipped, total: practice.total - skipped.length }
 }
 

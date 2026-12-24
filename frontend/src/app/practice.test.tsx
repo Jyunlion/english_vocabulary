@@ -340,6 +340,35 @@ test('listening practice hides the word until the answer is shown', async () => 
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
 })
 
+test('a word is picked out of a sentence that is only heard', async () => {
+  const audio = { start: 0, end: 1 }
+  const words = ['lamp', 'lamb', 'damp', 'camp'].map((headword, index) => ({
+    ...word,
+    id: index + 1,
+    headword,
+    pronunciations: [headword],
+    examples: index === 0 ? [{ text: 'She left the lamp on.', translation: '她沒關燈。', focus: ['lamp'], audio }] : [],
+    status: 'learning',
+    known: false,
+    dueInDays: 7,
+  }))
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words }], lookalikes: [], oftenForgotten: [] } }]
+  replies['GET /api/audio/1'] = [{ status: 404 }]
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words, readings: [] } }]
+  open('/practice/2026-03-09')
+  await pickClue('聽句子，選出聽到的單字（1 個有題目）')
+  expect(await screen.findByRole('heading', { name: '句子裡有哪一個單字？' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '再聽一次' })).toBeInTheDocument()
+  expect(document.body).not.toHaveTextContent('She left')
+  await userEvent.click(screen.getByRole('button', { name: '聽不清楚，看句子' }))
+  expect(document.body).toHaveTextContent(/She left the\s+on\./)
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'lamp' }))
+  expect(screen.getByRole('status')).toHaveTextContent('答對了')
+  expect(document.body).toHaveTextContent('She left the lamp on.')
+  expect(screen.getByText('她沒關燈。')).toBeInTheDocument()
+})
+
 test('words that are often forgotten can be practised once the day is done', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4, forgottenCount: 6 } }]
   replies['GET /api/related-terms'] = [{ status: 200, body: { size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 0, waiting: 1, terms: ['refillability'], words: [{ ...word, related: [{ kind: 'derivative', term: 'refillability', partOfSpeech: '名', meaning: '可補充性' }], status: 'learning', known: false, dueInDays: 7 }] } }]

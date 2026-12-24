@@ -17,10 +17,11 @@ type Props = BlankCardProps & {
   options: Option[]
   answer: string
   areShort?: boolean
+  prompt?: ReactNode
   children?: ReactNode
 }
 
-export function BlankCard({ sentence, question, options, answer, areShort = false, children, chosen, onChosen, onAnswered }: Props) {
+export function BlankCard({ sentence, question, options, answer, areShort = false, prompt, children, chosen, onChosen, onAnswered }: Props) {
   const [shown] = useState(() => shuffled(options))
   const isRight = chosen === answer
   const heading = useChoiceCard({ terms: shown.map(({ term }) => term), chosen, onChosen, onNext: () => onAnswered(isRight) })
@@ -35,7 +36,7 @@ export function BlankCard({ sentence, question, options, answer, areShort = fals
               <Highlighted example={sentence} />
             </p>
           ) : (
-            <BlankedSentence example={sentence} />
+            (prompt ?? <BlankedSentence example={sentence} />)
           )}
           <h1 ref={heading} tabIndex={-1} className="mt-6 text-xl leading-snug font-bold outline-none">
             {question}
