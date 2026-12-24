@@ -15,6 +15,8 @@ export type Marked = Pick<Example, 'text' | 'focus'>
 
 export type Pattern = { phrase: string; meaning: string; text: string; translation: string; focus: string[]; wrong: string[] }
 
+export type WordForm = { text: string; translation: string; focus: string[]; forms: (Sense & { term: string })[] }
+
 export type NearSynonym = { difference: string; text: string; translation: string; focus: string[]; others: { headword: string; meaning: string; difference: string }[] }
 
 export type Word = {
@@ -28,6 +30,7 @@ export type Word = {
   story: { readingId: number; title: string; text: string; focus: string[]; paragraphTranslation: string } | null
   newSentence?: Pick<Example, 'text' | 'translation' | 'focus'> | null
   pattern?: Pattern | null
+  wordForm?: WordForm | null
   nearSynonym?: NearSynonym | null
   pronunciations: string[]
   audio: Clip | null

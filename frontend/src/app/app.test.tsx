@@ -1405,6 +1405,29 @@ test('a double tap neither answers nor skips a preposition question', async () =
   expect(screen.getByRole('status')).toHaveTextContent('答對了')
 })
 
+test('the right form of a word is picked out of four', async () => {
+  const wordForm = {
+    text: 'They refilled the jug quickly.',
+    translation: '他們很快就把水壺裝滿。',
+    focus: ['quickly'],
+    forms: [['quickly', '副', '很快地'], ['quick', '形', '快的'], ['quickness', '名', '敏捷'], ['quicken', '動', '加快']].map(([term, partOfSpeech, meaning]) => ({ term, partOfSpeech, meaning })),
+  }
+  const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
+  const words = [{ ...learned, wordForm }, { ...learned, id: 8, headword: 'lamp' }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words }], oftenForgotten: [] } }]
+  open('/practice/2026-03-09')
+  await userEvent.click(await screen.findByRole('button', { name: '四個選一個，選詞性' }))
+  expect(screen.getByRole('heading', { name: '空格裡要用哪一個詞性？' })).toHaveFocus()
+  expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
+  expect(document.body).not.toHaveTextContent('副詞')
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'quickly' }))
+  expect(screen.getByRole('status')).toHaveTextContent('答對了')
+  expect(document.body).toHaveTextContent('副詞')
+  expect(document.body).toHaveTextContent('形容詞')
+  expect(screen.getByText(wordForm.translation)).toBeInTheDocument()
+})
+
 test('words without a pattern come back when the kind of practice changes', async () => {
   await userEvent.click(await openPrepositionPractice())
   await userEvent.click(screen.getByRole('button', { name: '換練法' }))

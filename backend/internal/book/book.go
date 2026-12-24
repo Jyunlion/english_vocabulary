@@ -57,6 +57,7 @@ type Word struct {
 	Story        *StorySentence  `json:"story"`
 	NewSentence  *NewSentence    `json:"newSentence"`
 	Pattern      *Pattern        `json:"pattern"`
+	WordForm     *WordForm       `json:"wordForm"`
 	NearSynonym  *NearSynonym    `json:"nearSynonym"`
 	OwnSentences []StorySentence `json:"ownSentences"`
 	Detail

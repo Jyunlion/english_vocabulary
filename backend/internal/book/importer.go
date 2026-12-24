@@ -16,6 +16,7 @@ type ImportFile struct {
 	Guides       []ImportGuide        `json:"guides"`
 	Sentences    []ImportSentence     `json:"sentences"`
 	Patterns     []ImportPattern      `json:"patterns"`
+	WordForms    []ImportWordForm     `json:"wordForms"`
 	NearSynonyms []ImportNearSynonyms `json:"nearSynonyms"`
 	Glosses      []Gloss              `json:"glosses"`
 }
@@ -61,8 +62,8 @@ func (f ImportFile) WordCount() int {
 }
 
 func (f ImportFile) validate() error {
-	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 && len(f.Guides) == 0 && len(f.Sentences) == 0 && len(f.Patterns) == 0 && len(f.NearSynonyms) == 0 && len(f.Glosses) == 0 {
-		return errors.New("content has no sections, readings, affixes, guides, sentences, patterns, near synonyms or glosses")
+	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 && len(f.Guides) == 0 && len(f.Sentences) == 0 && len(f.Patterns) == 0 && len(f.WordForms) == 0 && len(f.NearSynonyms) == 0 && len(f.Glosses) == 0 {
+		return errors.New("content has no sections, readings, affixes, guides, sentences, patterns, word forms, near synonyms or glosses")
 	}
 	var problems []error
 	for _, section := range f.Sections {
@@ -118,6 +119,16 @@ func (f ImportFile) validate() error {
 		seenPatterns[pattern.Headword] = true
 		if err := pattern.validate(); err != nil {
 			problems = append(problems, fmt.Errorf("pattern for %q: %w", pattern.Headword, err))
+		}
+	}
+	seenWordForms := map[string]bool{}
+	for _, wordForm := range f.WordForms {
+		if seenWordForms[wordForm.Headword] {
+			problems = append(problems, fmt.Errorf("duplicate word form for %q", wordForm.Headword))
+		}
+		seenWordForms[wordForm.Headword] = true
+		if err := wordForm.validate(); err != nil {
+			problems = append(problems, fmt.Errorf("word form for %q: %w", wordForm.Headword, err))
 		}
 	}
 	seenNearSynonyms := map[string]bool{}
