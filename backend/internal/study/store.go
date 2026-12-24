@@ -104,10 +104,17 @@ func (s *Store) daysForgotten(ctx context.Context, wordIDs []int64) (map[int64]i
 		GROUP BY word_id`, wordIDs, Forgot)
 }
 
+func (s *Store) reviewDaysBefore(ctx context.Context, wordIDs []int64, day time.Time) (map[int64]int, error) {
+	return s.countByWord(ctx, `
+		SELECT word_id, count(DISTINCT reviewed_on) FROM reviews
+		WHERE word_id = ANY($1) AND reviewed_on < $2
+		GROUP BY word_id`, wordIDs, day)
+}
+
 func (s *Store) countByWord(ctx context.Context, query string, args ...any) (map[int64]int, error) {
 	rows, err := s.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("count forgotten reviews: %w", err)
+		return nil, fmt.Errorf("count reviews: %w", err)
 	}
 	counts := map[int64]int{}
 	var id int64
@@ -117,7 +124,7 @@ func (s *Store) countByWord(ctx context.Context, query string, args ...any) (map
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("read forgotten reviews: %w", err)
+		return nil, fmt.Errorf("read review counts: %w", err)
 	}
 	return counts, nil
 }
