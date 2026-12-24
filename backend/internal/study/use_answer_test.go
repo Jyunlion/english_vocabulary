@@ -185,6 +185,35 @@ func TestOnlyTheFirstAnswerToAReadingCounts(t *testing.T) {
 	}
 }
 
+func TestMissedReadingAnswerWaitsUntilItIsRightOnALaterDay(t *testing.T) {
+	f, reading := readingFixture(t)
+	missed := func(gaps, questions int, on string) {
+		t.Helper()
+		got := f.readingTitles()[0]
+		if got.GapsMissed != gaps || got.QuestionsMissed != questions || (got.MissedOn == nil) != (on == "") || got.MissedOn != nil && *got.MissedOn != on {
+			t.Fatalf("got %d, %d, %v, want %d, %d, %q", got.GapsMissed, got.QuestionsMissed, got.MissedOn, gaps, questions, on)
+		}
+	}
+	missed(0, 0, "")
+	f.answerReading(reading, "passage-gap", 1, false)
+	f.answerReading(reading, "reading-question", 1, false)
+	f.answerReading(reading, "reading-question", 2, true)
+	f.answerReading(reading, "passage-gap", 1, true)
+	missed(1, 1, "2026-03-10")
+	f.now = f.now.AddDate(0, 0, 3)
+	f.answerReading(reading, "passage-gap", 1, true)
+	f.answerReading(reading, "reading-question", 1, false)
+	f.answerReading(reading, "reading-question", 2, false)
+	missed(0, 1, "2026-03-13")
+	if got, want := f.useAnswers().Results["reading-question"], []bool{false, true}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	if err := f.service.Restore(context.Background(), f.backup()); err != nil {
+		t.Fatal(err)
+	}
+	missed(0, 1, "2026-03-13")
+}
+
 func TestBackupKeepsReadingAnswers(t *testing.T) {
 	source, reading := readingFixture(t)
 	source.answerReading(reading, "passage-gap", 1, true)

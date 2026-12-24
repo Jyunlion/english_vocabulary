@@ -22,13 +22,15 @@ type ReadingAnswer struct {
 }
 
 type BackupReadingAnswer struct {
-	ID         uuid.UUID `json:"id"`
-	Title      string    `json:"title"`
-	Kind       string    `json:"kind"`
-	Place      int       `json:"place"`
-	IsRight    bool      `json:"isRight"`
-	AnsweredOn time.Time `json:"answeredOn"`
-	AnsweredAt time.Time `json:"answeredAt"`
+	ID          uuid.UUID  `json:"id"`
+	Title       string     `json:"title"`
+	Kind        string     `json:"kind"`
+	Place       int        `json:"place"`
+	IsRight     bool       `json:"isRight"`
+	AnsweredOn  time.Time  `json:"answeredOn"`
+	AnsweredAt  time.Time  `json:"answeredAt"`
+	RedoneOn    *time.Time `json:"redoneOn"`
+	RedoneRight bool       `json:"redoneRight"`
 }
 
 func (a BackupReadingAnswer) valid() bool {
@@ -47,7 +49,9 @@ func (s *Service) RecordReadingAnswer(ctx context.Context, id uuid.UUID, answer 
 		_, err := tx.Exec(ctx, `
 			INSERT INTO reading_answers (id, reading_id, kind, place, is_right, answered_on, answered_at)
 			SELECT $1, id, $3, $4, $5, $6, $7 FROM readings WHERE id = $2
-			ON CONFLICT DO NOTHING`,
+			ON CONFLICT (reading_id, kind, place) DO UPDATE
+			SET redone_on = excluded.answered_on, redone_right = excluded.is_right
+			WHERE NOT reading_answers.is_right AND reading_answers.answered_on < excluded.answered_on`,
 			id, answer.ReadingID, answer.Kind, answer.Place, answer.IsRight, s.Today(), s.now())
 		return err
 	})
@@ -59,7 +63,7 @@ func (s *Service) RecordReadingAnswer(ctx context.Context, id uuid.UUID, answer 
 
 func backupReadingAnswers(ctx context.Context, tx pgx.Tx) ([]BackupReadingAnswer, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT a.id, r.title, a.kind, a.place, a.is_right, a.answered_on, a.answered_at
+		SELECT a.id, r.title, a.kind, a.place, a.is_right, a.answered_on, a.answered_at, a.redone_on, a.redone_right
 		FROM reading_answers a JOIN readings r ON r.id = a.reading_id
 		ORDER BY a.answered_at, a.id`)
 	if err != nil {
@@ -77,10 +81,10 @@ func restoreReadingAnswers(ctx context.Context, tx pgx.Tx, answers []BackupReadi
 	}
 	for _, a := range answers {
 		_, err := tx.Exec(ctx, `
-			INSERT INTO reading_answers (id, reading_id, kind, place, is_right, answered_on, answered_at)
-			SELECT $1, id, $3, $4, $5, $6, $7 FROM readings WHERE title = $2
+			INSERT INTO reading_answers (id, reading_id, kind, place, is_right, answered_on, answered_at, redone_on, redone_right)
+			SELECT $1, id, $3, $4, $5, $6, $7, $8, $9 FROM readings WHERE title = $2
 			ON CONFLICT DO NOTHING`,
-			a.ID, a.Title, a.Kind, a.Place, a.IsRight, a.AnsweredOn, a.AnsweredAt)
+			a.ID, a.Title, a.Kind, a.Place, a.IsRight, a.AnsweredOn, a.AnsweredAt, a.RedoneOn, a.RedoneRight)
 		if err != nil {
 			return err
 		}
