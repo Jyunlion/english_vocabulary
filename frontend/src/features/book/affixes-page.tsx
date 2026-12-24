@@ -1,5 +1,5 @@
-import { ChevronLeft } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router'
+import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -31,10 +31,7 @@ export function AffixesPage() {
   ].filter(({ value }) => value === filter || value === 'all' || filterAffixes(affixes.data ?? [], value as AffixFilter).length > 0)
   return (
     <>
-      <Link to="/book" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
-        <ChevronLeft className="size-5" />
-        全書
-      </Link>
+      <BackLink to="/book" label="全書" />
       <h1 className="text-3xl font-bold">字首字根一覽表</h1>
       <p className="mt-3">每個都附一個常見的單字，幫你記住它的意思。</p>
       <WordPartsGuide />

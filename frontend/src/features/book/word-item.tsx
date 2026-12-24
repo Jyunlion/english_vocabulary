@@ -1,4 +1,5 @@
 import { ChevronDown } from 'lucide-react'
+import { KeptDetails } from '@/components/kept-details'
 import { PlayButton } from '@/components/word/play-button'
 import { WordDetail } from '@/components/word/word-detail'
 import { WordFrequency } from '@/components/word/word-frequency'
@@ -17,7 +18,7 @@ function isLetter(affix: string) {
 
 export function WordItem({ word, affix, note, showsPage, via, player }: WordItemProps) {
   return (
-    <details className="group">
+    <KeptDetails name={`word ${word.id}`} className="group">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
           <span className="min-w-0 flex-[1_1_8rem]">
@@ -60,6 +61,6 @@ export function WordItem({ word, affix, note, showsPage, via, player }: WordItem
         <WordDetail word={word} player={player} />
         <WordStanding word={word} />
       </div>
-    </details>
+    </KeptDetails>
   )
 }

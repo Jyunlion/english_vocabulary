@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { Link } from 'react-router'
+import { KeptDetails } from '@/components/kept-details'
 import { useSummary } from '@/lib/summary'
 import { savedPlace } from './reading-place'
 import { splitByKind } from './stories'
@@ -27,7 +28,7 @@ export function ReadingLists() {
         </Link>
       )}
       {guides.length > 0 && (
-        <details className="group border-b">
+        <KeptDetails name="guides" className="group border-b">
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
             <h2 className="flex-1 group-open:font-bold">學習方法與使用說明</h2>
             <span className="text-muted-foreground">{guides.length} 篇</span>
@@ -45,7 +46,7 @@ export function ReadingLists() {
               </li>
             ))}
           </ul>
-        </details>
+        </KeptDetails>
       )}
       <ReadingList title="書裡的短文" readings={book} />
       {splitByKind(extra).map(({ title, stories }) => (
@@ -73,7 +74,7 @@ function ReadingList({ title, readings, learnedThroughPage = Infinity }: Reading
   const foldsFinished = readings.length > longListSize && finished.length > 0
   const listed = foldsFinished ? readings.filter((reading) => !reading.finished) : readings
   return (
-    <details className="group border-b">
+    <KeptDetails name={title} className="group border-b">
       <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
         <h2 className="min-w-[5em] flex-1 group-open:font-bold">{title}</h2>
         <span className="text-muted-foreground">
@@ -82,7 +83,7 @@ function ReadingList({ title, readings, learnedThroughPage = Infinity }: Reading
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
       </summary>
       {foldsFinished && (
-        <details className="group/finished ml-4 border-t">
+        <KeptDetails name={`${title} finished`} className="group/finished ml-4 border-t">
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
             <span className="flex-1 group-open/finished:font-bold">讀過的 {finished.length} 篇</span>
             <ChevronDown aria-hidden className="size-5 shrink-0 group-open/finished:rotate-180" />
@@ -94,7 +95,7 @@ function ReadingList({ title, readings, learnedThroughPage = Infinity }: Reading
               </li>
             ))}
           </ul>
-        </details>
+        </KeptDetails>
       )}
       <ul className="mb-4 ml-4 border-t">
         {listed.map((reading) => (
@@ -103,7 +104,7 @@ function ReadingList({ title, readings, learnedThroughPage = Infinity }: Reading
           </li>
         ))}
       </ul>
-    </details>
+    </KeptDetails>
   )
 }
 

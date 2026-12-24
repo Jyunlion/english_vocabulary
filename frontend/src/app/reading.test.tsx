@@ -434,3 +434,20 @@ test('finished stories fold away once the list is long', async () => {
   expect(within(folded).getAllByRole('link', { hidden: true })).toHaveLength(2)
   expect(screen.getAllByRole('link', { name: /^Story/, hidden: true })).toHaveLength(11)
 })
+
+test('going back finds the list as it was left', async () => {
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [forgottenStory] } }]
+  replies['GET /api/readings/3'] = [{ status: 200, body: forgottenStory }]
+  open('/book')
+  const list = () => screen.getByRole('heading', { name: '延伸短文' }).closest('details') as HTMLDetailsElement
+  await screen.findByRole('heading', { name: '延伸短文' })
+  expect(list()).not.toHaveAttribute('open')
+  await userEvent.click(screen.getByRole('heading', { name: '延伸短文' }))
+  await waitFor(() => expect(list()).toHaveAttribute('open'))
+  await userEvent.click(screen.getByRole('link', { name: /Two Pens/ }))
+  await screen.findByRole('heading', { name: 'Two Pens' })
+  const back = screen.getAllByRole('link', { name: '全書' }).at(-1) as HTMLElement
+  await userEvent.click(back)
+  await screen.findByRole('heading', { name: '延伸短文' })
+  expect(list()).toHaveAttribute('open')
+})
