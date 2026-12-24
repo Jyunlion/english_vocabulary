@@ -7,7 +7,7 @@
 - 路由以 `/api` 開頭，資源用複數名詞，JSON 欄位用 camelCase。
 - 除了 `GET /api/health` 與 `POST`、`DELETE /api/session`，都要登入，音檔也是。
 - 錯誤一律用 RFC 9457 Problem Details（`application/problem+json`），`detail` 是可以直接顯示的繁體中文。
-- 記錄學習的 `PUT` 與 `DELETE`（評分、練習、記住、收字、配對、讀完）重送的結果相同，斷網後可以放心重送。評分與練習的編號由前端產生，同一個編號只算一次。
+- 記錄學習的 `PUT` 與 `DELETE`（評分、小考成績、練習、記住、收字、配對、讀完）重送的結果相同，斷網後可以放心重送。評分與練習的編號由前端產生，同一個編號只算一次。
 
 ## 登入
 
@@ -46,6 +46,8 @@
 | `GET /api/learned` | 最近 7 個有學新單字的日子各學了哪些，以及忘過兩次以上、還沒記牢的單字（最多 20 個，次數多的在前）。`recall` 只算隔天以後的複習，每個單字每天看第一次的評分；`upcoming` 是接下來 7 天到期的個數，還沒做完的算在明天。`forgottenLately`（最多 20 個）和 `sectionsLately` 算最近 7 天，第一次學的當天按忘了不算 |
 | `GET /api/history` | 每個有學習的日子，各學了幾個新單字、複習了幾個以前學過的、練習幾題、讀完幾篇短文。前兩項由 `cards` 與 `reviews` 算出，後兩項來自 `activities` |
 | `PUT`、`DELETE /api/practice-answers/{id}` | 記下或收回練習的一題 |
+| `GET /api/exam-results` | 最近 10 次小考的日期、答對題數與總題數，新的在前 |
+| `PUT /api/exam-results/{id}` | 記下一次小考（`correct`、`total`，總題數 1 到 100），編號由前端產生。重送不會改變第一次的結果；日期是伺服器收到的學習日。第一次記下時，也在 `activities` 依題數加入練習紀錄 |
 | `GET /api/related-terms` | 書裡各種字的個數（`size`，不重複計算）、已經記得和還沒記得的衍生字與同義字個數，以及接下來要練的最多 20 個（`terms`）與所屬的單字；沒有中文意思的不列入 |
 | `PUT`、`DELETE /api/related-terms/{term}` | 記住或取消 |
 | `PUT`、`DELETE /api/affixes/{term}/remembered` | 記住或取消一個字首字根 |
@@ -83,7 +85,7 @@
 | 路由 | 用途與規則 |
 |------|-----------|
 | `GET /api/readings` | 書裡的短文、延伸短文（`extra` 為 true）與自己貼的文章。`page` 是用到的單字最後在第幾頁 |
-| `GET /api/readings/{id}` | 全文、逐段翻譯與可以查的單字。書裡有的單字在讀取時才比對，不存起來，網址裡的字不比對 |
+| `GET /api/readings/{id}` | 全文、逐段翻譯、可以查的單字與閱讀測驗題（`questions`，沒有時是空陣列）。書裡有的單字在讀取時才比對，不存起來，網址裡的字不比對 |
 | `GET /api/readings/{id}/words` | 文章裡標出的單字。同一個字在書裡出現多次時，取這篇用到的頁碼以前最後一次 |
 | `PUT /api/readings/{id}/finished` | 記錄讀完，重送不會改變時間。第一次讀完時也在 `activities` 加一筆，刪掉文章後仍保留 |
 | `POST /api/readings` | 存一篇自己貼的文章。標題空白時取第一行英文，重複就加編號 |
@@ -98,7 +100,7 @@
 | `GET /api/audio` | 已有的音檔與雜湊，用來略過沒變動的上傳 |
 | `GET`、`PUT /api/audio/{track}` | 讀取或儲存一個音檔，只收 MP3，上限 8 MB |
 | `GET`、`PUT /api/backup` | 下載學習進度，或用備份取代全部進度 |
-| `GET /api/offline-copy` | 一次給全部單字（含學習狀態）與短文（含每篇用到的單字編號），約 580 KB（壓縮後，2026-12-23 用全書內容量過） |
+| `GET /api/offline-copy` | 一次給全部單字（含學習狀態）與短文（含每篇用到的單字編號與閱讀測驗題），約 800 KB（壓縮後，2026-12-24 用全書內容、學過約 600 個單字量過） |
 
 ### 匯入檔
 
@@ -107,15 +109,17 @@
 | 欄位 | 內容 | 重新匯入時 |
 |------|------|-----------|
 | `sections` | 章節與單字 | 只影響檔案裡的章節，學習進度保留。少了已經學過或有記法的單字時，整份不匯入 |
-| `readings` | 書裡的短文與延伸短文 | 同標題取代內容，保留讀過的紀錄；不會蓋掉自己貼的同名文章 |
+| `readings` | 書裡的短文與延伸短文，可以附 `questions` | 同標題取代內容與題目（沒附題目就清空），保留讀過的紀錄；不會蓋掉自己貼的同名文章 |
 | `guides` | 書裡的說明，圖片用 base64 | 同標題取代全部頁面 |
 | `affixes` | 附錄的字首字根表 | 整份取代 |
 | `sentences` | 練習用的新句子，每個單字最多一句 | 整份取代 |
 | `glosses` | 常用字的簡單意思，字一律小寫 | 整份取代 |
 
+`questions` 每題有 `question`、`answer`、`distractors`（剛好 3 個，彼此和答案都不同）、`paragraph`（從 1 開始的段落編號，要在這篇裡）與 `explanation`（中文解釋），都必填。
+
 ### 備份檔
 
-- 用章節與單字辨識單字，用標題辨識讀過的短文。包含設定、評分紀錄、自己的文章、記法、配對、記得的衍生字與字首字根、練習紀錄和自己收的字；不含書的內容與音檔。
+- 用章節與單字辨識單字，用標題辨識讀過的短文。包含設定、評分紀錄、自己的文章、記法、配對、記得的衍生字與字首字根、練習紀錄、小考成績和自己收的字；不含書的內容與音檔。
 - 有單字還沒匯入或內容不正確時，整份不還原。
-- 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities` 或 `savedWords` 時，保留現有的；沒有 `reviewsPerRound` 時還原成 40。
+- 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities`、`savedWords` 或 `examResults` 時，保留現有的；沒有 `reviewsPerRound` 時還原成 40。
 - 下載與還原都會記下日期。加上 `?automatic=true` 時不記，給裝置每週自動留一份用。
