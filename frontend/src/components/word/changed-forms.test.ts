@@ -17,5 +17,14 @@ test('letters in brackets may be there or not', () => {
 test('the new spelling is told only when it is certain', () => {
   expect(changedForms(parts('ad', 'brev(i)', 'ate'), 'abbreviate')).toEqual([{ form: 'ad', became: 'ab' }])
   expect(changedForms(parts('re', 'pon', 'ent'), 'recent')).toEqual([{ form: 'pon', became: 'c' }])
-  expect(changedForms(parts('in', 'ten', 'pos'), 'impost')).toEqual([{ form: 'in', became: null }, { form: 'ten', became: null }])
+  expect(changedForms(parts('ante', 'cess', 'tor'), 'ancestor')).toEqual([{ form: 'ante', became: null }, { form: 'cess', became: null }])
+})
+
+test('a prefix that blends into a root that also changed is told apart from it', () => {
+  expect(changedForms(parts('ad', 'fact'), 'affair')).toEqual([{ form: 'ad', became: 'af' }, { form: 'fact', became: 'fair' }])
+  expect(changedForms(parts('in', 'ple', 'y'), 'imply')).toEqual([{ form: 'in', became: 'im' }, { form: 'ple', became: 'pl' }])
+})
+
+test('only the word that holds the part is told in a phrase', () => {
+  expect(changedForms(parts('ad', 'soci', 'ated'), 'be associated with')).toEqual([{ form: 'ad', became: 'as' }])
 })
