@@ -55,9 +55,9 @@ export function splitByKind(stories: ReadingTitle[]) {
 
 const fewestShared = 2
 
-export function storySharedBy(words: Pick<Word, 'headword' | 'story'>[], readings: ReadingTitle[], learnedThroughPage: number) {
-  const readable = readings.filter(({ extra, page }) => extra && page <= learnedThroughPage)
-  const shared = readable.map((story) => ({ story, headwords: [...new Set(words.filter((word) => word.story?.readingId === story.id).map(({ headword }) => headword))] }))
+export function storySharedBy(words: Pick<Word, 'headword' | 'story' | 'storyIds'>[], readings: ReadingTitle[], learnedThroughPage: number) {
+  const readable = readings.filter(({ extra, page }) => extra && page <= learnedThroughPage).toSorted((a, b) => Number(a.finished) - Number(b.finished))
+  const shared = readable.map((story) => ({ story, headwords: [...new Set(words.filter((word) => word.story?.readingId === story.id || word.storyIds?.includes(story.id)).map(({ headword }) => headword))] }))
   const best = shared.reduce<(typeof shared)[number] | null>((most, next) => (next.headwords.length > (most?.headwords.length ?? 0) ? next : most), null)
   return best && best.headwords.length >= fewestShared ? best : null
 }

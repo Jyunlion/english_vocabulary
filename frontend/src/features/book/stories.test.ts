@@ -63,6 +63,12 @@ test('the story with most of the forgotten words is offered once its words are l
   expect(storySharedBy([], readings, 9)).toBeNull()
 })
 
+test('every story a word appears in counts, and one not read yet comes first', () => {
+  const words = ['lamp', 'river'].map((headword) => ({ headword, story: null, storyIds: [1, 2] }))
+  expect(storySharedBy(words, [story(1, 1), story(2, 2)], 5)?.story.id).toBe(1)
+  expect(storySharedBy(words, [story(1, 1, true), story(2, 2)], 5)?.story.id).toBe(2)
+})
+
 test('easy stories and everyday papers are listed apart from the longer stories', () => {
   const stories = ['肚子餓的狗（簡單）', '電梯維修（公告）', '夜間教師'].map((translation, index) => ({ ...story(index, 1), translation }))
   expect(splitByKind(stories).map(({ stories: [only] }) => only.translation)).toEqual(['肚子餓的狗（簡單）', '電梯維修（公告）', '夜間教師'])

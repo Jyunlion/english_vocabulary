@@ -5,9 +5,9 @@ import { BackLink } from '@/components/back-link'
 import { KeptDetails } from '@/components/kept-details'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
-import { fromLearned, useAffixes, useReadings, type StudiedWord } from '@/features/book/api'
+import { fromLearned, useAffixes } from '@/features/book/api'
 import { useSavedWords, useSaveWord } from '@/features/book/saved-words'
-import { storySharedBy } from '@/features/book/stories'
+import { SharedStory } from '@/features/book/shared-story'
 import { WordItem } from '@/features/book/word-item'
 import { allMeanings, relationLabel } from '@/lib/book'
 import { keptSummary, useSummary } from '@/lib/summary'
@@ -68,7 +68,7 @@ export function LearnedPage() {
                   </Fold>
                 )}
                 {forgottenLately.length > 0 && (
-                  <Fold title="最近 7 天忘過的" count={forgottenLately.length} practice="week" hasSound={canListen(forgottenLately)} hint={describeForgottenLately({ forgottenLately, forgottenLatelyCount })} extra={<SharedStory words={forgottenLately} learnedThroughPage={summary?.learnedThroughPage ?? 0} />}>
+                  <Fold title="最近 7 天忘過的" count={forgottenLately.length} practice="week" hasSound={canListen(forgottenLately)} hint={describeForgottenLately({ forgottenLately, forgottenLatelyCount })} extra={<SharedStory words={forgottenLately} label="在短文裡再遇到" origin={fromLearned} className="ml-4" />}>
                     {forgottenLately.map((word) => (
                       <WordItem key={word.id} word={word} player={player} />
                     ))}
@@ -137,24 +137,6 @@ export function LearnedPage() {
         }
       </QueryState>
     </>
-  )
-}
-
-type SharedStoryProps = { words: StudiedWord[]; learnedThroughPage: number }
-
-function SharedStory({ words, learnedThroughPage }: SharedStoryProps) {
-  const { data: readings = [] } = useReadings()
-  const shared = storySharedBy(words, readings, learnedThroughPage)
-  if (!shared) return null
-  const { story, headwords } = shared
-  return (
-    <p className="mb-4 ml-4">
-      在短文裡再遇到{' '}
-      <span lang="en">{headwords.join(', ')}</span>：
-      <Link to={`/readings/${story.id}`} state={fromLearned} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
-        <span lang="en">{story.title}</span>
-      </Link>
-    </p>
   )
 }
 
