@@ -12,6 +12,7 @@ type Stored = Omit<Practice, 'clue' | 'pending'> & { clue: Clue; pending: number
 type AllStored = Record<string, Stored>
 
 const storageKey = 'practices'
+const doneKey = 'practices-done'
 const clueKey = 'practice-clue'
 const cluesOfSomeWords: Clue[] = ['preposition', 'collocation', 'word-form', 'heard-sentence']
 const mostSteps = 10
@@ -75,6 +76,14 @@ function isFinished(practice?: Stored) {
   return practice?.pending.length === 0
 }
 
+export function markDone(chosen: string) {
+  keep(doneKey, [...new Set([...doneToday(), chosen])])
+}
+
+export function doneToday() {
+  return kept<string[]>(doneKey) ?? []
+}
+
 export function practiceLeft(chosen: string) {
   return stored()[chosen]?.pending.length ?? 0
 }
@@ -124,12 +133,12 @@ export function resumePractice(chosen: string, words: StudiedWord[], showsFinish
   return { ...startPractice(words), ...practice, pending }
 }
 
-export function answer(practice: Practice, forgot: boolean, details: Pick<Step, 'answerId' | 'use' | 'isSettled'> = {}): Practice {
+export function answer(practice: Practice, forgot: boolean, { isLastTry = false, ...details }: Pick<Step, 'answerId' | 'use' | 'isSettled'> & { isLastTry?: boolean } = {}): Practice {
   const [current, ...rest] = practice.pending
   const wasMissed = practice.missed.includes(current.id)
   return {
     ...practice,
-    pending: forgot ? [...rest, current] : rest,
+    pending: forgot && !isLastTry ? [...rest, current] : rest,
     missed: forgot && !wasMissed ? [...practice.missed, current.id] : practice.missed,
     steps: [...practice.steps, { wordId: current.id, forgot, wasMissed, ...details }].slice(-mostSteps),
   }

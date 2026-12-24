@@ -9,17 +9,26 @@ function story(id: number, page: number, finished = false): ReadingTitle {
 
 test('unread stories with learned words are suggested, the latest first', () => {
   const readings = [story(1, 3, true), story(2, 5), story(3, 6), story(5, 9), { ...story(4, 1), extra: false }]
-  expect(suggestedStories(readings, { learnedThroughPage: 6, date: '2026-03-10' }).map(({ id }) => id)).toEqual([3, 2])
+  expect(suggestedStories(readings, { learnedThroughPage: 6, learnedCount: 300, date: '2026-03-10' }).map(({ id }) => id)).toEqual([3, 2])
   expect(nextStory([], [])).toBeUndefined()
 })
 
 test('letters and notices come first while an exam date is still ahead', () => {
   const readings = [{ ...story(1, 2), translation: '停水（公告）' }, story(2, 3), { ...story(3, 4), translation: '小狗（簡單）' }]
-  const idsOn = (date: string) => suggestedStories(readings, { learnedThroughPage: 6, date }).map(({ id }) => id)
+  const idsOn = (date: string) => suggestedStories(readings, { learnedThroughPage: 6, learnedCount: 300, date }).map(({ id }) => id)
   expect(idsOn('2026-03-10')).toEqual([3, 2, 1])
   keepTargetDate('2026-03-28')
   expect(idsOn('2026-03-10')).toEqual([1, 3, 2])
   expect(idsOn('2026-03-28')).toEqual([3, 2, 1])
+  keepTargetDate('')
+})
+
+test('easy stories come first until three hundred words are learned', () => {
+  keepTargetDate('2026-03-28')
+  const readings = [{ ...story(1, 2), translation: '停水（公告）' }, { ...story(2, 3), translation: '小狗（簡單）' }, story(3, 4)]
+  const idsAt = (learnedCount: number) => suggestedStories(readings, { learnedThroughPage: 6, learnedCount, date: '2026-03-10' }).map(({ id }) => id)
+  expect(idsAt(40)).toEqual([2, 3, 1])
+  expect(idsAt(300)).toEqual([1, 3, 2])
   keepTargetDate('')
 })
 

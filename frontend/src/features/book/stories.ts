@@ -21,15 +21,18 @@ export function keepPassedStories(ids: number[]) {
   }
 }
 
-export function suggestedStories(readings: ReadingTitle[], { learnedThroughPage, date }: Pick<Summary, 'learnedThroughPage' | 'date'>) {
+const fewestForLongStories = 300
+
+export function suggestedStories(readings: ReadingTitle[], { learnedThroughPage, learnedCount, date }: Pick<Summary, 'learnedThroughPage' | 'learnedCount' | 'date'>) {
   const stories = readings.filter(({ extra, finished, page }) => extra && !finished && page <= learnedThroughPage).reverse()
+  if (learnedCount < fewestForLongStories) return stories.toSorted((a, b) => Number(isEasy(b)) - Number(isEasy(a)))
   return isPreparingExam(date) ? stories.toSorted((a, b) => Number(isFromWork(b)) - Number(isFromWork(a))) : stories
 }
 
 const easyEnding = '（簡單）'
 const workEnding = /（[^）]+）$/
 
-function isEasy({ translation }: ReadingTitle) {
+export function isEasy({ translation }: Pick<ReadingTitle, 'translation'>) {
   return translation.endsWith(easyEnding)
 }
 

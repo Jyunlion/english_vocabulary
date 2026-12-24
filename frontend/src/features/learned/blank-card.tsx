@@ -11,7 +11,7 @@ import { AnsweredOption } from './choice-card'
 import { shuffled } from './kept-practice'
 import { useChoiceCard } from './use-choice-card'
 
-export type BlankCardProps = { chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
+export type BlankCardProps = { isLastTry: boolean; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
 
 type Props = BlankCardProps & {
   sentence: { text: string; translation: string; focus: string[] }
@@ -23,7 +23,7 @@ type Props = BlankCardProps & {
   children?: ReactNode
 }
 
-export function BlankCard({ sentence, question, options, answer, areShort = false, prompt, children, chosen, onChosen, onAnswered }: Props) {
+export function BlankCard({ sentence, question, options, answer, areShort = false, prompt, children, isLastTry, chosen, onChosen, onAnswered }: Props) {
   const [shown] = useState(() => shuffled(options))
   const isRight = chosen === answer
   const heading = useChoiceCard({ terms: shown.map(({ term }) => term), chosen, onChosen, onNext: () => onAnswered(isRight) })
@@ -66,7 +66,7 @@ export function BlankCard({ sentence, question, options, answer, areShort = fals
         {chosen && (
           <div className="px-5 pb-7 sm:px-8">
             <p role="status" className="mb-3 text-xl font-bold">
-              {isRight ? '答對了' : '答錯了，等一下再問一次'}
+              {isRight ? '答對了' : isLastTry ? '答錯了，明天再問一次' : '答錯了，等一下再問一次'}
             </p>
             {children}
             <p className="mt-3 leading-relaxed text-muted-foreground">{sentence.translation}</p>

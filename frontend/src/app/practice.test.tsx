@@ -2,6 +2,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { section, word, summary, noRelatedTerms, replies, requests, changesSent, answersCounted, open, pastDoubleTap } from './app-test-kit'
+import { keep } from '@/lib/kept-today'
 
 const wordPattern = { phrase: 'refillable at', meaning: '可以在……補充', text: 'The bottle is refillable at the station.', translation: '這個瓶子可以在車站補充。', focus: ['at'], wrong: ['into', 'among', 'over'], again: { text: 'The jug is refillable at home.', translation: '水壺可以在家補充。', focus: ['at'] } }
 
@@ -688,7 +689,7 @@ test('missed questions asked again can be left halfway without losing the ones m
   cleanup()
   replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [learned, { ...learned, id: 8 }], readings: [] } }]
   open('/practice/missed-uses')
-  expect(await screen.findByText('還剩 2 個')).toBeInTheDocument()
+  expect(await screen.findByText('再問 2 個')).toBeInTheDocument()
 })
 
 test('the kind missed most is offered first with the reason, and listening is offered too', async () => {
@@ -745,6 +746,17 @@ test('ten mixed questions keep their kinds when left halfway', async () => {
   expect(isPreposition()).toBe(wasPreposition)
 })
 
+test('a practice done today is not suggested again today', async () => {
+  const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
+  keep('practices-done', ['forgotten'])
+  replies['GET /api/exam-results'] = [examTakenToday]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...doneToday, learnedCount: 60, forgottenCount: 2 } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [], patterns: [learned], wordForms: [] } }]
+  open('/')
+  expect(await screen.findByRole('link', { name: '選介系詞 1 題' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: '練常忘的 2 個' })).not.toBeInTheDocument()
+})
+
 test('questions about grammar wait until thirty words are learned', async () => {
   const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
   replies['GET /api/summary'] = [{ status: 200, body: { ...doneToday, learnedCount: 10, forgottenCount: 2 } }]
@@ -774,6 +786,14 @@ test('a word is practised with the word it usually goes with, and its phrase sho
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
   expect(missedNow()).toMatchObject([{ wordId: 7, clue: 'collocation' }])
+  expect(screen.getByText('再問 1 個')).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'run' }))
+  expect(screen.getByRole('status')).toHaveTextContent('答錯了，明天再問一次')
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(screen.getByText('hold a refillable')).toBeInTheDocument()
 })
 
 test('questions missed on another device are asked again here, and the answer is sent back', async () => {
