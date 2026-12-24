@@ -2,7 +2,7 @@ import type { StudiedWord } from '@/features/book/api'
 import type { Clue as CardClue } from '@/features/study/card'
 import { keep, kept } from '@/lib/kept-today'
 
-export type SingleClue = CardClue | 'choice' | 'fill-in' | 'preposition' | 'near-synonym'
+export type SingleClue = CardClue | 'choice' | 'fill-in' | 'preposition' | 'word-form' | 'near-synonym'
 export type Clue = SingleClue | 'mixed'
 type Step = { wordId: number; forgot: boolean; wasMissed: boolean; answerId?: string }
 
@@ -98,10 +98,10 @@ export function answer(practice: Practice, forgot: boolean, answerId?: string): 
   }
 }
 
-export function onlyWithPatterns(practice: Practice): Practice {
-  const pending = practice.pending.filter(({ pattern }) => pattern)
-  const skipped = practice.pending.filter(({ pattern }) => !pattern).map(({ id }) => id)
-  return { ...practice, clue: 'preposition', pending, skipped, total: practice.total - skipped.length }
+export function onlyThoseWith(material: 'pattern' | 'wordForm', clue: SingleClue, practice: Practice): Practice {
+  const pending = practice.pending.filter((word) => word[material])
+  const skipped = practice.pending.filter((word) => !word[material]).map(({ id }) => id)
+  return { ...practice, clue, pending, skipped, total: practice.total - skipped.length }
 }
 
 export function withSkippedWords({ skipped = [], ...practice }: Practice, words: StudiedWord[]): Practice {

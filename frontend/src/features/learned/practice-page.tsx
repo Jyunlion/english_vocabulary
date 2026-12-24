@@ -9,7 +9,7 @@ import { RoundHeader } from '@/features/study/round-header'
 import { fromToday, learnedWords, rememberedAffixPath, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
 import { savedIn, savedWordPath, useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { allMeanings } from '@/lib/book'
-import { answer, answerPath, dropGoneWords, relatedTermsPath, keepPractice, markScheduled, onlyWithPatterns, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, withSkippedWords, type Clue, type Practice } from './kept-practice'
+import { answer, answerPath, dropGoneWords, relatedTermsPath, keepPractice, markScheduled, onlyThoseWith, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, withSkippedWords, type Clue, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater } from '@/lib/outbox'
@@ -24,6 +24,7 @@ import { fillIn, withMeaningOptions, withOtherOptions } from './meaning-options'
 import { mixedClue } from './mixed-clue'
 import { NearSynonymCard } from './near-synonym-card'
 import { relatedTermsOf } from './related-terms'
+import { WordFormCard } from './word-form-card'
 
 const preloadedWords = 4
 
@@ -229,6 +230,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
     { clue: 'sentence', label: '看例句，想單字', isOffered: !areRelatedTerms && has(({ examples }) => examples.length > 0) },
     { clue: 'fill-in', label: '四個選一個，填進沒讀過的句子', isOffered: has(fillIn) },
     { clue: 'preposition', label: '四個選一個，選介系詞', isOffered: has(({ pattern }) => pattern) },
+    { clue: 'word-form', label: '四個選一個，選詞性', isOffered: has(({ wordForm }) => wordForm) },
     { clue: 'new-sentence', label: '看沒讀過的句子，想單字', isOffered: has(({ newSentence }) => newSentence) },
     { clue: 'sound', label: '聽發音，想單字', isOffered: has(({ audio }) => audio) },
   ]
@@ -299,7 +301,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
       {current && !clue && (
         <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
           <h1 className="text-3xl font-bold">要怎麼練習？</h1>
-          <ClueChoices choices={clueChoices} onChosen={(choice) => update(choice === 'preposition' ? onlyWithPatterns(practice) : { ...practice, clue: choice })} />
+          <ClueChoices choices={clueChoices} onChosen={(choice) => update(startWith(choice, practice))} />
         </section>
       )}
       {current && asked && asked !== 'mixed' && (
@@ -313,6 +315,8 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
             <ChoiceCard key={turn} word={current} origin={current.relatedTo} sentence={asked === 'fill-in' ? fillIn(current) : null} options={current.options} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'preposition' && current.pattern ? (
             <PrepositionCard key={turn} pattern={current.pattern} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+          ) : asked === 'word-form' && current.wordForm ? (
+            <WordFormCard key={turn} wordForm={current.wordForm} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'near-synonym' && current.nearSynonym ? (
             <NearSynonymCard key={turn} headword={current.headword} nearSynonym={current.nearSynonym} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : (
@@ -321,7 +325,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
               item={{ mode: 'review', word: current }}
               choices={choices}
               startRevealed={restored}
-              clue={asked === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : asked === 'choice' || asked === 'fill-in' || asked === 'preposition' || asked === 'near-synonym' ? 'word' : asked}
+              clue={asked === 'new-sentence' && practice.missed.includes(current.id) ? 'sentence' : asked === 'choice' || asked === 'fill-in' || asked === 'preposition' || asked === 'word-form' || asked === 'near-synonym' ? 'word' : asked}
               onLearned={() => rate(current, false)}
               onRated={(rating) => rate(current, rating === 'forgot')}
             />
@@ -341,6 +345,12 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
       )}
     </>
   )
+}
+
+function startWith(clue: Clue, practice: Practice) {
+  if (clue === 'preposition') return onlyThoseWith('pattern', clue, practice)
+  if (clue === 'word-form') return onlyThoseWith('wordForm', clue, practice)
+  return { ...practice, clue }
 }
 
 type ClueChoice = { clue: Clue; label: string }

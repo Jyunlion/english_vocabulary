@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
-import { answer, dropGoneWords, keepPractice, markScheduled, onlyWithPatterns, practiceLeft, resumePractice, practicesToday, startPractice, undoAnswer, withSkippedWords } from './kept-practice'
+import { answer, dropGoneWords, keepPractice, markScheduled, onlyThoseWith, practiceLeft, resumePractice, practicesToday, startPractice, undoAnswer, withSkippedWords } from './kept-practice'
 
 const words = [1, 2, 3].map((id) => ({ id })) as StudiedWord[]
 
@@ -66,7 +66,7 @@ test('words that left the list are no longer counted as left', () => {
 test('words without a preposition are skipped and come back with another kind of practice', () => {
   const pattern = { phrase: 'lean on', meaning: '靠著', text: 'We lean on walls.', translation: '我們靠著牆。', focus: ['on'], wrong: ['of', 'by', 'to'] }
   const mixed = words.map((word) => (word.id === 2 ? { ...word, pattern } : word))
-  const opening = onlyWithPatterns(startPractice(mixed))
+  const opening = onlyThoseWith('pattern', 'preposition', startPractice(mixed))
   expect(opening).toMatchObject({ clue: 'preposition', total: 1, pending: [{ id: 2 }] })
   keepPractice('forgotten', answer(opening, true))
   const resumed = resumePractice('forgotten', mixed)

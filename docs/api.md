@@ -78,6 +78,7 @@
 - `ownSentences`：自己貼的文章裡用到它的句子，最多兩篇各一句。
 - `newSentence`：練習用的新句子，沒有就是 null。
 - `pattern`：單字常接的介系詞，有 `phrase`、`meaning`、`text`、`translation`、`focus`（只有一個，就是正確的介系詞）與 `wrong`（三個錯的介系詞），沒有就是 null。舊的離線資料沒有這個欄位。
+- `wordForm`：同一個字的詞性變化題，有 `text`、`translation`、`focus`（只有一個，就是答案）與 `forms`（四個拼法，各有 `term`、`partOfSpeech`、`meaning`），沒有就是 null。舊的離線資料沒有這個欄位。
 - `nearSynonym`：和意思相近的單字差在哪，有 `difference`、`text`、`translation`、`focus` 與 `others`（同組其他字的 `headword`、`meaning`、`difference`），沒有就是 null。
 - `related` 缺中文意思時（書上的同義字），用 `glosses` 補上。
 - 構詞的 `translation` 是自己寫的中文意思，可以省略；沒有的話畫面只顯示英文。
@@ -116,6 +117,7 @@
 | `affixes` | 附錄的字首字根表 | 整份取代 |
 | `sentences` | 練習用的新句子，每個單字最多一句 | 整份取代 |
 | `patterns` | 單字常接的介系詞，每個單字最多一個。`focus` 要出現在 `phrase` 和 `text` 裡，`wrong` 剛好 3 個，彼此和答案都不同 | 整份取代 |
+| `wordForms` | 同一個字的詞性變化，每個單字最多一題。`forms` 剛好 4 個、拼法都不同，`focus` 要是其中一個 | 整份取代 |
 | `nearSynonyms` | 意思相近的單字，每組 `words` 有 2 到 4 個，每個有 `headword`、`difference`、`text`、`translation` 與 `focus`（只有一個，就是單字本身）。一個單字最多在一組裡 | 整份取代 |
 | `glosses` | 常用字的簡單意思，字一律小寫 | 整份取代 |
 

@@ -69,7 +69,7 @@ erDiagram
 | `book` | `readings` | 書裡的短文、延伸短文與自己貼的文章（`is_own`） |
 | `book` | `affixes` | 附錄的字首字根表 |
 | `book` | `guides`、`guide_pages` | 書裡的說明，每頁一列圖片 |
-| `book` | `new_sentences`、`word_patterns`、`near_synonyms`、`glosses` | 練習用的新句子、單字常接的介系詞、意思相近的單字（同組的 `group_number` 相同）、常用字的簡單意思 |
+| `book` | `new_sentences`、`word_patterns`、`word_forms`、`near_synonyms`、`glosses` | 練習用的新句子、單字常接的介系詞、詞性變化題、意思相近的單字（同組的 `group_number` 相同）、常用字的簡單意思 |
 | `book` | `last_import` | 只有一列，單字檔上次匯入的時間 |
 | `study` | `cards`、`reviews` | 學習狀態與每次評分 |
 | `study` | `study_settings` | 只有一列，每天個數與備份日期 |
@@ -83,7 +83,7 @@ erDiagram
 - `words.detail` 是 JSONB，放音標、構詞、意義、例句與音檔起訖秒數。它們永遠跟著單字一起讀寫，不單獨查詢，所以不拆表。`readings.paragraphs` 與 `readings.questions`（閱讀測驗題，預設空陣列）也是同樣的理由。
 - `cards` 有資料列代表已經看過，`last_reviewed_on` 有值才算學過；`already_known` 是自己說早就會的，不佔每天的新單字個數。
 - 音檔和頁面圖片用 `bytea`。音檔的雜湊由資料庫計算，用來略過沒變動的上傳和當作 ETag。
-- `affixes`、`new_sentences`、`word_patterns`、`near_synonyms` 和 `remembered_terms` 用拼法對應單字或章節，不設外鍵，所以匯入先後沒有關係，重新匯入也不受影響。`remembered_terms` 的字首字根在主鍵前面加 `affix:`。
+- `affixes`、`new_sentences`、`word_patterns`、`word_forms`、`near_synonyms` 和 `remembered_terms` 用拼法對應單字或章節，不設外鍵，所以匯入先後沒有關係，重新匯入也不受影響。`remembered_terms` 的字首字根在主鍵前面加 `affix:`。
 - `word_pairs` 小的 id 放前面，同一對只存一筆。
 
 ## 資料庫規範
@@ -99,7 +99,7 @@ erDiagram
 
 | 放在哪裡 | 內容 | 什麼時候清掉 |
 |----------|------|--------------|
-| service worker | 只有網頁外殼，不存 API 內容 | 有新版時自動換掉 |
+| service worker | 只有網頁外殼，不存 API 內容 | 有新版時自動換掉；從背景切回來隔了 10 分鐘以上，又停在「今天」時，會檢查新版並重新載入 |
 | Cache Storage 的 `content-copies` | 每天存一份全部單字與短文，加上其他頁面讀過的回應；匯入後重存。連不上時才用，見 `frontend/src/lib/copies.ts` | 登出時 |
 | Cache Storage 的 `device-backup` | 每 7 天自動留一份學習進度；學過的單字比原本那份少時不覆蓋 | 登入過期時保留，自己按「登出」才刪 |
 | Cache Storage 的 `shared-article` | 從別的 App 分享進來的文字，由 service worker 收下 | 打開貼文章的頁面時 |
