@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor, waitForElementToBeRemoved } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, waitForElementToBeRemoved, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
@@ -1122,6 +1122,95 @@ test('a text without questions offers none', async () => {
   expect(await screen.findByText('這篇沒有閱讀測驗。')).toBeInTheDocument()
 })
 
+const clozeEntries = [
+  ['bakery', '麵包店', 'The bakery opened late.'],
+  ['ladder', '梯子', 'Tom needed a ladder.'],
+  ['lantern', '燈籠', 'He lit a lantern.'],
+  ['pillow', '枕頭', 'His pillow was cold.'],
+  ['harvest', '收成', 'He dreamed of the harvest.'],
+]
+const clozeWords = clozeEntries.map(([headword, meaning], index) => ({ ...word, id: 30 + index, headword, senses: [{ partOfSpeech: '名', meaning }], status: 'learning', known: false, dueInDays: 3 }))
+const clozeExtras = ['raft 木筏', 'velvet 天鵝絨'].map((entry, index) => ({ ...clozeWords[0], id: 40 + index, headword: entry.split(' ')[0], senses: [{ partOfSpeech: '名', meaning: entry.split(' ')[1] }] }))
+const clozeStory = { ...quizStory, questions: [], paragraphs: clozeEntries.map(([headword, , text]) => ({ text, translation: `${headword} 這段的中文`, focus: [headword] })) }
+
+function offerCloze() {
+  replies['GET /api/readings/3'] = [{ status: 200, body: clozeStory }]
+  replies['GET /api/readings/3/words'] = [{ status: 200, body: { words: clozeWords } }]
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [...clozeWords, ...clozeExtras], readings: [] } }]
+}
+
+async function fillBlank(number: number, form: string) {
+  await userEvent.click(screen.getByRole('button', { name: new RegExp(`^第 ${number} 格，`) }))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${form}`) }))
+}
+
+test('the blanks of a story are filled from a word bank, left, checked once and done again', async () => {
+  offerCloze()
+  open('/readings/3')
+  await userEvent.click(await screen.findByRole('link', { name: '做文意選填' }))
+  expect(await screen.findByRole('heading', { name: '文意選填' })).toHaveFocus()
+  expect(screen.queryByText('bakery')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '第 1 格，還沒填' }))
+  expect(screen.getByRole('heading', { name: '第 1 格' })).toHaveFocus()
+  expect(within(screen.getByRole('region', { name: '第 1 格' })).getAllByRole('listitem')).toHaveLength(7)
+  await userEvent.click(screen.getByRole('button', { name: 'ladder' }))
+  expect(screen.getByRole('button', { name: '第 1 格，還沒填' })).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'ladder' }))
+  expect(screen.getByRole('button', { name: '第 1 格，填了 ladder' })).toHaveFocus()
+  await fillBlank(2, 'ladder')
+  expect(screen.getByRole('status')).toHaveTextContent('第 2 格填了 ladder。第 1 格空出來了。')
+  expect(screen.getByRole('button', { name: '第 1 格，還沒填' })).toBeInTheDocument()
+  await fillBlank(1, 'raft')
+  await fillBlank(3, 'lantern')
+  await fillBlank(4, 'pillow')
+  await userEvent.keyboard('{Escape}')
+  await userEvent.click(screen.getByRole('link', { name: /離開/ }))
+  await userEvent.click(await screen.findByRole('link', { name: '接著做文意選填，還剩 1 格' }))
+  await screen.findByRole('button', { name: '第 1 格，填了 raft' })
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '對答案' }))
+  expect(screen.getByText('還有 1 格沒填：第 5 格')).toBeInTheDocument()
+  expect(answersCounted()).toBe(0)
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '直接對答案' }))
+  expect(screen.getByRole('heading', { name: '5 格答對 3 格' })).toHaveFocus()
+  expect(screen.getAllByLabelText('答錯')).toHaveLength(2)
+  expect(screen.getByText('raft')).toBeInTheDocument()
+  expect(screen.getByText('（沒填）')).toBeInTheDocument()
+  await userEvent.click(screen.getAllByRole('button', { name: '看翻譯' })[0])
+  expect(screen.getByText('bakery 這段的中文')).toBeInTheDocument()
+  await waitFor(() => expect(answersCounted()).toBe(5))
+  expect(changesSent()).toEqual([])
+  await userEvent.click(screen.getByRole('link', { name: '回到短文' }))
+  await userEvent.click(await screen.findByRole('link', { name: '看文意選填的結果' }))
+  expect(await screen.findByRole('heading', { name: '5 格答對 3 格' })).toBeInTheDocument()
+  expect(answersCounted()).toBe(5)
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '再做一次' }))
+  expect(screen.getAllByRole('button', { name: /還沒填$/ })).toHaveLength(5)
+}, 15_000)
+
+test('the word bank is not offered for own articles or when too few words are learned', async () => {
+  offerCloze()
+  replies['GET /api/readings/3/words'] = [{ status: 200, body: { words: clozeWords.map((item, index) => (index === 0 ? { ...item, status: 'new' } : item)) } }]
+  open('/readings/3')
+  await screen.findByRole('button', { name: '讀完了' })
+  await waitFor(() => expect(requests.map(({ key }) => key)).toContain('GET /api/readings/3/words'))
+  expect(screen.queryByRole('link', { name: /文意選填/ })).not.toBeInTheDocument()
+  expect(screen.queryByText(/你學過的單字/)).not.toBeInTheDocument()
+  cleanup()
+  open('/readings/3/cloze')
+  expect(await screen.findByText(/還湊不出 5 格/)).toBeInTheDocument()
+  cleanup()
+  offerCloze()
+  replies['GET /api/readings/3'] = [{ status: 200, body: { ...clozeStory, own: true } }]
+  open('/readings/3')
+  expect(await screen.findByText('這篇有 5 個你學過的單字。')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /文意選填/ })).not.toBeInTheDocument()
+})
+
 test('the book explains how all of its words are learned', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', wordCount: 1898, learnedCount: 0, firmCount: 0 }] } }]
   replies['GET /api/related-terms'] = [{ status: 200, body: { ...noRelatedTerms, size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 5 } }]
@@ -1522,6 +1611,9 @@ test('texts, their practice and the search work offline without being opened bef
   cleanup()
   open('/readings/4/questions')
   expect(await screen.findByRole('heading', { name: 'What color is the pen?' })).toBeInTheDocument()
+  cleanup()
+  open('/readings/4/cloze')
+  expect(await screen.findByText(/還湊不出 5 格/)).toBeInTheDocument()
   cleanup()
   open('/learned')
   expect(await screen.findByText('還沒有學過的單字。')).toBeInTheDocument()

@@ -55,7 +55,7 @@ function wrongOptionsFor(word: Candidate, pool: Candidate[]): Option[] {
   }
 }
 
-function sharesMeaning(meaning: string, words: Candidate[]) {
+export function sharesMeaning(meaning: string, words: Candidate[]) {
   const known = new Set(words.flatMap(({ senses }) => senses.flatMap((sense) => meaningLetters(sense.meaning))))
   return meaningLetters(meaning).some((letter) => known.has(letter))
 }

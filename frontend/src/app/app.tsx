@@ -11,6 +11,7 @@ import { ReadingPage } from '@/features/book/reading-page'
 import { SectionPage } from '@/features/book/section-page'
 import { ImportPage } from '@/features/import/import-page'
 import { CalendarPage } from '@/features/learned/calendar-page'
+import { ClozePage } from '@/features/learned/cloze-page'
 import { ExamPage } from '@/features/learned/exam-page'
 import { LearnedPage } from '@/features/learned/learned-page'
 import { ListenPage, SectionListenPage } from '@/features/learned/listen-page'
@@ -99,6 +100,7 @@ function Gate() {
       <Route path="/book/:sectionId/listen" element={<SectionListenPage />} />
       <Route path="/readings/:readingId/practice" element={<ReadingPracticePage />} />
       <Route path="/readings/:readingId/questions" element={<QuestionsPage />} />
+      <Route path="/readings/:readingId/cloze" element={<ClozePage />} />
       <Route element={<Shell />}>
         <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />
         <Route path="/book" element={<BookPage />} />
