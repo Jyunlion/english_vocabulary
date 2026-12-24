@@ -36,7 +36,7 @@ export function ClozePage() {
         <div className="px-5 py-6">
           <LeaveLink to={leaveTo} />
           <div className="mt-6">
-            <QueryState query={reading}>{() => <QueryState query={words}>{() => <QueryState query={others}>{() => null}</QueryState>}</QueryState>}</QueryState>
+            <QueryState query={reading}>{() => <QueryState query={words}>{() => <QueryState query={others}>{() => <p className="text-lg">這篇學過的單字還不夠做文意選填。</p>}</QueryState>}</QueryState>}</QueryState>
           </div>
         </div>
       )}

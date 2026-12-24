@@ -12,6 +12,7 @@ import { emptyPlaces } from './blanks'
 import { fillGap, keepGaps, keptGaps, piecesOf, startGaps, type GapAttempt } from './gaps'
 import { answerPath, readingPath } from './kept-practice'
 import { saveReadingAnswer } from './reading-answers'
+import { RedoNotice } from './redo-notice'
 import { TimeSpent } from './time-spent'
 
 export function GapsPage() {
@@ -71,7 +72,12 @@ function Gaps({ readingId, paragraphs, gaps, isFinished, leaveTo }: GapsProps) {
       <RoundHeader leaveTo={leaveTo} label="填空進度" done={gaps.length - left} total={gaps.length} remaining={left > 0 ? `還剩 ${left} 格` : null} onUndo={null} />
       {attempt.checked ? (
         <BlankResult
-          hint={<TimeSpent seconds={attempt.seconds} count={gaps.length} unit="格" />}
+          hint={
+            <>
+              <TimeSpent seconds={attempt.seconds} count={gaps.length} unit="格" />
+              {attempt.answers.some((chosen, index) => chosen !== gaps[index].answer) && <RedoNotice />}
+            </>
+          }
           paragraphs={pieces.map((part, index) => ({ pieces: part, translation: paragraphs[index].translation, notes: <Explanations gaps={gaps} paragraph={index + 1} /> }))}
           right={gaps.map(({ answer }) => answer)}
           chosen={attempt.answers}

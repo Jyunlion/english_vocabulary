@@ -72,7 +72,7 @@ export function storiesNamed(readings: ReadingTitle[], text: string) {
   return readings.filter(({ title, translation }) => title.toLowerCase().includes(typed) || translation.includes(typed))
 }
 
-const daysBeforeRedoing = 3
+export const daysBeforeRedoing = 3
 const dayMs = 86_400_000
 
 export function missedPassage(readings: ReadingTitle[], today: string) {

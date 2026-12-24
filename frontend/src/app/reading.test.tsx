@@ -198,6 +198,7 @@ test('the questions about a story can be answered, left for the text and continu
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '看結果' }))
   expect(screen.getByRole('heading', { name: '2 題答對 1 題' })).toBeInTheDocument()
+  expect(screen.getByText('第一次就答錯的，3 天後會在「今天」請你再做一次。')).toBeInTheDocument()
   expect(screen.getAllByRole('listitem')).toHaveLength(1)
   expect(screen.getByRole('listitem')).toHaveTextContent('What color is the pen?正確答案：Blue')
   await waitFor(() => expect(answersCounted()).toBe(2))
