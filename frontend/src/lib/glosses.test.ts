@@ -1,10 +1,17 @@
 import { expect, test } from 'vitest'
-import { meaningOf } from './glosses'
+import { dictionaryForm, meaningOf } from './glosses'
 
 const glosses = { harbor: '港口', carry: '攜帶', stop: '停止', bake: '烘焙' }
 
 test('changed forms share the meaning of their word', () => {
   expect(['Harbors', 'carried', 'stopped', 'baking'].map((word) => meaningOf(glosses, word))).toEqual(['港口', '攜帶', '停止', '烘焙'])
+})
+
+test('a changed form is not taken for a shorter word that only looks like it', () => {
+  const known = Object.fromEntries(['hop', 'hope', 'car', 'care', 'carry', 'not', 'note', 'writ', 'write', 'fir', 'fire', 'add', 'aid', 'aide', 'stab', 'stable', 'kind', 'kindle', 'bee', 'be', 'box', 'plan', 'plane', 'visit', 'hip', 'hippie'].map((word) => [word, word]))
+  const formsOf = (words: string) => words.split(' ').map((word) => dictionaryForm(known, word))
+  expect(formsOf('hopes hoped hopping cares caring carries notes writing fired')).toEqual(['hope', 'hope', 'hop', 'care', 'care', 'carry', 'note', 'write', 'fire'])
+  expect(formsOf('adding aided stably kindly bees boxes planes planned visited hippies')).toEqual(['add', 'aid', 'stable', 'kind', 'bee', 'box', 'plane', 'plan', 'visit', 'hippie'])
 })
 
 test('compared forms share the meaning of their word, and changed parts of speech say where they come from', () => {
