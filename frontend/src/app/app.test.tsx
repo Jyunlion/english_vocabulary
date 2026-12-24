@@ -1310,8 +1310,12 @@ test('a phone is told how to keep the site on its home screen until that is turn
 
 test('words that are often forgotten can be practised once the day is done', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4, forgottenCount: 6 } }]
+  replies['GET /api/related-terms'] = [{ status: 200, body: { size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 0, waiting: 1, terms: ['refillability'], words: [{ ...word, related: [{ kind: 'derivative', term: 'refillability', partOfSpeech: '名', meaning: '可補充性' }], status: 'learning', known: false, dueInDays: 7 }] } }]
   open('/')
-  expect(await screen.findByRole('link', { name: '練一練忘過兩次以上的 6 個' })).toHaveAttribute('href', '/practice/forgotten')
+  expect(await screen.findByRole('link', { name: '練常忘的 6 個' })).toHaveAttribute('href', '/practice/forgotten')
+  await userEvent.click(screen.getByRole('button', { name: '換一個' }))
+  expect(screen.queryByRole('link', { name: '練常忘的 6 個' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: '練這 1 個' }))
 })
 
 test('finishing the whole book is told on the start page', async () => {
