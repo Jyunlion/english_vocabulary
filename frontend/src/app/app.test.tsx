@@ -1030,6 +1030,96 @@ test('a plain word in a pasted article can be kept and practised', async () => {
   await waitFor(() => expect(changesSent()).toContain('PUT /api/saved-words/pen/remembered'))
 })
 
+const pastDoubleTap = () => new Promise((resolve) => setTimeout(resolve, 450))
+
+const quizStory = {
+  id: 3,
+  title: 'A Blue Pen',
+  translation: '藍色的筆',
+  page: 1,
+  extra: true,
+  own: false,
+  finished: false,
+  paragraphs: [
+    { text: 'My pen is blue.', translation: '我的筆是藍色的。', focus: [] },
+    { text: 'It fell under the desk.', translation: '它掉到書桌下。', focus: [] },
+  ],
+  questions: [
+    { question: 'What color is the pen?', answer: 'Blue', distractors: ['Red', 'Green', 'Black'], paragraph: 1, explanation: '第一段說筆是藍色的。' },
+    { question: 'Where did it fall?', answer: 'Under the desk', distractors: ['On the bed', 'In a box', 'By the door'], paragraph: 2, explanation: '第二段說掉到書桌下。' },
+  ],
+}
+
+test('the questions about a story can be answered, left for the text and continued', async () => {
+  replies['GET /api/readings/3'] = [{ status: 200, body: quizStory }]
+  open('/readings/3')
+  expect(await screen.findByRole('button', { name: '讀完了' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: '做 2 題閱讀測驗' }))
+  expect(screen.getByRole('heading', { name: 'What color is the pen?' })).toHaveFocus()
+  await userEvent.click(screen.getByRole('button', { name: 'Red' }))
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(answersCounted()).toBe(0)
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'Red' }))
+  expect(screen.getByRole('status')).toHaveTextContent('答錯了')
+  expect(screen.getByRole('status')).toHaveFocus()
+  expect(screen.getByLabelText('正確答案').closest('li')).toHaveTextContent('Blue')
+  expect(screen.getByLabelText('你選的').closest('li')).toHaveTextContent('Red')
+  expect(screen.getByText('第一段說筆是藍色的。')).toBeInTheDocument()
+  expect(screen.queryByText('My pen is blue.')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '看原文這一段' }))
+  expect(screen.getByText('My pen is blue.')).toBeInTheDocument()
+  await waitFor(() => expect(answersCounted()).toBe(1))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一題' }))
+  await userEvent.click(screen.getByRole('link', { name: '回去看短文' }))
+  await userEvent.click(await screen.findByRole('link', { name: '接著做閱讀測驗，還剩 1 題' }))
+  expect(screen.getByRole('heading', { name: 'Where did it fall?' })).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'Under the desk' }))
+  expect(screen.getByRole('status')).toHaveTextContent('答對了')
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '看結果' }))
+  expect(screen.getByRole('heading', { name: '2 題答對 1 題' })).toBeInTheDocument()
+  expect(screen.getAllByRole('listitem')).toHaveLength(1)
+  expect(screen.getByRole('listitem')).toHaveTextContent('What color is the pen?正確答案：Blue')
+  await waitFor(() => expect(answersCounted()).toBe(2))
+  expect(changesSent()).toEqual([])
+  await userEvent.click(screen.getByRole('link', { name: '回到短文' }))
+  await userEvent.click(await screen.findByRole('link', { name: '看閱讀測驗的結果' }))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '再做一次' }))
+  expect(screen.getByRole('heading', { name: 'What color is the pen?' })).toBeInTheDocument()
+  expect(screen.getByText('還剩 2 題')).toBeInTheDocument()
+})
+
+test('questions can be answered from the keyboard and a slip can be undone', async () => {
+  replies['GET /api/readings/3'] = [{ status: 200, body: quizStory }]
+  open('/readings/3/questions')
+  const pick = async (name: string) => userEvent.keyboard(String(screen.getAllByRole('listitem').findIndex((item) => item.textContent === name) + 1))
+  await screen.findByRole('heading', { name: 'What color is the pen?' })
+  await pick('Green')
+  expect(screen.getByRole('status')).toHaveTextContent('答錯了')
+  await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
+  await pick('Blue')
+  expect(screen.getByRole('status')).toHaveTextContent('答對了')
+  await userEvent.keyboard(' ')
+  await pick('Under the desk')
+  await userEvent.keyboard(' ')
+  expect(screen.getByRole('heading', { name: '2 題都答對了' })).toBeInTheDocument()
+  await waitFor(() => expect(answersCounted()).toBe(2))
+})
+
+test('a text without questions offers none', async () => {
+  replies['GET /api/readings/3'] = [{ status: 200, body: { ...quizStory, questions: [] } }]
+  open('/readings/3')
+  expect(await screen.findByRole('button', { name: '讀完了' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /測驗/ })).not.toBeInTheDocument()
+  cleanup()
+  open('/readings/3/questions')
+  expect(await screen.findByText('這篇沒有閱讀測驗。')).toBeInTheDocument()
+})
+
 test('the book explains how all of its words are learned', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', wordCount: 1898, learnedCount: 0, firmCount: 0 }] } }]
   replies['GET /api/related-terms'] = [{ status: 200, body: { ...noRelatedTerms, size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 5 } }]
@@ -1410,7 +1500,7 @@ test('texts, their practice and the search work offline without being opened bef
   const cache = { put: async (key: string, response: Response) => void stored.set(key, response) }
   vi.stubGlobal('caches', { open: async () => cache, match: async (key: string) => stored.get(key)?.clone(), delete: async () => stored.clear() })
   const known = { ...word, status: 'learning', known: false, dueInDays: 3, affix: 're-', via: null }
-  const reading = { id: 4, title: 'A Long Walk', translation: '走很遠', page: 1, extra: true, own: false, finished: false, paragraphs: [{ text: 'My pen is refillable.', translation: '我的筆可以換芯。', focus: ['refillable'] }] }
+  const reading = { id: 4, title: 'A Long Walk', translation: '走很遠', page: 1, extra: true, own: false, finished: false, paragraphs: [{ text: 'My pen is refillable.', translation: '我的筆可以換芯。', focus: ['refillable'] }], questions: quizStory.questions.slice(0, 1) }
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...section, wordCount: 1, learnedCount: 1, firmCount: 0 }] } }]
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [] } }]
   replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days: [] } }]
@@ -1427,6 +1517,9 @@ test('texts, their practice and the search work offline without being opened bef
   cleanup()
   open('/readings/4/practice')
   expect(await screen.findByRole('button', { name: '看英文，想意思' })).toBeInTheDocument()
+  cleanup()
+  open('/readings/4/questions')
+  expect(await screen.findByRole('heading', { name: 'What color is the pen?' })).toBeInTheDocument()
   cleanup()
   open('/learned')
   expect(await screen.findByText('還沒有學過的單字。')).toBeInTheDocument()

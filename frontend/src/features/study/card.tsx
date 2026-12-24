@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { AffixDetail } from '@/components/word/affix-detail'
 import { RelatedDetail, RelatedPrompt } from '@/components/word/related-prompt'
@@ -17,8 +17,8 @@ import { useClipPlayer } from '@/lib/use-clip-player'
 import { cn } from '@/lib/utils'
 import { AffixIntroduction } from './affix-introduction'
 import type { QueueItem, Rating } from './session'
+import { useDoubleTapGuard } from './use-double-tap-guard'
 
-const doubleTapMs = 400
 const spaceAboveFooter = 40
 const partsSpreadMs = 300
 
@@ -60,23 +60,12 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
 
   const isIntroduced = (mode === 'learn' || Boolean(learnedOnPage)) && Boolean(introduction)
 
-  const shownAt = useRef(0)
-  useEffect(() => {
-    shownAt.current = performance.now()
-  }, [revealed])
+  const unlessDoubleTap = useDoubleTapGuard(revealed)
 
   const { play } = player
   useEffect(() => {
     if (word.audio && (sound || (revealed && isAutoPlayOn()))) void play(word.track, word.audio, false)
   }, [revealed, sound, word, play])
-
-  function unlessDoubleTap(action: () => void) {
-    return (event: MouseEvent) => {
-      const usedPointer = event.detail > 0
-      if (usedPointer && performance.now() - shownAt.current < doubleTapMs) return
-      action()
-    }
-  }
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })

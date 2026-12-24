@@ -441,7 +441,7 @@ func TestOfflineCopyHoldsWordsAndWholeReadings(t *testing.T) {
 	c := newClient(t)
 	c.expect(http.StatusUnauthorized, "GET", "/api/offline-copy", "")
 	c.signIn()
-	c.expect(http.StatusOK, "POST", "/api/imports", `{"readings":[{"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"paragraphs":[{"text":"A pen.","translation":"一枝筆。"}]}]}`)
+	c.expect(http.StatusOK, "POST", "/api/imports", `{"readings":[{"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"paragraphs":[{"text":"A pen.","translation":"一枝筆。"}],"questions":[{"question":"What is it?","answer":"A pen","distractors":["A cup","A key","A hat"],"paragraph":1,"explanation":"文章說是筆。"}]}]}`)
 	c.expect(http.StatusCreated, "POST", "/api/readings", `{"title":"Mine","text":"Hello there."}`)
 	var offline struct {
 		Words    []struct{ Headword, Status string }
@@ -449,6 +449,7 @@ func TestOfflineCopyHoldsWordsAndWholeReadings(t *testing.T) {
 			ID         int64
 			Paragraphs []struct{ Text string }
 			WordIDs    []int64
+			Questions  []struct{ Answer string }
 		}
 	}
 	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/offline-copy", "").Body.Bytes(), &offline); err != nil {
@@ -458,6 +459,9 @@ func TestOfflineCopyHoldsWordsAndWholeReadings(t *testing.T) {
 		t.Fatalf("got words %+v", offline.Words)
 	}
 	if len(offline.Readings) != 2 || offline.Readings[1].Paragraphs[0].Text == "" || offline.Readings[1].WordIDs == nil {
+		t.Fatalf("got readings %+v", offline.Readings)
+	}
+	if len(offline.Readings[1].Questions) != 1 || offline.Readings[0].Questions == nil {
 		t.Fatalf("got readings %+v", offline.Readings)
 	}
 }

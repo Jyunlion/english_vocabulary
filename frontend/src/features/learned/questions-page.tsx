@@ -1,0 +1,258 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { QueryState } from '@/components/query-state'
+import { Button } from '@/components/ui/button'
+import { useReading, type Paragraph, type Question } from '@/features/book/api'
+import { LeaveLink } from '@/features/study/leave-link'
+import { RoundHeader } from '@/features/study/round-header'
+import { useDoubleTapGuard } from '@/features/study/use-double-tap-guard'
+import { saveLater } from '@/lib/outbox'
+import { createUUID } from '@/lib/uuid'
+import { AnsweredOption } from './choice-card'
+import { answerPath, readingPath } from './kept-practice'
+import { keepAttempt, keptAttempt, missedQuestions, moveOn, optionsOf, pick, startAttempt, undoPick, type Attempt } from './kept-questions'
+
+export function QuestionsPage() {
+  const { readingId = '' } = useParams()
+  const reading = useReading(readingId)
+  const leaveTo = readingPath(readingId)
+  const { id, paragraphs = [], questions = [] } = reading.data ?? {}
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      {id && questions.length > 0 ? (
+        <Quiz key={JSON.stringify(questions)} readingId={id} questions={questions} paragraphs={paragraphs} leaveTo={leaveTo} />
+      ) : (
+        <div className="px-5 py-6">
+          <LeaveLink to={leaveTo} />
+          <div className="mt-6">
+            <QueryState query={reading}>{() => <p className="text-lg">這篇沒有閱讀測驗。</p>}</QueryState>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
+type QuizProps = { readingId: number; questions: Question[]; paragraphs: Paragraph[]; leaveTo: string }
+
+function Quiz({ readingId, questions, paragraphs, leaveTo }: QuizProps) {
+  const [attempt, setAttempt] = useState(() => keptAttempt(readingId, questions.length) ?? startAttempt(questions))
+  const [turn, setTurn] = useState(0)
+  const { orders, answers, current } = attempt
+  const total = questions.length
+  const left = total - answers.length
+  const question = questions.at(current)
+
+  function update(next: Attempt) {
+    setAttempt(next)
+    keepAttempt(readingId, next)
+  }
+
+  function show(next: Attempt) {
+    update(next)
+    setTurn((previous) => previous + 1)
+  }
+
+  function choose(option: number) {
+    const answerId = createUUID()
+    saveLater(answerPath(answerId), 'PUT')
+    update(pick(attempt, option, answerId))
+  }
+
+  function undo() {
+    const last = answers.at(-1)
+    if (last) saveLater(answerPath(last.answerId), 'DELETE')
+    show(undoPick(attempt))
+  }
+
+  return (
+    <>
+      <RoundHeader
+        leaveTo={leaveTo}
+        label="測驗進度"
+        done={answers.length}
+        total={total}
+        remaining={left > 0 ? `還剩 ${left} 題` : null}
+        onUndo={answers.length > 0 ? undo : null}
+      />
+      {question ? (
+        <>
+          <Button asChild variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3">
+            <Link to={leaveTo}>回去看短文</Link>
+          </Button>
+          <QuestionCard
+            key={turn}
+            question={question}
+            order={orders[current]}
+            evidence={paragraphs[question.paragraph - 1]?.text}
+            chosen={answers.at(current)?.option ?? null}
+            isLast={current === total - 1}
+            onChosen={choose}
+            onNext={() => show(moveOn(attempt))}
+          />
+        </>
+      ) : (
+        <Result total={total} missed={missedQuestions(attempt, questions)} leaveTo={leaveTo} onRepeat={() => show(startAttempt(questions))} />
+      )}
+    </>
+  )
+}
+
+type QuestionCardProps = {
+  question: Question
+  order: number[]
+  evidence?: string
+  chosen: number | null
+  isLast: boolean
+  onChosen: (option: number) => void
+  onNext: () => void
+}
+
+function QuestionCard({ question, order, evidence, chosen, isLast, onChosen, onNext }: QuestionCardProps) {
+  const options = optionsOf(question, order)
+  const isAnswered = chosen !== null
+  const isRight = options.some(({ option, isAnswer }) => isAnswer && option === chosen)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const status = useRef<HTMLParagraphElement>(null)
+  const evidenceText = useRef<HTMLParagraphElement>(null)
+  const [showsEvidence, setShowsEvidence] = useState(false)
+  const unlessDoubleTap = useDoubleTapGuard(isAnswered)
+
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  }, [])
+
+  useEffect(() => {
+    if (!isAnswered) return
+    status.current?.focus({ preventScroll: true })
+    window.scrollTo(0, document.documentElement.scrollHeight)
+    status.current?.scrollIntoView({ block: 'nearest' })
+  }, [isAnswered])
+
+  useEffect(() => {
+    evidenceText.current?.scrollIntoView({ block: 'nearest' })
+  }, [showsEvidence])
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+      const picked = order[Number(event.key) - 1]
+      if (!isAnswered && picked !== undefined) onChosen(picked)
+      if (isAnswered && event.key === ' ' && !(event.target instanceof HTMLElement && event.target.closest('button, a, summary'))) {
+        event.preventDefault()
+        onNext()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
+
+  return (
+    <>
+      <div className="flex-1">
+        <section className="bg-field px-5 py-8 sm:px-8">
+          <h1 ref={heading} tabIndex={-1} lang="en" className="text-xl leading-snug font-bold break-words outline-none">
+            {question.question}
+          </h1>
+        </section>
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 px-5 py-6 sm:px-8">
+          {options.map(({ option, text, isAnswer }) => (
+            <li key={option}>
+              {isAnswered ? (
+                <AnsweredOption term={text} meaning="" isAnswer={isAnswer} isChosen={option === chosen} />
+              ) : (
+                <Button
+                  variant="outline"
+                  className="h-auto min-h-14 w-full justify-start px-5 py-3 text-left text-lg whitespace-normal"
+                  lang="en"
+                  onClick={unlessDoubleTap(() => onChosen(option))}
+                >
+                  <span className="min-w-0 break-words">{text}</span>
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {isAnswered && (
+          <div className="px-5 pb-7 sm:px-8">
+            <p ref={status} role="status" tabIndex={-1} className="scroll-mt-4 text-xl font-bold outline-none">
+              {isRight ? '答對了' : '答錯了'}
+            </p>
+            <p className="mt-3 text-lg leading-relaxed">{question.explanation}</p>
+            {evidence && (
+              <Button
+                variant="ghost"
+                className="mt-2 -ml-4 h-11 text-base text-muted-foreground"
+                aria-expanded={showsEvidence}
+                onClick={() => setShowsEvidence(!showsEvidence)}
+              >
+                {showsEvidence ? '收起原文' : '看原文這一段'}
+              </Button>
+            )}
+            {showsEvidence && (
+              <p ref={evidenceText} lang="en" className="mt-2 scroll-mt-4 scroll-mb-28 text-lg leading-relaxed break-words">
+                {evidence}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+      {isAnswered && (
+        <footer className="sticky bottom-0 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
+          <Button className="h-14 w-full text-lg" onClick={unlessDoubleTap(onNext)}>
+            {isLast ? '看結果' : '下一題'}
+          </Button>
+        </footer>
+      )}
+    </>
+  )
+}
+
+type ResultProps = { total: number; missed: Question[]; leaveTo: string; onRepeat: () => void }
+
+function Result({ total, missed, leaveTo, onRepeat }: ResultProps) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  const unlessDoubleTap = useDoubleTapGuard(total)
+
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  }, [])
+
+  return (
+    <section className="mx-5 mt-6 mb-10 bg-field px-5 py-10 sm:mx-8 sm:px-8">
+      <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
+        {missed.length === 0 ? `${total} 題都答對了` : `${total} 題答對 ${total - missed.length} 題`}
+      </h1>
+      {missed.length > 0 && (
+        <>
+          <p className="mt-3 text-lg">答錯的是：</p>
+          <ul className="mt-3 divide-y border-y border-foreground/20">
+            {missed.map(({ question, answer }) => (
+              <li key={question} className="py-3">
+                <p lang="en" className="text-lg break-words">
+                  {question}
+                </p>
+                <p className="mt-1">
+                  正確答案：
+                  <span lang="en" className="text-lg font-bold break-words">
+                    {answer}
+                  </span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <div className="mt-7 flex flex-wrap gap-3">
+        <Button asChild className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
+          <Link to={leaveTo}>回到短文</Link>
+        </Button>
+        <Button variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" onClick={unlessDoubleTap(onRepeat)}>
+          再做一次
+        </Button>
+      </div>
+    </section>
+  )
+}

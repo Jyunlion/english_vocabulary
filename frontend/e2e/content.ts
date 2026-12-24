@@ -29,6 +29,9 @@ const content = {
       page: 5,
       extra: true,
       paragraphs: [{ text: 'I found samplea on the table.', translation: '我在桌上找到樣本。', focus: ['samplea'] }],
+      questions: [
+        { question: 'Where was the sample?', answer: 'On the table', distractors: ['In a bag', 'Under a chair', 'Behind the door'], paragraph: 1, explanation: '文章說在桌上找到。' },
+      ],
     },
     {
       title: 'Later Samples',

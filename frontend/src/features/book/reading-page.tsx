@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { GlossedText } from '@/components/word/glossed-text'
 import { WordGloss } from '@/components/word/word-gloss'
 import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
+import { keptAttempt } from '@/features/learned/kept-questions'
 import { splitByFocus, splitTrailingMarks } from '@/lib/book'
 import { baseForms, meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
 import { saveLater, useOutbox } from '@/lib/outbox'
@@ -182,6 +183,7 @@ function FinishReading({ reading, onFinished }: { reading: Reading; onFinished: 
           <Button asChild className="h-12 text-base">
             <Link to={`${practice}/practice`}>{left > 0 ? `接著練習，還剩 ${left} 個` : '練習這篇的單字'}</Link>
           </Button>
+          <QuestionsLink reading={reading} />
           <Button asChild variant="outline" className="h-12 text-base">
             <Link to="/">回今天</Link>
           </Button>
@@ -191,11 +193,24 @@ function FinishReading({ reading, onFinished }: { reading: Reading; onFinished: 
     )
   }
   return (
-    <div className="mt-10 border-t pt-6">
+    <div className="mt-10 flex flex-wrap items-center gap-3 border-t pt-6">
       <Button className="h-14 w-full text-lg sm:w-56" onClick={finish}>
         讀完了
       </Button>
+      <QuestionsLink reading={reading} />
     </div>
+  )
+}
+
+function QuestionsLink({ reading: { id, questions = [] } }: { reading: Reading }) {
+  if (questions.length === 0) return null
+  const answered = keptAttempt(id, questions.length)?.answers.length ?? 0
+  const left = questions.length - answered
+  const label = answered === 0 ? `做 ${left} 題閱讀測驗` : left > 0 ? `接著做閱讀測驗，還剩 ${left} 題` : '看閱讀測驗的結果'
+  return (
+    <Button asChild variant="outline" className="h-auto min-h-12 max-w-full py-2 text-base whitespace-normal">
+      <Link to={`${readingPath(id)}/questions`}>{label}</Link>
+    </Button>
   )
 }
 

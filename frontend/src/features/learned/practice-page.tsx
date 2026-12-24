@@ -8,7 +8,7 @@ import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { fromToday, learnedWords, rememberedAffixPath, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
 import { savedIn, savedWordPath, useSavedWords, waitingWords } from '@/features/book/saved-words'
-import { answer, dropGoneWords, relatedTermsPath, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
+import { answer, answerPath, dropGoneWords, relatedTermsPath, keepPractice, markScheduled, readingPath, resumePractice, sectionPath, startPractice, undoAnswer, type Practice } from './kept-practice'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import { api } from '@/lib/api'
@@ -31,10 +31,6 @@ function rememberedPath({ relatedTo, isSaved, listedAffix, headword }: StudiedWo
   if (listedAffix) return rememberedAffixPath(headword)
   if (relatedTo) return relatedTermPath(headword)
   return isSaved ? `${savedWordPath(headword)}/remembered` : null
-}
-
-function answerPath(id: string) {
-  return `/practice-answers/${id}`
 }
 
 export function PracticePage() {

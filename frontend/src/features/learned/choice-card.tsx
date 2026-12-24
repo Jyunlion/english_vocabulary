@@ -136,7 +136,7 @@ function Explanation({ word: { parts, headword, listedAffix }, example }: Explan
 
 type AnsweredOptionProps = Option & { isAnswer: boolean; isChosen: boolean }
 
-function AnsweredOption({ term, meaning, isAnswer, isChosen }: AnsweredOptionProps) {
+export function AnsweredOption({ term, meaning, isAnswer, isChosen }: AnsweredOptionProps) {
   return (
     <div className={cn('flex min-h-14 items-center gap-3 rounded-md border px-5 py-3 text-lg', isAnswer && 'border-2 border-foreground font-bold', isChosen && !isAnswer && 'border-destructive')}>
       <span className="min-w-0 flex-1">
