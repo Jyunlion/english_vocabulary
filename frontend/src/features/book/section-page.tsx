@@ -1,9 +1,9 @@
-import { ChevronLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { canListen } from '@/features/learned/clips'
 import { relatedTermsOf } from '@/features/learned/related-terms'
 import { relatedTermsPath, practiceLeft, sectionPath } from '@/features/learned/kept-practice'
+import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
 import { affixColor } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
@@ -21,10 +21,7 @@ export function SectionPage() {
   const listed = affixes?.find(({ affix }) => affix === section.data?.affix)
   return (
     <>
-      <Link to={section.data ? groupLink(section.data) : '/book'} className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
-        <ChevronLeft className="size-5" />
-        全書
-      </Link>
+      <BackLink to={section.data ? groupLink(section.data) : '/book'} label="全書" />
       <QueryState query={section}>
         {(data) => (
           <>

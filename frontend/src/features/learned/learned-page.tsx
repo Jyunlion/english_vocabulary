@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
-import { ChevronDown, ChevronLeft } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
+import { BackLink } from '@/components/back-link'
+import { KeptDetails } from '@/components/kept-details'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { fromLearned, useAffixes, useReadings, type StudiedWord } from '@/features/book/api'
@@ -28,10 +30,7 @@ export function LearnedPage() {
   const { data: summary = keptSummary() } = useSummary()
   return (
     <>
-      <Link to="/" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
-        <ChevronLeft className="size-5" />
-        今天
-      </Link>
+      <BackLink to="/" label="今天" />
       <h1 className="mb-6 text-3xl font-bold">學過的單字</h1>
       <QueryState query={learned}>
         {({ today, days, oftenForgotten, forgottenLately = [], lookalikes, nearSynonyms = [], patterns = [], collocations = [], wordForms = [], recall, recallBefore, firmCount, upcoming }) =>
@@ -195,7 +194,7 @@ function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNod
   const state = useLocation().state as { opensKinds?: boolean } | null
   if (!hasMore && !terms?.related.length && affixRound(affixes).length === 0) return null
   return (
-    <details open={state?.opensKinds} className="group/kinds border-b">
+    <KeptDetails name="kinds" startsOpen={state?.opensKinds} className="group/kinds border-b">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
         <h3 className="flex-1 text-lg group-open/kinds:font-bold">其他種類的練習</h3>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/kinds:rotate-180" />
@@ -203,7 +202,7 @@ function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNod
       <p className="mb-4 ml-4">考的是單字怎麼用，或想換口味時打開。沒練也不影響每天的份。</p>
       <UseStandings className="mb-4 ml-4" />
       <div className="ml-4 border-t">{children}</div>
-    </details>
+    </KeptDetails>
   )
 }
 
@@ -265,7 +264,7 @@ type FoldProps = { title: string; count: number; practiceCount?: number; startsO
 function Fold({ title, count, practiceCount = count, startsOpen = false, practice, hasSound, hint, extra, children = [] }: FoldProps) {
   const left = practiceLeft(practice)
   return (
-    <details open={startsOpen} className="group/fold border-b">
+    <KeptDetails name={practice} startsOpen={startsOpen} className="group/fold border-b">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
         <h3 className="flex-1 text-lg group-open/fold:font-bold">{title}</h3>
         <span className="text-muted-foreground">{count} 個</span>
@@ -294,6 +293,6 @@ function Fold({ title, count, practiceCount = count, startsOpen = false, practic
           ))}
         </ul>
       )}
-    </details>
+    </KeptDetails>
   )
 }

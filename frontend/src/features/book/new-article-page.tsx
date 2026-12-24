@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft } from 'lucide-react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
+import { BackLink } from '@/components/back-link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -51,10 +51,7 @@ export function NewArticlePage() {
 
   return (
     <>
-      <Link to="/book" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
-        <ChevronLeft className="size-5" />
-        全書
-      </Link>
+      <BackLink to="/book" label="全書" />
       <h1 className="text-3xl font-bold">貼上英文文章</h1>
       <p className="mt-3">網站會標出書裡有的單字，點了就能查。文章只存在這個網站，登入才看得到。</p>
       {shared && (

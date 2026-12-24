@@ -28,6 +28,7 @@ import { sendWaiting } from '@/lib/outbox'
 import { recordProblem } from '@/lib/problems'
 import { keptSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
+import { useVisitedPages } from '@/lib/use-way-back'
 import { LookupLayer } from './lookup-layer'
 
 const signedOutKey = 'signed-out'
@@ -56,6 +57,7 @@ export function App() {
 }
 
 function Gate() {
+  useVisitedPages()
   const queryClient = useQueryClient()
   const session = useQuery({ queryKey: ['session'], queryFn: isSignedIn, initialData: lastKnownSession, staleTime: Infinity, networkMode: 'always' })
 

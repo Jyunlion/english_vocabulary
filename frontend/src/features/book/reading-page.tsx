@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, Square, Volume2 } from 'lucide-react'
+import { Square, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
+import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { WordGloss } from '@/components/word/word-gloss'
@@ -40,10 +41,7 @@ export function ReadingPage() {
   const reading = useReading(readingId)
   return (
     <>
-      <Link to={back.to} className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
-        <ChevronLeft className="size-5" />
-        {back.label}
-      </Link>
+      <BackLink to={back.to} label={back.label} />
       <QueryState query={reading}>{(data) => <Article key={data.id} reading={data} focus={state?.focus} />}</QueryState>
     </>
   )

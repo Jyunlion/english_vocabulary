@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
+import { KeptDetails } from '@/components/kept-details'
 import { fromToday, useReadings } from '@/features/book/api'
 import { dayLabel } from '@/features/learned/day-label'
 import { practicesToday, readingPath } from '@/features/learned/kept-practice'
@@ -29,7 +30,7 @@ export function TodayPractices({ date }: { date: string }) {
         ))}
       </ul>
       {folded.length > 0 && (
-        <details>
+        <KeptDetails name="earlier practices">
           <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
             更早的 {folded.length} 個，不做也沒關係
           </summary>
@@ -38,7 +39,7 @@ export function TodayPractices({ date }: { date: string }) {
               <PracticeRow key={practice.path} {...practice} />
             ))}
           </ul>
-        </details>
+        </KeptDetails>
       )}
     </section>
   )
