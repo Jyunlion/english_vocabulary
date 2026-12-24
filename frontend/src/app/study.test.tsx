@@ -58,6 +58,18 @@ test('a word given up for today at the very end says when it returns', async () 
   expect(screen.getByText(/明天會再問一次/)).toHaveTextContent('refillable 明天會再問一次。')
 })
 
+test('a group whose last word was learned today can be opened when done', async () => {
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'review', word, section, missedToday: 0, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, sectionsFinished: ['re-', 'gone-'] } }]
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...section, affix: 're-', id: 8, wordCount: 4, learnedCount: 1, firmCount: 0 }, { ...section, affix: 're-', wordCount: 1, learnedCount: 1, firmCount: 0 }] } }]
+  replies['PUT /api/words/7/reviews'] = [reviewed]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByRole('link', { name: 're-' })).toHaveAttribute('href', `/book/${section.id}`)
+  expect(screen.getByText('gone-')).toBeInTheDocument()
+})
+
 test('the first new word of a prefix introduces the prefix', async () => {
   const introduction = { translation: '再，重新', wordCount: 4 }
   const items = [
