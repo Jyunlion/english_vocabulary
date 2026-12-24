@@ -417,6 +417,7 @@ test('the right form of a word is picked out of four', async () => {
     focus: ['quickly'],
     forms: [['quickly', '副', '很快地'], ['quick', '形', '快的'], ['quickness', '名', '敏捷'], ['quicken', '動', '加快']].map(([term, partOfSpeech, meaning]) => ({ term, partOfSpeech, meaning })),
     reason: '修飾動詞的是副詞。',
+    again: { text: 'He gave a quick answer.', translation: '他很快回答。', focus: ['quick'], reason: '名詞前面放形容詞。' },
   }
   const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
   const words = [{ ...learned, wordForm }, { ...learned, id: 8, headword: 'lamp' }]
@@ -427,11 +428,18 @@ test('the right form of a word is picked out of four', async () => {
   expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('副詞')
   await pastDoubleTap()
-  await userEvent.click(screen.getByRole('button', { name: 'quickly' }))
-  expect(screen.getByRole('status')).toHaveTextContent('答對了')
+  await userEvent.click(screen.getByRole('button', { name: 'quickness' }))
+  expect(screen.getByRole('status')).toHaveTextContent('答錯了')
   expect(screen.getByText(wordForm.reason)).toBeInTheDocument()
   expect(document.body).toHaveTextContent('形容詞')
   expect(screen.getByText(wordForm.translation)).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(document.body).toHaveTextContent('He gave a(n)')
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'quick' }))
+  expect(screen.getByRole('status')).toHaveTextContent('答對了')
+  expect(screen.getByText(wordForm.again.reason)).toBeInTheDocument()
 })
 
 test('the questions of all learned words can be practised from one place', async () => {

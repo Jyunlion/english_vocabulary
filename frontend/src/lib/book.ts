@@ -15,7 +15,9 @@ export type Marked = Pick<Example, 'text' | 'focus'>
 
 export type Pattern = { phrase: string; meaning: string; text: string; translation: string; focus: string[]; wrong: string[] }
 
-export type WordForm = { text: string; translation: string; focus: string[]; forms: (Sense & { term: string })[]; reason: string }
+export type FormQuestion = { text: string; translation: string; focus: string[]; reason: string }
+
+export type WordForm = FormQuestion & { forms: (Sense & { term: string })[]; again?: FormQuestion }
 
 export type NearSynonym = { difference: string; text: string; translation: string; focus: string[]; others: { headword: string; meaning: string; difference: string }[] }
 
