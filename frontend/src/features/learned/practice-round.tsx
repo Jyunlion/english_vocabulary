@@ -59,13 +59,13 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
   const isMissed = current !== undefined && practice.missed.includes(current.id)
   const asked = current ? askedClue(current, clue, isMissed) : null
   const isAskedAgain = isMissed !== (clue === 'missed-use')
-  const asksUse = onlyClue !== null && onlyClue !== 'heard-sentence'
+  const asksUse = onlyClue !== null
   const areRelatedTerms = words.some(({ relatedTo }) => relatedTo)
   const areAffixes = words.some(({ listedAffix }) => listedAffix)
   const areSaved = words.every(({ isSaved }) => isSaved)
   const hasSaved = words.some(({ isSaved }) => isSaved)
 
-  const everyLearned = useExamWords(clue === 'heard-sentence')
+  const everyLearned = useExamWords(asked === 'heard-sentence')
   const pool = [...words, ...others]
   const heard = current && asked === 'heard-sentence' ? heardSentence(current) : null
 
@@ -92,7 +92,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     const upcoming = pending.slice(0, preloadedWords).filter(({ audio }) => audio)
     void preloadAudio(
       upcoming.map(({ track }) => track),
-      clue === 'sound' || clue === 'heard-sentence' || (clue !== null && isAutoPlayOn()),
+      clue === 'sound' || clue === 'heard-sentence' || clue === 'missed-use' || (clue !== null && isAutoPlayOn()),
     )
   }, [pending, clue])
 
@@ -120,11 +120,10 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     const answerId = createUUID()
     saveLater(answerPath(answerId), 'PUT')
     const use = isUseClue(asked) ? asked : undefined
-    const measured = use ?? (asked === 'heard-sentence' ? asked : undefined)
-    if (measured && !practice.missed.includes(word.id)) countUseAnswer(measured, !forgot)
+    if (use && !practice.missed.includes(word.id)) countUseAnswer(use, !forgot)
     if (use && forgot) markMissedUse(word.id, use)
     const isSettled = use !== undefined && !forgot && settleMissedUse(word.id, use)
-    const next = answer(practice, forgot, { answerId, use, measured, isSettled })
+    const next = answer(practice, forgot, { answerId, use, isSettled })
     if (!forgot) return show(next)
     const askedAgain = withOtherOptions(word, pool)
     show({ ...next, pending: next.pending.map((pending) => (pending.id === word.id ? askedAgain : pending)) })
@@ -143,7 +142,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     const remembered = word && rememberedPath(word)
     if (remembered && !step?.forgot && !step?.wasMissed) saveLater(remembered, 'DELETE')
     if (step?.answerId) saveLater(answerPath(step.answerId), 'DELETE')
-    if (step?.measured && !step.wasMissed) uncountUseAnswer(step.measured)
+    if (step?.use && !step.wasMissed) uncountUseAnswer(step.use)
     if (step?.use && step.forgot && !step.wasMissed) forgetMissedUse(step.wordId, step.use)
     if (step?.use && (step.isSettled || (step.forgot && !step.wasMissed && clue === 'missed-use'))) restoreMissedUse(step.wordId, step.use)
     show(undoAnswer(practice, words), true)
@@ -229,7 +228,7 @@ function askedClue(word: StudiedWord, clue: Clue | null, isMissed: boolean): Sin
 
 function cardClue(asked: SingleClue, isMissed: boolean): CardClue {
   if (asked === 'new-sentence' && isMissed) return 'sentence'
-  if (asked === 'choice' || asked === 'fill-in' || asked === 'heard-sentence' || isUseClue(asked)) return 'word'
+  if (asked === 'choice' || asked === 'fill-in' || isUseClue(asked)) return 'word'
   return asked
 }
 

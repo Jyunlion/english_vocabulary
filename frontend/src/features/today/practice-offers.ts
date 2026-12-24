@@ -50,7 +50,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
 
   const offers = [
     hasStartedExam && { name: 'exam', lead: '小考還沒交卷。', action: '接著考', to: '/exam' },
-    missedUses > 0 && { name: 'missed-uses', lead: '上次選詞性、介系詞或相近的單字時答錯的，換個句子再考。', action: `再考這 ${missedUses} 個`, to: '/practice/missed-uses' },
+    missedUses > 0 && { name: 'missed-uses', lead: '上次選詞性、介系詞、相近的單字或聽句子時答錯的，再考一次。', action: `再考這 ${missedUses} 個`, to: '/practice/missed-uses' },
     weakest !== undefined && weakestUse !== undefined && { ...weakestUse, lead: `「${weakest.name}」最近錯得最多，${weakest.total} 題第一次就對 ${weakest.right} 題。` },
     savedCount > 0 && { name: 'saved', lead: wasPractised('saved') ? '讀文章時收的單字，還沒記得的還有。' : '讀文章時收的單字還沒練。', action: `練這 ${savedCount} 個`, to: '/practice/saved' },
     forgottenCount > 0 && { name: 'forgotten', lead: '有些單字忘過兩次以上。', action: `練常忘的 ${forgottenCount} 個`, to: '/practice/forgotten' },
