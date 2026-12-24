@@ -2,16 +2,23 @@ package postgres_test
 
 import (
 	"context"
+	"database/sql"
 	"io"
 	"net"
 	"net/url"
 	"os"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+
 	"github.com/Jyunlion/english_vocabulary/backend/internal/postgres"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/postgres/postgrestest"
+	"github.com/Jyunlion/english_vocabulary/backend/migrations"
 )
 
 type silentProxy struct {
@@ -96,4 +103,52 @@ func TestAConnectionThatWentSilentIsReplaced(t *testing.T) {
 		t.Fatal(err)
 	}
 	pool.Reset()
+}
+
+func TestMigrationsCanBeUndoneAndAppliedAgain(t *testing.T) {
+	ctx := context.Background()
+	db := stdlib.OpenDBFromPool(postgrestest.New(t))
+	defer func() { _ = db.Close() }()
+	provider, err := goose.NewProvider(goose.DialectPostgres, db, migrations.Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := schemaOf(t, db)
+	if _, err := provider.DownTo(ctx, 0); err != nil {
+		t.Fatal(err)
+	}
+	if left := schemaOf(t, db); len(left) != 0 {
+		t.Fatalf("left behind: %v", left)
+	}
+	if _, err := provider.Up(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if after := schemaOf(t, db); !slices.Equal(before, after) {
+		t.Fatalf("got %v, want %v", after, before)
+	}
+}
+
+func schemaOf(t *testing.T, db *sql.DB) []string {
+	t.Helper()
+	rows, err := db.Query(`
+		SELECT table_name || '.' || column_name || ' ' || data_type || ' ' || is_nullable || ' ' || coalesce(column_default, '')
+		FROM information_schema.columns
+		WHERE table_schema = current_schema() AND table_name <> 'goose_db_version'
+		ORDER BY table_name, column_name`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = rows.Close() }()
+	var columns []string
+	for rows.Next() {
+		var column string
+		if err := rows.Scan(&column); err != nil {
+			t.Fatal(err)
+		}
+		columns = append(columns, column)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return columns
 }
