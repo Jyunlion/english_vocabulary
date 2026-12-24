@@ -270,7 +270,7 @@ func (p plan) roundReviews() []int64 {
 	}
 	size := p.reviewsInRound()
 	missed = missed[:min(len(missed), size)]
-	return append(waiting[:min(len(waiting), size-len(missed))], missed...)
+	return append(spreadSections(waiting[:min(len(waiting), size-len(missed))], p.sections), missed...)
 }
 
 func (s *Service) Summary(ctx context.Context) (Summary, error) {
@@ -409,7 +409,7 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 	}
 	reviews := p.roundReviews()
 	seenEarlier, seenToday := p.recallsByDay()
-	ids := slices.Concat(seenEarlier, reviews, p.newWords, seenToday)
+	ids := slices.Concat(spreadSections(seenEarlier, p.sections), reviews, p.newWords, seenToday)
 	inRound := len(ids)
 	ids = append(ids, p.spare...)
 	words, err := s.book.Words(ctx, ids)
