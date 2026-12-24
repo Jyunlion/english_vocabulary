@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
-import { useParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { learnedWords, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
 import { savedIn, useSavedWords, waitingWords } from '@/features/book/saved-words'
@@ -12,6 +12,7 @@ import { useExamWords } from './exam-api'
 import { readingPath, relatedTermsPath, sectionPath, type Clue } from './kept-practice'
 import { listeningKey, listeningWords } from './listening-words'
 import { missedUsesKey, wordsMissedBefore } from './missed-uses'
+import { mixedUses, mixedUsesKey } from './mixed-uses'
 import { PracticeRound } from './practice-round'
 import { relatedTermsOf } from './related-terms'
 
@@ -34,6 +35,11 @@ function RoundPage<T>({ query, isReady = true, leaveTo, children }: RoundPagePro
       )}
     </main>
   )
+}
+
+function useShowsFinished() {
+  const state = useLocation().state as { showsFinished?: boolean } | null
+  return state?.showsFinished
 }
 
 export function PracticePage() {
@@ -77,9 +83,20 @@ export function ExamPracticePage() {
 
 export function ListeningPracticePage() {
   const learned = useLearned()
+  const showsFinished = useShowsFinished()
   return (
     <RoundPage query={learned} leaveTo="/learned">
-      {(words) => <PracticeRound chosen={listeningKey} words={listeningWords(words)} others={allLearned(words)} onlyClue="heard-sentence" />}
+      {(words) => <PracticeRound chosen={listeningKey} words={listeningWords(words, showsFinished)} others={allLearned(words)} onlyClue="heard-sentence" />}
+    </RoundPage>
+  )
+}
+
+export function MixedUsesPage() {
+  const learned = useLearned()
+  const showsFinished = useShowsFinished()
+  return (
+    <RoundPage query={learned} leaveTo="/learned">
+      {(words) => <PracticeRound chosen={mixedUsesKey} {...mixedUses(words, showsFinished)} onlyClue="mixed-use" />}
     </RoundPage>
   )
 }

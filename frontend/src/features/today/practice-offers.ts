@@ -6,6 +6,7 @@ import { examSize, isExamDue, keptExam } from '@/features/learned/exam'
 import { useExamResults } from '@/features/learned/exam-api'
 import { practiceLeft, wasPractised } from '@/features/learned/kept-practice'
 import { listeningCount } from '@/features/learned/listening-words'
+import { canMixUses, mixedSize, mixedUsesKey, weakestInMix } from '@/features/learned/mixed-uses'
 import { missedUseCount } from '@/features/learned/missed-uses'
 import { standingsByUse } from '@/features/learned/use-results'
 import { keep, kept } from '@/lib/kept-today'
@@ -46,15 +47,26 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
     listening > 0 && { clue: 'heard-sentence', name: 'listening', lead: '方便開聲音的話，聽一句例句，選出聽到的單字。', action: `聽 ${listening} 句`, to: '/practice/listening' },
   ].filter((use) => use !== false)
 
-  const weakestUse = uses.find(({ clue }) => clue === weakest?.clue)
+  const canMix = learned.data !== undefined && canMixUses(learned.data)
+  const weakestMixed = learned.data && canMix ? weakestInMix(learned.data) : undefined
+  const isMixFirst = weakestMixed !== undefined && weakestMixed.clue === weakest?.clue
+  const weakestUse = isMixFirst ? undefined : uses.find(({ clue }) => clue === weakest?.clue)
+  const mixed = canMix && {
+    name: mixedUsesKey,
+    lead: `詞性、介系詞、意思相近的混著考${weakestMixed ? `，「${weakestMixed.name}」最近錯得多，會多出幾題` : ''}。`,
+    action: `混著考 ${mixedSize} 題`,
+    to: '/practice/mixed-uses',
+  }
 
   const offers = [
     hasStartedExam && { name: 'exam', lead: '小考還沒交卷。', action: '接著考', to: '/exam' },
     missedUses > 0 && { name: 'missed-uses', lead: '上次選詞性、介系詞、相近的單字或聽句子時答錯的，再考一次。', action: `再考這 ${missedUses} 個`, to: '/practice/missed-uses' },
+    isMixFirst && mixed,
     weakest !== undefined && weakestUse !== undefined && { ...weakestUse, lead: `「${weakest.name}」最近錯得最多，${weakest.total} 題第一次就對 ${weakest.right} 題。` },
     savedCount > 0 && { name: 'saved', lead: wasPractised('saved') ? '讀文章時收的單字，還沒記得的還有。' : '讀文章時收的單字還沒練。', action: `練這 ${savedCount} 個`, to: '/practice/saved' },
     forgottenCount > 0 && { name: 'forgotten', lead: '有些單字忘過兩次以上。', action: `練常忘的 ${forgottenCount} 個`, to: '/practice/forgotten' },
     isExamOffered && !hasStartedExam && { name: 'exam', lead: '想知道還記得多少？', action: `小考 ${examSize} 題`, to: '/exam' },
+    !isMixFirst && mixed,
     ...weakestFirst(uses.filter((use) => use !== weakestUse)),
     terms.related.length > 0 && {
       name: 'related',

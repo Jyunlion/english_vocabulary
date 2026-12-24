@@ -39,16 +39,16 @@ function rememberedPath({ relatedTo, isSaved, listedAffix, headword }: StudiedWo
   return isSaved ? `${savedWordPath(headword)}/remembered` : null
 }
 
-type RoundProps = { chosen: string; title?: string; words: StudiedWord[]; leaveTo?: string; others?: StudiedWord[]; onlyClue?: Clue | null }
+type RoundProps = { chosen: string; title?: string; words: StudiedWord[]; leaveTo?: string; others?: StudiedWord[]; onlyClue?: Clue | null; asks?: Practice['asks'] }
 
-export function PracticeRound({ chosen, title, words: startingWords, others = [], leaveTo: usualLeaveTo = '/learned', onlyClue = null }: RoundProps) {
+export function PracticeRound({ chosen, title, words: startingWords, others = [], leaveTo: usualLeaveTo = '/learned', onlyClue = null, asks }: RoundProps) {
   const queryClient = useQueryClient()
   const state = useLocation().state as { from?: string; showsFinished?: boolean } | null
   const leaveTo = state?.from === fromToday.from ? '/' : usualLeaveTo
   const [words] = useState(() => withMeaningOptions(startingWords, others))
   const [practice, setPractice] = useState<Practice>(() => {
     const resumed = resumePractice(chosen, words, state?.showsFinished)
-    return { ...resumed, clue: resumed.clue ?? onlyClue, title }
+    return { ...resumed, clue: resumed.clue ?? onlyClue, title, asks: { ...resumed.asks, ...asks } }
   })
   const [turn, setTurn] = useState(0)
   const [isChanging, setIsChanging] = useState(false)
@@ -57,7 +57,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
   const { clue, total, pending, steps } = practice
   const current = pending.at(0)
   const isMissed = current !== undefined && practice.missed.includes(current.id)
-  const asked = current ? askedClue(current, clue, isMissed) : null
+  const asked = current ? askedClue(current, practice, isMissed) : null
   const isAskedAgain = isMissed !== (clue === 'missed-use')
   const asksUse = onlyClue !== null
   const areRelatedTerms = words.some(({ relatedTo }) => relatedTo)
@@ -213,15 +213,16 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
           canSchedule={words.length === 0 || (!areRelatedTerms && !areSaved && !areAffixes && !asksUse)}
           isScheduled={practice.scheduled ?? false}
           onScheduled={() => markScheduled(chosen)}
-          onRepeat={(missed) => show({ ...startPractice(missed, clue), title })}
+          onRepeat={(missed) => show({ ...startPractice(missed, clue), title, asks: practice.asks })}
         />
       )}
     </>
   )
 }
 
-function askedClue(word: StudiedWord, clue: Clue | null, isMissed: boolean): SingleClue | null {
+function askedClue(word: StudiedWord, { clue, asks }: Practice, isMissed: boolean): SingleClue | null {
   if (clue === 'mixed') return mixedClue(word, isMissed)
+  if (clue === 'mixed-use') return asks?.[word.id] ?? 'word'
   if (clue === 'missed-use') return missedUseOf(word) ?? 'word'
   return clue
 }
