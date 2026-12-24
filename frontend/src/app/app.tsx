@@ -7,6 +7,7 @@ import { AffixesPage } from '@/features/book/affixes-page'
 import { BookPage } from '@/features/book/book-page'
 import { GuidePage } from '@/features/book/guide-page'
 import { NewArticlePage } from '@/features/book/new-article-page'
+import { ListeningPage } from '@/features/book/listening-page'
 import { ReadingPage } from '@/features/book/reading-page'
 import { SectionPage } from '@/features/book/section-page'
 import { ImportPage } from '@/features/import/import-page'
@@ -99,6 +100,7 @@ function Gate() {
       <Route path="/book/:sectionId/related/practice" element={<SectionRelatedTermsPage />} />
       <Route path="/book/:sectionId/listen" element={<SectionListenPage />} />
       <Route path="/readings/:readingId/practice" element={<ReadingPracticePage />} />
+      <Route path="/readings/:readingId/listening" element={<ListeningPage />} />
       <Route path="/readings/:readingId/questions" element={<QuestionsPage />} />
       <Route path="/readings/:readingId/cloze" element={<ClozePage />} />
       <Route element={<Shell />}>

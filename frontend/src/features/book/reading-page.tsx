@@ -88,11 +88,16 @@ function Article({ reading }: { reading: Reading }) {
       {canReadAloud && (
         <Button
           variant="outline"
-          className="mt-5 mr-3 h-12 text-base"
+          className="mt-5 mr-3 h-12 align-top text-base"
           onClick={() => (readingAloud === null ? read(texts, 0, texts.length - 1) : stop())}
         >
           {readingAloud === null ? <Volume2 className="size-5" /> : <Square className="size-5" />}
           {readingAloud === null ? '聽整篇' : '停止'}
+        </Button>
+      )}
+      {canReadAloud && reading.questions && reading.questions.length > 0 && (
+        <Button asChild variant="outline" className="mt-5 mr-3 h-12 align-top text-base">
+          <Link to={`${readingPath(id)}/listening`}>先不看，用聽的</Link>
         </Button>
       )}
       {failed && (
@@ -103,7 +108,7 @@ function Article({ reading }: { reading: Reading }) {
       {place > 0 && place < paragraphs.length && (
         <Button
           variant="outline"
-          className="mt-5 h-12 text-base"
+          className="mt-5 h-12 align-top text-base"
           onClick={() => body.current?.children[place].scrollIntoView({ block: 'start' })}
         >
           從上次讀到的地方繼續

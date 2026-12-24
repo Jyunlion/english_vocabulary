@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { recordProblem } from '@/lib/problems'
+import { useScreenAwake } from '@/lib/use-screen-awake'
 
-const readingRate = 0.9
+export const readingRate = 0.9
+export const slowRate = 0.7
 
 export const canReadAloud = 'speechSynthesis' in window
 
@@ -9,6 +11,7 @@ export function useReadAloud() {
   const latest = useRef<SpeechSynthesisUtterance[]>([])
   const [reading, setReading] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
+  useScreenAwake(reading !== null)
 
   const stop = useCallback(() => {
     latest.current = []
@@ -18,7 +21,7 @@ export function useReadAloud() {
 
   useEffect(() => stop, [stop])
 
-  function read(paragraphs: string[], first: number, last = first) {
+  function read(paragraphs: string[], first: number, last = first, rate = readingRate) {
     stop()
     setFailed(false)
     setReading(first)
@@ -26,7 +29,7 @@ export function useReadAloud() {
       sentences(paragraph).map((sentence) => {
         const utterance = new SpeechSynthesisUtterance(sentence)
         utterance.lang = 'en-US'
-        utterance.rate = readingRate
+        utterance.rate = rate
         utterance.onstart = () => {
           if (latest.current === queue) setReading(first + offset)
         }

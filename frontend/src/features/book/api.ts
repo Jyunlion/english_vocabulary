@@ -70,6 +70,7 @@ export function useGuides() {
 
 export const fromToday = { from: 'today' }
 export const fromStudy = { from: 'study' }
+export const fromListening = { from: 'listening' }
 
 export function useReadings() {
   return useQuery({
