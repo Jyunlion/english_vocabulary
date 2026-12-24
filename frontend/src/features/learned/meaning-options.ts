@@ -6,6 +6,9 @@ import { shuffled } from './kept-practice'
 type Candidate = StudiedWord & { looksLike?: string }
 
 const wrongOptions = 3
+const mostResembling = 2
+const sharedStart = 3
+const sharedEnd = 4
 const commonLetters = new Set('的地得不有使被人在於或和與是了上下一以為')
 
 export function withMeaningOptions(words: Candidate[], others: Candidate[] = []): Candidate[] {
@@ -31,7 +34,9 @@ export function withOtherOptions(word: Candidate, pool: Candidate[]): Candidate 
 function wrongOptionsFor(word: Candidate, pool: Candidate[]): Option[] {
   const partsOfSpeech = new Set(word.senses.map(({ partOfSpeech }) => partOfSpeech))
   const lookalikes = new Set(word.looksLike?.split('、'))
-  const ranked = shuffled(pool).toSorted((a, b) => rank(a) - rank(b))
+  const candidates = shuffled(pool)
+  const resembling = new Set(candidates.filter((candidate) => hasSameKind(candidate) && resembles(candidate.headword, word.headword)).slice(0, mostResembling))
+  const ranked = candidates.toSorted((a, b) => rank(a) - rank(b))
   const sameTerm = [word, ...pool.filter(({ headword }) => isSameTerm(headword, word.headword))]
   const wrong = ranked.filter((candidate) => {
     if (word.listedAffix && candidate.listedAffix) return candidate.headword !== word.headword && !meansAlike(word.listedAffix, candidate.listedAffix)
@@ -49,10 +54,20 @@ function wrongOptionsFor(word: Candidate, pool: Candidate[]): Option[] {
   }
   return chosen.map(optionOf)
 
-  function rank({ headword, senses }: Candidate) {
-    if (lookalikes.has(headword)) return 0
-    return senses.some(({ partOfSpeech }) => partsOfSpeech.has(partOfSpeech)) ? 1 : 2
+  function hasSameKind({ senses }: Candidate) {
+    return senses.every(({ partOfSpeech }) => partsOfSpeech.has(partOfSpeech))
   }
+
+  function rank(candidate: Candidate) {
+    if (lookalikes.has(candidate.headword)) return 0
+    if (resembling.has(candidate)) return 1
+    if (hasSameKind(candidate)) return 2
+    return candidate.senses.some(({ partOfSpeech }) => partsOfSpeech.has(partOfSpeech)) ? 3 : 4
+  }
+}
+
+function resembles(a: string, b: string) {
+  return !isSameTerm(a, b) && (a.slice(0, sharedStart) === b.slice(0, sharedStart) || a.slice(-sharedEnd) === b.slice(-sharedEnd))
 }
 
 export function sharesMeaning(meaning: string, words: Candidate[]) {

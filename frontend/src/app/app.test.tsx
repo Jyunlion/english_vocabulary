@@ -1054,6 +1054,7 @@ const quizStory = {
 
 test('the questions about a story can be answered, left for the text and continued', async () => {
   replies['GET /api/readings/3'] = [{ status: 200, body: quizStory }]
+  replies['PUT /api/readings/3/finished'] = [{ status: 204 }]
   open('/readings/3')
   expect(await screen.findByRole('button', { name: '讀完了' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('link', { name: '做 2 題閱讀測驗' }))
@@ -1086,7 +1087,7 @@ test('the questions about a story can be answered, left for the text and continu
   expect(screen.getAllByRole('listitem')).toHaveLength(1)
   expect(screen.getByRole('listitem')).toHaveTextContent('What color is the pen?正確答案：Blue')
   await waitFor(() => expect(answersCounted()).toBe(2))
-  expect(changesSent()).toEqual([])
+  expect(changesSent()).toEqual(['PUT /api/readings/3/finished'])
   await userEvent.click(screen.getByRole('link', { name: '回到短文' }))
   await userEvent.click(await screen.findByRole('link', { name: '看閱讀測驗的結果' }))
   await pastDoubleTap()
@@ -1097,6 +1098,7 @@ test('the questions about a story can be answered, left for the text and continu
 
 test('questions can be answered from the keyboard and a slip can be undone', async () => {
   replies['GET /api/readings/3'] = [{ status: 200, body: quizStory }]
+  replies['PUT /api/readings/3/finished'] = [{ status: 204 }]
   open('/readings/3/questions')
   const pick = async (name: string) => userEvent.keyboard(String(screen.getAllByRole('listitem').findIndex((item) => item.textContent === name) + 1))
   await screen.findByRole('heading', { name: 'What color is the pen?' })
@@ -1135,6 +1137,7 @@ const clozeStory = { ...quizStory, questions: [], paragraphs: clozeEntries.map((
 
 function offerCloze() {
   replies['GET /api/readings/3'] = [{ status: 200, body: clozeStory }]
+  replies['PUT /api/readings/3/finished'] = [{ status: 204 }]
   replies['GET /api/readings/3/words'] = [{ status: 200, body: { words: clozeWords } }]
   replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [...clozeWords, ...clozeExtras], readings: [] } }]
 }
@@ -1182,7 +1185,7 @@ test('the blanks of a story are filled from a word bank, left, checked once and 
   await userEvent.click(screen.getAllByRole('button', { name: '看翻譯' })[0])
   expect(screen.getByText('bakery 這段的中文')).toBeInTheDocument()
   await waitFor(() => expect(answersCounted()).toBe(5))
-  expect(changesSent()).toEqual([])
+  expect(changesSent()).toEqual(['PUT /api/readings/3/finished'])
   await userEvent.click(screen.getByRole('link', { name: '回到短文' }))
   await userEvent.click(await screen.findByRole('link', { name: '看文意選填的結果' }))
   expect(await screen.findByRole('heading', { name: '5 格答對 3 格' })).toBeInTheDocument()
@@ -1682,7 +1685,10 @@ test('an exam gives no feedback until it is handed in, can be left and lists wha
     await press('下一題')
   }
   expect(screen.getByRole('heading', { name: '還有 1 題沒答' })).toBeInTheDocument()
-  await press('第 2 題')
+  await userEvent.click(screen.getByText('改已經答的題目'))
+  await press('第 1 題')
+  await press('下一題')
+  expect(screen.getByText('第 2 題，共 20 題')).toBeInTheDocument()
   await press('回去交卷')
   await press('交卷')
   expect(screen.getByRole('heading', { name: '20 題答對 18 題' })).toBeInTheDocument()

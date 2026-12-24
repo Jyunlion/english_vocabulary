@@ -1,7 +1,7 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { withCopy, withFallback } from '@/lib/copies'
-import { isWaiting, savedFirst } from '@/lib/outbox'
+import { isWaiting, savedFirst, saveLater } from '@/lib/outbox'
 import { offlineReading, offlineReadingWords, offlineSearch, offlineSection } from './offline-copy'
 import type { AffixDetail, Related, Section, Word } from '@/lib/book'
 
@@ -99,6 +99,15 @@ export function useReadingWords(id: string, isWanted = true) {
 
 export function finishPath(id: number) {
   return `/readings/${id}/finished`
+}
+
+export function useMarkFinished() {
+  const queryClient = useQueryClient()
+  return (id: number) => {
+    queryClient.setQueryData<Reading>(['readings', String(id)], (current) => current && { ...current, finished: true })
+    queryClient.setQueryData<ReadingTitle[]>(['readings'], (titles) => titles?.map((title) => (title.id === id ? { ...title, finished: true } : title)))
+    saveLater(finishPath(id), 'PUT', undefined, () => queryClient.invalidateQueries({ queryKey: ['readings'] }))
+  }
 }
 
 function withWaitingFinish<T extends ReadingTitle>(reading: T): T {

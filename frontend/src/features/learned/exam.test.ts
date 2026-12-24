@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
-import { choose, drawQuestions, examSize, gainOverLast, goTo, isExamDue, learnedOnce, marked, missedWordIds, startExam, unansweredIn } from './exam'
+import { choose, drawQuestions, examSize, gainOverLast, goTo, isExamDue, learnedOnce, marked, missedWordIds, nextPosition, rememberedAbout, startExam, unansweredIn } from './exam'
 
 const letters = [...'燈河椅匙窗雲鞋鼓鐘傘橋井帆繩箱罐鏡梯鍋碗杯盤刀叉毯枕門牆瓦磚']
 
@@ -77,4 +77,27 @@ test('an exam is offered again after seven days', () => {
   expect(isExamDue([], '2026-03-10')).toBe(true)
   expect(isExamDue(taken('2026-03-04'), '2026-03-10')).toBe(false)
   expect(isExamDue(taken('2026-03-03'), '2026-03-10')).toBe(true)
+})
+
+test('after the last page the next question is the next unanswered one', () => {
+  const questions = drawQuestions(words)
+  let exam = startExam(questions)
+  expect(nextPosition(exam)).toBe(1)
+  exam = goTo(exam, examSize)
+  exam = choose(goTo(exam, 4), questions[4].headword)
+  exam = choose(goTo(exam, 2), questions[2].headword)
+  expect(nextPosition(goTo(exam, 3))).toBe(5)
+  expect(nextPosition(goTo(exam, examSize - 1))).toBe(examSize)
+})
+
+test('words asked in the last exam come after all the others', () => {
+  const before = words.slice(0, words.length - examSize).map(({ id }) => id)
+  expect(drawQuestions(words, before).every(({ wordId }) => !before.includes(wordId))).toBe(true)
+})
+
+test('the share of right answers says about how many learned words are remembered', () => {
+  const questions = drawQuestions(words)
+  expect(rememberedAbout(14, startExam(questions, 609))).toBe(430)
+  expect(rememberedAbout(14, startExam(questions, examSize))).toBe(0)
+  expect(rememberedAbout(14, startExam(questions))).toBe(0)
 })

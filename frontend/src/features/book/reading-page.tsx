@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, Square, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
@@ -11,14 +10,14 @@ import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
 import { keptAttempt } from '@/features/learned/kept-questions'
 import { splitByFocus, splitTrailingMarks } from '@/lib/book'
 import { baseForms, meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
-import { saveLater, useOutbox } from '@/lib/outbox'
+import { useOutbox } from '@/lib/outbox'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 import { translateURL } from '@/lib/translate'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { sentenceWith } from './saved-words'
 import { DeleteArticle } from './delete-article'
-import { fromStudy, fromToday, finishPath, lookupText, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingTitle, type StudiedWord } from './api'
+import { fromStudy, fromToday, lookupText, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type StudiedWord } from './api'
 import { savedPlace, savePlace } from './reading-place'
 import { nextStory, passedStories, suggestedStories } from './stories'
 import { WordLookup } from './word-lookup'
@@ -160,16 +159,12 @@ function useOwnArticleWords({ id, own }: Reading) {
 }
 
 function FinishReading({ reading, onFinished }: { reading: Reading; onFinished: () => void }) {
-  const queryClient = useQueryClient()
   const { stuck } = useOutbox()
+  const markFinished = useMarkFinished()
 
   function finish() {
     onFinished()
-    queryClient.setQueryData<Reading>(['readings', String(reading.id)], (current) => current && { ...current, finished: true })
-    queryClient.setQueryData<ReadingTitle[]>(['readings'], (titles) =>
-      titles?.map((title) => (title.id === reading.id ? { ...title, finished: true } : title)),
-    )
-    saveLater(finishPath(reading.id), 'PUT', undefined, () => queryClient.invalidateQueries({ queryKey: ['readings'] }))
+    markFinished(reading.id)
   }
 
   if (reading.finished) {

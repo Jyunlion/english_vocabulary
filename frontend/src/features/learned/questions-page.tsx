@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
-import { useReading, type Paragraph, type Question } from '@/features/book/api'
+import { useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { saveLater } from '@/lib/outbox'
@@ -16,11 +16,11 @@ export function QuestionsPage() {
   const { readingId = '' } = useParams()
   const reading = useReading(readingId)
   const leaveTo = readingPath(readingId)
-  const { id, paragraphs = [], questions = [] } = reading.data ?? {}
+  const { id, paragraphs = [], questions = [], finished = false } = reading.data ?? {}
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       {id && questions.length > 0 ? (
-        <Quiz key={JSON.stringify(questions)} readingId={id} questions={questions} paragraphs={paragraphs} leaveTo={leaveTo} />
+        <Quiz key={JSON.stringify(questions)} readingId={id} questions={questions} paragraphs={paragraphs} isFinished={finished} leaveTo={leaveTo} />
       ) : (
         <div className="px-5 py-6">
           <LeaveLink to={leaveTo} />
@@ -33,12 +33,13 @@ export function QuestionsPage() {
   )
 }
 
-type QuizProps = { readingId: number; questions: Question[]; paragraphs: Paragraph[]; leaveTo: string }
+type QuizProps = { readingId: number; questions: Question[]; paragraphs: Paragraph[]; isFinished: boolean; leaveTo: string }
 
-function Quiz({ readingId, questions, paragraphs, leaveTo }: QuizProps) {
+function Quiz({ readingId, questions, paragraphs, isFinished, leaveTo }: QuizProps) {
   const [attempt, setAttempt] = useState(() => keptAttempt(readingId, questions.length) ?? startAttempt(questions))
   const [turn, setTurn] = useState(0)
   const { orders, answers, current } = attempt
+  const markFinished = useMarkFinished()
   const total = questions.length
   const left = total - answers.length
   const question = questions.at(current)
@@ -57,6 +58,7 @@ function Quiz({ readingId, questions, paragraphs, leaveTo }: QuizProps) {
     const answerId = createUUID()
     saveLater(answerPath(answerId), 'PUT')
     update(pick(attempt, option, answerId))
+    if (left === 1 && !isFinished) markFinished(readingId)
   }
 
   function undo() {
