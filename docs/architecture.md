@@ -81,7 +81,7 @@ erDiagram
 | `study` | `exam_results` | 每次小考的日期、答對題數與總題數 |
 | `auth` | `sessions` | 只存 token 的雜湊 |
 
-- `words.detail` 是 JSONB，放音標、構詞、意義、例句與音檔起訖秒數。它們永遠跟著單字一起讀寫，不單獨查詢，所以不拆表。`readings.paragraphs` 與 `readings.questions`（閱讀測驗題，預設空陣列）也是同樣的理由。
+- `words.detail` 是 JSONB，放音標、構詞、意義、例句與音檔起訖秒數。它們永遠跟著單字一起讀寫，不單獨查詢，所以不拆表。`readings.paragraphs`、`readings.questions`（閱讀測驗題）與 `readings.gaps`（段落填空），後兩者預設空陣列，也是同樣的理由。
 - `cards` 有資料列代表已經看過，`last_reviewed_on` 有值才算學過；`already_known` 是自己說早就會的，不佔每天的新單字個數。
 - 音檔和頁面圖片用 `bytea`。音檔的雜湊由資料庫計算，用來略過沒變動的上傳和當作 ETag。
 - `affixes`、`new_sentences`、`word_patterns`、`word_collocations`、`word_forms`、`near_synonyms`、`word_frequencies` 和 `remembered_terms` 用拼法對應單字或章節，不設外鍵，所以匯入先後沒有關係，重新匯入也不受影響。`remembered_terms` 的字首字根在主鍵前面加 `affix:`。
