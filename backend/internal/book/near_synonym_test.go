@@ -48,6 +48,35 @@ func TestNearSynonymsComeWithTheirWordsAndOutliveOtherImports(t *testing.T) {
 	}
 }
 
+func TestAGroupWithoutSentencesIsExplainedButNotAsked(t *testing.T) {
+	ctx := context.Background()
+	store := book.NewStore(postgrestest.New(t))
+	const same = `{"words":[{"headword":"alpha","difference":"比較常見"},{"headword":"beta","difference":"多半寫在書裡"}]}`
+	for _, content := range []string{`{"nearSynonyms":[` + same + `]}`, sentenceFile} {
+		file, err := book.Parse(strings.NewReader(content))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := store.Import(ctx, file); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sections, err := store.Sections(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	words, err := store.Words(ctx, sections[0].WordIDs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := words[0].NearSynonym; got == nil || got.Text != "" || got.Difference != "比較常見" || len(got.Others) != 1 {
+		t.Fatalf("got %+v", got)
+	}
+	if ids, err := store.NearSynonymsAmong(ctx, sections[0].WordIDs, 10); err != nil || len(ids) != 0 {
+		t.Fatalf("got %v to practice, %v", ids, err)
+	}
+}
+
 func TestAWordOutsideEveryGroupHasNoNearSynonym(t *testing.T) {
 	ctx := context.Background()
 	store := book.NewStore(postgrestest.New(t))
@@ -72,6 +101,8 @@ func TestInvalidNearSynonymsAreRejected(t *testing.T) {
 	for name, groups := range map[string]string{
 		"a group of one":           `{"words":[` + alphaUse + `]}`,
 		"a group of five":          `{"words":[` + strings.Repeat(alphaUse+",", 4) + betaUse + `]}`,
+		"sentences for some":       `{"words":[` + alphaUse + `,{"headword":"beta","difference":"用在第二個"}]}`,
+		"a translation alone":      `{"words":[{"headword":"alpha","difference":"一","translation":"甲"},{"headword":"beta","difference":"二","translation":"乙"}]}`,
 		"no difference":            strings.Replace(nearGroup, "用在第一個", "", 1),
 		"no translation":           strings.Replace(nearGroup, "甲先來。", "", 1),
 		"answer not in text":       strings.Replace(nearGroup, "The alpha came", "The one came", 1),

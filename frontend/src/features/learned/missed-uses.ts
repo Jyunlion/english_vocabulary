@@ -78,5 +78,5 @@ export function wordsMissedBefore(words: StudiedWord[]) {
 
 function hasQuestion(word: StudiedWord, clue: UseClue) {
   const { pattern, collocation, wordForm, nearSynonym } = word
-  return Boolean({ preposition: pattern, collocation, 'word-form': wordForm, 'near-synonym': nearSynonym, 'heard-sentence': heardSentence(word) }[clue])
+  return Boolean({ preposition: pattern, collocation, 'word-form': wordForm, 'near-synonym': nearSynonym?.text, 'heard-sentence': heardSentence(word) }[clue])
 }
