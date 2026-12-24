@@ -136,7 +136,7 @@
 | 2 | 困惑 | 學完後的「今天」 | 「每天都是 40 個，看不出有在變少」 | 嚴重 | 採納：寫大約幾天後不再積著、之後每天大約幾個；總數仍不寫 | [PR 177](https://github.com/Jyunlion/english_vocabulary/pull/177) |
 | 3 | 困惑 | 接下來 7 天 | 「說會變少卻沒變少」 | 輕微 | 採納：說明答錯的會再加進來 | [PR 177](https://github.com/Jyunlion/english_vocabulary/pull/177) |
 | 4 | 困惑 | 小考 | 「一下 1,898 個，一下 1,704 個」 | 嚴重 | 採納：寫明重複出現的只算一個 | [PR 177](https://github.com/Jyunlion/english_vocabulary/pull/177) |
-| 5 | 困惑 | 小考 | 「寫回來能接著考，換手機就不行」 | 嚴重 | 部分採納：先寫明是這台裝置，換裝置接著考另列 | [PR 177](https://github.com/Jyunlion/english_vocabulary/pull/177)、#369 |
+| 5 | 困惑 | 小考 | 「寫回來能接著考，換手機就不行」 | 嚴重 | 部分採納：先寫明是這台裝置；換裝置接著考評估後不做 | [PR 177](https://github.com/Jyunlion/english_vocabulary/pull/177)、#369 |
 | 6 | 困惑 | 上次忘了的 N 個 | 「我忘了 7 個，卻只寫 1 個」 | 輕微 | 採納：改成「今天問到上次忘了的 1 個」，其他的還沒排到 | [PR 177](https://github.com/Jyunlion/english_vocabulary/pull/177) |
 | 7 | 想要 | 學完的畫面 | 「太平淡，沒留下學完的日子」 | 輕微 | 部分採納：留下日期與天數，當天放在最上面；不加慶祝動畫 | [PR 177](https://github.com/Jyunlion/english_vocabulary/pull/177) |
 | 8 | 困惑 | 快學完時 | 「剩 26 個還寫等著複習的會一直有」 | 輕微 | 不採納：每輪 20 個時確實補不完，已附上調多的建議 |  |
