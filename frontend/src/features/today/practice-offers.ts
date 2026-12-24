@@ -5,7 +5,7 @@ import { affixRound } from '@/features/learned/affix-practice'
 import { useLearned, useRelatedTerms } from '@/features/learned/api'
 import { examSize, isExamDue, keptExam } from '@/features/learned/exam'
 import { useExamResults } from '@/features/learned/exam-api'
-import { practiceLeft, wasPractised } from '@/features/learned/kept-practice'
+import { doneToday, practiceLeft, wasPractised } from '@/features/learned/kept-practice'
 import { listeningCount, listeningKey } from '@/features/learned/listening-words'
 import { canMixUses, mixedSize, mixedUsesKey, weakestInMix } from '@/features/learned/mixed-uses'
 import { missedUseCount } from '@/features/learned/missed-uses'
@@ -19,6 +19,7 @@ export type Offer = { name: string; lead: string; action: string; to: string }
 
 const storageKey = 'passed-offers'
 const fewestForUses = 30
+const sameWhenRepeated = ['forgotten', 'word-forms', 'patterns', 'collocations', 'near-synonyms', listeningKey, mixedUsesKey]
 
 export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summary): Offer[] | null {
   const { waiting } = useOutbox()
@@ -84,7 +85,8 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
     },
     affixCount > 0 && { name: 'affixes', lead: wasPractised('affixes') ? '還沒記得的字首字根還有。' : '考考自己學過的字首字根。', action: `練 ${affixCount} 個`, to: '/practice/affixes' },
   ]
-  return offers.filter((offer) => offer !== false).filter(({ name }) => practiceLeft(name) === 0 || name === 'exam')
+  const done = doneToday().filter((name) => sameWhenRepeated.includes(name))
+  return offers.filter((offer) => offer !== false).filter(({ name }) => name === 'exam' || (practiceLeft(name) === 0 && !done.includes(name)))
 }
 
 function weakestFirst<Use extends { clue: string }>(uses: Use[]): Use[] {

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import type { StudiedWord } from '@/features/book/api'
@@ -7,9 +8,9 @@ import { readingPath } from './kept-practice'
 import { usePaths, weakestUse } from './use-results'
 import { UseStandings } from './use-standings'
 
-type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; asksUse: boolean; clue: string | null; canSchedule: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
+type FinishedProps = { total: number; missed: StudiedWord[]; noteOf: (word: StudiedWord) => ReactNode; leaveTo: string; asksUse: boolean; clue: string | null; canSchedule: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
 
-export function PracticeFinished({ total, missed, leaveTo, asksUse, clue, canSchedule, isScheduled, onScheduled, onRepeat }: FinishedProps) {
+export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, clue, canSchedule, isScheduled, onScheduled, onRepeat }: FinishedProps) {
   const weakest = asksUse && total > 0 ? weakestUse() : undefined
   const missedInBook = missed.filter(({ isSaved }) => !isSaved)
   const review = useReviewTomorrow(onScheduled)
@@ -24,12 +25,13 @@ export function PracticeFinished({ total, missed, leaveTo, asksUse, clue, canSch
       )}
       {missed.length > 0 && (
         <ul className="mt-3 divide-y border-y border-foreground/20">
-          {missed.map(({ id, headword, senses }) => (
-            <li key={id} className="py-2">
+          {missed.map((word) => (
+            <li key={word.id} className="py-2">
               <span lang="en" className="mr-3 text-lg font-bold break-words">
-                {headword}
+                {word.headword}
               </span>
-              {allMeanings(senses)}
+              {allMeanings(word.senses)}
+              {noteOf(word)}
             </li>
           ))}
         </ul>

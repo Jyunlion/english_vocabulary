@@ -15,9 +15,9 @@ import { relatedTermPath } from './api'
 import { ChoiceCard } from './choice-card'
 import { useExamWords } from './exam-api'
 import { ClueChoices, type ClueChoice } from './clue-choices'
-import { answer, answerPath, dropGoneWords, keepClue, keepPractice, lastClueFirst, markScheduled, onlyThoseWith, resumePractice, startPractice, undoAnswer, withSkippedWords, type Clue, type Practice, type SingleClue } from './kept-practice'
+import { answer, answerPath, dropGoneWords, keepClue, keepPractice, lastClueFirst, markDone, markScheduled, onlyThoseWith, resumePractice, startPractice, undoAnswer, withSkippedWords, type Clue, type Practice, type SingleClue } from './kept-practice'
 import { fillIn, withMeaningOptions, withOtherOptions } from './meaning-options'
-import { forgetMissedUse, isUseClue, markMissedUse, missedUseOf, restoreMissedUse, settleMissedUse } from './missed-uses'
+import { forgetMissedUse, isUseClue, markMissedUse, missedUseOf, restoreMissedUse, settleMissedUse, type UseClue } from './missed-uses'
 import { mixedClue } from './mixed-clue'
 import { heardSentence } from './heard-sentence'
 import { HeardSentenceCard } from './heard-sentence-card'
@@ -26,6 +26,7 @@ import { PracticeFinished } from './practice-finished'
 import { PatternCard } from './pattern-card'
 import { countUseAnswer, uncountUseAnswer } from './use-results'
 import { useAnswersPath } from './synced-uses'
+import { UseNote } from './use-note'
 import { WordFormCard } from './word-form-card'
 
 const preloadedWords = 4
@@ -60,9 +61,11 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
   const { clue, total, pending, steps } = practice
   const current = pending.at(0)
   const isMissed = current !== undefined && practice.missed.includes(current.id)
+  const askedAgain = pending.filter(({ id }) => practice.missed.includes(id)).length
   const asked = current ? askedClue(current, practice, isMissed, startedOn) : null
   const isAskedAgain = isMissed !== (clue === 'missed-use')
   const asksUse = onlyClue !== null
+  const asksOnlyUse = asksUse || isUseClue(clue)
   const areRelatedTerms = words.some(({ relatedTo }) => relatedTo)
   const areAffixes = words.some(({ listedAffix }) => listedAffix)
   const areSaved = words.every(({ isSaved }) => isSaved)
@@ -112,6 +115,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     setRestored(isRestored)
     setPicked(null)
     setTurn((previous) => previous + 1)
+    if (next.pending.length === 0 && next.total > 0) markDone(chosen)
     if (next.pending.length === 0) void queryClient.invalidateQueries({ queryKey: ['learned'] })
     if (next.pending.length === 0 && asksUse) void queryClient.invalidateQueries({ queryKey: ['use-answers'] })
     if (next.pending.length === 0 && areAffixes) void queryClient.invalidateQueries({ queryKey: ['affixes'] })
@@ -130,10 +134,10 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     if (isFirstTry) countUseAnswer(use, !forgot)
     if (use && forgot) markMissedUse(word.id, use)
     const isSettled = use !== undefined && !forgot && settleMissedUse(word.id, use)
-    const next = answer(practice, forgot, { answerId, use, isSettled })
+    const next = answer(practice, forgot, { answerId, use, isSettled, isLastTry: use !== undefined && !isFirstTry })
     if (!forgot) return show(next)
-    const askedAgain = withOtherOptions(word, pool)
-    show({ ...next, pending: next.pending.map((pending) => (pending.id === word.id ? askedAgain : pending)) })
+    const changed = withOtherOptions(word, pool)
+    show({ ...next, pending: next.pending.map((pending) => (pending.id === word.id ? changed : pending)) })
   }
 
   function changeClue() {
@@ -160,9 +164,9 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
       <RoundHeader
         leaveTo={leaveTo}
         label="練習進度"
-        done={total - pending.length}
+        done={total - pending.length + (asksOnlyUse ? askedAgain / 2 : 0)}
         total={total}
-        remaining={current ? `還剩 ${pending.length} 個` : null}
+        remaining={current ? (asksOnlyUse ? questionsLeft(pending.length - askedAgain, askedAgain) : `還剩 ${pending.length} 個`) : null}
         onUndo={clue && (picked || steps.length > 0) ? undo : null}
       />
       {current && !clue && (
@@ -187,19 +191,19 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
           {(asked === 'choice' || asked === 'fill-in') && current.options ? (
             <ChoiceCard key={turn} word={current} origin={current.relatedTo} sentence={asked === 'fill-in' ? fillIn(current) : null} options={current.options} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'preposition' && current.pattern ? (
-            <PatternCard key={turn} pattern={current.pattern} question="空格裡是哪一個介系詞？" isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+            <PatternCard key={turn} isLastTry={isMissed} pattern={current.pattern} question="空格裡是哪一個介系詞？" isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'collocation' && current.collocation ? (
-            <PatternCard key={turn} pattern={current.collocation} question="空格裡用哪一個字才對？" isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+            <PatternCard key={turn} isLastTry={isMissed} pattern={current.collocation} question="空格裡用哪一個字才對？" isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'word-form' && current.wordForm ? (
-            <WordFormCard key={turn} wordForm={current.wordForm} isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+            <WordFormCard key={turn} isLastTry={isMissed} wordForm={current.wordForm} isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'near-synonym' && current.nearSynonym ? (
-            <NearSynonymCard key={turn} headword={current.headword} nearSynonym={current.nearSynonym} isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+            <NearSynonymCard key={turn} isLastTry={isMissed} headword={current.headword} nearSynonym={current.nearSynonym} isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : heard && everyLearned.isLoading && everyLearned.failureCount === 0 ? (
             <div role="status" className="delayed mx-5 h-40 bg-field sm:mx-8">
               <span className="sr-only">載入中</span>
             </div>
           ) : heard ? (
-            <HeardSentenceCard key={turn} word={current} sentence={heard} pool={everyLearned.data ?? pool} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+            <HeardSentenceCard key={turn} isLastTry={isMissed} word={current} sentence={heard} pool={everyLearned.data ?? pool} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : (
             <Card
               key={turn}
@@ -217,6 +221,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
         <PracticeFinished
           total={total}
           missed={words.filter(({ id }) => practice.missed.includes(id))}
+          noteOf={(word) => <UseNote word={word} use={usedClue(word, practice)} />}
           leaveTo={leaveTo}
           asksUse={asksUse}
           clue={clue}
@@ -235,6 +240,16 @@ function askedClue(word: StudiedWord, { clue, asks }: Practice, isMissed: boolea
   if (clue === 'mixed-use') return asks?.[word.id] ?? 'word'
   if (clue === 'missed-use') return missedUseOf(word) ?? 'word'
   return clue
+}
+
+function usedClue(word: StudiedWord, { clue, asks }: Practice): UseClue | null {
+  if (clue === 'mixed-use') return asks?.[word.id] ?? null
+  if (clue === 'missed-use') return missedUseOf(word)
+  return isUseClue(clue) ? clue : null
+}
+
+function questionsLeft(unasked: number, askedAgain: number) {
+  return [unasked > 0 && `還剩 ${unasked} 個`, askedAgain > 0 && `再問 ${askedAgain} 個`].filter(Boolean).join('，')
 }
 
 function cardClue(asked: SingleClue, isMissed: boolean): CardClue {

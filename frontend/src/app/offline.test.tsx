@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest'
 import { keepSession } from '@/features/study/kept-session'
 import { startSession, type Queue } from '@/features/study/session'
 import { signedOutEvent } from '@/lib/api'
-import { studyDay } from '@/lib/kept-today'
+import { keep, studyDay } from '@/lib/kept-today'
 import { section, word, summary, reviewed, replies, requests, open, quizStory } from './app-test-kit'
 
 test('a rating that fails to save does not stop the round and is retried with the same id', async () => {
@@ -112,10 +112,12 @@ test('a finished day does not ask for more when opened offline', async () => {
   await screen.findByRole('heading', { name: '今天的一輪做完了' })
   await vi.waitFor(() => expect(localStorage.getItem('study-round')).toContain('refillable'))
   cleanup()
+  keep('practices', { 'mixed-uses': { clue: 'mixed-use', total: 2, pending: [7], missed: [], steps: [] } })
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
   open('/')
   expect(await screen.findByText(/現在連不上/)).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '今天的一輪做完了' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /混著考.*接著練習，還剩 1 個/ })).toHaveAttribute('href', '/practice/mixed-uses')
   expect(screen.queryByRole('heading', { name: /還是可以學/ })).not.toBeInTheDocument()
 })
 
