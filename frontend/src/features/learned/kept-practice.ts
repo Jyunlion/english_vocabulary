@@ -2,11 +2,10 @@ import type { StudiedWord } from '@/features/book/api'
 import type { Clue as CardClue } from '@/features/study/card'
 import { keep, kept } from '@/lib/kept-today'
 import type { UseClue } from './missed-uses'
-import type { MeasuredClue } from './use-results'
 
-export type SingleClue = CardClue | 'choice' | 'fill-in' | 'heard-sentence' | UseClue
+export type SingleClue = CardClue | 'choice' | 'fill-in' | UseClue
 export type Clue = SingleClue | 'mixed' | 'missed-use'
-type Step = { wordId: number; forgot: boolean; wasMissed: boolean; answerId?: string; use?: UseClue; measured?: MeasuredClue; isSettled?: boolean }
+type Step = { wordId: number; forgot: boolean; wasMissed: boolean; answerId?: string; use?: UseClue; isSettled?: boolean }
 
 export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[]; missed: number[]; skipped?: number[]; steps: Step[]; title?: string; scheduled?: boolean }
 type Stored = Omit<Practice, 'clue' | 'pending'> & { clue: Clue; pending: number[] }
@@ -118,7 +117,7 @@ export function resumePractice(chosen: string, words: StudiedWord[], showsFinish
   return { ...startPractice(words), ...practice, pending }
 }
 
-export function answer(practice: Practice, forgot: boolean, details: Pick<Step, 'answerId' | 'use' | 'measured' | 'isSettled'> = {}): Practice {
+export function answer(practice: Practice, forgot: boolean, details: Pick<Step, 'answerId' | 'use' | 'isSettled'> = {}): Practice {
   const [current, ...rest] = practice.pending
   const wasMissed = practice.missed.includes(current.id)
   return {

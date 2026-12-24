@@ -1,17 +1,18 @@
 import type { StudiedWord } from '@/features/book/api'
 import { studyDay } from '@/lib/kept-today'
+import { heardSentence } from './heard-sentence'
 import { wordIdsIn } from './kept-practice'
 
 export const missedUsesKey = 'missed-uses'
 
-export type UseClue = 'preposition' | 'word-form' | 'near-synonym'
+export type UseClue = 'preposition' | 'word-form' | 'near-synonym' | 'heard-sentence'
 type MissedUse = { wordId: number; clue: UseClue; on: string }
 
 const mostKept = 60
 const longAgo = ''
 
 export function isUseClue(clue: string | null): clue is UseClue {
-  return clue === 'preposition' || clue === 'word-form' || clue === 'near-synonym'
+  return clue === 'preposition' || clue === 'word-form' || clue === 'near-synonym' || clue === 'heard-sentence'
 }
 
 function stored(): MissedUse[] {
@@ -70,6 +71,7 @@ export function wordsMissedBefore(words: StudiedWord[]) {
   return words.filter((word) => missed.some(({ wordId, clue }) => wordId === word.id && hasQuestion(word, clue)))
 }
 
-function hasQuestion({ pattern, wordForm, nearSynonym }: StudiedWord, clue: UseClue) {
-  return Boolean({ preposition: pattern, 'word-form': wordForm, 'near-synonym': nearSynonym }[clue])
+function hasQuestion(word: StudiedWord, clue: UseClue) {
+  const { pattern, wordForm, nearSynonym } = word
+  return Boolean({ preposition: pattern, 'word-form': wordForm, 'near-synonym': nearSynonym, 'heard-sentence': heardSentence(word) }[clue])
 }
