@@ -7,7 +7,7 @@
 - 路由以 `/api` 開頭，資源用複數名詞，JSON 欄位用 camelCase。
 - 除了 `GET /api/health` 與 `POST`、`DELETE /api/session`，都要登入，音檔也是。
 - 錯誤一律用 RFC 9457 Problem Details（`application/problem+json`），`detail` 是可以直接顯示的繁體中文。
-- 記錄學習的 `PUT` 與 `DELETE`（評分、練習、記住、收字、配對、讀完）重送的結果相同，斷網後可以放心重送。評分與練習的編號由前端產生，同一個編號只算一次。
+- 記錄學習的 `PUT` 與 `DELETE`（評分、小考成績、練習、記住、收字、配對、讀完）重送的結果相同，斷網後可以放心重送。評分與練習的編號由前端產生，同一個編號只算一次。
 
 ## 登入
 
@@ -21,8 +21,8 @@
 
 | 路由 | 用途與規則 |
 |------|-----------|
-| `GET /api/summary` | 「今天」需要的個數、連續天數與進度。`learnedThroughPage` 是「這一頁以前的單字都學過」的最大頁碼，前端用它決定哪一篇延伸短文可以讀。距離上次下載備份（沒有的話從第一天算起）滿 30 天時，`backupOverdue` 為 true |
-| `GET /api/queue` | 這一輪的單字，依序為複習、新單字、待回想。每個項目帶 `next`，是接下來評「想起來了」或「很熟」時幾天後再複習，用和實際排程相同的函式計算。`spare` 是備用的新單字，按「早就會了」時前端直接拿來補，沒有網路也能補 |
+| `GET /api/summary` | 「今天」需要的個數、連續天數與進度。`learnedThroughPage` 是「這一頁以前的單字都學過」的最大頁碼，前端用它決定哪一篇延伸短文可以讀。`finished` 只在整本書學完後才有：學完那天、到那天為止來學了幾天、推算第 61 到 90 天平均每天複習幾個。`recalledAgain` 是今天問到、上次複習時忘記的單字：`asked` 幾個，其中第一次作答就想起來的 `recalled` 幾個。距離上次下載備份（沒有的話從第一天算起）滿 30 天時，`backupOverdue` 為 true |
+| `GET /api/queue` | 這一輪的單字，依序為複習、新單字、待回想。每個項目帶 `next`，是接下來評「想起來了」或「很熟」時幾天後再複習，用和實際排程相同的函式計算。`spare` 是備用的新單字，按「早就會了」時前端直接拿來補，沒有網路也能補。`daysForgotten` 是隔天以後複習時，有幾天沒想起來 |
 | `GET /api/queue/tomorrow` | 用同一個函式算出明天的清單（`date` 是那一天），讓瀏覽器先存起來；隔天連得上時仍以 `GET /api/queue` 為準 |
 | `PUT /api/words/{id}/card` | 標記看過新單字 |
 | `PUT /api/words/{id}/reviews/{reviewID}` | 評分：`forgot`、`recalled`、`easy`。同一天第三次評「忘了」時，到期日改成明天；`missedToday` 是今天已經忘了幾次，讓畫面先算出同樣的結果 |
@@ -31,7 +31,7 @@
 | `POST /api/reviews/tomorrow` | 把 `wordIds` 裡還不熟的單字改到明天複習，記憶也照「忘了」重算，之後的間隔才會變短；不寫評分紀錄，已經到期的不動 |
 | `POST /api/extra-words` | 讓今天可以多學 1 到 30 個（`count`）新單字，只對當天有效；還沒學新的之前重複呼叫不會再增加 |
 | `PUT /api/settings` | 一次改一項：`newPerDay`（0 到 50）或 `reviewsPerRound`（10 到 100，預設 40） |
-| `GET /api/finish-options` | 推算改用其他個數時還要幾天學完，`daysPerWeek`（1 到 7，預設 7）是一週來幾天。要算九次，所以展開時才讀取，不放進 `summary` |
+| `GET /api/finish-options` | 推算改用其他個數時還要幾天學完，`daysPerWeek`（1 到 7，預設 7）是一週來幾天。加上 `target`（今天以後的日期）時，每個選項多一個 `learnedByTarget`，是那天以前大約學過幾個單字。要算九次，所以展開時才讀取，不放進 `summary` |
 | `GET /api/reminder.ics` | 每天重複的行事曆事件。`time=HH:MM`；加上 `days=MO,TU` 時只在那幾天。時間不帶時區，以手機所在地為準 |
 
 書裡重複出現的單字（同樣的 `headword`，不分大小寫）共用一份記憶狀態：
@@ -43,9 +43,14 @@
 
 | 路由 | 用途與規則 |
 |------|-----------|
-| `GET /api/learned` | 最近 7 個有學新單字的日子各學了哪些，以及忘過兩次以上、還沒記牢的單字（最多 20 個，次數多的在前）。`recall` 只算隔天以後的複習，每個單字每天看第一次的評分；`upcoming` 是接下來 7 天到期的個數，還沒做完的算在明天。`forgottenLately`（最多 20 個）和 `sectionsLately` 算最近 7 天，第一次學的當天按忘了不算 |
+| `GET /api/learned` | 最近 7 個有學新單字的日子各學了哪些，以及忘過兩次以上、還沒記牢的單字（最多 20 個，次數多的在前）。`recall` 只算隔天以後的複習，每個單字每天看第一次的評分；`upcoming` 是接下來 7 天到期的個數，還沒做完的算在明天。`forgottenLately`（最多 20 個，`forgottenLatelyCount` 是總數）和 `sectionsLately` 算最近 7 天，第一次學的當天按忘了不算。`nearSynonyms` 是同一組至少學過兩個的單字，最近複習過的組在前，最多 10 組。`wordForms`、`patterns` 和 `collocations` 是複習過、有詞性題、介系詞題或搭配題的單字，最近複習的在前，各最多 20 個 |
 | `GET /api/history` | 每個有學習的日子，各學了幾個新單字、複習了幾個以前學過的、練習幾題、讀完幾篇短文。前兩項由 `cards` 與 `reviews` 算出，後兩項來自 `activities` |
 | `PUT`、`DELETE /api/practice-answers/{id}` | 記下或收回練習的一題 |
+| `PUT /api/use-answers/{id}` | 記下用法題（選介系詞、選搭配、選詞性、意思相近的、聽句子）第一次作答的結果：`wordId`、`clue`、`isRight`，也算一題練習。重送不會重複；收回用 `DELETE /api/practice-answers/{id}` |
+| `PUT /api/reading-answers/{id}` | 記下閱讀測驗（`kind` 是 `reading-question`）與段落填空（`passage-gap`）的作答：`readingId`、`kind`、`place`（第幾題，從 1 開始）、`isRight`，也算一題練習。成績只算第一次的對錯；第一次錯的，之後的日子重做時另外記下對不對；收回用 `DELETE /api/practice-answers/{id}` |
+| `GET /api/use-answers` | `missed` 是答錯後還沒在之後的日子答對的題目（最多 60 個），`results` 是每種最近 30 題第一次有沒有答對，舊的在前，包含閱讀測驗與段落填空 |
+| `GET /api/exam-results` | 最近 10 次小考的日期、答對題數與總題數，新的在前 |
+| `PUT /api/exam-results/{id}` | 記下一次小考（`correct`、`total`，總題數 1 到 100），編號由前端產生。重送不會改變第一次的結果；日期是伺服器收到的學習日。第一次記下時，也在 `activities` 依題數加入練習紀錄 |
 | `GET /api/related-terms` | 書裡各種字的個數（`size`，不重複計算）、已經記得和還沒記得的衍生字與同義字個數，以及接下來要練的最多 20 個（`terms`）與所屬的單字；沒有中文意思的不列入 |
 | `PUT`、`DELETE /api/related-terms/{term}` | 記住或取消 |
 | `PUT`、`DELETE /api/affixes/{term}/remembered` | 記住或取消一個字首字根 |
@@ -72,9 +77,17 @@
 
 單字資料裡這幾個欄位在讀取時才算出來，不另外存：
 
-- `story`：延伸短文裡第一個用到它的句子，優先選這個單字學完就能讀的那一篇。不到 10 個字時連同前一句（沒有就後一句）一起給，合計不超過 30 個字。
+- `storyIds`：所有用到它的延伸短文，沒有時不帶這個欄位。
+- `story`：延伸短文裡第一個用到它的句子，優先選這個單字學完就能讀的那一篇。`GET /api/queue` 裡，有兩篇以上讀得懂（頁數不超過已學完的頁數）時，依之前複習過幾天輪流給，同一天不會換。不到 10 個字時連同前一句（沒有就後一句）一起給，合計不超過 30 個字。
 - `ownSentences`：自己貼的文章裡用到它的句子，最多兩篇各一句。
 - `newSentence`：練習用的新句子，沒有就是 null。
+- `pattern`：單字常接的介系詞，有 `phrase`、`meaning`、`text`、`translation`、`focus`（只有一個，就是正確的介系詞）、`wrong`（三個錯的介系詞）與可以省略的 `again`（答錯再問時換的第二句，答案相同），沒有就是 null。舊的離線資料沒有這個欄位。
+- `collocation`：單字常和哪個字一起用，格式和 `pattern` 相同，`focus` 是搭配的字。
+- `wordForm`：同一個字的詞性變化題，有 `text`、`translation`、`focus`（只有一個，就是答案）、`forms`（四個拼法，各有 `term`、`partOfSpeech`、`meaning`）、`reason`（為什麼用這個詞性）與可以省略的 `again`（答錯再問時換的第二句，欄位和第一句相同，選項共用 `forms`），沒有就是 null。舊的離線資料沒有這個欄位。
+- `collocation`：單字常和哪個字一起用，格式和 `pattern` 相同，`focus` 是搭配的字。
+- `nearSynonym`：和意思相近的單字差在哪，有 `difference`、`text`、`translation`、`focus`、可以省略的 `again`（答錯再問時換的第二句）與 `others`（同組其他字的 `headword`、`meaning`、`difference`），沒有就是 null；`text` 是空的代表這一組不出題。
+- `origin`：拆解的意思怎麼變成單字的意思，一句話，沒有就省略。
+- `mixUps`：拼法很像的單字怎麼分，每筆有 `tip` 與 `others`（`headword`、`meaning`）。同組其他字都還沒複習過時不附，沒有就省略。
 - `related` 缺中文意思時（書上的同義字），用 `glosses` 補上。
 - 構詞的 `translation` 是自己寫的中文意思，可以省略；沒有的話畫面只顯示英文。
 
@@ -82,9 +95,9 @@
 
 | 路由 | 用途與規則 |
 |------|-----------|
-| `GET /api/readings` | 書裡的短文、延伸短文（`extra` 為 true）與自己貼的文章。`page` 是用到的單字最後在第幾頁 |
-| `GET /api/readings/{id}` | 全文、逐段翻譯與可以查的單字。書裡有的單字在讀取時才比對，不存起來，網址裡的字不比對 |
-| `GET /api/readings/{id}/words` | 文章裡標出的單字。同一個字在書裡出現多次時，取這篇用到的頁碼以前最後一次 |
+| `GET /api/readings` | 書裡的短文、延伸短文（`extra` 為 true）與自己貼的文章。`page` 是用到的單字最後在第幾頁，`gapCount` 是段落填空有幾格，`gapsRight` 是第一次做對幾格（還沒做是 null），`gapsMissed` 與 `questionsMissed` 是第一次錯、之後的日子還沒做對的格數與題數，`missedOn` 是最後錯的那天（沒有是 null），`forgottenCount` 是還沒讀的延伸短文裡，有幾個最近 14 天忘過的單字 |
+| `GET /api/readings/{id}` | 全文、逐段翻譯、可以查的單字與閱讀測驗題（`questions`）與段落填空（`gaps`），沒有時都是空陣列。書裡有的單字在讀取時才比對，不存起來，網址裡的字不比對 |
+| `GET /api/readings/{id}/words` | 文章裡標出的單字。同一個字在書裡出現多次時，取這篇用到的頁碼以前最後一次。`forgottenLately` 是最近 14 天忘過 |
 | `PUT /api/readings/{id}/finished` | 記錄讀完，重送不會改變時間。第一次讀完時也在 `activities` 加一筆，刪掉文章後仍保留 |
 | `POST /api/readings` | 存一篇自己貼的文章。標題空白時取第一行英文，重複就加編號 |
 | `DELETE /api/readings/{id}` | 只能刪自己貼的 |
@@ -98,7 +111,7 @@
 | `GET /api/audio` | 已有的音檔與雜湊，用來略過沒變動的上傳 |
 | `GET`、`PUT /api/audio/{track}` | 讀取或儲存一個音檔，只收 MP3，上限 8 MB |
 | `GET`、`PUT /api/backup` | 下載學習進度，或用備份取代全部進度 |
-| `GET /api/offline-copy` | 一次給全部單字（含學習狀態）與短文（含每篇用到的單字編號），約 580 KB（壓縮後，2026-12-23 用全書內容量過） |
+| `GET /api/offline-copy` | 一次給全部單字（含學習狀態）與短文（含每篇用到的單字編號、閱讀測驗題與段落填空），約 1.15 MB（壓縮後，2026-12-24 用全書內容、學過約 600 個單字量過） |
 
 ### 匯入檔
 
@@ -107,15 +120,26 @@
 | 欄位 | 內容 | 重新匯入時 |
 |------|------|-----------|
 | `sections` | 章節與單字 | 只影響檔案裡的章節，學習進度保留。少了已經學過或有記法的單字時，整份不匯入 |
-| `readings` | 書裡的短文與延伸短文 | 同標題取代內容，保留讀過的紀錄；不會蓋掉自己貼的同名文章 |
+| `readings` | 書裡的短文與延伸短文，可以附 `questions` 與 `gaps` | 同標題取代內容與題目（沒附題目就清空），保留讀過的紀錄；不會蓋掉自己貼的同名文章 |
 | `guides` | 書裡的說明，圖片用 base64 | 同標題取代全部頁面 |
 | `affixes` | 附錄的字首字根表 | 整份取代 |
 | `sentences` | 練習用的新句子，每個單字最多一句 | 整份取代 |
+| `patterns` | 單字常接的介系詞，每個單字最多一個。`focus` 要出現在 `phrase` 和 `text` 裡，`wrong` 剛好 3 個，彼此和答案都不同；有 `again` 時答案要和第一句相同 | 整份取代 |
+| `collocations` | 單字常和哪個字一起用，格式與規則和 `patterns` 相同；可以附 `tip` 說明為什麼不能用別的字（`patterns` 也可以） | 整份取代 |
+| `wordForms` | 同一個字的詞性變化，每個單字最多一題。`forms` 剛好 4 個、拼法都不同，`focus` 要是其中一個，`reason` 必填；有 `again` 時規則相同 | 整份取代 |
+| `nearSynonyms` | 意思相近的單字，每組 `words` 有 2 到 4 個，每個有 `headword`、`difference`、`text`、`translation` 與 `focus`（只有一個，就是單字本身），可以再有 `again`（答錯再問時換的第二句，欄位和第一句相同）。句子裡常常換哪個都對的一組，整組只寫 `headword` 和 `difference`，不出題。一個單字最多在一組裡 | 整份取代 |
+| `origins` | 拆解的意思怎麼變成單字的意思，每筆有 `headword` 與 `text`，每個單字最多一句 | 整份取代 |
+| `mixUps` | 拼法很像的單字怎麼分，每筆有 `headwords`（2 到 4 個）與 `tip`。同一個單字可以在好幾筆裡 | 整份取代 |
 | `glosses` | 常用字的簡單意思，字一律小寫 | 整份取代 |
+| `frequencies` | 單字的常見程度，`level` 是 `common` 或 `rare`，其他不列 | 整份取代 |
+
+`questions` 每題有 `question`、`answer`、`distractors`（剛好 3 個，彼此和答案都不同）、`paragraph`（從 1 開始的段落編號，要在這篇裡）與 `explanation`（中文解釋），都必填。
+
+`gaps` 是段落填空，每格有 `paragraph`、`answer`、`distractors` 與 `explanation`，規則和 `questions` 相同。`answer` 要在那一段裡剛好出現一次（整個字，不算字的一部分），各格依文章順序排列、不重疊。
 
 ### 備份檔
 
-- 用章節與單字辨識單字，用標題辨識讀過的短文。包含設定、評分紀錄、自己的文章、記法、配對、記得的衍生字與字首字根、練習紀錄和自己收的字；不含書的內容與音檔。
+- 用章節與單字辨識單字，用標題辨識讀過的短文。包含設定、評分紀錄、自己的文章、記法、配對、記得的衍生字與字首字根、練習紀錄、用法題與閱讀題的作答、小考成績和自己收的字；不含書的內容與音檔。
 - 有單字還沒匯入或內容不正確時，整份不還原。
-- 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities` 或 `savedWords` 時，保留現有的；沒有 `reviewsPerRound` 時還原成 40。
+- 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities`、`savedWords` 或 `examResults` 時，保留現有的；沒有 `reviewsPerRound` 時還原成 40。
 - 下載與還原都會記下日期。加上 `?automatic=true` 時不記，給裝置每週自動留一份用。

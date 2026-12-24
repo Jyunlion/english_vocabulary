@@ -106,3 +106,30 @@ func TestTheBacklogIsClearedSoonerWithLongerRounds(t *testing.T) {
 		t.Fatalf("got %d, %d and %d days", long, short, finished)
 	}
 }
+
+func TestTheProjectionTellsHowManyWordsAreLeftBeforeADay(t *testing.T) {
+	today := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	start := projection{today: today, settings: settings{10, 30}, memory: 1, attendance: 1, newNow: 10, unseen: 50, fresh: 50}
+	for target, left := range map[int]int{1: 40, 3: 20, 5: 0, 60: 0} {
+		start.target = target
+		if got := start.forecast().unseenByTarget; got != left {
+			t.Errorf("%d words are left before day %d, want %d", got, target, left)
+		}
+	}
+	start.target = 3
+	if got := start.option(10, 80); got.LearnedByTarget == nil || *got.LearnedByTarget != 60 {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestReviewsGetFewerOnceEveryWordIsLearned(t *testing.T) {
+	today := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	cards := make([]card, 600)
+	for i := range cards {
+		cards[i] = card{}.after(Recalled, today.AddDate(0, 0, -i/20))
+	}
+	projected := projection{today: today, cards: cards, settings: settings{10, 40}, memory: 1, attendance: 1, reviewsNow: 40}.forecast()
+	if projected.steadyReviews == 0 || projected.steadyReviews >= 40 {
+		t.Fatalf("got %d reviews a day", projected.steadyReviews)
+	}
+}

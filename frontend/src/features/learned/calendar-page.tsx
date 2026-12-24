@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
+import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
@@ -10,7 +11,7 @@ import { savedFirst } from '@/lib/outbox'
 import { cn } from '@/lib/utils'
 import { dayLabel } from './day-label'
 import { practiceLeft } from './kept-practice'
-import { useLearned } from './api'
+import { describeForgottenLately, useLearned } from './api'
 import { daysOf, monthOf, monthTitle, neighborMonth } from './months'
 
 type StudiedDay = { date: string; learned: number; reviewed: number; practiced?: number; read?: number }
@@ -26,10 +27,7 @@ export function CalendarPage() {
   })
   return (
     <>
-      <Link to="/" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
-        <ChevronLeft className="size-5" />
-        今天
-      </Link>
+      <BackLink to="/" label="今天" />
       <h1 className="mb-6 text-3xl font-bold">學習紀錄</h1>
       <QueryState query={history}>{(data) => (data.days.length === 0 ? <p>還沒有學習紀錄。</p> : <Calendar {...data} />)}</QueryState>
       <LastSevenDays />
@@ -66,7 +64,7 @@ function LastSevenDays() {
       {forgottenLately.length > 0 && (
         <>
           <h3 className="mt-7 text-lg font-bold">忘過的單字</h3>
-          <p className="mt-1 text-muted-foreground">隔天以後複習時忘記的，學新單字當天忘的不算。</p>
+          <p className="mt-1 text-muted-foreground">{describeForgottenLately(learned.data)}</p>
           <ul lang="en" className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-lg">
             {forgottenLately.map(({ id, headword }) => (
               <li key={id}>{headword}</li>

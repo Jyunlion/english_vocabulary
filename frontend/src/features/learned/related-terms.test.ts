@@ -33,3 +33,15 @@ test('synonyms are asked once their meaning is known', () => {
   const [term] = relatedTermsOf([word(1, 'refill', [synonym])])
   expect(term).toMatchObject({ headword: 'top up', relatedTo: { headword: 'refill', relation: 'synonym' } })
 })
+
+test('a derivative does not borrow the preposition of the word it comes from', () => {
+  const pattern = { phrase: 'refill with', meaning: '用……裝滿', text: 'Refill it with ink.', translation: '用墨水裝滿它。', focus: ['with'], wrong: ['of', 'at', 'to'] }
+  const [term] = relatedTermsOf([{ ...word(1, 'refill', [derivative('refillable', '形', '可補充的')]), pattern }])
+  expect(term.pattern).toBeNull()
+})
+
+test('a derivative does not borrow the near synonyms of the word it comes from', () => {
+  const nearSynonym = { difference: '再裝滿', text: 'Refill the pen.', translation: '把筆裝滿。', focus: ['refill'], others: [] }
+  const [term] = relatedTermsOf([{ ...word(1, 'refill', [derivative('refillable', '形', '可補充的')]), nearSynonym }])
+  expect(term.nearSynonym).toBeNull()
+})

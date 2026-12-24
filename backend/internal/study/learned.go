@@ -18,6 +18,8 @@ const (
 	oftenForgottenTimes = 2
 	oftenForgottenLimit = 20
 	lookalikePairLimit  = 10
+	nearSynonymLimit    = 10
+	exerciseLimit       = 20
 	latelyDays          = 7
 )
 
@@ -41,7 +43,12 @@ type Learned struct {
 	Days            []LearnedDay     `json:"days"`
 	OftenForgotten  []ForgottenWord  `json:"oftenForgotten"`
 	Lookalikes      []LookalikeWord  `json:"lookalikes"`
+	NearSynonyms    []WordProgress   `json:"nearSynonyms"`
+	Patterns        []WordProgress   `json:"patterns"`
+	WordForms       []WordProgress   `json:"wordForms"`
+	Collocations    []WordProgress   `json:"collocations"`
 	ForgottenLately []ForgottenWord  `json:"forgottenLately"`
+	ForgottenCount  int              `json:"forgottenLatelyCount"`
 	SectionsLately  []LearnedSection `json:"sectionsLately"`
 	Recall          Recall           `json:"recall"`
 	RecallBefore    Recall           `json:"recallBefore"`
@@ -75,10 +82,12 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 		return Learned{}, err
 	}
 	weekStart := s.Today().AddDate(0, 0, 1-latelyDays)
-	lately, err := s.store.forgottenSince(ctx, weekStart, oftenForgottenLimit)
+	lately, err := s.store.forgottenSince(ctx, weekStart, forgottenForStories)
 	if err != nil {
 		return Learned{}, err
 	}
+	forgottenCount := len(lately)
+	lately = lately[:min(forgottenCount, oftenForgottenLimit)]
 	cards, err := s.store.cards(ctx)
 	if err != nil {
 		return Learned{}, err
@@ -113,6 +122,23 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, pair := range pairs {
 		ids = append(ids, pair[:]...)
 	}
+	nearSynonyms, err := s.book.NearSynonymsAmong(ctx, reviewed, nearSynonymLimit)
+	if err != nil {
+		return Learned{}, err
+	}
+	withPatterns, err := s.book.WordsWithPatterns(ctx, reviewed, exerciseLimit)
+	if err != nil {
+		return Learned{}, err
+	}
+	withForms, err := s.book.WordsWithForms(ctx, reviewed, exerciseLimit)
+	if err != nil {
+		return Learned{}, err
+	}
+	withCollocations, err := s.book.WordsWithCollocations(ctx, reviewed, exerciseLimit)
+	if err != nil {
+		return Learned{}, err
+	}
+	ids = slices.Concat(ids, nearSynonyms, withPatterns, withForms, withCollocations)
 	standings, err := s.standings(ctx)
 	if err != nil {
 		return Learned{}, err
@@ -125,7 +151,7 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, word := range words {
 		progress[word.ID] = standings.of(word)
 	}
-	learned := Learned{Today: s.Today().Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, ForgottenLately: []ForgottenWord{}}
+	learned := Learned{Today: s.Today().Format(time.DateOnly), ForgottenCount: forgottenCount, Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, ForgottenLately: []ForgottenWord{}, NearSynonyms: []WordProgress{}, Patterns: []WordProgress{}, WordForms: []WordProgress{}, Collocations: []WordProgress{}}
 	for _, word := range recent {
 		date := word.On.Format(time.DateOnly)
 		if last := len(learned.Days) - 1; last < 0 || learned.Days[last].Date != date {
@@ -144,6 +170,18 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 		return Learned{}, err
 	}
 	learned.Lookalikes = lookalikeWords(pairs, progress)
+	for _, id := range nearSynonyms {
+		learned.NearSynonyms = append(learned.NearSynonyms, progress[id])
+	}
+	for _, id := range withPatterns {
+		learned.Patterns = append(learned.Patterns, progress[id])
+	}
+	for _, id := range withForms {
+		learned.WordForms = append(learned.WordForms, progress[id])
+	}
+	for _, id := range withCollocations {
+		learned.Collocations = append(learned.Collocations, progress[id])
+	}
 	recallStart := s.Today().AddDate(0, 0, 1-recallDays)
 	if learned.Recall, err = s.store.recall(ctx, recallStart, s.Today()); err != nil {
 		return Learned{}, err
@@ -232,6 +270,17 @@ func (s *Store) forgottenSince(ctx context.Context, since time.Time, limit int) 
 		return nil, fmt.Errorf("list recently forgotten words: %w", err)
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[forgotten])
+}
+
+func (s *Store) headwordsForgottenSince(ctx context.Context, since time.Time) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT DISTINCT lower(headword)
+		FROM reviews JOIN words ON words.id = word_id
+		WHERE rating = 'forgot' AND reviewed_on >= $1 AND prior_last_reviewed_on < reviewed_on`, since)
+	if err != nil {
+		return nil, fmt.Errorf("list headwords forgotten lately: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 func (s *Store) sectionsLearnedSince(ctx context.Context, since time.Time) ([]LearnedSection, error) {

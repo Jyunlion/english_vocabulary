@@ -1,13 +1,10 @@
 import { Link, useNavigate } from 'react-router'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { Button } from '@/components/ui/button'
-import { fromToday } from '@/features/book/api'
-import { AffixesLink } from '@/features/learned/affixes-link'
-import { RelatedTermsLink } from '@/features/learned/related-terms-link'
-import { SavedWordsLink } from '@/features/learned/saved-words-link'
-import { practiceLeft } from '@/features/learned/kept-practice'
 import { minutesFor } from '@/lib/pace'
-import { cameBackAfterBreak, canLearnMore, describeBacklog, describeCatchingUp, inRound, isExtra, stepsInRound, type Summary } from '@/lib/summary'
+import { useEnterToOpen } from '@/lib/shortcuts'
+import { cameBackAfterBreak, canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, inRound, isExtra, reviewsTomorrow, stepsInRound, type Summary } from '@/lib/summary'
+import { PracticeOffer } from './practice-offer'
 
 const askedAgainLater = '學過的單字會在快忘記時再問你，通常隔幾天。'
 
@@ -21,17 +18,14 @@ export function Assignment({ summary }: { summary: Summary }) {
       <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
         <h1 className="text-3xl font-bold sm:text-4xl">{started ? '今天的份做完了' : '今天沒有要學的'}</h1>
         <p className="mt-3 text-lg">
-          {summary.dueTomorrow > 0 ? `明天要複習 ${summary.dueTomorrow} 個單字。` : `明天沒有要複習的單字。${summary.learnedCount > 0 ? askedAgainLater : ''}`}
+          {summary.dueTomorrow > 0 ? `明天要複習 ${reviewsTomorrow(summary)} 個單字。${describeLaterReviews(summary) ?? ''}` : `明天沒有要複習的單字。${summary.learnedCount > 0 ? askedAgainLater : ''}`}
         </p>
         {canLearnMore(summary) && (
           <div className="mt-7">
             <ExtraWordsButton summary={summary} onAdded={() => void navigate('/study')} />
           </div>
         )}
-        <ForgottenPractice summary={summary} />
-        <SavedWordsLink />
-        <RelatedTermsLink />
-        <AffixesLink />
+        <PracticeOffer summary={summary} />
       </section>
     )
   }
@@ -48,10 +42,7 @@ export function Assignment({ summary }: { summary: Summary }) {
             <ExtraWordsButton summary={summary} onAdded={() => void navigate('/study')} />
           </div>
         )}
-        <ForgottenPractice summary={summary} />
-        <SavedWordsLink />
-        <RelatedTermsLink />
-        <AffixesLink />
+        <PracticeOffer summary={summary} />
       </section>
     )
   }
@@ -88,21 +79,18 @@ export function Assignment({ summary }: { summary: Summary }) {
       {!started && summary.learnedCount > 0 && summary.reviewsDue + summary.toRecall === 0 && <p className="mt-3">今天沒有要複習的。{askedAgainLater}</p>}
       {recalledToday > 0 && <p className="mt-3">今天已經回想 {recalledToday} 個。</p>}
       {summary.newInRound > 0 && <p className="mt-3">新單字先看一遍，最後再回想一遍。</p>}
-      <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
-        <Link to="/study">{started ? '繼續' : '開始'}</Link>
-      </Button>
+      <StartButton>{started ? '繼續' : '開始'}</StartButton>
     </section>
   )
 }
 
-function ForgottenPractice({ summary }: { summary: Summary }) {
-  if (summary.forgottenCount === 0 || practiceLeft('forgotten') > 0) return null
+function StartButton({ children }: { children: string }) {
+  useEnterToOpen('/study')
   return (
-    <p className="mt-5">
-      還有力氣的話，
-      <Link to="/practice/forgotten" state={fromToday} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        練一練忘過兩次以上的 {summary.forgottenCount} 個
+    <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
+      <Link to="/study" aria-keyshortcuts="Enter">
+        {children}
       </Link>
-    </p>
+    </Button>
   )
 }

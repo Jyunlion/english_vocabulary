@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Check, X } from 'lucide-react'
+import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { AffixExplanation } from '@/components/word/affix-detail'
 import { Highlighted } from '@/components/word/highlighted'
@@ -7,43 +8,22 @@ import { RelatedOrigin } from '@/components/word/related-prompt'
 import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
-import type { Example, Option, Word } from '@/lib/book'
+import { allMeanings, type Example, type Option, type Word } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
+import { useChoiceCard } from './use-choice-card'
+import { RightAnswer } from './right-answer'
 
 type Origin = NonNullable<Word['relatedTo']>
 type ChoiceCardProps = { word: StudiedWord; origin?: Origin; sentence?: Word['newSentence']; options: Option[]; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
 
 export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, onAnswered }: ChoiceCardProps) {
   const [shown] = useState(() => shuffled(options))
-  const heading = useRef<HTMLHeadingElement>(null)
   const [showsTranslation, setShowsTranslation] = useState(false)
   const relation = origin && origin.relation !== 'derivative' ? origin : null
   const asksTerm = Boolean(sentence || relation)
   const isRight = chosen === word.headword
-
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true })
-    window.scrollTo(0, 0)
-  }, [])
-
-  useEffect(() => {
-    if (chosen) window.scrollTo(0, document.documentElement.scrollHeight)
-  }, [chosen])
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
-      const option = shown[Number(event.key) - 1]
-      if (!chosen && option) onChosen(option.term)
-      if (chosen && event.key === ' ' && !(event.target instanceof HTMLElement && event.target.closest('button, a, summary'))) {
-        event.preventDefault()
-        onAnswered(isRight)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  })
+  const heading = useChoiceCard({ terms: shown.map(({ term }) => term), chosen, onChosen, onNext: () => onAnswered(isRight) })
 
   return (
     <>
@@ -83,12 +63,13 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
           )}
         </section>
         <ul className="grid gap-3 px-5 py-6 sm:px-8">
-          {shown.map(({ term, meaning }) => (
+          {shown.map(({ term, meaning }, index) => (
             <li key={term}>
               {chosen ? (
-                <AnsweredOption term={term} meaning={sentence && term === word.headword ? word.senses.map((sense) => sense.meaning).join('；') : meaning} isAnswer={term === word.headword} isChosen={term === chosen} />
+                <AnsweredOption term={term} meaning={sentence && term === word.headword ? allMeanings(word.senses) : meaning} isAnswer={term === word.headword} isChosen={term === chosen} />
               ) : (
                 <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 text-left text-lg whitespace-normal" lang={asksTerm ? 'en' : undefined} onClick={() => onChosen(term)}>
+                  <KeyHint>{index + 1}</KeyHint>
                   {asksTerm ? term : meaning}
                 </Button>
               )}
@@ -100,6 +81,7 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
             <p role="status" className="mb-3 text-xl font-bold">
               {isRight ? '答對了' : '答錯了，等一下再問一次'}
             </p>
+            {!isRight && <RightAnswer term={word.headword} meaning={allMeanings(word.senses)} />}
             {origin ? <RelatedOrigin term={word.headword} origin={origin} /> : <Explanation word={word} example={sentence ?? word.examples.at(0)} />}
           </div>
         )}
@@ -117,11 +99,12 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
 
 type ExplanationProps = { word: StudiedWord; example?: Pick<Example, 'text' | 'translation' | 'focus'> }
 
-function Explanation({ word: { parts, headword, listedAffix }, example }: ExplanationProps) {
+function Explanation({ word: { parts, headword, origin, listedAffix }, example }: ExplanationProps) {
   if (listedAffix) return <AffixExplanation affix={listedAffix} />
   return (
     <div className="space-y-5 pt-2">
       <WordParts parts={parts} headword={headword} />
+      {origin && <p className="leading-relaxed">{origin}</p>}
       {example && (
         <div>
           <p lang="en" className="text-lg leading-relaxed">
@@ -136,7 +119,7 @@ function Explanation({ word: { parts, headword, listedAffix }, example }: Explan
 
 type AnsweredOptionProps = Option & { isAnswer: boolean; isChosen: boolean }
 
-function AnsweredOption({ term, meaning, isAnswer, isChosen }: AnsweredOptionProps) {
+export function AnsweredOption({ term, meaning, isAnswer, isChosen }: AnsweredOptionProps) {
   return (
     <div className={cn('flex min-h-14 items-center gap-3 rounded-md border px-5 py-3 text-lg', isAnswer && 'border-2 border-foreground font-bold', isChosen && !isAnswer && 'border-destructive')}>
       <span className="min-w-0 flex-1">

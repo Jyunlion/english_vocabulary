@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
 import { shortMeaning, type Option } from '@/lib/book'
@@ -13,7 +13,12 @@ export type Learned = {
   days: { date: string; words: StudiedWord[] }[]
   oftenForgotten: ForgottenWord[]
   lookalikes: LookalikeWord[]
+  nearSynonyms?: StudiedWord[]
+  patterns?: StudiedWord[]
+  collocations?: StudiedWord[]
+  wordForms?: StudiedWord[]
   forgottenLately: ForgottenWord[]
+  forgottenLatelyCount?: number
   sectionsLately: { id: number; affix: string; count: number }[]
   recall: { reviewed: number; remembered: number }
   recallBefore: { reviewed: number; remembered: number }
@@ -21,10 +26,19 @@ export type Learned = {
   upcoming: { date: string; count: number }[]
 }
 
-export function chosenWords({ days, oftenForgotten, forgottenLately, lookalikes }: Learned, chosen: string): StudiedWord[] {
+export function describeForgottenLately({ forgottenLately = [], forgottenLatelyCount = 0 }: Pick<Learned, 'forgottenLately' | 'forgottenLatelyCount'>) {
+  const isCut = forgottenLatelyCount > forgottenLately.length
+  return `隔天以後複習時忘記的，學新單字當天忘的不算。${isCut ? `一共 ${forgottenLatelyCount} 個，先列忘過最多次和最近忘的 ${forgottenLately.length} 個，其他的複習時還是會問。` : ''}`
+}
+
+export function chosenWords({ days, oftenForgotten, forgottenLately, lookalikes, nearSynonyms, patterns, collocations, wordForms }: Learned, chosen: string): StudiedWord[] {
   if (chosen === 'forgotten') return oftenForgotten
   if (chosen === 'week') return forgottenLately
   if (chosen === 'lookalikes') return lookalikes
+  if (chosen === 'near-synonyms') return nearSynonyms ?? []
+  if (chosen === 'patterns') return patterns ?? []
+  if (chosen === 'collocations') return collocations ?? []
+  if (chosen === 'word-forms') return wordForms ?? []
   if (chosen === 'recent') return days.flatMap(({ words }) => words)
   return days.find(({ date }) => date === chosen)?.words ?? []
 }
@@ -62,6 +76,18 @@ export function useRelatedTerms(enabled = true) {
     },
     enabled,
     networkMode: 'always',
+  })
+}
+
+export function useReviewTomorrow(onScheduled: () => void) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (wordIds: number[]) => api('/reviews/tomorrow', 'POST', { wordIds }),
+    onSuccess: () => {
+      onScheduled()
+      void queryClient.invalidateQueries({ queryKey: ['summary'] })
+      void queryClient.invalidateQueries({ queryKey: ['sections'] })
+    },
   })
 }
 

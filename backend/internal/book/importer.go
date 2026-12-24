@@ -10,12 +10,19 @@ import (
 )
 
 type ImportFile struct {
-	Sections  []ImportSection  `json:"sections"`
-	Readings  []ImportReading  `json:"readings"`
-	Affixes   []Affix          `json:"affixes"`
-	Guides    []ImportGuide    `json:"guides"`
-	Sentences []ImportSentence `json:"sentences"`
-	Glosses   []Gloss          `json:"glosses"`
+	Sections     []ImportSection      `json:"sections"`
+	Readings     []ImportReading      `json:"readings"`
+	Affixes      []Affix              `json:"affixes"`
+	Guides       []ImportGuide        `json:"guides"`
+	Sentences    []ImportSentence     `json:"sentences"`
+	Patterns     []ImportPattern      `json:"patterns"`
+	Collocations []ImportPattern      `json:"collocations"`
+	WordForms    []ImportWordForm     `json:"wordForms"`
+	NearSynonyms []ImportNearSynonyms `json:"nearSynonyms"`
+	MixUps       []ImportMixUp        `json:"mixUps"`
+	Origins      []ImportOrigin       `json:"origins"`
+	Glosses      []Gloss              `json:"glosses"`
+	Frequencies  []ImportFrequency    `json:"frequencies"`
 }
 
 type ImportSection struct {
@@ -59,8 +66,8 @@ func (f ImportFile) WordCount() int {
 }
 
 func (f ImportFile) validate() error {
-	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 && len(f.Guides) == 0 && len(f.Sentences) == 0 && len(f.Glosses) == 0 {
-		return errors.New("content has no sections, readings, affixes, guides, sentences or glosses")
+	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 && len(f.Guides) == 0 && len(f.Sentences) == 0 && len(f.Patterns) == 0 && len(f.Collocations) == 0 && len(f.WordForms) == 0 && len(f.NearSynonyms) == 0 && len(f.MixUps) == 0 && len(f.Origins) == 0 && len(f.Glosses) == 0 && len(f.Frequencies) == 0 {
+		return errors.New("content has no sections, readings, affixes, guides, sentences, patterns, collocations, word forms, near synonyms, glosses or frequencies")
 	}
 	var problems []error
 	for _, section := range f.Sections {
@@ -108,6 +115,40 @@ func (f ImportFile) validate() error {
 			problems = append(problems, fmt.Errorf("sentence for %q: %w", sentence.Headword, err))
 		}
 	}
+	problems = append(problems, patternProblems("pattern", f.Patterns)...)
+	problems = append(problems, patternProblems("collocation", f.Collocations)...)
+	seenWordForms := map[string]bool{}
+	for _, wordForm := range f.WordForms {
+		if seenWordForms[wordForm.Headword] {
+			problems = append(problems, fmt.Errorf("duplicate word form for %q", wordForm.Headword))
+		}
+		seenWordForms[wordForm.Headword] = true
+		if err := wordForm.validate(); err != nil {
+			problems = append(problems, fmt.Errorf("word form for %q: %w", wordForm.Headword, err))
+		}
+	}
+	seenNearSynonyms := map[string]bool{}
+	for number, group := range f.NearSynonyms {
+		for _, word := range group.Words {
+			if seenNearSynonyms[word.Headword] {
+				problems = append(problems, fmt.Errorf("duplicate near synonym %q", word.Headword))
+			}
+			seenNearSynonyms[word.Headword] = true
+		}
+		if err := group.validate(); err != nil {
+			problems = append(problems, fmt.Errorf("near synonyms %d: %w", number+1, err))
+		}
+	}
+	for number, mixUp := range f.MixUps {
+		if err := mixUp.validate(); err != nil {
+			problems = append(problems, fmt.Errorf("mix-up %d: %w", number+1, err))
+		}
+	}
+	for number, origin := range f.Origins {
+		if err := origin.validate(); err != nil {
+			problems = append(problems, fmt.Errorf("word origin %d: %w", number+1, err))
+		}
+	}
 	seenGlosses := map[string]bool{}
 	for _, gloss := range f.Glosses {
 		if seenGlosses[gloss.Word] {
@@ -118,7 +159,32 @@ func (f ImportFile) validate() error {
 			problems = append(problems, fmt.Errorf("gloss for %q: %w", gloss.Word, err))
 		}
 	}
+	seenFrequencies := map[string]bool{}
+	for _, frequency := range f.Frequencies {
+		if seenFrequencies[frequency.Headword] {
+			problems = append(problems, fmt.Errorf("duplicate frequency for %q", frequency.Headword))
+		}
+		seenFrequencies[frequency.Headword] = true
+		if err := frequency.validate(); err != nil {
+			problems = append(problems, fmt.Errorf("frequency for %q: %w", frequency.Headword, err))
+		}
+	}
 	return errors.Join(problems...)
+}
+
+func patternProblems(kind string, patterns []ImportPattern) []error {
+	problems := []error{}
+	seen := map[string]bool{}
+	for _, pattern := range patterns {
+		if seen[pattern.Headword] {
+			problems = append(problems, fmt.Errorf("duplicate %s for %q", kind, pattern.Headword))
+		}
+		seen[pattern.Headword] = true
+		if err := pattern.validate(); err != nil {
+			problems = append(problems, fmt.Errorf("%s for %q: %w", kind, pattern.Headword, err))
+		}
+	}
+	return problems
 }
 
 func (w ImportWord) validate() error {

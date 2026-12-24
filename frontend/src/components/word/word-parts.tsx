@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { PartKind, WordPart } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { changedForms } from './changed-forms'
@@ -32,11 +33,11 @@ function PartsNote({ parts, headword }: { parts: WordPart[]; headword: string })
   if (changed.length === 0 && !hasLinkingLetters) return null
   return (
     <p className="mt-4 text-muted-foreground">
-      {changed.length > 0 && (
-        <>
-          <span lang="en">{changed.join(', ')}</span> 是原本的拼法，放進這個單字後變了。
-        </>
-      )}
+      {changed.map(({ form, became }) => (
+        <Fragment key={form}>
+          <span lang="en">{form}</span> 是原本的拼法，放進這個單字後{became ? <>寫成 <span lang="en">{became}</span></> : '變了'}。
+        </Fragment>
+      ))}
       {hasLinkingLetters && '括號裡的字母只是為了好發音，沒有意思。'}
     </p>
   )

@@ -54,8 +54,17 @@ type Word struct {
 	Page         int             `json:"page"`
 	Track        int             `json:"track"`
 	Note         string          `json:"note"`
+	Frequency    string          `json:"frequency"`
 	Story        *StorySentence  `json:"story"`
+	LaterStories []StorySentence `json:"-"`
+	StoryIDs     []int64         `json:"storyIds,omitempty"`
 	NewSentence  *NewSentence    `json:"newSentence"`
+	Pattern      *Pattern        `json:"pattern"`
+	Collocation  *Pattern        `json:"collocation"`
+	WordForm     *WordForm       `json:"wordForm"`
+	NearSynonym  *NearSynonym    `json:"nearSynonym"`
+	MixUps       []MixUp         `json:"mixUps,omitempty"`
+	Origin       string          `json:"origin,omitempty"`
 	OwnSentences []StorySentence `json:"ownSentences"`
 	Detail
 }

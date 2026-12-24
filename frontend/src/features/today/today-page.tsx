@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
+import { TextSizeSelect } from '@/components/text-size-select'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { useOfflineCopy } from '@/features/book/offline-copy'
@@ -8,7 +9,7 @@ import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { isUnreachable } from '@/lib/api'
 import { useDeviceBackup } from '@/lib/device-backup'
 import { useOutbox } from '@/lib/outbox'
-import { inRound, keptSummary, useSummary, type Summary } from '@/lib/summary'
+import { finishedToday, inRound, keptSummary, useSummary, type Summary } from '@/lib/summary'
 import { useReconnect } from '@/lib/use-reconnect'
 import { Assignment } from './assignment'
 import { Attendance } from './attendance'
@@ -43,7 +44,12 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
       )
     }
   }
-  return <QueryState query={summary}>{(data) => <Today summary={data} onSignedOut={onSignedOut} />}</QueryState>
+  return (
+    <>
+      <QueryState query={summary}>{(data) => <Today summary={data} onSignedOut={onSignedOut} />}</QueryState>
+      {summary.isError && <p className="mt-4">學過的紀錄都還在，也可以先到「全書」看單字、讀短文。</p>}
+    </>
+  )
 }
 
 function lastKnown() {
@@ -65,12 +71,15 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
       </section>
     )
   }
+  const isFinishDay = finishedToday(summary)
   return (
     <div className="space-y-10">
+      {isFinishDay && <BookProgress summary={summary} />}
       <Assignment summary={summary} />
+      {summary.learnedCount === 0 && <TextSizeSelect />}
       <NextReading summary={summary} />
       <Attendance summary={summary} />
-      <BookProgress summary={summary} />
+      {!isFinishDay && <BookProgress summary={summary} />}
       {summary.learnedCount > 0 && <HomeScreenHint />}
       {summary.backupOverdue && <BackupReminder />}
       <Preferences onSignedOut={onSignedOut} />

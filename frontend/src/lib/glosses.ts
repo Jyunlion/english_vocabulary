@@ -7,7 +7,7 @@ const minBaseLength = 3
 const inflections: [ending: string, bases: string[]][] = [
   ['ies', ['y']],
   ['ied', ['y']],
-  ['es', ['', 'e']],
+  ['es', ['e', '']],
   ['s', ['']],
   ['ed', ['', 'e']],
   ['ing', ['', 'e']],
@@ -19,6 +19,7 @@ const inflections: [ending: string, bases: string[]][] = [
   ['iness', ['y']],
   ['ness', ['']],
 ]
+const lostFinalLetters = /[^aeiou][aeiou][^aeiouwxy]$/
 const derivedForms: [ending: string, kind: string][] = [
   ['ly', '副詞'],
   ['ness', '名詞'],
@@ -77,7 +78,8 @@ export function baseForms(word: string) {
   return inflections.flatMap(([ending, bases]) => {
     const stem = word.slice(0, -ending.length)
     if (!word.endsWith(ending) || stem.length < minBaseLength) return []
-    const undoubled = stem.at(-1) === stem.at(-2) ? [stem.slice(0, -1)] : []
-    return [...bases.map((base) => stem + base), ...undoubled]
+    const undoubled = stem.at(-1) === stem.at(-2) && !bases.includes('y') ? [stem.slice(0, -1)] : []
+    const likelyFirst = lostFinalLetters.test(stem) ? bases.toReversed() : bases
+    return [...(ending === 'es' ? bases : likelyFirst).map((base) => stem + base), ...undoubled]
   })
 }

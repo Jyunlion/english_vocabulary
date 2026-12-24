@@ -1,12 +1,12 @@
 import { Highlighted } from '@/components/word/highlighted'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
-import type { Word } from '@/lib/book'
+import { allMeanings, type Word } from '@/lib/book'
 
 export function SavedDetail({ word: { headword, senses, examples } }: { word: Word }) {
   return (
     <div className="space-y-7">
       <div>
-        <p className="text-xl font-bold">{senses.map(({ meaning }) => meaning).join('；')}</p>
+        <p className="text-xl font-bold">{allMeanings(senses)}</p>
         <ReadAloudButton text={headword} label="聽發音" />
       </div>
       {examples.map((example) => (

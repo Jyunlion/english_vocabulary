@@ -35,12 +35,14 @@ export type Summary = {
   monthLearned?: number
   monthFirm?: number
   overcame?: { headword: string; times: number }[]
+  recalledAgain?: { asked: number; recalled: number }
   forgottenCount: number
   activeLately: number
   latelyDays: number
   daysToFinish: number
   daysToFinishAtPace: number
   daysToCatchUp?: number
+  finished?: { date: string; activeDays: number; steadyReviews: number }
 }
 
 export function useSummary() {
@@ -67,10 +69,19 @@ export function hasFinishedBook({ wordCount, learnedCount }: Summary) {
   return wordCount > 0 && learnedCount === wordCount
 }
 
-export function describeJourney({ startedOn, activeDayCount, wordCount, firmCount }: Summary) {
-  const [year, month, day] = startedOn.split('-').map(Number)
+export function finishedToday({ date, finished }: Summary) {
+  return finished?.date === date
+}
+
+function fullDate(date: string) {
+  const [year, month, day] = date.split('-').map(Number)
+  return `${year} 年 ${month} 月 ${day} 日`
+}
+
+export function describeJourney({ startedOn, activeDayCount, wordCount, firmCount, finished }: Summary) {
   const firm = firmCount > 0 ? `，其中 ${firmCount} 個已經記牢，預計隔三個星期還想得起來` : ''
-  return `從 ${year} 年 ${month} 月 ${day} 日開始，來學了 ${activeDayCount} 天，${wordCount} 個單字都學過了${firm}。`
+  const studied = finished ? `${fullDate(finished.date)}學完，中間來學了 ${finished.activeDays} 天` : `來學了 ${activeDayCount} 天`
+  return `從 ${fullDate(startedOn)}開始，${studied}，${wordCount} 個單字都學過了${firm}。`
 }
 
 function describeGains(days: number, learned: number, firm: number) {
@@ -98,20 +109,41 @@ export function overcomeWords({ overcame = [] }: Summary) {
   return { named: overcame.slice(0, mostNamed).map(({ headword }) => headword), others: Math.max(0, overcame.length - mostNamed) }
 }
 
+export function describeRecalledAgain({ recalledAgain }: Summary) {
+  if (!recalledAgain || recalledAgain.recalled === 0) return null
+  const { asked, recalled } = recalledAgain
+  return `今天問到上次複習時忘了的 ${asked} 個，${recalled === asked ? '都想起來了' : `想起 ${recalled} 個`}。`
+}
+
 export function describeBacklog(summary: Summary) {
-  const newWords = summary.extraWordsPaused ? '這段時間先不加學新單字。' : ''
-  return `今天最該複習的都做完了，可以休息了。${describeCatchingUp(summary)}${newWords}`
+  return `今天最該複習的都做完了，可以休息了。${describeCatchingUp(summary)}${describeFewerNewWords(summary)}${describeLaterReviews(summary) ?? ''}`
+}
+
+export function describeLaterReviews({ finished, reviewsPerRound }: Summary) {
+  if (!finished || finished.steadyReviews === 0 || finished.steadyReviews >= reviewsPerRound) return null
+  return `複習會越來越少，照推算兩三個月後每天大約 ${finished.steadyReviews} 個。`
+}
+
+export function reviewsTomorrow({ dueTomorrow, reviewsPerRound }: Summary) {
+  return Math.min(dueTomorrow, reviewsPerRound)
+}
+
+function describeFewerNewWords({ extraWordsPaused, newGoal, newPerDay }: Summary) {
+  if (!extraWordsPaused) return ''
+  if (newGoal < newPerDay) return `複習多的時候每天先學 ${newGoal} 個新單字，等複習變少就會回到 ${newPerDay} 個。`
+  return `這段時間每天仍有 ${newGoal} 個新單字，先不再多加。`
 }
 
 const longBacklogDays = 21
 const fewDays = 10
 const mostReviewsPerRound = 50
 
-export function describeCatchingUp({ date, daysToCatchUp, reviewsPerRound }: Summary) {
+export function describeCatchingUp({ date, daysToCatchUp, reviewsPerRound, finished }: Summary) {
   if (daysToCatchUp === undefined) return '其他的之後幾天會輪到，不用一次補完。'
   const canDoMore = reviewsPerRound < mostReviewsPerRound
   const advice = canDoMore ? '，想快一點可以把每輪複習調多' : ''
   if (daysToCatchUp >= farthestProjectedDay) return `其他的之後會輪到；照現在的個數，等著複習的會一直有${advice}。`
+  if (finished && daysToCatchUp > 0 && daysToCatchUp <= fewDays) return `其他的之後會輪到，不用一次補完，每天做一輪，大約 ${daysToCatchUp} 天後就不會再積著。`
   if (daysToCatchUp <= fewDays) return '其他的之後會輪到，不用一次補完，每天做一輪就跟得上。'
   return `其他的之後會輪到，不用一次補完；每天做一輪的話，大約 ${partOfMonth(date, daysToCatchUp)}補完${daysToCatchUp >= longBacklogDays ? advice : ''}。`
 }
@@ -130,7 +162,7 @@ export function finishEstimate({ date, newPerDay, daysToFinish, notIntroduced }:
 }
 
 export function finishAtRecentPace({ date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace }: Summary) {
-  if (newPerDay === 0 || notIntroduced === 0 || daysToFinish >= daysToFinishAtPace * nearlyAsPlanned) return null
+  if (newPerDay === 0 || notIntroduced === 0 || daysToFinish >= daysToFinishAtPace * nearlyAsPlanned || daysToFinishAtPace >= farthestProjectedDay) return null
   return finishText(date, daysToFinishAtPace)
 }
 

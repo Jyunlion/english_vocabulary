@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -81,7 +82,16 @@ func (h studyHandler) finishOptions(w http.ResponseWriter, r *http.Request) {
 		}
 		daysPerWeek = count
 	}
-	options, err := h.study.FinishOptions(r.Context(), daysPerWeek)
+	var target time.Time
+	if text := r.URL.Query().Get("target"); text != "" {
+		day, err := time.Parse(time.DateOnly, text)
+		if err != nil || !day.After(h.study.Today()) {
+			writeProblem(w, http.StatusBadRequest, "日期要在今天以後。")
+			return
+		}
+		target = day
+	}
+	options, err := h.study.FinishOptions(r.Context(), daysPerWeek, target)
 	respond(w, r, options, err)
 }
 
@@ -249,6 +259,11 @@ func (h studyHandler) updateReviewsPerRound(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (h studyHandler) readings(w http.ResponseWriter, r *http.Request) {
+	readings, err := h.study.Readings(r.Context())
+	respond(w, r, map[string]any{"readings": readings}, err)
+}
+
 func (h studyHandler) readingWords(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {
@@ -325,6 +340,10 @@ func writeStudyError(w http.ResponseWriter, r *http.Request, err error) {
 		writeProblem(w, http.StatusUnprocessableEntity, "記法太長，請寫在 500 個字以內。")
 	case errors.Is(err, study.ErrInvalidSavedWord):
 		writeProblem(w, http.StatusUnprocessableEntity, "要有中文意思，而且不能超過 200 個字。")
+	case errors.Is(err, study.ErrInvalidExamResult):
+		writeProblem(w, http.StatusUnprocessableEntity, "小考的題數或答對的題數不正確。")
+	case errors.Is(err, study.ErrInvalidUse):
+		writeProblem(w, http.StatusUnprocessableEntity, "練習的種類或單字不正確。")
 	case errors.Is(err, study.ErrInvalidTerm):
 		writeProblem(w, http.StatusUnprocessableEntity, "衍生字太長了。")
 	case errors.Is(err, study.ErrSameWord):
@@ -351,6 +370,61 @@ func (h studyHandler) practice(record func(context.Context, uuid.UUID) error) ht
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}
+}
+
+func (h studyHandler) useAnswers(w http.ResponseWriter, r *http.Request) {
+	answers, err := h.study.UseAnswers(r.Context())
+	respond(w, r, answers, err)
+}
+
+func (h studyHandler) recordUse(w http.ResponseWriter, r *http.Request) {
+	recordAnswer(w, r, h.study.RecordUse)
+}
+
+func (h studyHandler) recordReadingAnswer(w http.ResponseWriter, r *http.Request) {
+	recordAnswer(w, r, h.study.RecordReadingAnswer)
+}
+
+func recordAnswer[Answer any](w http.ResponseWriter, r *http.Request, record func(context.Context, uuid.UUID, Answer) error) {
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		writeProblem(w, http.StatusBadRequest, "練習編號格式不正確。")
+		return
+	}
+	var body Answer
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if err := record(r.Context(), id, body); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h studyHandler) examResults(w http.ResponseWriter, r *http.Request) {
+	results, err := h.study.ExamResults(r.Context())
+	respond(w, r, map[string]any{"results": results}, err)
+}
+
+func (h studyHandler) saveExamResult(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		writeProblem(w, http.StatusBadRequest, "小考編號格式不正確。")
+		return
+	}
+	var body struct {
+		Correct int `json:"correct"`
+		Total   int `json:"total"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if err := h.study.SaveExamResult(r.Context(), id, body.Correct, body.Total); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h studyHandler) finishReading(w http.ResponseWriter, r *http.Request) {

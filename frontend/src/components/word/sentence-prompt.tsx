@@ -24,8 +24,14 @@ export function SentencePrompt({ example }: { example: Sentence }) {
   )
 }
 
+function withoutArticleHint({ text, focus }: Sentence) {
+  return splitByFocus({ text, focus })
+    .map((piece, index, pieces) => (pieces[index + 1]?.isFocus ? piece.text.replace(/\b(an?) $/i, (article) => `${article[0]}(n) `) : piece.text))
+    .join('')
+}
+
 export function BlankedSentence({ example, showsFirstLetter = false }: { example: Sentence; showsFirstLetter?: boolean }) {
-  const pieces = splitByFocus(example)
+  const pieces = splitByFocus(showsFirstLetter ? example : { ...example, text: withoutArticleHint(example) })
   return (
     <p lang="en" className="text-2xl leading-relaxed whitespace-pre-line">
       {pieces.map(({ text, isFocus }, index) => {

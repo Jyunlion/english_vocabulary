@@ -1,7 +1,9 @@
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { progress, stepsLeft, type Session } from '@/features/study/session'
+import { studyDay } from '@/lib/kept-today'
 import { minutesFor } from '@/lib/pace'
+import { TodayPractices } from './today-practices'
 
 export function WaitingRound({ session }: { session: Session }) {
   const isNew = ({ mode }: Session['pending'][number]) => mode === 'learn'
@@ -22,7 +24,16 @@ export function WaitingRound({ session }: { session: Session }) {
 
 type OfflineRoundProps = { session: Session; waiting: number; isExtra: boolean }
 
-export function OfflineRound({ session, waiting, isExtra }: OfflineRoundProps) {
+export function OfflineRound(props: OfflineRoundProps) {
+  return (
+    <div className="space-y-10">
+      <OfflineRoundState {...props} />
+      <TodayPractices date={studyDay()} />
+    </div>
+  )
+}
+
+function OfflineRoundState({ session, waiting, isExtra }: OfflineRoundProps) {
   if (session.pending.length === 0) {
     return (
       <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">

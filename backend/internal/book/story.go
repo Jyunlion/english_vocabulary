@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -20,16 +21,57 @@ type StorySentence struct {
 	Text                 string   `json:"text"`
 	Focus                []string `json:"focus"`
 	ParagraphTranslation string   `json:"paragraphTranslation"`
-	page                 int
+	Page                 int      `json:"-"`
 }
 
 func (s *Store) addStorySentences(ctx context.Context, words []Word) error {
 	if len(words) == 0 {
 		return nil
 	}
+	stories, err := s.readStories(ctx)
+	if err != nil {
+		return err
+	}
+	for i, word := range words {
+		found := stories.sentences[strings.ToLower(word.Headword)]
+		if len(found) == 0 {
+			continue
+		}
+		next := max(0, slices.IndexFunc(found, func(sentence StorySentence) bool { return sentence.Page >= word.Page }))
+		words[i].Story = &found[next]
+		words[i].LaterStories = fromOtherReadings(found[next+1:], found[next].ReadingID)
+		words[i].StoryIDs = readingIDsOf(found)
+	}
+	return nil
+}
+
+type storyCache struct {
+	sync.Mutex
+	version string
+	stories *markedStories
+}
+
+type markedStories struct {
+	sentences map[string][]StorySentence
+	forms     map[int64]map[string]bool
+}
+
+func (s *Store) readStories(ctx context.Context) (*markedStories, error) {
+	var version string
+	err := s.pool.QueryRow(ctx, `
+		SELECT coalesce(md5(string_agg(md5(row(id, title, page, paragraphs)::text), '' ORDER BY id)), '')
+		FROM readings WHERE is_extra`).Scan(&version)
+	if err != nil {
+		return nil, fmt.Errorf("check for new stories: %w", err)
+	}
+	s.stories.Lock()
+	defer s.stories.Unlock()
+	if s.stories.stories != nil && s.stories.version == version {
+		return s.stories.stories, nil
+	}
 	rows, err := s.pool.Query(ctx, `SELECT id, title, page, paragraphs FROM readings WHERE is_extra ORDER BY page, id`)
 	if err != nil {
-		return fmt.Errorf("list stories: %w", err)
+		return nil, fmt.Errorf("list stories: %w", err)
 	}
 	stories, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Reading, error) {
 		var story Reading
@@ -37,18 +79,45 @@ func (s *Store) addStorySentences(ctx context.Context, words []Word) error {
 		return story, err
 	})
 	if err != nil {
-		return fmt.Errorf("read stories: %w", err)
+		return nil, fmt.Errorf("read stories: %w", err)
 	}
-	marked := markedSentences(stories)
-	for i, word := range words {
-		found := marked[strings.ToLower(word.Headword)]
-		if len(found) == 0 {
-			continue
+	s.stories.version, s.stories.stories = version, &markedStories{sentences: markedSentences(stories), forms: markedForms(stories)}
+	return s.stories.stories, nil
+}
+
+func markedForms(stories []Reading) map[int64]map[string]bool {
+	marked := map[int64]map[string]bool{}
+	for _, story := range stories {
+		forms := map[string]bool{}
+		for _, paragraph := range story.Paragraphs {
+			for _, focus := range paragraph.Focus {
+				for _, form := range lookupForms(focus) {
+					forms[form] = true
+				}
+			}
 		}
-		next := max(0, slices.IndexFunc(found, func(sentence StorySentence) bool { return sentence.page >= word.Page }))
-		words[i].Story = &found[next]
+		marked[story.ID] = forms
 	}
-	return nil
+	return marked
+}
+
+func fromOtherReadings(sentences []StorySentence, readingID int64) []StorySentence {
+	var others []StorySentence
+	for _, sentence := range sentences {
+		if sentence.ReadingID != readingID {
+			others, readingID = append(others, sentence), sentence.ReadingID
+		}
+	}
+	return others
+}
+
+func readingIDsOf(sentences []StorySentence) []int64 {
+	ids := make([]int64, 0, len(sentences))
+	for _, sentence := range sentences {
+		ids = append(ids, sentence.ReadingID)
+	}
+	slices.Sort(ids)
+	return slices.Compact(ids)
 }
 
 func markedSentences(stories []Reading) map[string][]StorySentence {
@@ -67,7 +136,7 @@ func markedSentences(stories []Reading) map[string][]StorySentence {
 					Text:                 readableSentence(sentences, at),
 					Focus:                []string{focus},
 					ParagraphTranslation: paragraph.Translation,
-					page:                 story.Page,
+					Page:                 story.Page,
 				}
 				for _, form := range lookupForms(focus) {
 					marked[form] = append(marked[form], sentence)

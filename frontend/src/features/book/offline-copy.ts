@@ -1,16 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import type { Related } from '@/lib/book'
+import { byCloseness, chineseCharacters, closestMeaning } from '@/lib/similar-meanings'
 import { allowedTypos, typosBetween } from '@/lib/typos'
-import { copySavedOn, saveCopy, savedCopy } from '@/lib/copies'
+import { copySavedOn, saveCopy, savedCopy, withFallback } from '@/lib/copies'
 import { baseForms } from '@/lib/glosses'
 import { studyDay } from '@/lib/kept-today'
-import type { Reading, SearchResult, SearchResults, SectionDetail, SectionProgress } from './api'
+import type { Reading, SearchResult, SearchResults, SectionDetail, SectionProgress, StudiedWord } from './api'
 
 export type OfflineCopy = { words: SearchResult[]; readings: (Reading & { wordIds: number[] })[] }
 
 const path = '/offline-copy'
-const listPaths = ['/sections', '/affixes', '/learned', '/related-terms', '/history', '/saved-words']
+const listPaths = ['/sections', '/affixes', '/learned', '/related-terms', '/history', '/saved-words', '/exam-results']
 const mostResults = 30
 const mostSimilar = 5
 const sharedOpening = 3
@@ -33,8 +34,19 @@ async function keepOfflineCopy() {
   return today
 }
 
-export function renewOfflineCopy() {
-  return api<OfflineCopy>(path).then((copy) => saveCopy(path, copy, studyDay()))
+export async function renewOfflineCopy() {
+  const copy = await api<OfflineCopy>(path)
+  await saveCopy(path, copy, studyDay()).catch(() => undefined)
+  return copy
+}
+
+export async function everyWord(isEnough: (words: StudiedWord[]) => boolean): Promise<StudiedWord[]> {
+  const saved = () => savedCopy<OfflineCopy>(path)
+  if ('caches' in window) {
+    const copy = await withFallback(keepOfflineCopy().then(saved), saved)
+    if (copy && isEnough(copy.words)) return copy.words
+  }
+  return (await withFallback(renewOfflineCopy(), saved)).words
 }
 
 export async function offlineReading(id: string) {
@@ -77,7 +89,19 @@ export function searchWords(words: SearchResult[], text: string) {
     .map(({ word }) => ({ ...word, via: viaRelated(word, typed, forms) }))
 }
 
+function withSimilarMeanings(words: SearchResult[], text: string) {
+  return words
+    .flatMap((word) => {
+      const closeness = closestMeaning(word.senses.map(({ meaning }) => meaning), text)
+      return closeness ? [{ word, closeness }] : []
+    })
+    .sort((a, b) => byCloseness(a.closeness, b.closeness) || a.word.headword.localeCompare(b.word.headword, 'en') || a.word.id - b.word.id)
+    .slice(0, mostSimilar)
+    .map(({ word }) => word)
+}
+
 export function similarWords(words: SearchResult[], text: string) {
+  if (chineseCharacters(text).size > 0) return withSimilarMeanings(words, text)
   const typed = text.toLowerCase()
   const allowed = allowedTypos(typed)
   return words

@@ -42,3 +42,10 @@ test('a misspelled word finds the closest ones', () => {
   expect(similarWords(words, 'ketle').map(({ headword }) => headword)).toEqual(['kettle'])
   expect(similarWords(words, 'xyzxyz')).toEqual([])
 })
+
+test('a meaning worded differently finds the closest ones', () => {
+  const meaning = (id: number, headword: string, text: string) => word(id, headword, { senses: [{ partOfSpeech: '形', meaning: text }] })
+  const meanings = [meaning(1, 'empty', '空的'), meaning(2, 'uninhabited', '無人居住的'), meaning(3, 'deserted', '沒有人住的')]
+  expect(similarWords(meanings, '沒人住').map(({ headword }) => headword)).toEqual(['deserted', 'uninhabited'])
+  expect(similarWords(meanings, '人')).toEqual([])
+})

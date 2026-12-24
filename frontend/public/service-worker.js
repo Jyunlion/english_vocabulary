@@ -1,5 +1,7 @@
 const cacheName = 'app-shell'
 const slowNetworkMs = 4000
+const sharedCacheName = 'shared-article'
+const sharePath = '/articles/shared'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(fetch('/', { cache: 'no-cache' }).then(saveShell).then(() => self.skipWaiting()))
@@ -10,10 +12,22 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
 self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
+  if (request.method === 'POST' && url.origin === self.location.origin && url.pathname === sharePath) {
+    event.respondWith(keepShared(request))
+    return
+  }
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return
   if (request.mode === 'navigate') event.respondWith(openPage(event))
   else if (url.pathname.startsWith('/assets/')) event.respondWith(openAsset(event))
 })
+
+async function keepShared(request) {
+  const form = await request.formData()
+  const shared = Object.fromEntries(['title', 'text', 'url'].map((name) => [name, String(form.get(name) ?? '')]))
+  const cache = await caches.open(sharedCacheName)
+  await cache.put('/', new Response(JSON.stringify(shared), { headers: { 'Content-Type': 'application/json' } }))
+  return Response.redirect('/articles/new', 303)
+}
 
 async function openPage(event) {
   const saved = await caches.match('/', { cacheName })

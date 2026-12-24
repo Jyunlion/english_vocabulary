@@ -96,7 +96,7 @@ func (h contentHandler) importWords(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]int{
-		"wordCount": file.WordCount(), "readingCount": len(file.Readings), "affixCount": len(file.Affixes), "guideCount": len(file.Guides), "sentenceCount": len(file.Sentences), "glossCount": len(file.Glosses),
+		"wordCount": file.WordCount(), "readingCount": len(file.Readings), "affixCount": len(file.Affixes), "guideCount": len(file.Guides), "sentenceCount": len(file.Sentences), "patternCount": len(file.Patterns), "collocationCount": len(file.Collocations), "wordFormCount": len(file.WordForms), "nearSynonymCount": len(file.NearSynonyms), "mixUpCount": len(file.MixUps), "originCount": len(file.Origins), "glossCount": len(file.Glosses), "frequencyCount": len(file.Frequencies),
 	})
 }
 
@@ -147,15 +147,6 @@ func (h contentHandler) glosses(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "private, max-age=3600, stale-while-revalidate=2592000")
 	writeJSON(w, http.StatusOK, map[string]any{"glosses": glosses})
-}
-
-func (h contentHandler) readings(w http.ResponseWriter, r *http.Request) {
-	readings, err := h.book.Readings(r.Context())
-	if err != nil {
-		writeInternalError(w, r, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"readings": readings})
 }
 
 func (h contentHandler) reading(w http.ResponseWriter, r *http.Request) {

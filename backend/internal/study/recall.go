@@ -59,6 +59,39 @@ func (s *Store) gainsSince(ctx context.Context, since time.Time) (learned, firm 
 	return learned, firm, nil
 }
 
+func (s *Store) lastFirstRecall(ctx context.Context) (time.Time, error) {
+	var day time.Time
+	err := s.pool.QueryRow(ctx, `
+		SELECT coalesce(max(first), current_date) FROM (SELECT min(reviewed_on) AS first FROM reviews GROUP BY word_id) recalled`).Scan(&day)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("find the day the book was finished: %w", err)
+	}
+	return day, nil
+}
+
+type RecalledAgain struct {
+	Asked    int `json:"asked"`
+	Recalled int `json:"recalled"`
+}
+
+func (s *Store) recalledAgainOn(ctx context.Context, day time.Time) (RecalledAgain, error) {
+	var again RecalledAgain
+	err := s.pool.QueryRow(ctx, `
+		WITH asked AS (
+			SELECT DISTINCT ON (word_id) word_id, rating, prior_last_reviewed_on AS before
+			FROM reviews WHERE reviewed_on = $1 ORDER BY word_id, reviewed_at
+		)
+		SELECT count(*), count(*) FILTER (WHERE rating <> 'forgot') FROM asked
+		WHERE before < $1 AND EXISTS (
+			SELECT 1 FROM reviews missed
+			WHERE missed.word_id = asked.word_id AND missed.reviewed_on = before AND missed.rating = 'forgot' AND missed.prior_last_reviewed_on < before)`,
+		day).Scan(&again.Asked, &again.Recalled)
+	if err != nil {
+		return RecalledAgain{}, fmt.Errorf("count words recalled again: %w", err)
+	}
+	return again, nil
+}
+
 type Overcome struct {
 	Headword string `json:"headword"`
 	Times    int    `json:"times"`

@@ -13,6 +13,16 @@ export type Option = { term: string; meaning: string }
 
 export type Marked = Pick<Example, 'text' | 'focus'>
 
+type FilledSentence = { text: string; translation: string; focus: string[] }
+
+export type Pattern = FilledSentence & { phrase: string; meaning: string; wrong: string[]; tip?: string; again?: FilledSentence }
+
+export type FormQuestion = FilledSentence & { reason: string }
+
+export type WordForm = FormQuestion & { forms: (Sense & { term: string })[]; again?: FormQuestion }
+
+export type NearSynonym = FilledSentence & { difference: string; again?: FilledSentence; others: { headword: string; meaning: string; difference: string }[] }
+
 export type Word = {
   id: number
   sectionId: number
@@ -22,7 +32,15 @@ export type Word = {
   note: string
   ownSentences?: { readingId: number; title: string; text: string; focus: string[] }[]
   story: { readingId: number; title: string; text: string; focus: string[]; paragraphTranslation: string } | null
+  storyIds?: number[]
+  frequency?: 'common' | 'rare' | ''
   newSentence?: Pick<Example, 'text' | 'translation' | 'focus'> | null
+  pattern?: Pattern | null
+  collocation?: Pattern | null
+  wordForm?: WordForm | null
+  nearSynonym?: NearSynonym | null
+  origin?: string
+  mixUps?: { tip: string; others: { headword: string; meaning: string }[] }[]
   pronunciations: string[]
   audio: Clip | null
   parts: WordPart[] | null
@@ -61,6 +79,14 @@ const mostMeanings = 2
 export function shortMeaning(senses: Pick<Sense, 'meaning'>[]) {
   const meanings = senses.flatMap(({ meaning }) => meaning.replace(/（書上[^）]*）/g, '').split('；'))
   return [...new Set(meanings)].slice(0, mostMeanings).join('；')
+}
+
+export function allMeanings(senses: Pick<Sense, 'meaning'>[]) {
+  return [...new Set(senses.flatMap(({ meaning }) => meaning.split('；')))].join('；')
+}
+
+export function withoutRepeats(meaning: string) {
+  return [...new Set(meaning.split(/[；，]/))].join('、')
 }
 
 export function groupRelated(related: Related[] | null) {

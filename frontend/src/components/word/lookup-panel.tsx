@@ -1,10 +1,37 @@
-import type { ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { showTappedAbove } from '@/lib/last-tapped'
+import { useCloseOnBack } from '@/lib/use-close-on-back'
+
+const loadingMs = 1500
 
 export function LookupPanel({ text, onClose, children }: { text: string; onClose: () => void; children: ReactNode }) {
+  const panel = useRef<HTMLElement>(null)
+  const close = useEffectEvent(onClose)
+  useCloseOnBack(onClose)
+  useEffect(() => {
+    function closeFromOutside({ target }: PointerEvent) {
+      if (!(target instanceof Element) || panel.current?.contains(target) || target.closest('button, a')) return
+      close()
+    }
+    document.addEventListener('pointerup', closeFromOutside)
+    return () => document.removeEventListener('pointerup', closeFromOutside)
+  }, [])
+  useEffect(() => {
+    const shown = panel.current
+    if (!shown) return
+    const growing = new ResizeObserver(() => showTappedAbove(shown))
+    growing.observe(shown)
+    const loaded = window.setTimeout(() => growing.disconnect(), loadingMs)
+    return () => {
+      window.clearTimeout(loaded)
+      growing.disconnect()
+    }
+  }, [text])
   return (
     <section
+      ref={panel}
       aria-label={`查「${text}」`}
       className="fixed inset-x-0 bottom-0 z-10 max-h-[55dvh] overflow-y-auto border-t-4 border-foreground bg-background pb-[env(safe-area-inset-bottom)]"
     >

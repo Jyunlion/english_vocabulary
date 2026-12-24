@@ -7,13 +7,18 @@ import { AffixesPage } from '@/features/book/affixes-page'
 import { BookPage } from '@/features/book/book-page'
 import { GuidePage } from '@/features/book/guide-page'
 import { NewArticlePage } from '@/features/book/new-article-page'
+import { ListeningPage } from '@/features/book/listening-page'
 import { ReadingPage } from '@/features/book/reading-page'
 import { SectionPage } from '@/features/book/section-page'
 import { ImportPage } from '@/features/import/import-page'
 import { CalendarPage } from '@/features/learned/calendar-page'
+import { ClozePage } from '@/features/learned/cloze-page'
+import { ExamPage } from '@/features/learned/exam-page'
 import { LearnedPage } from '@/features/learned/learned-page'
 import { ListenPage, SectionListenPage } from '@/features/learned/listen-page'
-import { AffixPracticePage, RelatedTermsPage, PracticePage, ReadingPracticePage, SavedWordsPage, SectionRelatedTermsPage, SectionPracticePage } from '@/features/learned/practice-page'
+import { AffixPracticePage, ExamPracticePage, ListeningPracticePage, MissedUsesPage, MixedUsesPage, RelatedTermsPage, PracticePage, ReadingPracticePage, SavedWordsPage, SectionRelatedTermsPage, SectionPracticePage } from '@/features/learned/practice-page'
+import { GapsPage } from '@/features/learned/gaps-page'
+import { QuestionsPage } from '@/features/learned/questions-page'
 import { keptSession } from '@/features/study/kept-session'
 import { StudyPage } from '@/features/study/study-page'
 import { TodayPage } from '@/features/today/today-page'
@@ -23,6 +28,7 @@ import { sendWaiting } from '@/lib/outbox'
 import { recordProblem } from '@/lib/problems'
 import { keptSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
+import { useVisitedPages } from '@/lib/use-way-back'
 import { LookupLayer } from './lookup-layer'
 
 const signedOutKey = 'signed-out'
@@ -51,6 +57,7 @@ export function App() {
 }
 
 function Gate() {
+  useVisitedPages()
   const queryClient = useQueryClient()
   const session = useQuery({ queryKey: ['session'], queryFn: isSignedIn, initialData: lastKnownSession, staleTime: Infinity, networkMode: 'always' })
 
@@ -85,15 +92,24 @@ function Gate() {
   return (
     <Routes>
       <Route path="/study" element={<StudyPage />} />
+      <Route path="/exam" element={<ExamPage />} />
       <Route path="/practice/related" element={<RelatedTermsPage />} />
       <Route path="/practice/affixes" element={<AffixPracticePage />} />
       <Route path="/practice/saved" element={<SavedWordsPage />} />
+      <Route path="/practice/listening" element={<ListeningPracticePage />} />
+      <Route path="/practice/mixed-uses" element={<MixedUsesPage />} />
+      <Route path="/practice/missed-uses" element={<MissedUsesPage />} />
+      <Route path="/practice/exam" element={<ExamPracticePage />} />
       <Route path="/practice/:words" element={<PracticePage />} />
       <Route path="/listen/:words" element={<ListenPage />} />
       <Route path="/book/:sectionId/practice" element={<SectionPracticePage />} />
       <Route path="/book/:sectionId/related/practice" element={<SectionRelatedTermsPage />} />
       <Route path="/book/:sectionId/listen" element={<SectionListenPage />} />
       <Route path="/readings/:readingId/practice" element={<ReadingPracticePage />} />
+      <Route path="/readings/:readingId/listening" element={<ListeningPage />} />
+      <Route path="/readings/:readingId/gaps" element={<GapsPage />} />
+      <Route path="/readings/:readingId/questions" element={<QuestionsPage />} />
+      <Route path="/readings/:readingId/cloze" element={<ClozePage />} />
       <Route element={<Shell />}>
         <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />
         <Route path="/book" element={<BookPage />} />

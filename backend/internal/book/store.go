@@ -15,7 +15,8 @@ import (
 const foreignKeyViolation = "23503"
 
 type Store struct {
-	pool *pgxpool.Pool
+	pool    *pgxpool.Pool
+	stories storyCache
 }
 
 func NewStore(pool *pgxpool.Pool) *Store {
@@ -45,8 +46,29 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 		if err := importSentences(ctx, tx, file.Sentences); err != nil {
 			return fmt.Errorf("sentences: %w", err)
 		}
+		if err := importPatterns(ctx, tx, patternTable, file.Patterns); err != nil {
+			return fmt.Errorf("patterns: %w", err)
+		}
+		if err := importPatterns(ctx, tx, collocationTable, file.Collocations); err != nil {
+			return fmt.Errorf("collocations: %w", err)
+		}
+		if err := importWordForms(ctx, tx, file.WordForms); err != nil {
+			return fmt.Errorf("word forms: %w", err)
+		}
+		if err := importNearSynonyms(ctx, tx, file.NearSynonyms); err != nil {
+			return fmt.Errorf("near synonyms: %w", err)
+		}
+		if err := importMixUps(ctx, tx, file.MixUps); err != nil {
+			return fmt.Errorf("mix-ups: %w", err)
+		}
+		if err := importOrigins(ctx, tx, file.Origins); err != nil {
+			return fmt.Errorf("word origins: %w", err)
+		}
 		if err := importGlosses(ctx, tx, file.Glosses); err != nil {
 			return fmt.Errorf("glosses: %w", err)
+		}
+		if err := importFrequencies(ctx, tx, file.Frequencies); err != nil {
+			return fmt.Errorf("frequencies: %w", err)
 		}
 		if err := recordImport(ctx, tx); err != nil {
 			return fmt.Errorf("record import: %w", err)
@@ -137,6 +159,24 @@ func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 		return nil, err
 	}
 	if err := s.addNewSentences(ctx, words); err != nil {
+		return nil, err
+	}
+	if err := s.addPatterns(ctx, words); err != nil {
+		return nil, err
+	}
+	if err := s.addWordForms(ctx, words); err != nil {
+		return nil, err
+	}
+	if err := s.addNearSynonyms(ctx, words); err != nil {
+		return nil, err
+	}
+	if err := s.addMixUps(ctx, words); err != nil {
+		return nil, err
+	}
+	if err := s.addOrigins(ctx, words); err != nil {
+		return nil, err
+	}
+	if err := s.addFrequencies(ctx, words); err != nil {
 		return nil, err
 	}
 	if err := s.addRelatedMeanings(ctx, words); err != nil {

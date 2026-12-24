@@ -2,6 +2,7 @@ package book_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
@@ -56,6 +57,72 @@ func TestWordsCarryTheirSentenceFromAStory(t *testing.T) {
 		}
 		if got != want[word.Headword] {
 			t.Errorf("%s: got %q", word.Headword, got)
+		}
+	}
+}
+
+func TestStorySentencesFollowANewImport(t *testing.T) {
+	ctx := context.Background()
+	store := book.NewStore(postgrestest.New(t))
+	file := booktest.File("lantern")
+	for _, text := range []string{"We carried one old lantern up the long hill that night.", "Nobody had seen the green lantern since the end of winter."} {
+		file.Readings = []book.ImportReading{{Title: "Camp", Translation: "露營", Page: 1, Extra: true, Paragraphs: []book.Paragraph{{Text: text, Translation: "燈籠。", Focus: []string{"lantern"}}}}}
+		if err := store.Import(ctx, file); err != nil {
+			t.Fatal(err)
+		}
+		sections, err := store.Sections(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for range 2 {
+			words, err := store.Words(ctx, sections[0].WordIDs)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if words[0].Story.Text != text {
+				t.Fatalf("got %q, want %q", words[0].Story.Text, text)
+			}
+		}
+	}
+}
+
+func TestAWordKnowsEveryStoryThatUsesIt(t *testing.T) {
+	ctx := context.Background()
+	store := book.NewStore(postgrestest.New(t))
+	file := booktest.File("lantern", "ladder")
+	story := func(title string, page int, focus ...string) book.ImportReading {
+		text := "The lantern hung beside the ladder."
+		return book.ImportReading{Title: title, Translation: "短文", Page: page, Extra: true, Paragraphs: []book.Paragraph{{Text: text, Translation: "燈籠。", Focus: focus}, {Text: text, Translation: "燈籠。", Focus: focus}}}
+	}
+	file.Readings = []book.ImportReading{story("Late", 9, "lantern"), story("Early", 1, "lantern", "ladder")}
+	if err := store.Import(ctx, file); err != nil {
+		t.Fatal(err)
+	}
+	readings, err := store.Readings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	titles := map[int64]string{}
+	for _, reading := range readings {
+		titles[reading.ID] = reading.Title
+	}
+	sections, err := store.Sections(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	words, err := store.Words(ctx, sections[0].WordIDs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, word := range words {
+		var got []string
+		for _, id := range word.StoryIDs {
+			got = append(got, titles[id])
+		}
+		slices.Sort(got)
+		want := map[string][]string{"lantern": {"Early", "Late"}, "ladder": {"Early"}}[word.Headword]
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: got %v, want %v", word.Headword, got, want)
 		}
 	}
 }

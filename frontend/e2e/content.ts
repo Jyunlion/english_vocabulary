@@ -29,6 +29,13 @@ const content = {
       page: 5,
       extra: true,
       paragraphs: [{ text: 'I found samplea on the table.', translation: '我在桌上找到樣本。', focus: ['samplea'] }],
+      questions: [
+        { question: 'Where was the sample?', answer: 'On the table', distractors: ['In a bag', 'Under a chair', 'Behind the door'], paragraph: 1, explanation: '文章說在桌上找到。' },
+      ],
+      gaps: [
+        { paragraph: 1, answer: 'found', distractors: ['find', 'finding', 'finds'], explanation: '說的是已經發生的事，用過去式。' },
+        { paragraph: 1, answer: 'on', distractors: ['of', 'to', 'at'], explanation: '在桌面上用 on。' },
+      ],
     },
     {
       title: 'Later Samples',

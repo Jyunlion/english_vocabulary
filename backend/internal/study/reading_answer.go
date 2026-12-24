@@ -1,0 +1,103 @@
+package study
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+)
+
+const mostReadingPlaces = 100
+
+var readingAnswerKinds = []string{"reading-question", "passage-gap"}
+
+type ReadingAnswer struct {
+	ReadingID int64  `json:"readingId"`
+	Kind      string `json:"kind"`
+	Place     int    `json:"place"`
+	IsRight   bool   `json:"isRight"`
+}
+
+type BackupReadingAnswer struct {
+	ID          uuid.UUID  `json:"id"`
+	Title       string     `json:"title"`
+	Kind        string     `json:"kind"`
+	Place       int        `json:"place"`
+	IsRight     bool       `json:"isRight"`
+	AnsweredOn  time.Time  `json:"answeredOn"`
+	AnsweredAt  time.Time  `json:"answeredAt"`
+	RedoneOn    *time.Time `json:"redoneOn"`
+	RedoneRight bool       `json:"redoneRight"`
+}
+
+func (a BackupReadingAnswer) valid() bool {
+	return isReadingAnswer(a.Kind, a.Place) && !a.AnsweredOn.IsZero() && !a.AnsweredAt.IsZero()
+}
+
+func isReadingAnswer(kind string, place int) bool {
+	return slices.Contains(readingAnswerKinds, kind) && place >= 1 && place <= mostReadingPlaces
+}
+
+func (s *Service) RecordReadingAnswer(ctx context.Context, id uuid.UUID, answer ReadingAnswer) error {
+	if !isReadingAnswer(answer.Kind, answer.Place) || answer.ReadingID <= 0 {
+		return ErrInvalidUse
+	}
+	err := s.recordAnswer(ctx, id, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `
+			INSERT INTO reading_answers (id, reading_id, kind, place, is_right, answered_on, answered_at)
+			SELECT $1, id, $3, $4, $5, $6, $7 FROM readings
+			WHERE id = $2 AND $4 <= jsonb_array_length(CASE WHEN $3 = 'passage-gap' THEN gaps ELSE questions END)
+			ON CONFLICT (reading_id, kind, place) DO UPDATE
+			SET redone_on = excluded.answered_on, redone_right = excluded.is_right, redone_id = excluded.id
+			WHERE NOT reading_answers.is_right AND reading_answers.answered_on < excluded.answered_on`,
+			id, answer.ReadingID, answer.Kind, answer.Place, answer.IsRight, s.Today(), s.now())
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("record reading answer: %w", err)
+	}
+	return nil
+}
+
+func undoReadingAnswer(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM reading_answers WHERE id = $1`, id); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `
+		UPDATE reading_answers SET redone_on = NULL, redone_right = false, redone_id = NULL WHERE redone_id = $1`, id)
+	return err
+}
+
+func backupReadingAnswers(ctx context.Context, tx pgx.Tx) ([]BackupReadingAnswer, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT a.id, r.title, a.kind, a.place, a.is_right, a.answered_on, a.answered_at, a.redone_on, a.redone_right
+		FROM reading_answers a JOIN readings r ON r.id = a.reading_id
+		ORDER BY a.answered_at, a.id`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[BackupReadingAnswer])
+}
+
+func restoreReadingAnswers(ctx context.Context, tx pgx.Tx, answers []BackupReadingAnswer) error {
+	if answers == nil {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM reading_answers`); err != nil {
+		return err
+	}
+	for _, a := range answers {
+		_, err := tx.Exec(ctx, `
+			INSERT INTO reading_answers (id, reading_id, kind, place, is_right, answered_on, answered_at, redone_on, redone_right)
+			SELECT $1, id, $3, $4, $5, $6, $7, $8, $9 FROM readings WHERE title = $2
+			ON CONFLICT DO NOTHING`,
+			a.ID, a.Title, a.Kind, a.Place, a.IsRight, a.AnsweredOn, a.AnsweredAt, a.RedoneOn, a.RedoneRight)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}

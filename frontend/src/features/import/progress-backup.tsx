@@ -17,7 +17,7 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
     mutationFn: ({ file }: BackupFile) => api('/backup', 'PUT', file),
     onSuccess: () => {
       setBackup(null)
-      for (const key of ['summary', 'sections', 'readings', 'learned']) void queryClient.invalidateQueries({ queryKey: [key] })
+      for (const key of ['summary', 'sections', 'readings', 'learned', 'exam-results']) void queryClient.invalidateQueries({ queryKey: [key] })
     },
   })
 
@@ -46,7 +46,7 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
     restore.reset()
   }
 
-  const error = unreadable ? '這不是學習進度的備份檔。單字檔和音檔請到上面按「選擇檔案」。' : restore.error?.message
+  const error = unreadable ? '這不是學習進度的備份檔。單字檔和音檔請在「匯入內容」按「選擇檔案」。' : restore.error?.message
   return (
     <section>
       <h2 className="text-xl font-bold">備份學習進度</h2>

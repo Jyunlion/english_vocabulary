@@ -3,9 +3,11 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
+import { SaveWord } from '@/components/word/save-word'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordPartsGuide } from '@/components/word/word-parts-guide'
-import { meaningOf, useGlosses } from '@/lib/glosses'
+import { dictionaryForm, meaningOf, useGlosses } from '@/lib/glosses'
+import { chineseCharacters } from '@/lib/similar-meanings'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { searchQuery, useAffixes, useReadings, useSections } from './api'
 import { groupKey, groupLink, matchingGroups, matchingSections } from './groups'
@@ -24,7 +26,8 @@ export function SearchResults({ text }: { text: string }) {
   const stories = storiesNamed(readings, settled)
   const player = useClipPlayer()
   const asksAboutParts = ['字首', '字根', '字尾'].includes(settled.trim())
-  const plainMeaning = meaningOf(useGlosses(), settled.trim())
+  const glosses = useGlosses()
+  const plainMeaning = meaningOf(glosses, settled.trim())
   const results = useQuery(searchQuery(settled))
   return (
     <QueryState query={results}>
@@ -61,12 +64,17 @@ export function SearchResults({ text }: { text: string }) {
             <p role="status">
               {isCommonWord && `「${settled.trim()}」不是這本書的單字，一般的意思是：${plainMeaning}`}
               {!asksAboutParts && !isCommonWord && words.length === 0 && sections.length + groups.length + stories.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或換個意思找。`}
-              {similar && !isCommonWord && `找不到「${settled}」，拼法接近的有：`}
+              {similar && !isCommonWord && `找不到「${settled}」，${chineseCharacters(settled).size > 0 ? '意思' : '拼法'}接近的有：`}
               {!similar && words.length > 0 && words.length < maxResults && `找到 ${words.length} 個單字。`}
-              {words.some(({ headword }, index) => words.findIndex((word) => word.headword === headword) < index) && '同一個單字在書裡不只出現一次時，每一處都列出來。'}
+              {!similar && words.some(({ headword }, index) => words.findIndex((word) => word.headword === headword) < index) && '同一個單字在書裡不只出現一次時，每一處都列出來。'}
               {words.length >= maxResults && `先列出 ${maxResults} 個，多打幾個字可以縮小範圍。`}
             </p>
-            {isCommonWord && <ReadAloudButton key={settled} text={settled.trim()} label="聽這個字" />}
+            {isCommonWord && (
+              <>
+                <ReadAloudButton key={settled} text={settled.trim()} label="聽這個字" />
+                <SaveWord key={`save-${settled}`} term={dictionaryForm(glosses, settled.trim())} focus="" meaning={plainMeaning} sentence="" />
+              </>
+            )}
             {words.length > 0 && (
               <ul className="mt-4 border-t">
                 {words.map((word) => (

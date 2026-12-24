@@ -40,7 +40,7 @@ export function BookProgress({ summary }: { summary: Summary }) {
       {summary.newPerDay === 0 && summary.notIntroduced > 0 && <p className="mt-3">每天新單字是 0 個，現在只複習，不學新的。</p>}
       {finish && (
         <p className="mt-3">
-          {recent && `最近 ${summary.latelyDays} 天來了 ${summary.activeLately} 天，照這樣${recent}。`}
+          {recent && `到昨天為止的 ${summary.latelyDays} 天來了 ${summary.activeLately} 天，照這樣${recent}。`}
           每天都做完一輪的話，{finish}。{isSlowedByReviews(summary) && `日期已經算進複習累積時新單字會先變少${summary.reviewsPerRound < mostReviewsPerRound ? '；想早點學完，可以把每輪複習調多' : ''}。`}
         </p>
       )}
@@ -60,7 +60,7 @@ function RelatedProgress() {
   if (!data || total === 0) return null
   return (
     <p className="mt-3">
-      單字附的衍生字和同義字有 {total} 個，記得 {data.remembered} 個。
+      單字附的衍生字和同義字有 {total} 個{data.remembered > 0 && `，記得 ${data.remembered} 個`}。
       {data.remembered + data.waiting === 0 && '學過單字後就能練。'}
     </p>
   )
@@ -108,7 +108,7 @@ function RoundSize({ summary }: { summary: Summary }) {
         <CountSelect id="reviews-per-round" label="每輪複習" value={reviewsPerRound} choices={reviewsPerRoundChoices} onChange={(count) => save.mutate({ reviewsPerRound: count })} />
       </div>
       <p className="mt-3 text-muted-foreground">複習排滿時，一輪大約 {minutesFor(reviewsPerRound + newWords * 2)} 分鐘。</p>
-      {summary.notIntroduced > 0 && <FinishComparison summary={summary} />}
+      {summary.notIntroduced > 0 && <FinishComparison summary={summary} onChange={save.mutate} />}
       {save.error && (
         <p role="alert" className="mt-3 text-destructive">
           {save.error.message}

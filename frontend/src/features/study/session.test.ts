@@ -69,6 +69,7 @@ test('each rating tells when the word returns', () => {
   expect(returnsIn('forgot', later)).toBe('今天再來')
   expect(returnsIn('recalled', later)).toBe('59 天後')
   expect(returnsIn('easy', later)).toBe('約 3 個月後')
+  expect(returnsIn('recalled', { recalled: 1, easy: 4 })).toBe('明天再來')
 })
 
 test('a forgotten repeated word comes back as a plain review', () => {

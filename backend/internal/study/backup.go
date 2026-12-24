@@ -35,18 +35,21 @@ type WordKey struct {
 }
 
 type Backup struct {
-	Version         int              `json:"version"`
-	CreatedAt       time.Time        `json:"createdAt"`
-	NewPerDay       int              `json:"newPerDay"`
-	ReviewsPerRound int              `json:"reviewsPerRound"`
-	Cards           []BackupCard     `json:"cards"`
-	Readings        []BackupReading  `json:"readings"`
-	Articles        []book.Article   `json:"articles"`
-	Notes           []BackupNote     `json:"notes"`
-	Pairs           []BackupPair     `json:"pairs"`
-	RememberedTerms []RememberedTerm `json:"rememberedTerms"`
-	Activities      []Activity       `json:"activities"`
-	SavedWords      []SavedWord      `json:"savedWords"`
+	Version         int                   `json:"version"`
+	CreatedAt       time.Time             `json:"createdAt"`
+	NewPerDay       int                   `json:"newPerDay"`
+	ReviewsPerRound int                   `json:"reviewsPerRound"`
+	Cards           []BackupCard          `json:"cards"`
+	Readings        []BackupReading       `json:"readings"`
+	Articles        []book.Article        `json:"articles"`
+	Notes           []BackupNote          `json:"notes"`
+	Pairs           []BackupPair          `json:"pairs"`
+	RememberedTerms []RememberedTerm      `json:"rememberedTerms"`
+	Activities      []Activity            `json:"activities"`
+	SavedWords      []SavedWord           `json:"savedWords"`
+	ExamResults     []ExamResult          `json:"examResults"`
+	UseAnswers      []BackupUseAnswer     `json:"useAnswers"`
+	ReadingAnswers  []BackupReadingAnswer `json:"readingAnswers"`
 }
 
 type BackupReading struct {
@@ -130,6 +133,27 @@ func (b Backup) validate() error {
 			return ErrInvalidBackup
 		}
 		savedWords[word.Term] = true
+	}
+	exams := map[uuid.UUID]bool{}
+	for _, result := range b.ExamResults {
+		if !result.valid() || exams[result.ID] {
+			return ErrInvalidBackup
+		}
+		exams[result.ID] = true
+	}
+	uses := map[uuid.UUID]bool{}
+	for _, answer := range b.UseAnswers {
+		if !answer.valid() || uses[answer.ID] {
+			return ErrInvalidBackup
+		}
+		uses[answer.ID] = true
+	}
+	readingAnswers := map[uuid.UUID]bool{}
+	for _, answer := range b.ReadingAnswers {
+		if !answer.valid() || readingAnswers[answer.ID] {
+			return ErrInvalidBackup
+		}
+		readingAnswers[answer.ID] = true
 	}
 	for _, article := range b.Articles {
 		if article.Validate() != nil {
@@ -242,7 +266,16 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		if backup.Activities, err = backupActivities(ctx, tx); err != nil {
 			return err
 		}
-		backup.SavedWords, err = backupSavedWords(ctx, tx)
+		if backup.SavedWords, err = backupSavedWords(ctx, tx); err != nil {
+			return err
+		}
+		if backup.ExamResults, err = backupExamResults(ctx, tx); err != nil {
+			return err
+		}
+		if backup.UseAnswers, err = backupUseAnswers(ctx, tx); err != nil {
+			return err
+		}
+		backup.ReadingAnswers, err = backupReadingAnswers(ctx, tx)
 		return err
 	})
 	if err != nil {
@@ -326,7 +359,16 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 		if err := restoreSavedWords(ctx, tx, backup.SavedWords); err != nil {
 			return err
 		}
+		if err := restoreExamResults(ctx, tx, backup.ExamResults); err != nil {
+			return err
+		}
+		if err := restoreUseAnswers(ctx, tx, backup.UseAnswers, wordIDs); err != nil {
+			return err
+		}
 		if err := replaceArticles(ctx, tx, backup.Articles); err != nil {
+			return err
+		}
+		if err := restoreReadingAnswers(ctx, tx, backup.ReadingAnswers); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE readings SET finished_at = NULL`); err != nil {

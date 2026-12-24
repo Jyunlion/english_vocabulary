@@ -31,7 +31,17 @@ func (s *Service) RecordPractice(ctx context.Context, id uuid.UUID) error {
 }
 
 func (s *Service) UndoPractice(ctx context.Context, id uuid.UUID) error {
-	if _, err := s.store.pool.Exec(ctx, `DELETE FROM activities WHERE id = $1 AND kind = $2`, id, Practice); err != nil {
+	err := pgx.BeginFunc(ctx, s.store.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM use_answers WHERE id = $1`, id); err != nil {
+			return err
+		}
+		if err := undoReadingAnswer(ctx, tx, id); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `DELETE FROM activities WHERE id = $1 AND kind = $2`, id, Practice)
+		return err
+	})
+	if err != nil {
 		return fmt.Errorf("undo practice: %w", err)
 	}
 	return nil

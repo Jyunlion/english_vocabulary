@@ -94,7 +94,7 @@ func (c *client) signIn() {
 
 func TestBookContentNeedsSignIn(t *testing.T) {
 	c := newClient(t)
-	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/queue/tomorrow", "/api/sections", "/api/sections/1", "/api/words?q=alpha", "/api/audio", "/api/audio/1", "/api/backup", "/api/readings", "/api/readings/1", "/api/readings/1/words", "/api/words/1/families", "/api/saved-words"} {
+	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/queue/tomorrow", "/api/sections", "/api/sections/1", "/api/words?q=alpha", "/api/audio", "/api/audio/1", "/api/backup", "/api/readings", "/api/readings/1", "/api/readings/1/words", "/api/words/1/families", "/api/saved-words", "/api/exam-results"} {
 		c.expect(http.StatusUnauthorized, "GET", path, "")
 	}
 	c.expect(http.StatusUnauthorized, "PUT", "/api/settings", `{"newPerDay":5}`)
@@ -238,6 +238,37 @@ func TestPracticeAnswersCanBeSentTwiceAndUndone(t *testing.T) {
 	c.expect(http.StatusBadRequest, "PUT", "/api/practice-answers/first", "")
 }
 
+func TestUseAnswersAreRecordedAndListed(t *testing.T) {
+	c := newClient(t)
+	path := "/api/use-answers/0191f8a4-0000-7000-8000-000000000002"
+	c.expect(http.StatusUnauthorized, "GET", "/api/use-answers", "")
+	c.expect(http.StatusUnauthorized, "PUT", path, `{"wordId":1,"clue":"word-form","isRight":true}`)
+	c.signIn()
+	c.expect(http.StatusNoContent, "PUT", path, `{"wordId":1,"clue":"word-form","isRight":true}`)
+	c.expect(http.StatusUnprocessableEntity, "PUT", path, `{"wordId":1,"clue":"spelling","isRight":true}`)
+	c.expect(http.StatusNoContent, "PUT", "/api/reading-answers/0191f8a4-0000-7000-8000-000000000003", `{"readingId":1,"kind":"passage-gap","place":1,"isRight":true}`)
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/reading-answers/0191f8a4-0000-7000-8000-000000000004", `{"readingId":1,"kind":"word-form","place":1,"isRight":true}`)
+	c.expect(http.StatusBadRequest, "PUT", "/api/use-answers/first", `{"wordId":1,"clue":"word-form","isRight":true}`)
+	if got := strings.TrimSpace(c.expect(http.StatusOK, "GET", "/api/use-answers", "").Body.String()); !strings.HasPrefix(got, `{"missed":[],"results":{`) {
+		t.Fatalf("got %s", got)
+	}
+}
+
+func TestExamResultCanBeSentTwice(t *testing.T) {
+	c := newClient(t)
+	path := "/api/exam-results/0191f8a4-0000-7000-8000-000000000001"
+	c.expect(http.StatusUnauthorized, "PUT", path, `{"correct":15,"total":20}`)
+	c.signIn()
+	for range 2 {
+		c.expect(http.StatusNoContent, "PUT", path, `{"correct":15,"total":20}`)
+	}
+	if got := c.expect(http.StatusOK, "GET", "/api/exam-results", "").Body.String(); strings.Count(got, `"correct":15,"total":20`) != 1 {
+		t.Fatalf("got %s", got)
+	}
+	c.expect(http.StatusUnprocessableEntity, "PUT", path, `{"correct":21,"total":20}`)
+	c.expect(http.StatusBadRequest, "PUT", "/api/exam-results/first", `{"correct":15,"total":20}`)
+}
+
 func TestSavedWordsAreListedUntilRemoved(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
@@ -329,7 +360,7 @@ func TestUploadWordsKeepsOtherFilesAndProgress(t *testing.T) {
 	c.signIn()
 	c.expect(http.StatusNoContent, "PUT", "/api/words/1/card", "")
 	response := c.expect(http.StatusOK, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
-	if got := strings.TrimSpace(response.Body.String()); got != `{"affixCount":0,"glossCount":0,"guideCount":0,"readingCount":0,"sentenceCount":0,"wordCount":1}` {
+	if got := strings.TrimSpace(response.Body.String()); got != `{"affixCount":0,"collocationCount":0,"frequencyCount":0,"glossCount":0,"guideCount":0,"mixUpCount":0,"nearSynonymCount":0,"originCount":0,"patternCount":0,"readingCount":0,"sentenceCount":0,"wordCount":1,"wordFormCount":0}` {
 		t.Fatalf("got %s", got)
 	}
 	var summary study.Summary
@@ -415,7 +446,7 @@ func TestFinishedReadingSurvivesReimport(t *testing.T) {
 	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
 	c.expect(http.StatusOK, "POST", "/api/imports", file)
 	got := strings.TrimSpace(c.expect(http.StatusOK, "GET", "/api/readings", "").Body.String())
-	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"finished":true}]}`
+	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"finished":true,"gapCount":0,"gapsRight":null,"gapsMissed":0,"questionsMissed":0,"missedOn":null,"forgottenCount":0}]}`
 	if got != want {
 		t.Fatalf("got %s", got)
 	}
@@ -441,7 +472,7 @@ func TestOfflineCopyHoldsWordsAndWholeReadings(t *testing.T) {
 	c := newClient(t)
 	c.expect(http.StatusUnauthorized, "GET", "/api/offline-copy", "")
 	c.signIn()
-	c.expect(http.StatusOK, "POST", "/api/imports", `{"readings":[{"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"paragraphs":[{"text":"A pen.","translation":"一枝筆。"}]}]}`)
+	c.expect(http.StatusOK, "POST", "/api/imports", `{"readings":[{"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"paragraphs":[{"text":"A pen.","translation":"一枝筆。"}],"questions":[{"question":"What is it?","answer":"A pen","distractors":["A cup","A key","A hat"],"paragraph":1,"explanation":"文章說是筆。"}]}]}`)
 	c.expect(http.StatusCreated, "POST", "/api/readings", `{"title":"Mine","text":"Hello there."}`)
 	var offline struct {
 		Words    []struct{ Headword, Status string }
@@ -449,6 +480,7 @@ func TestOfflineCopyHoldsWordsAndWholeReadings(t *testing.T) {
 			ID         int64
 			Paragraphs []struct{ Text string }
 			WordIDs    []int64
+			Questions  []struct{ Answer string }
 		}
 	}
 	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/offline-copy", "").Body.Bytes(), &offline); err != nil {
@@ -458,6 +490,9 @@ func TestOfflineCopyHoldsWordsAndWholeReadings(t *testing.T) {
 		t.Fatalf("got words %+v", offline.Words)
 	}
 	if len(offline.Readings) != 2 || offline.Readings[1].Paragraphs[0].Text == "" || offline.Readings[1].WordIDs == nil {
+		t.Fatalf("got readings %+v", offline.Readings)
+	}
+	if len(offline.Readings[1].Questions) != 1 || offline.Readings[0].Questions == nil {
 		t.Fatalf("got readings %+v", offline.Readings)
 	}
 }
@@ -507,6 +542,9 @@ func TestFinishOptionsNeedAPossibleWeek(t *testing.T) {
 	c.expect(http.StatusOK, "GET", "/api/finish-options?daysPerWeek=3", "")
 	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?daysPerWeek=0", "")
 	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?daysPerWeek=often", "")
+	c.expect(http.StatusOK, "GET", "/api/finish-options?target=2999-01-01", "")
+	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?target=2020-01-01", "")
+	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?target=soon", "")
 }
 
 func TestRelatedTermsAreRemembered(t *testing.T) {
@@ -519,4 +557,12 @@ func TestRelatedTermsAreRemembered(t *testing.T) {
 	c.expect(http.StatusOK, "GET", "/api/related-terms", "")
 	c.expect(http.StatusNoContent, "PUT", "/api/affixes/re-/remembered", "")
 	c.expect(http.StatusNoContent, "DELETE", "/api/affixes/re-/remembered", "")
+}
+
+func TestTextThatCannotBeStoredIsRefused(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusBadRequest, "POST", "/api/readings", `{"title":"Ro\u0000pe","text":"They fixed it."}`)
+	c.expect(http.StatusBadRequest, "PUT", "/api/saved-words/top%00up", `{"meaning":"加滿"}`)
+	c.expect(http.StatusNotFound, "GET", "/api/guides/1/pages/9223372036854775807", "")
 }

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { AffixDetail } from '@/components/word/affix-detail'
 import { RelatedDetail, RelatedPrompt } from '@/components/word/related-prompt'
@@ -7,18 +8,19 @@ import { SavedDetail } from '@/components/word/saved-detail'
 import { SoundPrompt } from '@/components/word/sound-prompt'
 import { Highlighted } from '@/components/word/highlighted'
 import { SentencePrompt } from '@/components/word/sentence-prompt'
-import { WordDetail } from '@/components/word/word-detail'
+import { Meaning, WordDetail } from '@/components/word/word-detail'
 import { WordHeading } from '@/components/word/word-heading'
 import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { WordParts } from '@/components/word/word-parts'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import type { Section } from '@/lib/book'
+import { isProceedKey } from '@/lib/shortcuts'
 import { useClipPlayer } from '@/lib/use-clip-player'
+import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
 import { AffixIntroduction } from './affix-introduction'
 import type { QueueItem, Rating } from './session'
 
-const doubleTapMs = 400
 const spaceAboveFooter = 40
 const partsSpreadMs = 300
 
@@ -27,7 +29,7 @@ export type Choice = { value: Rating; label: string; shortcut: string; hint?: st
 export type Clue = 'word' | 'parts' | 'sentence' | 'new-sentence' | 'sound'
 
 type CardProps = {
-  item: Pick<QueueItem, 'mode' | 'word' | 'introduction' | 'learnedOnPage'> & { section?: Section }
+  item: Pick<QueueItem, 'mode' | 'word' | 'introduction' | 'learnedOnPage' | 'daysForgotten'> & { section?: Section }
   choices: Choice[]
   startRevealed: boolean
   clue?: Clue
@@ -42,9 +44,15 @@ function exampleWithFocus({ examples }: QueueItem['word']) {
   return examples.find(({ focus }) => focus && focus.length > 0) ?? null
 }
 
+function hiddenBelow(content: HTMLElement | null, footer: HTMLElement | null) {
+  if (!content || !footer) return 0
+  return content.getBoundingClientRect().bottom - footer.getBoundingClientRect().top
+}
+
 export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, onShowWord, onLearned, onKnown, onRated }: CardProps) {
-  const { word, section, mode, introduction, learnedOnPage } = item
+  const { word, section, mode, introduction, learnedOnPage, daysForgotten } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
+  const [meaningFirst, setMeaningFirst] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const meaning = useRef<HTMLUListElement>(null)
   const footer = useRef<HTMLElement>(null)
@@ -60,34 +68,26 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
 
   const isIntroduced = (mode === 'learn' || Boolean(learnedOnPage)) && Boolean(introduction)
 
-  const shownAt = useRef(0)
-  useEffect(() => {
-    shownAt.current = performance.now()
-  }, [revealed])
+  const unlessDoubleTap = useDoubleTapGuard(revealed)
 
   const { play } = player
   useEffect(() => {
     if (word.audio && (sound || (revealed && isAutoPlayOn()))) void play(word.track, word.audio, false)
   }, [revealed, sound, word, play])
 
-  function unlessDoubleTap(action: () => void) {
-    return (event: MouseEvent) => {
-      const usedPointer = event.detail > 0
-      if (usedPointer && performance.now() - shownAt.current < doubleTapMs) return
-      action()
-    }
-  }
-
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
   }, [])
 
+  useLayoutEffect(() => {
+    if (mode === 'learn' && meaning.current?.offsetHeight && hiddenBelow(meaning.current, footer.current) > -spaceAboveFooter) setMeaningFirst(true)
+  }, [mode])
+
   useEffect(() => {
     if (!revealed || mode === 'learn') return
     const timer = window.setTimeout(() => {
-      if (!meaning.current || !footer.current) return
-      const hidden = meaning.current.getBoundingClientRect().bottom - footer.current.getBoundingClientRect().top
+      const hidden = hiddenBelow(meaning.current, footer.current)
       if (hidden > 0) window.scrollBy(0, hidden + spaceAboveFooter)
     }, partsSpreadMs)
     return () => window.clearTimeout(timer)
@@ -97,7 +97,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
     function onKeyDown(event: KeyboardEvent) {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
       if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) return
-      if (event.key === ' ' && !(event.target instanceof HTMLElement && event.target.closest('button, a, summary'))) {
+      if (isProceedKey(event)) {
         event.preventDefault()
         if (!revealed) setRevealed(true)
         else if (mode === 'learn') onLearned()
@@ -132,6 +132,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           {!hidesHeading && (
             <>
               <WordHeading ref={heading} word={word} player={player} offersAutoPlay />
+              {meaningFirst && <Meaning senses={word.senses} />}
               {revealed && <WordParts parts={word.parts} headword={word.headword} />}
               {context && (
                 <p lang="en" className="text-xl leading-relaxed">
@@ -151,7 +152,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
             ) : word.isSaved ? (
               <SavedDetail word={word} />
             ) : (
-              <WordDetail word={word} player={player} meaningRef={meaning} newSentence={newSentence} />
+              <WordDetail word={word} player={player} meaningRef={meaning} showsMeaning={!meaningFirst} newSentence={newSentence} daysForgotten={daysForgotten} />
             )}
             {isIntroduced && <p>例句裡看不懂的字，點一下就看得到意思。</p>}
             {isIntroduced && <WordPartsGuide opens="first-time" />}
@@ -180,16 +181,18 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           </Button>
         )}
         {revealed && mode === 'learn' && (
-          <div className="flex flex-wrap gap-2">
-            {onKnown && (
-              <Button variant="outline" className="h-16 flex-1 flex-col gap-0.5 text-lg leading-tight" aria-keyshortcuts="3" onClick={unlessDoubleTap(onKnown)}>
-                <span>早就會了</span>
-                <span className="text-sm font-normal opacity-80">約半個月後確認</span>
+          <div className="@container">
+            <div className="flex flex-wrap gap-2">
+              {onKnown && (
+                <Button variant="outline" className="h-16 flex-1 flex-col gap-0.5 text-lg leading-tight @max-[15.25rem]:h-12 @max-[15.25rem]:px-1 @max-[15.25rem]:text-base" aria-keyshortcuts="3" onClick={unlessDoubleTap(onKnown)}>
+                  <span>早就會了</span>
+                  <span className="text-sm font-normal opacity-80 @max-[15.25rem]:hidden">約半個月後確認</span>
+                </Button>
+              )}
+              <Button className="h-16 flex-1 text-lg @max-[15.25rem]:h-12 @max-[15.25rem]:px-1 @max-[15.25rem]:text-base" onClick={unlessDoubleTap(onLearned)}>
+                下一個
               </Button>
-            )}
-            <Button className="h-16 flex-1 text-lg" onClick={unlessDoubleTap(onLearned)}>
-              下一個
-            </Button>
+            </div>
           </div>
         )}
         {revealed && mode === 'review' && (
@@ -205,9 +208,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
                 >
                   <span>
                     {label}
-                    <kbd aria-hidden className="ml-2 hidden font-sans text-sm opacity-70 [@media(hover:hover)]:inline">
-                      {shortcut}
-                    </kbd>
+                    <KeyHint className="ml-2">{shortcut}</KeyHint>
                   </span>
                   {hint && <span className="text-sm font-normal opacity-80">{hint}</span>}
                 </Button>

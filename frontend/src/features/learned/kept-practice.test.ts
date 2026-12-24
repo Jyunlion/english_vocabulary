@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
-import { answer, dropGoneWords, keepPractice, markScheduled, practiceLeft, resumePractice, practicesToday, startPractice, undoAnswer } from './kept-practice'
+import { answer, dropGoneWords, keepClue, keepPractice, lastClueFirst, markScheduled, onlyThoseWith, practiceLeft, resumePractice, practicesToday, startPractice, undoAnswer, withSkippedWords } from './kept-practice'
 
 const words = [1, 2, 3].map((id) => ({ id })) as StudiedWord[]
 
@@ -58,7 +58,44 @@ test('words that left the list are no longer counted as left', () => {
   const missed = answer(startPractice(words, 'word'), true)
   keepPractice('recent', missed)
   dropGoneWords('recent', words.filter(({ id }) => id !== missed.pending[0].id))
+  expect(resumePractice('recent', words.filter(({ id }) => id !== missed.pending[0].id)).total).toBe(2)
   expect(practiceLeft('recent')).toBe(2)
   dropGoneWords('recent', [])
   expect(practicesToday()).toEqual([])
+})
+
+test('words without a preposition are skipped and come back with another kind of practice', () => {
+  const pattern = { phrase: 'lean on', meaning: '靠著', text: 'We lean on walls.', translation: '我們靠著牆。', focus: ['on'], wrong: ['of', 'by', 'to'] }
+  const mixed = words.map((word) => (word.id === 2 ? { ...word, pattern } : word))
+  const opening = onlyThoseWith(({ pattern }) => pattern, 'preposition', startPractice(mixed))
+  expect(opening).toMatchObject({ clue: 'preposition', total: 1, pending: [{ id: 2 }] })
+  keepPractice('forgotten', answer(opening, true))
+  const resumed = resumePractice('forgotten', mixed)
+  expect(resumed).toMatchObject({ clue: 'preposition', total: 1, pending: [{ id: 2 }], missed: [2] })
+  const changed = withSkippedWords(resumed, mixed)
+  expect(changed).toMatchObject({ clue: null, total: 3, missed: [2] })
+  expect(changed.pending.map(({ id }) => id).toSorted()).toEqual([1, 2, 3])
+  expect(withSkippedWords(changed, mixed)).toEqual(changed)
+})
+
+test('words missed before being skipped still count as missed', () => {
+  const pattern = { phrase: 'lean on', meaning: '靠著', text: 'We lean on walls.', translation: '我們靠著牆。', focus: ['on'], wrong: ['of', 'by', 'to'] }
+  const mixed = words.map((word) => (word.id === 2 ? { ...word, pattern } : word))
+  const missedAll = words.reduce((practice) => answer(practice, true), startPractice(mixed, 'word'))
+  const skipping = onlyThoseWith(({ pattern }) => pattern, 'preposition', missedAll)
+  expect(skipping).toMatchObject({ total: 3, pending: [{ id: 2 }] })
+  const finished = answer(skipping, false)
+  expect(finished.total - finished.missed.length).toBe(0)
+  expect(withSkippedWords(skipping, mixed).total).toBe(3)
+  const undone = undoAnswer(skipping, mixed)
+  expect(withSkippedWords(undone, mixed).pending.map(({ id }) => id).toSorted()).toEqual([1, 2, 3])
+})
+
+test('the kind of practice used last is offered first, unless only some words have it', () => {
+  const choices = (['word', 'mixed', 'choice', 'preposition'] as const).map((clue) => ({ clue }))
+  expect(lastClueFirst(choices)).toEqual(choices)
+  keepClue('choice')
+  keepClue('preposition')
+  expect(lastClueFirst(choices).map(({ clue }) => clue)).toEqual(['choice', 'word', 'mixed', 'preposition'])
+  expect(lastClueFirst(choices.slice(0, 2)).map(({ clue }) => clue)).toEqual(['word', 'mixed'])
 })

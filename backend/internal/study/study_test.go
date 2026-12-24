@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"testing"
@@ -615,6 +616,133 @@ func TestAWordForgottenThreeTimesInADayWaitsUntilTomorrow(t *testing.T) {
 	}
 }
 
+func TestQueueCountsTheDaysAWordWasForgotten(t *testing.T) {
+	f := newFixture(t, 1)
+	id := f.queue()[0].Word.ID
+	f.introduce(id)
+	f.review(id, study.Forgot)
+	f.review(id, study.Recalled)
+	for range 2 {
+		f.now = f.now.AddDate(0, 0, 60)
+		f.review(id, study.Forgot)
+		f.review(id, study.Forgot)
+		f.review(id, study.Recalled)
+	}
+	f.now = f.now.AddDate(0, 0, 60)
+	if items := f.queue(); len(items) != 1 || items[0].DaysForgotten != 2 {
+		t.Fatalf("got %+v", items)
+	}
+}
+
+func TestReviewsShowTheReadableStoriesInTurn(t *testing.T) {
+	f := newFixture(t, 3)
+	file := booktest.File("word000", "word001", "word002")
+	for page, title := range []string{"First", "Second", "Third"} {
+		file.Readings = append(file.Readings, book.ImportReading{Title: title, Translation: "短文", Page: page + 1, Extra: true, Paragraphs: []book.Paragraph{
+			{Text: title + " time we saw word000 here.", Translation: "這裡。", Focus: []string{"word000"}},
+			{Text: "And word000 was still there.", Translation: "那裡。", Focus: []string{"word000"}},
+		}})
+	}
+	if err := book.NewStore(f.pool).Import(context.Background(), file); err != nil {
+		t.Fatal(err)
+	}
+	id := f.queue()[0].Word.ID
+	next := f.queue()[1].Word.ID
+	var titles []string
+	see := func() {
+		items := f.queue()
+		at := slices.IndexFunc(items, func(item study.QueueItem) bool { return item.Word.ID == id })
+		titles = append(titles, items[at].Word.Story.Title)
+	}
+	see()
+	for _, wordID := range []int64{id, next} {
+		f.introduce(wordID)
+		f.review(wordID, study.Recalled)
+	}
+	for range 3 {
+		f.now = f.now.AddDate(3, 0, 0)
+		see()
+		f.review(id, study.Recalled)
+	}
+	if want := []string{"First", "Second", "First", "Second"}; !slices.Equal(titles, want) {
+		t.Fatalf("got %v, want %v", titles, want)
+	}
+}
+
+func (f *fixture) forgottenIn(title string) []string {
+	f.t.Helper()
+	readings, err := f.service.Readings(context.Background())
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	at := slices.IndexFunc(readings, func(reading study.ReadingTitle) bool { return reading.Title == title })
+	words, err := f.service.ReadingWords(context.Background(), readings[at].ID)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	var forgotten []string
+	for _, word := range words {
+		if word.ForgottenLately {
+			forgotten = append(forgotten, word.Headword)
+		}
+	}
+	return forgotten
+}
+
+func TestStoriesCountTheWordsForgottenLately(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 3)
+	file := booktest.File("word000", "word001", "word002")
+	story := func(title string, focus ...string) book.ImportReading {
+		return book.ImportReading{Title: title, Translation: "短文", Page: 3, Extra: true, Paragraphs: []book.Paragraph{{Text: "We saw word000, word001 and word002.", Translation: "看到。", Focus: focus}}}
+	}
+	file.Readings = []book.ImportReading{story("Both", "word000", "word001"), story("One", "word000", "word002"), story("Read", "word000", "word001")}
+	store := book.NewStore(f.pool)
+	if err := store.Import(ctx, file); err != nil {
+		t.Fatal(err)
+	}
+	counts := func() map[string]int {
+		readings, err := f.service.Readings(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := map[string]int{}
+		for _, reading := range readings {
+			found[reading.Title] = reading.ForgottenCount
+			if reading.Title == "Read" && !reading.Finished {
+				if _, err := store.FinishReading(ctx, reading.ID); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		return found
+	}
+	items := f.queue()
+	for _, item := range items {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	if got := counts(); got["Both"] != 0 {
+		t.Fatalf("before forgetting: %v", got)
+	}
+	f.now = f.now.AddDate(0, 0, 60)
+	f.review(items[0].Word.ID, study.Forgot)
+	f.review(items[1].Word.ID, study.Forgot)
+	if got, want := counts(), map[string]int{"Both": 2, "One": 1, "Read": 0}; !maps.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	if got, want := f.forgottenIn("Read"), []string{"word000", "word001"}; !slices.Equal(got, want) {
+		t.Fatalf("forgotten words of the story: got %v, want %v", got, want)
+	}
+	f.now = f.now.AddDate(0, 0, 14)
+	if got := f.forgottenIn("Read"); len(got) != 0 {
+		t.Fatalf("forgotten words of the story two weeks later: %v", got)
+	}
+	if got := counts(); got["Both"] != 0 {
+		t.Fatalf("two weeks later: %v", got)
+	}
+}
+
 func TestAForgottenWordStaysInTheRoundAfterLeaving(t *testing.T) {
 	ctx := context.Background()
 	f := newFixture(t, 60)
@@ -711,7 +839,7 @@ func TestWordsSeenOnAnEarlierDayAreRecalledFirst(t *testing.T) {
 
 func TestFinishOptionsAgreeWithTheSummary(t *testing.T) {
 	f := newFixture(t, 200)
-	options, err := f.service.FinishOptions(context.Background(), 7)
+	options, err := f.service.FinishOptions(context.Background(), 7, time.Time{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -725,7 +853,7 @@ func TestFinishOptionsAgreeWithTheSummary(t *testing.T) {
 	if len(options.ReviewsPerRound) != 4 || options.ReviewsPerRound[1].Days != days[10] {
 		t.Fatalf("got %+v", options.ReviewsPerRound)
 	}
-	partTime, err := f.service.FinishOptions(context.Background(), 3)
+	partTime, err := f.service.FinishOptions(context.Background(), 3, time.Time{})
 	if err != nil {
 		t.Fatal(err)
 	}

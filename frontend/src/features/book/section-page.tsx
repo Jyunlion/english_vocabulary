@@ -1,9 +1,9 @@
-import { ChevronLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { canListen } from '@/features/learned/clips'
 import { relatedTermsOf } from '@/features/learned/related-terms'
 import { relatedTermsPath, practiceLeft, sectionPath } from '@/features/learned/kept-practice'
+import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
 import { affixColor } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils'
 import { AffixSample } from '@/components/word/affix-sample'
 import { learnedWords, useAffixes, useSection, type SectionDetail } from './api'
 import { groupLink } from './groups'
+import { OtherSections } from './other-sections'
+import { SharedStory } from './shared-story'
 import { WordItem } from './word-item'
 
 export function SectionPage() {
@@ -21,10 +23,7 @@ export function SectionPage() {
   const listed = affixes?.find(({ affix }) => affix === section.data?.affix)
   return (
     <>
-      <Link to={section.data ? groupLink(section.data) : '/book'} className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
-        <ChevronLeft className="size-5" />
-        全書
-      </Link>
+      <BackLink to={section.data ? groupLink(section.data) : '/book'} label="全書" />
       <QueryState query={section}>
         {(data) => (
           <>
@@ -38,6 +37,7 @@ export function SectionPage() {
             {listed?.translation && <p className="mt-1 text-lg">{listed.translation}</p>}
             {listed && <AffixSample sample={listed.sample} />}
             <SectionPractice section={data} />
+            <SharedStory words={learnedWords(data)} label="同一篇短文用到" origin={{ from: `/book/${data.id}` }} className="mt-4 mb-0" />
             <ul className="mt-6 border-t">
               {data.words.map((word) => (
                 <li key={word.id} className="border-b">
@@ -45,6 +45,7 @@ export function SectionPage() {
                 </li>
               ))}
             </ul>
+            <OtherSections section={data} />
             {player.failure && (
               <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
                 {player.failure}

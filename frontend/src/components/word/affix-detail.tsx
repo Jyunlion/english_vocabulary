@@ -1,5 +1,5 @@
 import { AffixSample } from '@/components/word/affix-sample'
-import type { AffixDetail as Affix, Word } from '@/lib/book'
+import { allMeanings, type AffixDetail as Affix, type Word } from '@/lib/book'
 
 type Listed = NonNullable<Word['listedAffix']>
 
@@ -7,7 +7,7 @@ export function AffixDetail({ word: { senses, listedAffix } }: { word: Word }) {
   if (!listedAffix) return null
   return (
     <div>
-      <p className="text-xl font-bold">{senses.map(({ meaning }) => meaning).join('；')}</p>
+      <p className="text-xl font-bold">{allMeanings(senses)}</p>
       <AffixExplanation affix={listedAffix} />
     </div>
   )

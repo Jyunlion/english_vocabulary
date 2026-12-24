@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import type { ReadingTitle } from './api'
-import { afterPassing, nextStory, storiesNamed, suggestedStories } from './stories'
+import { keepTargetDate } from '@/lib/target-date'
+import { afterPassing, missedPassage, nextStory, splitByKind, storiesNamed, storySharedBy, suggestedStories } from './stories'
 
 function story(id: number, page: number, finished = false): ReadingTitle {
   return { id, page, finished, title: `Story ${id}`, translation: '', extra: true, own: false }
@@ -8,8 +9,32 @@ function story(id: number, page: number, finished = false): ReadingTitle {
 
 test('unread stories with learned words are suggested, the latest first', () => {
   const readings = [story(1, 3, true), story(2, 5), story(3, 6), story(5, 9), { ...story(4, 1), extra: false }]
-  expect(suggestedStories(readings, 6).map(({ id }) => id)).toEqual([3, 2])
+  expect(suggestedStories(readings, { learnedThroughPage: 6, learnedCount: 300, date: '2026-03-10' }).map(({ id }) => id)).toEqual([3, 2])
   expect(nextStory([], [])).toBeUndefined()
+})
+
+test('stories with several words forgotten lately come first', () => {
+  const readings = [{ ...story(1, 2), forgottenCount: 3 }, { ...story(2, 3), forgottenCount: 4 }, { ...story(3, 4), forgottenCount: 1 }, story(4, 5), { ...story(5, 9), forgottenCount: 9 }]
+  expect(suggestedStories(readings, { learnedThroughPage: 6, learnedCount: 300, date: '2026-03-10' }).map(({ id }) => id)).toEqual([2, 1, 4, 3])
+})
+
+test('letters and notices come first while an exam date is still ahead', () => {
+  const readings = [{ ...story(1, 2), translation: '停水（公告）' }, story(2, 3), { ...story(3, 4), translation: '小狗（簡單）' }]
+  const idsOn = (date: string) => suggestedStories(readings, { learnedThroughPage: 6, learnedCount: 300, date }).map(({ id }) => id)
+  expect(idsOn('2026-03-10')).toEqual([3, 2, 1])
+  keepTargetDate('2026-03-28')
+  expect(idsOn('2026-03-10')).toEqual([1, 3, 2])
+  expect(idsOn('2026-03-28')).toEqual([3, 2, 1])
+  keepTargetDate('')
+})
+
+test('easy stories come first until three hundred words are learned', () => {
+  keepTargetDate('2026-03-28')
+  const readings = [{ ...story(1, 2), translation: '停水（公告）' }, { ...story(2, 3), translation: '小狗（簡單）' }, story(3, 4)]
+  const idsAt = (learnedCount: number) => suggestedStories(readings, { learnedThroughPage: 6, learnedCount, date: '2026-03-10' }).map(({ id }) => id)
+  expect(idsAt(40)).toEqual([2, 3, 1])
+  expect(idsAt(300)).toEqual([1, 3, 2])
+  keepTargetDate('')
 })
 
 test('passed stories come back after the others were offered', () => {
@@ -26,4 +51,33 @@ test('stories are found by either title', () => {
   expect(storiesNamed(readings, 'clock').map(({ id }) => id)).toEqual([1])
   expect(storiesNamed(readings, '鐘錶').map(({ id }) => id)).toEqual([1])
   expect(storiesNamed(readings, 'c')).toEqual([])
+})
+
+test('the story with most of the forgotten words is offered once its words are learned', () => {
+  const inStory = (headword: string, readingId: number) => ({ headword, story: { readingId, title: '', text: '', focus: [], paragraphTranslation: '' } })
+  const words = [inStory('lamp', 1), inStory('river', 2), inStory('chair', 2), inStory('chair', 2), inStory('key', 3), inStory('window', 3), inStory('cloud', 3), { headword: 'shoe', story: null }]
+  const readings = [story(1, 1), story(2, 2), story(3, 9)]
+  expect(storySharedBy(words, readings, 5)).toMatchObject({ story: { id: 2 }, headwords: ['river', 'chair'] })
+  expect(storySharedBy(words, readings, 9)?.story.id).toBe(3)
+  expect(storySharedBy(words, readings, 1)).toBeNull()
+  expect(storySharedBy([], readings, 9)).toBeNull()
+})
+
+test('every story a word appears in counts, and one not read yet comes first', () => {
+  const words = ['lamp', 'river'].map((headword) => ({ headword, story: null, storyIds: [1, 2] }))
+  expect(storySharedBy(words, [story(1, 1), story(2, 2)], 5)?.story.id).toBe(1)
+  expect(storySharedBy(words, [story(1, 1, true), story(2, 2)], 5)?.story.id).toBe(2)
+})
+
+test('easy stories and everyday papers are listed apart from the longer stories', () => {
+  const stories = ['肚子餓的狗（簡單）', '電梯維修（公告）', '夜間教師'].map((translation, index) => ({ ...story(index, 1), translation }))
+  expect(splitByKind(stories).map(({ stories: [only] }) => only.translation)).toEqual(['肚子餓的狗（簡單）', '電梯維修（公告）', '夜間教師'])
+})
+
+test('a passage answered wrong is asked again after three days, the longest waiting first', () => {
+  const missed = (id: number, missedOn: string | null, counts = {}) => ({ ...story(id, 1, true), missedOn, ...counts })
+  const readings = [missed(1, null), missed(2, '2026-03-08', { gapsMissed: 2, questionsMissed: 1 }), missed(3, '2026-03-07', { questionsMissed: 1 })]
+  expect(missedPassage(readings, '2026-03-09')).toBeUndefined()
+  expect(missedPassage(readings, '2026-03-10')).toEqual({ id: 3, title: 'Story 3', kind: '閱讀測驗', missed: 1, unit: '題', path: 'questions' })
+  expect(missedPassage(readings.slice(0, 2), '2026-03-11')).toMatchObject({ kind: '段落填空', missed: 2, path: 'gaps' })
 })

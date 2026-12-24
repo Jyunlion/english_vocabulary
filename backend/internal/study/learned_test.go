@@ -2,6 +2,7 @@ package study_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
@@ -97,5 +98,136 @@ func TestLearnedTellsWhatTheLastSevenDaysBrought(t *testing.T) {
 	got = f.learned()
 	if len(got.ForgottenLately) != 1 || got.ForgottenLately[0].ID != ids[1] || got.ForgottenLately[0].Times != 1 || len(got.SectionsLately) != 0 {
 		t.Fatalf("got %+v and %+v a week later", got.ForgottenLately, got.SectionsLately)
+	}
+}
+
+func nearSynonyms(headwords ...string) book.ImportNearSynonyms {
+	group := book.ImportNearSynonyms{}
+	for _, headword := range headwords {
+		use := book.NearSynonymUse{Difference: "差別", NearSynonymSentence: book.NearSynonymSentence{Text: "Say " + headword + ".", Translation: "說。", Focus: []string{headword}}}
+		group.Words = append(group.Words, book.ImportNearSynonym{Headword: headword, NearSynonymUse: use})
+	}
+	return group
+}
+
+func (f *fixture) learnedNearSynonyms() []string {
+	f.t.Helper()
+	headwords := []string{}
+	for _, word := range f.learned().NearSynonyms {
+		headwords = append(headwords, word.Headword)
+	}
+	return headwords
+}
+
+func TestNearSynonymsAreListedOnceTwoOfAGroupWereReviewed(t *testing.T) {
+	f := newFixture(t, 6)
+	file := book.ImportFile{NearSynonyms: []book.ImportNearSynonyms{nearSynonyms("word000", "word001", "word002"), nearSynonyms("word003", "word004")}}
+	if err := book.NewStore(f.pool).Import(context.Background(), file); err != nil {
+		t.Fatal(err)
+	}
+	items := f.queue()
+	for _, item := range items {
+		f.introduce(item.Word.ID)
+	}
+	f.review(items[0].Word.ID, study.Recalled)
+	f.review(items[3].Word.ID, study.Recalled)
+	f.review(items[5].Word.ID, study.Recalled)
+	if got := f.learnedNearSynonyms(); len(got) != 0 {
+		t.Fatalf("got %v", got)
+	}
+	f.review(items[2].Word.ID, study.Recalled)
+	if got := f.learnedNearSynonyms(); !slices.Equal(got, []string{"word000", "word002"}) {
+		t.Fatalf("got %v", got)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	f.review(items[4].Word.ID, study.Recalled)
+	if got := f.learnedNearSynonyms(); !slices.Equal(got, []string{"word004", "word003", "word000", "word002"}) {
+		t.Fatalf("got %v", got)
+	}
+}
+
+func TestReviewedWordsWithExercisesAreListedLatestFirst(t *testing.T) {
+	f := newFixture(t, 4)
+	form := func(headword string) book.ImportWordForm {
+		forms := []book.Form{}
+		for _, term := range []string{headword, "one", "two", "three"} {
+			forms = append(forms, book.Form{Term: term, Sense: book.Sense{PartOfSpeech: "名", Meaning: "意思"}})
+		}
+		return book.ImportWordForm{Headword: headword, WordForm: book.WordForm{FormQuestion: book.FormQuestion{Text: "Say " + headword + ".", Translation: "說。", Focus: []string{headword}, Reason: "理由。"}, Forms: forms}}
+	}
+	pattern := book.ImportPattern{Headword: "word000", Pattern: book.Pattern{Phrase: "word000 at", Meaning: "意思", PatternSentence: book.PatternSentence{Text: "Say word000 at noon.", Translation: "說。", Focus: []string{"at"}}, Wrong: []string{"of", "by", "to"}, Tip: "時間用 at。"}}
+	file := book.ImportFile{WordForms: []book.ImportWordForm{form("word000"), form("word001"), form("word003")}, Patterns: []book.ImportPattern{pattern}, Collocations: []book.ImportPattern{pattern}}
+	if err := book.NewStore(f.pool).Import(context.Background(), file); err != nil {
+		t.Fatal(err)
+	}
+	items := f.queue()
+	for _, item := range items {
+		f.introduce(item.Word.ID)
+	}
+	f.review(items[0].Word.ID, study.Recalled)
+	f.review(items[2].Word.ID, study.Recalled)
+	f.now = f.now.AddDate(0, 0, 1)
+	f.review(items[1].Word.ID, study.Recalled)
+	learned := f.learned()
+	if got := learned.WordForms; len(got) != 2 || got[0].Headword != "word001" || got[1].Headword != "word000" {
+		t.Errorf("got %+v", got)
+	}
+	if got := learned.Collocations; len(got) != 1 || got[0].Headword != "word000" || got[0].Collocation == nil || got[0].Collocation.Tip != "時間用 at。" {
+		t.Errorf("collocations: got %+v", got)
+	}
+	if got := learned.Patterns; len(got) != 1 || got[0].Headword != "word000" {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestALongBreakEasesOnlyTheFirstDayBackAndCountsAllForgottenWords(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 60)
+	if err := f.service.AddExtraWords(ctx, 15); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range f.queue() {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	f.now = f.now.AddDate(0, 0, 21)
+	if got := f.summary().NewGoal; got != 3 {
+		t.Fatalf("got %d new words on the day back", got)
+	}
+	for _, item := range f.queue() {
+		if item.Mode == "review" {
+			f.review(item.Word.ID, study.Forgot)
+		}
+	}
+	if got := f.summary().NewGoal; got != 3 {
+		t.Fatalf("got %d new words later on the day back", got)
+	}
+	if got := f.learned(); len(got.ForgottenLately) != 20 || got.ForgottenCount != 25 {
+		t.Fatalf("got %d of %d forgotten words", len(got.ForgottenLately), got.ForgottenCount)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if got := f.summary().NewGoal; got == 3 {
+		t.Fatal("the day after the break is still eased")
+	}
+}
+
+func TestATipOnSimilarSpellingsWaitsUntilTheOtherWordWasReviewed(t *testing.T) {
+	f := newFixture(t, 3)
+	file := book.ImportFile{MixUps: []book.ImportMixUp{{Headwords: []string{"word000", "word001"}, Tip: "看最後一個數字"}}}
+	if err := book.NewStore(f.pool).Import(context.Background(), file); err != nil {
+		t.Fatal(err)
+	}
+	items := f.queue()
+	if len(items[0].Word.MixUps)+len(items[1].Word.MixUps) != 0 {
+		t.Fatal("a tip names a word not met yet")
+	}
+	f.introduce(items[1].Word.ID)
+	f.review(items[1].Word.ID, study.Recalled)
+	got := f.queue()[0].Word
+	if got.Headword != "word000" || len(got.MixUps) != 1 || got.MixUps[0].Others[0].Headword != "word001" {
+		t.Fatalf("got %+v", got.MixUps)
+	}
+	if own := f.learned().Days[0].Words[0]; own.Headword != "word001" || len(own.MixUps) != 0 {
+		t.Fatalf("got %+v", own.MixUps)
 	}
 }

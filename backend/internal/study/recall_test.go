@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
@@ -149,5 +150,49 @@ func TestWordsThatUsedToBeForgottenAreNamedOnceRemembered(t *testing.T) {
 	f.review(once.ID, study.Recalled)
 	if got := f.summary().Overcame; !slices.Equal(got, []study.Overcome{{Headword: often.Headword, Times: 2}}) {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestWordsMissedLastTimeAreCountedWhenAskedAgain(t *testing.T) {
+	f := newFixture(t, 3)
+	items := f.queue()
+	missed, stillMissed, remembered := items[0].Word.ID, items[1].Word.ID, items[2].Word.ID
+	for _, id := range []int64{missed, stillMissed, remembered} {
+		f.learn(id)
+	}
+	f.now = f.now.AddDate(0, 0, 10)
+	for _, id := range []int64{missed, stillMissed} {
+		f.review(id, study.Forgot)
+		f.review(id, study.Recalled)
+	}
+	f.review(remembered, study.Recalled)
+	if got := f.summary().RecalledAgain; got != (study.RecalledAgain{}) {
+		t.Fatalf("got %+v on the day they were missed", got)
+	}
+	f.now = f.now.AddDate(0, 0, 60)
+	f.review(missed, study.Recalled)
+	f.review(stillMissed, study.Forgot)
+	f.review(stillMissed, study.Recalled)
+	f.review(remembered, study.Recalled)
+	if got := f.summary().RecalledAgain; got != (study.RecalledAgain{Asked: 2, Recalled: 1}) {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestTheDayTheBookWasFinishedIsKept(t *testing.T) {
+	f := newFixture(t, 2)
+	items := f.queue()
+	f.learn(items[0].Word.ID)
+	if got := f.summary().Finished; got != nil {
+		t.Fatalf("got %+v before the last word", got)
+	}
+	f.now = f.now.AddDate(0, 0, 3)
+	finishedOn := f.now.Format(time.DateOnly)
+	f.learn(items[1].Word.ID)
+	f.now = f.now.AddDate(0, 0, 20)
+	f.review(items[0].Word.ID, study.Recalled)
+	got := f.summary().Finished
+	if got == nil || got.Date != finishedOn || got.ActiveDays != 2 {
+		t.Fatalf("got %+v, want 2 days until %s", got, finishedOn)
 	}
 }

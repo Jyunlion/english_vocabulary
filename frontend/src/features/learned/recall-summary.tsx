@@ -30,7 +30,7 @@ function compared(now: number, before: number) {
   return now === before ? '和再前 30 天一樣。' : `再前 30 天是 ${before}%，進步了 ${now - before}%。`
 }
 
-export function UpcomingReviews({ upcoming, today }: Pick<Learned, 'upcoming' | 'today'>) {
+export function UpcomingReviews({ upcoming, today, isLearning }: Pick<Learned, 'upcoming' | 'today'> & { isLearning: boolean }) {
   const counts = upcoming.map(({ count }) => count)
   const busiest = Math.max(1, ...counts)
   return (
@@ -49,7 +49,7 @@ export function UpcomingReviews({ upcoming, today }: Pick<Learned, 'upcoming' | 
           </li>
         ))}
       </ul>
-      <p className="mb-5 ml-4 text-muted-foreground">每天算一輪，做不完的往後排；不含接下來新學的單字。</p>
+      <p className="mb-5 ml-4 text-muted-foreground">每天算一輪，做不完的往後排。之後答錯的{isLearning && '和新學的單字'}還會再加進來。</p>
     </details>
   )
 }

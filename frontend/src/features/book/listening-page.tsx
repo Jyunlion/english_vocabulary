@@ -1,0 +1,107 @@
+import { useState } from 'react'
+import { Square, Volume2 } from 'lucide-react'
+import { Link, useParams } from 'react-router'
+import { QueryState } from '@/components/query-state'
+import { Button } from '@/components/ui/button'
+import { readingPath } from '@/features/learned/kept-practice'
+import { LeaveLink } from '@/features/study/leave-link'
+import { canReadAloud, readingRate, slowRate, useReadAloud } from '@/lib/use-read-aloud'
+import { fromListening, useReading, type Reading } from './api'
+
+export function ListeningPage() {
+  const { readingId = '' } = useParams()
+  const reading = useReading(readingId)
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      <div className="px-3 pt-3">
+        <LeaveLink to={readingPath(readingId)} />
+      </div>
+      <QueryState query={reading}>{(data) => <Listening key={data.id} reading={data} />}</QueryState>
+    </main>
+  )
+}
+
+function Listening({ reading: { id, title, paragraphs, questions = [] } }: { reading: Reading }) {
+  const { read, stop, reading: playing, failed } = useReadAloud()
+  const [isSlow, setIsSlow] = useState(false)
+  const [shown, setShown] = useState<number[]>([])
+  const texts = paragraphs.map(({ text }) => text)
+  const isPlaying = playing !== null
+
+  function play(first: number, last: number) {
+    read(texts, first, last, isSlow ? slowRate : readingRate)
+  }
+
+  function toggleShown(index: number) {
+    setShown(shown.includes(index) ? shown.filter((other) => other !== index) : [...shown, index])
+  }
+
+  return (
+    <>
+      <div className="flex-1">
+        <section className="mt-3 bg-field px-5 py-8 sm:px-8">
+          <h1 lang="en" className="text-2xl font-bold text-balance wrap-anywhere">
+            {title}
+          </h1>
+          <p className="mt-3 text-lg">先不看文章，用聽的。聽不懂可以重聽，或打開那一段來看。</p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Button className="h-14 min-w-36 px-8 text-lg" disabled={!canReadAloud} onClick={() => (isPlaying ? stop() : play(0, texts.length - 1))}>
+              {isPlaying ? <Square className="size-5" /> : <Volume2 className="size-5" />}
+              {isPlaying ? '停止' : '從頭聽'}
+            </Button>
+            <Button
+              variant="outline"
+              className="h-14 px-6 text-lg"
+              aria-pressed={isSlow}
+              onClick={() => {
+                stop()
+                setIsSlow(!isSlow)
+              }}
+            >
+              {isSlow ? '改回原來的速度' : '念慢一點'}
+            </Button>
+          </div>
+          {(failed || !canReadAloud) && (
+            <p role="alert" className="mt-4 text-destructive">
+              這台裝置現在念不出英文。可以到系統設定確認有沒有英文語音。
+            </p>
+          )}
+        </section>
+        <ol className="px-5 py-4 sm:px-8">
+          {texts.map((text, index) => (
+            <li key={index} className="border-b py-3 last:border-b-0">
+              <div className="flex flex-wrap items-center gap-x-3">
+                <span className="mr-auto text-lg" aria-current={playing === index || undefined}>
+                  第 {index + 1} 段{playing === index && <strong className="ml-2">正在念</strong>}
+                </span>
+                <Button variant="ghost" className="h-12 text-base" aria-expanded={shown.includes(index)} onClick={() => toggleShown(index)}>
+                  {shown.includes(index) ? '收起' : '看文字'}
+                  <span className="sr-only">，第 {index + 1} 段</span>
+                </Button>
+                <Button variant="ghost" className="h-12 text-base" disabled={!canReadAloud} onClick={() => (playing === index ? stop() : play(index, index))}>
+                  {playing === index ? <Square className="size-5" /> : <Volume2 className="size-5" />}
+                  {playing === index ? '停止' : '聽這段'}
+                  <span className="sr-only">，第 {index + 1} 段</span>
+                </Button>
+              </div>
+              {shown.includes(index) && (
+                <p lang="en" className="pb-3 text-lg leading-relaxed break-words">
+                  {text}
+                </p>
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
+      {questions.length > 0 && (
+        <footer className="sticky bottom-0 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
+          <Button asChild className="h-14 w-full text-lg">
+            <Link to={`${readingPath(id)}/questions`} state={fromListening}>
+              聽完了，做 {questions.length} 題
+            </Link>
+          </Button>
+        </footer>
+      )}
+    </>
+  )
+}

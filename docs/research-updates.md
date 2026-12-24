@@ -1,5 +1,12 @@
 # 研究與建議
 
+## 2026-12-24
+
+### 重讀同一篇短文
+- 42 位大學生把同一篇故事讀三次，或讀三篇不同的故事：重讀讀得較快、當下記得較多，一週後沒有差別（[Applied Psycholinguistics，2025](https://www.cambridge.org/core/product/50E889BFB43DF44DE276AC5F3ADE8B63)）。
+- 92 位學習者的後續實驗：一天內讀完的當下分數較高，但之後掉得較快；分幾天讀的意思回想幾乎沒有下降（[Applied Psycholinguistics](https://www.cambridge.org/core/product/435E40BAF7EB0C2A65F778D19B3C0BC0/core-reader)）。
+- 結論：不推薦重讀。維持每個單字分幾天、在不同短文裡再出現的做法。
+
 ## 2026-12-23
 
 ### 本週重點

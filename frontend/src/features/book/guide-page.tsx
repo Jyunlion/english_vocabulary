@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
+import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -12,10 +12,7 @@ export function GuidePage() {
   const guide = useQuery({ queryKey: ['guides', guideId], queryFn: () => api<Guide>(`/guides/${guideId}`) })
   return (
     <>
-      <Link to="/book" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
-        <ChevronLeft className="size-5" />
-        全書
-      </Link>
+      <BackLink to="/book" label="全書" />
       <QueryState query={guide}>
         {({ id, title, summary, pages }) => (
           <article>

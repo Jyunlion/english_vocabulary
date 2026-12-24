@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { recordProblem } from '@/lib/problems'
+import { useScreenAwake } from '@/lib/use-screen-awake'
 
-const readingRate = 0.9
+export const readingRate = 0.9
+export const slowRate = 0.7
+
+const usualPitch = 1
+const pitches = [1.25, 0.75, 1]
+const speakerName = /^([A-Z][A-Za-z.’ ]{0,24}): /
 
 export const canReadAloud = 'speechSynthesis' in window
 
@@ -9,6 +15,7 @@ export function useReadAloud() {
   const latest = useRef<SpeechSynthesisUtterance[]>([])
   const [reading, setReading] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
+  useScreenAwake(reading !== null)
 
   const stop = useCallback(() => {
     latest.current = []
@@ -18,15 +25,18 @@ export function useReadAloud() {
 
   useEffect(() => stop, [stop])
 
-  function read(paragraphs: string[], first: number, last = first) {
+  function read(paragraphs: string[], first: number, last = first, rate = readingRate) {
     stop()
     setFailed(false)
     setReading(first)
-    const queue = paragraphs.slice(first, last + 1).flatMap((paragraph, offset) =>
-      sentences(paragraph).map((sentence) => {
+    const speakers = speakersOf(paragraphs)
+    const queue = paragraphs.slice(first, last + 1).flatMap((paragraph, offset) => {
+      const { speaker, words } = lineOf(paragraph, speakers)
+      return sentences(words).map((sentence) => {
         const utterance = new SpeechSynthesisUtterance(sentence)
         utterance.lang = 'en-US'
-        utterance.rate = readingRate
+        utterance.rate = rate
+        utterance.pitch = speaker < 0 ? usualPitch : pitches[speaker % pitches.length]
         utterance.onstart = () => {
           if (latest.current === queue) setReading(first + offset)
         }
@@ -40,8 +50,8 @@ export function useReadAloud() {
           setFailed(true)
         }
         return utterance
-      }),
-    )
+      })
+    })
     latest.current = queue
     for (const utterance of queue) speechSynthesis.speak(utterance)
   }
@@ -51,4 +61,15 @@ export function useReadAloud() {
 
 export function sentences(paragraph: string) {
   return paragraph.match(/(?:\b(?:Mr|Mrs|Dr|P\.S)\.|.)+?(?:[.!?]+[”’)]*(?=\s+[“‘(]?[A-Z])|$)/gs)?.map((sentence) => sentence.trim()) ?? []
+}
+
+export function speakersOf(paragraphs: string[]) {
+  const names = paragraphs.map((paragraph) => speakerName.exec(paragraph)?.[1])
+  return [...new Set(names.filter((name, index) => name !== undefined && names.indexOf(name) !== index))] as string[]
+}
+
+export function lineOf(paragraph: string, speakers: string[]) {
+  const name = speakerName.exec(paragraph)?.[1]
+  const speaker = name === undefined ? -1 : speakers.indexOf(name)
+  return { speaker, words: speaker < 0 ? paragraph : paragraph.replace(speakerName, '') }
 }

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/postgres"
 )
 
 const maxBodyBytes = 16 << 10
@@ -56,6 +58,10 @@ func readJSONUpTo(w http.ResponseWriter, r *http.Request, limit int64, target an
 }
 
 func writeInternalError(w http.ResponseWriter, r *http.Request, err error) {
+	if postgres.IsUnstorableText(err) {
+		writeProblem(w, http.StatusBadRequest, "送出的資料格式不正確。")
+		return
+	}
 	slog.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "error", err)
 	writeProblem(w, http.StatusInternalServerError, "伺服器出了問題，請稍後再試。")
 }

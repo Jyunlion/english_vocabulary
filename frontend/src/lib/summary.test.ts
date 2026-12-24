@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cameBackAfterBreak, describeCatchingUp, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, type Summary } from './summary'
+import { cameBackAfterBreak, describeCatchingUp, describeBacklog, describeLaterReviews, describeRecalledAgain, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, reviewsTomorrow, type Summary } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -19,7 +19,7 @@ test('the finish at the recent pace is told when it is slower than planned', () 
   expect(finishAtRecentPace(slower)).toBe('大約 2027 年 2 月上旬學完')
   expect(finishAtRecentPace({ ...slower, daysToFinish: 42 })).toBeNull()
   expect(finishAtRecentPace({ ...slower, newPerDay: 0 })).toBeNull()
-  expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 1095 })).toBe('要三年以上才會學完')
+  expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 1095 })).toBeNull()
 })
 
 test('a finish well after the plain count is explained', () => {
@@ -56,4 +56,25 @@ test('words that used to be forgotten are named, the rest are counted', () => {
   const overcame = ['aa', 'bb', 'cc', 'dd', 'ee'].map((headword) => ({ headword, times: 3 }))
   expect(overcomeWords({ ...base, overcame })).toEqual({ named: ['aa', 'bb', 'cc'], others: 2 })
   expect(overcomeWords({ ...base, overcame: [] })).toBeNull()
+})
+
+test('the end of a round tells how many words missed last time came back', () => {
+  expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 3 } })).toBe('今天問到上次複習時忘了的 5 個，想起 3 個。')
+  expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 5 } })).toBe('今天問到上次複習時忘了的 5 個，都想起來了。')
+  expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 0 } })).toBeNull()
+  expect(describeRecalledAgain(base)).toBeNull()
+})
+
+test('a backlog still says how many new words come each day', () => {
+  expect(describeBacklog({ ...base, extraWordsPaused: true, newPerDay: 10, newGoal: 3 })).toContain('每天先學 3 個新單字，等複習變少就會回到 10 個')
+  expect(describeBacklog({ ...base, extraWordsPaused: true, newPerDay: 10, newGoal: 10 })).toContain('每天仍有 10 個新單字')
+  expect(describeBacklog({ ...base, extraWordsPaused: false, newGoal: 10 })).not.toContain('新單字')
+})
+
+test('after the last word the backlog says how soon it is gone and how light it gets', () => {
+  const finished = { ...base, notIntroduced: 0, reviewsPerRound: 40, daysToCatchUp: 6, dueTomorrow: 138, finished: { date: '2026-12-22', activeDays: 371, steadyReviews: 18 } }
+  expect(describeBacklog(finished)).toBe('今天最該複習的都做完了，可以休息了。其他的之後會輪到，不用一次補完，每天做一輪，大約 6 天後就不會再積著。複習會越來越少，照推算兩三個月後每天大約 18 個。')
+  expect(describeLaterReviews({ ...finished, reviewsPerRound: 15 })).toBeNull()
+  expect(reviewsTomorrow(finished)).toBe(40)
+  expect(reviewsTomorrow({ ...finished, dueTomorrow: 7 })).toBe(7)
 })

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { AutoPlayToggle } from '@/components/auto-play-toggle'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { ReviewStyleSelect } from '@/components/review-style-select'
@@ -13,12 +13,12 @@ import { api } from '@/lib/api'
 import { recordStep } from '@/lib/pace'
 import { hasChosenReviewStyle, isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle } from '@/lib/review-style'
 import { useReturnAfterLongAway } from '@/lib/use-return'
-import { canLearnMore, describeBacklog, describeJourney, describeWeek, hasFinishedBook, inRound, overcomeWords, useSummary } from '@/lib/summary'
-import { RelatedTermsLink } from '@/features/learned/related-terms-link'
-import { SavedWordsLink } from '@/features/learned/saved-words-link'
+import { canLearnMore, describeBacklog, describeJourney, describeLaterReviews, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, overcomeWords, reviewsTomorrow, useSummary } from '@/lib/summary'
+import { PracticeOffer } from '@/features/today/practice-offer'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
-import { keepSession, keepSteps, keptSession, keptSteps, loadSession } from './kept-session'
+import { FinishedSections } from './finished-sections'
+import { forgetOpenCard, keepSession, keepSteps, keptSession, keptSteps, loadSession, wasCardOpen } from './kept-session'
 import { LeaveLink } from './leave-link'
 import { RoundHeader } from './round-header'
 import {
@@ -61,9 +61,10 @@ function ratingsFor(item: QueueItem): Choice[] {
 
 export function StudyPage() {
   const [round, setRound] = useState(1)
+  const isReopened = useLocation().key === 'default'
   const queue = useQuery({
     queryKey: ['queue', round],
-    queryFn: loadSession,
+    queryFn: () => loadSession(isReopened && round === 1),
     networkMode: 'always',
     staleTime: Infinity,
     gcTime: 0,
@@ -94,7 +95,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
   const [session, setSession] = useState(opening)
   const [turn, setTurn] = useState(0)
   const [steps, setSteps] = useState(keptSteps)
-  const [restored, setRestored] = useState(false)
+  const [restored, setRestored] = useState(() => wasCardOpen(opening.pending[0]?.word.id))
   const [style] = useState(reviewStyle)
   const [isQuiet, setIsQuiet] = useState(isTodayQuiet)
   const outbox = useOutbox()
@@ -105,6 +106,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
 
   useEffect(() => keepSession(session), [session])
   useEffect(() => keepSteps(steps), [steps])
+  useEffect(forgetOpenCard, [])
 
   useEffect(() => {
     shownAt.current = performance.now()
@@ -174,9 +176,14 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           現在連不上，{outbox.waiting} 筆紀錄先存在這台裝置，連上後會自動儲存。你可以繼續學。
         </p>
       )}
-      {current && lastStep?.rating === 'forgot' && (
+      {lastStep?.replacedBy !== undefined && (
         <p role="status" className="px-5 pb-3 text-muted-foreground sm:px-8">
-          {current.word.id === lastStep.item.word.id ? (
+          <span lang="en">{lastStep.item.word.headword}</span> 記成早就會了，換一個新的單字。
+        </p>
+      )}
+      {lastStep?.rating === 'forgot' && (
+        <p role="status" className="px-5 pb-3 text-muted-foreground sm:px-8">
+          {current?.word.id === lastStep.item.word.id ? (
             '沒關係，這個單字再問一次。'
           ) : (
             <>
@@ -222,6 +229,7 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
   const upToDate = waiting === 0 && summary.isSuccess && summary.fetchStatus === 'idle' ? summary.data : null
   const isOffline = stuck || summary.isError || summary.fetchStatus === 'paused'
   const week = upToDate && describeWeek(upToDate)
+  const recalledAgain = upToDate && describeRecalledAgain(upToDate)
   const overcome = upToDate && overcomeWords(upToDate)
   const remaining = upToDate ? inRound(upToDate) : 0
   const [offersAutoPlay] = useState(() => hasSound && !hasChosenAutoPlay())
@@ -238,21 +246,20 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
     <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
       <h1 className="text-3xl font-bold">{finishedBook ? '整本書學完了' : isOffline || remaining > 0 ? '這一輪做完了' : '今天的份做完了'}</h1>
       {finishedBook && <p className="mt-3 text-lg">{describeJourney(finishedBook)}</p>}
-      {finishedBook && <p className="mt-3 text-lg">接下來不用再學新的，每天打開做完複習就好{finishedBook.dueTomorrow > 0 && `，明天是 ${finishedBook.dueTomorrow} 個`}。還沒記牢的會比較常出現。</p>}
+      {finishedBook && <p className="mt-3 text-lg">接下來不用再學新的，每天打開做完複習就好{finishedBook.dueTomorrow > 0 && `，明天是 ${reviewsTomorrow(finishedBook)} 個`}。{describeLaterReviews(finishedBook)}</p>}
       {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
       {repeated > 0 && <p className="mt-3 text-lg">想起的單字裡，有 {repeated} 個在書裡又出現一次，也算進學過的個數。</p>}
-      {overcome && (
+      {recalledAgain && !finishedBook && <p className="mt-3 text-lg">{recalledAgain}</p>}
+      {overcome && !finishedBook && (
         <p className="mt-3 text-lg">
           以前常忘的{' '}
           <strong lang="en">{overcome.named.join(', ')}</strong>
           {overcome.others > 0 && ` 和另外 ${overcome.others} 個`}，今天想起來了。
         </p>
       )}
-      {week && !overcome && !finishedBook && <p className="mt-3 text-lg">{week}</p>}
+      {week && !overcome && !recalledAgain && !finishedBook && <p className="mt-3 text-lg">{week}</p>}
       {upToDate && !finishedBook && upToDate.sectionsFinished.length > 0 && (
-        <p className="mt-3 text-lg">
-          <strong lang="en">{upToDate.sectionsFinished.join(', ')}</strong> 的單字都學過了。
-        </p>
+        <FinishedSections affixes={upToDate.sectionsFinished} />
       )}
       {remaining > 0 && upToDate && !finishedBook && upToDate.reviewsDue > 0 && (
         <p className="mt-3">{describeBacklog(upToDate)}</p>
@@ -268,8 +275,7 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
           <ReviewStyleSelect />
         </div>
       )}
-      {canRest && <SavedWordsLink />}
-      {canRest && <RelatedTermsLink />}
+      {canRest && upToDate && <PracticeOffer summary={upToDate} />}
       <div className="mt-7 flex flex-wrap gap-3">
         {!canRest && nextRound}
         <Button asChild variant={canRest ? 'default' : 'outline'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
