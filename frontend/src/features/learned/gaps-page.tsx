@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { useMarkFinished, useReading, type Gap, type Paragraph } from '@/features/book/api'
@@ -9,6 +10,7 @@ import { BlankFilling, BlankResult } from './blank-filling'
 import { emptyPlaces } from './blanks'
 import { fillGap, keepGaps, keptGaps, piecesOf, startGaps, type GapAttempt } from './gaps'
 import { answerPath, readingPath } from './kept-practice'
+import { saveReadingAnswer } from './reading-answers'
 
 export function GapsPage() {
   const { readingId = '' } = useParams()
@@ -36,6 +38,7 @@ type GapsProps = { readingId: number; paragraphs: Paragraph[]; gaps: Gap[]; isFi
 function Gaps({ readingId, paragraphs, gaps, isFinished, leaveTo }: GapsProps) {
   const [attempt, setAttempt] = useState(() => keptGaps(readingId, gaps) ?? startGaps(gaps))
   const markFinished = useMarkFinished()
+  const queryClient = useQueryClient()
   const pieces = piecesOf(paragraphs, gaps)
   const left = attempt.checked ? 0 : emptyPlaces(attempt.answers).length
 
@@ -46,7 +49,12 @@ function Gaps({ readingId, paragraphs, gaps, isFinished, leaveTo }: GapsProps) {
   }
 
   function check() {
-    for (const answerId of attempt.answerIds) saveLater(answerPath(answerId), 'PUT')
+    gaps.forEach(({ answer }, index) => {
+      const answerId = attempt.answerIds[index]
+      const chosen = attempt.answers[index]
+      if (chosen === null) saveLater(answerPath(answerId), 'PUT')
+      else saveReadingAnswer(answerId, { readingId, kind: 'passage-gap', place: index + 1, isRight: chosen === answer }, () => queryClient.invalidateQueries({ queryKey: ['readings'], exact: true }))
+    })
     update({ ...attempt, checked: true })
     if (!isFinished) markFinished(readingId)
   }

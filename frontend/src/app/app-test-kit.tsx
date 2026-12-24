@@ -70,7 +70,7 @@ export let replies: Record<string, Reply[]>
 
 export let requests: { key: string; body: unknown }[]
 
-const practiceAnswers = /\/api\/(practice|use)-answers\//
+const practiceAnswers = /\/api\/(practice|use|reading)-answers\//
 
 export function changesSent() {
   return requests.map(({ key }) => key).filter((key) => !key.startsWith('GET') && !practiceAnswers.test(key))
@@ -118,6 +118,7 @@ beforeEach(() => {
     'GET /api/session': [{ status: 204 }],
     'PUT /api/practice-answers': [{ status: 204 }],
     'PUT /api/use-answers': [{ status: 204 }],
+    'PUT /api/reading-answers': [{ status: 204 }],
     'DELETE /api/practice-answers': [{ status: 204 }],
     'GET /api/summary': [{ status: 200, body: summary }],
     'GET /api/readings': [{ status: 200, body: { readings: [] } }],
@@ -134,7 +135,7 @@ beforeEach(() => {
   vi.spyOn(Math, 'random').mockReturnValue(0)
   Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = { method: 'GET' }) => {
-    const key = `${init.method} ${url.replace(/(reviews|known|practice-answers|use-answers|exam-results)\/.+/, '$1')}`
+    const key = `${init.method} ${url.replace(/(reviews|known|practice-answers|use-answers|reading-answers|exam-results)\/.+/, '$1')}`
     requests.push({ key: `${init.method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
     const queue = replies[key]
     if (!queue) throw new Error(`unexpected request ${key}`)

@@ -1,4 +1,6 @@
 import type { Word } from '@/lib/book'
+import type { Summary } from '@/lib/summary'
+import { isPreparingExam } from '@/lib/target-date'
 import type { ReadingTitle } from './api'
 
 const storageKey = 'passed-stories'
@@ -19,16 +21,23 @@ export function keepPassedStories(ids: number[]) {
   }
 }
 
-export function suggestedStories(readings: ReadingTitle[], learnedThroughPage: number) {
-  return readings.filter(({ extra, finished, page }) => extra && !finished && page <= learnedThroughPage).reverse()
+export function suggestedStories(readings: ReadingTitle[], { learnedThroughPage, date }: Pick<Summary, 'learnedThroughPage' | 'date'>) {
+  const stories = readings.filter(({ extra, finished, page }) => extra && !finished && page <= learnedThroughPage).reverse()
+  return isPreparingExam(date) ? stories.toSorted((a, b) => Number(isFromWork(b)) - Number(isFromWork(a))) : stories
 }
 
 const easyEnding = '（簡單）'
 const workEnding = /（[^）]+）$/
 
+function isEasy({ translation }: ReadingTitle) {
+  return translation.endsWith(easyEnding)
+}
+
+function isFromWork(story: ReadingTitle) {
+  return !isEasy(story) && workEnding.test(story.translation)
+}
+
 export function splitByKind(stories: ReadingTitle[]) {
-  const isEasy = ({ translation }: ReadingTitle) => translation.endsWith(easyEnding)
-  const isFromWork = (story: ReadingTitle) => !isEasy(story) && workEnding.test(story.translation)
   return [
     { title: '簡單的短文', stories: stories.filter(isEasy) },
     { title: '信件、公告與對話', stories: stories.filter(isFromWork) },

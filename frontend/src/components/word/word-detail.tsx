@@ -132,7 +132,7 @@ export function WordDetail({ word, player, meaningRef, newSentence, daysForgotte
       )}
       {word.nearSynonym && (
         <section>
-          <h2 className="text-muted-foreground">意思相近的</h2>
+          <h2 className="text-muted-foreground">意思相近或相關的</h2>
           <ul className="mt-1 space-y-2">
             {[{ headword: word.headword, meaning: '', difference: word.nearSynonym.difference }, ...word.nearSynonym.others].map(({ headword, meaning, difference }) => (
               <li key={headword}>

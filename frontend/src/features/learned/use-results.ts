@@ -1,9 +1,14 @@
-import { useNames, type UseClue } from './missed-uses'
+import { isUseClue, useNames, type UseClue } from './missed-uses'
 
-export type UseResults = Partial<Record<UseClue, boolean[]>>
-export type UseStanding = { clue: UseClue; name: string; right: number; total: number }
+type ReadingKind = 'reading-question' | 'passage-gap'
+type ResultKind = UseClue | ReadingKind
+
+export type UseResults = Partial<Record<ResultKind, boolean[]>>
+type Standing<Kind> = { clue: Kind; name: string; right: number; total: number }
+export type UseStanding = Standing<UseClue>
 
 export const useResultsKey = 'use-results'
+const resultNames: Record<ResultKind, string> = { ...useNames, 'reading-question': '閱讀測驗', 'passage-gap': '段落填空' }
 const mostKept = 30
 const enoughToTell = 10
 const enoughToAdvise = 5
@@ -51,9 +56,13 @@ export function weakestUse(): UseStanding | undefined {
 }
 
 export function standingsByUse(fewest = enoughToTell): UseStanding[] {
+  return allStandings(fewest).filter((standing): standing is UseStanding => isUseClue(standing.clue))
+}
+
+export function allStandings(fewest: number): Standing<ResultKind>[] {
   const results = stored()
-  return (Object.keys(useNames) as UseClue[])
-    .map((clue) => ({ clue, name: useNames[clue], right: (results[clue] ?? []).filter(Boolean).length, total: results[clue]?.length ?? 0 }))
+  return (Object.keys(resultNames) as ResultKind[])
+    .map((clue) => ({ clue, name: resultNames[clue], right: (results[clue] ?? []).filter(Boolean).length, total: results[clue]?.length ?? 0 }))
     .filter(({ total }) => total >= fewest)
     .toSorted((a, b) => a.right / a.total - b.right / b.total)
 }

@@ -592,10 +592,10 @@ test('how near synonyms differ shows only after the answer', async () => {
   replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: { ...word, nearSynonym }, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
-  expect(screen.queryByText('意思相近的')).not.toBeInTheDocument()
+  expect(screen.queryByText('意思相近或相關的')).not.toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('reusable')
   await userEvent.keyboard(' ')
-  const members = within(screen.getByRole('heading', { name: '意思相近的' }).parentElement!).getAllByRole('listitem')
+  const members = within(screen.getByRole('heading', { name: '意思相近或相關的' }).parentElement!).getAllByRole('listitem')
   expect(members.map(({ textContent }) => textContent)).toEqual([`refillable${nearSynonym.difference}`, `reusable可重複使用的${nearSynonym.others[0].difference}`])
 })
 

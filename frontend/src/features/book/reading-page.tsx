@@ -267,7 +267,7 @@ function ClozeLink({ reading: { id, own, paragraphs } }: { reading: Reading }) {
 function NextStory() {
   const { data: readings = [] } = useReadings()
   const { data: summary } = useSummary()
-  const next = summary && nextStory(suggestedStories(readings, summary.learnedThroughPage), passedStories())
+  const next = summary && nextStory(suggestedStories(readings, summary), passedStories())
   if (!next) return null
   return (
     <p className="mt-6">
