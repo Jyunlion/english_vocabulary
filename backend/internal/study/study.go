@@ -492,6 +492,7 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 	}
 	items := make([]QueueItem, 0, len(words))
 	for _, word := range words {
+		word.MixUps = mixUpsMet(word, p.cards)
 		word.Story = storyInTurn(word, learnedThrough, reviewDays[word.ID])
 		section := sections[word.SectionID]
 		item := QueueItem{Mode: "review", Word: word, Section: section, MissedToday: misses[word.ID], DaysForgotten: daysForgotten[word.ID], Next: p.cards[word.ID].nextReview(p.today)}
@@ -751,12 +752,21 @@ func (s *Service) standings(ctx context.Context) (standings, error) {
 }
 
 func (s standings) of(word book.Word) WordProgress {
+	word.MixUps = mixUpsMet(word, s.cards)
 	progress := WordProgress{Word: word, Status: status(s.cards, word.ID), Known: s.known[word.ID]}
 	if progress.Status != "new" {
 		days := max(0, daysBetween(s.today, s.cards[word.ID].DueOn))
 		progress.DueInDays = &days
 	}
 	return progress
+}
+
+func mixUpsMet(word book.Word, cards map[int64]card) []book.MixUp {
+	return slices.DeleteFunc(slices.Clone(word.MixUps), func(mixUp book.MixUp) bool {
+		return !slices.ContainsFunc(mixUp.Others, func(other book.MixedUpWord) bool {
+			return slices.ContainsFunc(other.WordIDs, func(id int64) bool { return status(cards, id) != "new" })
+		})
+	})
 }
 
 func status(cards map[int64]card, wordID int64) string {

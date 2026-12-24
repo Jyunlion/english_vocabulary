@@ -63,6 +63,7 @@ type Word struct {
 	Collocation  *Pattern        `json:"collocation"`
 	WordForm     *WordForm       `json:"wordForm"`
 	NearSynonym  *NearSynonym    `json:"nearSynonym"`
+	MixUps       []MixUp         `json:"mixUps,omitempty"`
 	OwnSentences []StorySentence `json:"ownSentences"`
 	Detail
 }
