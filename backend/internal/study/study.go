@@ -471,8 +471,17 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 	if err != nil {
 		return Queue{}, err
 	}
+	reviewDays, err := s.store.reviewDaysBefore(ctx, ids, p.today)
+	if err != nil {
+		return Queue{}, err
+	}
+	learnedThrough, err := s.store.learnedThroughPage(ctx)
+	if err != nil {
+		return Queue{}, err
+	}
 	items := make([]QueueItem, 0, len(words))
 	for _, word := range words {
+		word.Story = storyInTurn(word, learnedThrough, reviewDays[word.ID])
 		section := sections[word.SectionID]
 		item := QueueItem{Mode: "review", Word: word, Section: section, MissedToday: misses[word.ID], DaysForgotten: daysForgotten[word.ID], Next: p.cards[word.ID].nextReview(p.today)}
 		if _, known := p.cards[word.ID]; !known {
@@ -487,6 +496,15 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 		items = append(items, item)
 	}
 	return Queue{Date: p.today.Format(time.DateOnly), Items: items[:inRound], Spare: items[inRound:], LearnedToday: p.counts.introduced - p.counts.repeats - p.counts.known, RecalledToday: p.counts.recalled - p.counts.known, KnownToday: p.counts.known}, nil
+}
+
+func storyInTurn(word book.Word, learnedThrough, reviewDays int) *book.StorySentence {
+	readable := slices.DeleteFunc(slices.Clone(word.LaterStories), func(story book.StorySentence) bool { return story.Page > learnedThrough })
+	turn := reviewDays % (len(readable) + 1)
+	if turn == 0 {
+		return word.Story
+	}
+	return &readable[turn-1]
 }
 
 func (s *Service) Today() time.Time {

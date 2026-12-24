@@ -20,7 +20,7 @@ type StorySentence struct {
 	Text                 string   `json:"text"`
 	Focus                []string `json:"focus"`
 	ParagraphTranslation string   `json:"paragraphTranslation"`
-	page                 int
+	Page                 int      `json:"-"`
 }
 
 func (s *Store) addStorySentences(ctx context.Context, words []Word) error {
@@ -45,10 +45,21 @@ func (s *Store) addStorySentences(ctx context.Context, words []Word) error {
 		if len(found) == 0 {
 			continue
 		}
-		next := max(0, slices.IndexFunc(found, func(sentence StorySentence) bool { return sentence.page >= word.Page }))
+		next := max(0, slices.IndexFunc(found, func(sentence StorySentence) bool { return sentence.Page >= word.Page }))
 		words[i].Story = &found[next]
+		words[i].LaterStories = fromOtherReadings(found[next+1:], found[next].ReadingID)
 	}
 	return nil
+}
+
+func fromOtherReadings(sentences []StorySentence, readingID int64) []StorySentence {
+	var others []StorySentence
+	for _, sentence := range sentences {
+		if sentence.ReadingID != readingID {
+			others, readingID = append(others, sentence), sentence.ReadingID
+		}
+	}
+	return others
 }
 
 func markedSentences(stories []Reading) map[string][]StorySentence {
@@ -67,7 +78,7 @@ func markedSentences(stories []Reading) map[string][]StorySentence {
 					Text:                 readableSentence(sentences, at),
 					Focus:                []string{focus},
 					ParagraphTranslation: paragraph.Translation,
-					page:                 story.Page,
+					Page:                 story.Page,
 				}
 				for _, form := range lookupForms(focus) {
 					marked[form] = append(marked[form], sentence)

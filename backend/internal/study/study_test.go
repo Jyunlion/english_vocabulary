@@ -633,6 +633,41 @@ func TestQueueCountsTheDaysAWordWasForgotten(t *testing.T) {
 	}
 }
 
+func TestReviewsShowTheReadableStoriesInTurn(t *testing.T) {
+	f := newFixture(t, 3)
+	file := booktest.File("word000", "word001", "word002")
+	for page, title := range []string{"First", "Second", "Third"} {
+		file.Readings = append(file.Readings, book.ImportReading{Title: title, Translation: "短文", Page: page + 1, Extra: true, Paragraphs: []book.Paragraph{
+			{Text: title + " time we saw word000 here.", Translation: "這裡。", Focus: []string{"word000"}},
+			{Text: "And word000 was still there.", Translation: "那裡。", Focus: []string{"word000"}},
+		}})
+	}
+	if err := book.NewStore(f.pool).Import(context.Background(), file); err != nil {
+		t.Fatal(err)
+	}
+	id := f.queue()[0].Word.ID
+	next := f.queue()[1].Word.ID
+	var titles []string
+	see := func() {
+		items := f.queue()
+		at := slices.IndexFunc(items, func(item study.QueueItem) bool { return item.Word.ID == id })
+		titles = append(titles, items[at].Word.Story.Title)
+	}
+	see()
+	for _, wordID := range []int64{id, next} {
+		f.introduce(wordID)
+		f.review(wordID, study.Recalled)
+	}
+	for range 3 {
+		f.now = f.now.AddDate(3, 0, 0)
+		see()
+		f.review(id, study.Recalled)
+	}
+	if want := []string{"First", "Second", "First", "Second"}; !slices.Equal(titles, want) {
+		t.Fatalf("got %v, want %v", titles, want)
+	}
+}
+
 func TestAForgottenWordStaysInTheRoundAfterLeaving(t *testing.T) {
 	ctx := context.Background()
 	f := newFixture(t, 60)
