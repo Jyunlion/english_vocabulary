@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	alphaUse  = `{"headword":"alpha","difference":"用在第一個","text":"The alpha came first.","translation":"甲先來。","focus":["alpha"]}`
+	alphaUse  = `{"headword":"alpha","difference":"用在第一個","text":"The alpha came first.","translation":"甲先來。","focus":["alpha"],"again":{"text":"An alpha is next.","translation":"再來是甲。","focus":["alpha"]}}`
 	betaUse   = `{"headword":"beta","difference":"用在第二個","text":"The beta came next.","translation":"乙接著來。","focus":["beta"]}`
 	gammaUse  = `{"headword":"gamma","difference":"用在第三個","text":"The gamma came last.","translation":"丙最後來。","focus":["gamma"]}`
 	nearGroup = `{"words":[` + alphaUse + `,` + betaUse + `,` + gammaUse + `]}`
@@ -37,7 +37,7 @@ func TestNearSynonymsComeWithTheirWordsAndOutliveOtherImports(t *testing.T) {
 		t.Fatalf("got %+v, %v", words, err)
 	}
 	got := words[0].NearSynonym
-	if got == nil || got.Difference != "用在第一個" || got.Text != "The alpha came first." || got.Focus[0] != "alpha" || len(got.Others) != 2 {
+	if got == nil || got.Difference != "用在第一個" || got.Text != "The alpha came first." || got.Focus[0] != "alpha" || got.Again == nil || got.Again.Text != "An alpha is next." || len(got.Others) != 2 {
 		t.Fatalf("got %+v", got)
 	}
 	if want := (book.OtherNearSynonym{Headword: "beta", Meaning: "乙", Difference: "用在第二個"}); got.Others[0] != want {
@@ -76,6 +76,7 @@ func TestInvalidNearSynonymsAreRejected(t *testing.T) {
 		"no translation":           strings.Replace(nearGroup, "甲先來。", "", 1),
 		"answer not in text":       strings.Replace(nearGroup, "The alpha came", "The one came", 1),
 		"another form as answer":   strings.NewReplacer("The alpha", "The alphas", `["alpha"]`, `["alphas"]`).Replace(nearGroup),
+		"answer not in the second": strings.Replace(nearGroup, "An alpha", "This one", 1),
 		"no headword":              strings.Replace(nearGroup, `"headword":"alpha"`, `"headword":""`, 1),
 		"the same word twice":      `{"words":[` + alphaUse + `,` + alphaUse + `]}`,
 		"a word in several groups": nearGroup + `,{"words":[` + alphaUse + `,` + strings.ReplaceAll(betaUse, "beta", "delta") + `]}`,

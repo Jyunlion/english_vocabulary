@@ -104,7 +104,7 @@ func TestLearnedTellsWhatTheLastSevenDaysBrought(t *testing.T) {
 func nearSynonyms(headwords ...string) book.ImportNearSynonyms {
 	group := book.ImportNearSynonyms{}
 	for _, headword := range headwords {
-		use := book.NearSynonymUse{Difference: "差別", Text: "Say " + headword + ".", Translation: "說。", Focus: []string{headword}}
+		use := book.NearSynonymUse{Difference: "差別", NearSynonymSentence: book.NearSynonymSentence{Text: "Say " + headword + ".", Translation: "說。", Focus: []string{headword}}}
 		group.Words = append(group.Words, book.ImportNearSynonym{Headword: headword, NearSynonymUse: use})
 	}
 	return group

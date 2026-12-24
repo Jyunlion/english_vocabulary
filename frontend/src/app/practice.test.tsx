@@ -18,6 +18,7 @@ const nearSynonym = {
   text: 'Please bring your refillable bottle.',
   translation: '請帶可以補充的瓶子。',
   focus: ['refillable'],
+  again: { text: 'This refillable pen lasts for years.', translation: '這支可以補充的筆能用好幾年。', focus: ['refillable'] },
   others: [{ headword: 'reusable', meaning: '可重複使用的', difference: '同一個東西可以一用再用' }],
 }
 
@@ -480,6 +481,17 @@ test('the usual pattern of a word shows only after its answer', async () => {
   expect(screen.queryByText('常用搭配')).not.toBeInTheDocument()
   await userEvent.keyboard(' ')
   expect(screen.getByText('常用搭配').parentElement).toHaveTextContent('常用搭配refillable at可以在……補充')
+})
+
+test('a missed near synonym comes back in another sentence', async () => {
+  await openNearSynonymPractice()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'reusable' }))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'refillable' }))
+  expect(screen.getByText(nearSynonym.again.translation)).toBeInTheDocument()
 })
 
 test('the right one of two near synonyms is picked for a sentence', async () => {

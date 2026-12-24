@@ -16,7 +16,12 @@ const (
 )
 
 type NearSynonymUse struct {
-	Difference  string   `json:"difference"`
+	NearSynonymSentence
+	Difference string               `json:"difference"`
+	Again      *NearSynonymSentence `json:"again,omitempty"`
+}
+
+type NearSynonymSentence struct {
 	Text        string   `json:"text"`
 	Translation string   `json:"translation"`
 	Focus       []string `json:"focus"`
@@ -58,7 +63,16 @@ func (s ImportNearSynonym) validate() error {
 	if s.Headword == "" || s.Difference == "" {
 		return errors.New("headword and difference are required")
 	}
-	if len(s.Focus) != 1 || !strings.EqualFold(s.Focus[0], s.Headword) {
+	if s.Again != nil {
+		if err := s.Again.validate(s.Headword); err != nil {
+			return fmt.Errorf("again: %w", err)
+		}
+	}
+	return s.NearSynonymSentence.validate(s.Headword)
+}
+
+func (s NearSynonymSentence) validate(headword string) error {
+	if len(s.Focus) != 1 || !strings.EqualFold(s.Focus[0], headword) {
 		return errors.New("the headword must be the only focus")
 	}
 	return validateText(s.Text, s.Translation, s.Focus)
