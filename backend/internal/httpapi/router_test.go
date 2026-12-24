@@ -526,6 +526,9 @@ func TestFinishOptionsNeedAPossibleWeek(t *testing.T) {
 	c.expect(http.StatusOK, "GET", "/api/finish-options?daysPerWeek=3", "")
 	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?daysPerWeek=0", "")
 	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?daysPerWeek=often", "")
+	c.expect(http.StatusOK, "GET", "/api/finish-options?target=2999-01-01", "")
+	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?target=2020-01-01", "")
+	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?target=soon", "")
 }
 
 func TestRelatedTermsAreRemembered(t *testing.T) {

@@ -31,11 +31,13 @@ type projection struct {
 	unseen     int
 	fresh      int
 	knownShare float64
+	target     int
 }
 
 type FinishOption struct {
-	Count int `json:"count"`
-	Days  int `json:"days"`
+	Count           int  `json:"count"`
+	Days            int  `json:"days"`
+	LearnedByTarget *int `json:"learnedByTarget,omitempty"`
 }
 
 type FinishOptions struct {
@@ -43,7 +45,7 @@ type FinishOptions struct {
 	ReviewsPerRound []FinishOption `json:"reviewsPerRound"`
 }
 
-func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int) (FinishOptions, error) {
+func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int, target time.Time) (FinishOptions, error) {
 	p, err := s.plan(ctx, s.Today())
 	if err != nil {
 		return FinishOptions{}, err
@@ -53,18 +55,38 @@ func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int) (FinishOpt
 		return FinishOptions{}, err
 	}
 	current.attendance = float64(daysPerWeek) / 7
+	if !target.IsZero() {
+		current.target = daysBetween(p.today, target)
+	}
+	words := 0
+	for _, section := range p.sections {
+		words += len(section.WordIDs)
+	}
 	options := FinishOptions{}
 	for _, count := range []int{5, 10, 15, 20, 30} {
 		other := current
 		other.settings.newPerDay = count
-		options.NewPerDay = append(options.NewPerDay, FinishOption{Count: count, Days: other.daysToFinish()})
+		options.NewPerDay = append(options.NewPerDay, other.option(count, words))
 	}
 	for _, count := range []int{20, 30, 40, 50} {
 		other := current
 		other.settings.reviewsPerRound = count
-		options.ReviewsPerRound = append(options.ReviewsPerRound, FinishOption{Count: count, Days: other.daysToFinish()})
+		options.ReviewsPerRound = append(options.ReviewsPerRound, other.option(count, words))
 	}
 	return options, nil
+}
+
+func (p projection) option(count, words int) FinishOption {
+	if p.unseen == 0 || p.settings.newPerDay == 0 {
+		return FinishOption{Count: count}
+	}
+	projected := p.forecast()
+	option := FinishOption{Count: count, Days: projected.daysToFinish}
+	if p.target > 0 {
+		learned := words - projected.unseenByTarget
+		option.LearnedByTarget = &learned
+	}
+	return option
 }
 
 func (s *Service) projection(ctx context.Context, p plan) (projection, error) {
@@ -126,8 +148,9 @@ func (s *Store) memoryQuality(ctx context.Context, since time.Time) (float64, er
 }
 
 type forecast struct {
-	daysToFinish  int
-	daysToCatchUp int
+	daysToFinish   int
+	daysToCatchUp  int
+	unseenByTarget int
 }
 
 func (p projection) daysToFinish() int {
@@ -138,7 +161,7 @@ func (p projection) daysToFinish() int {
 }
 
 func (p projection) forecast() forecast {
-	projected := forecast{daysToFinish: farthestProjectedDay, daysToCatchUp: farthestProjectedDay}
+	projected := forecast{daysToFinish: farthestProjectedDay, daysToCatchUp: farthestProjectedDay, unseenByTarget: p.unseen}
 	if p.unseen == 0 || p.settings.newPerDay == 0 {
 		projected.daysToFinish = 0
 	}
@@ -174,6 +197,9 @@ func (p projection) forecast() forecast {
 		}
 		introduced = min(int(math.Round(float64(introduced)/(1-p.knownShare))), p.unseen)
 		p.unseen -= introduced
+		if day < p.target {
+			projected.unseenByTarget = p.unseen
+		}
 		if p.unseen == 0 {
 			projected.daysToFinish = min(projected.daysToFinish, day)
 		}

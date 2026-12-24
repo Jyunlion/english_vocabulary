@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -81,7 +82,16 @@ func (h studyHandler) finishOptions(w http.ResponseWriter, r *http.Request) {
 		}
 		daysPerWeek = count
 	}
-	options, err := h.study.FinishOptions(r.Context(), daysPerWeek)
+	var target time.Time
+	if text := r.URL.Query().Get("target"); text != "" {
+		day, err := time.Parse(time.DateOnly, text)
+		if err != nil || !day.After(h.study.Today()) {
+			writeProblem(w, http.StatusBadRequest, "日期要在今天以後。")
+			return
+		}
+		target = day
+	}
+	options, err := h.study.FinishOptions(r.Context(), daysPerWeek, target)
 	respond(w, r, options, err)
 }
 
