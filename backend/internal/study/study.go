@@ -97,6 +97,7 @@ type QueueItem struct {
 	Introduction  *Introduction `json:"introduction"`
 	LearnedOnPage int           `json:"learnedOnPage"`
 	MissedToday   int           `json:"missedToday"`
+	DaysForgotten int           `json:"daysForgotten"`
 }
 
 type Introduction struct {
@@ -440,10 +441,14 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 	if err != nil {
 		return Queue{}, err
 	}
+	daysForgotten, err := s.store.daysForgotten(ctx, ids)
+	if err != nil {
+		return Queue{}, err
+	}
 	items := make([]QueueItem, 0, len(words))
 	for _, word := range words {
 		section := sections[word.SectionID]
-		item := QueueItem{Mode: "review", Word: word, Section: section, MissedToday: misses[word.ID], Next: p.cards[word.ID].nextReview(p.today)}
+		item := QueueItem{Mode: "review", Word: word, Section: section, MissedToday: misses[word.ID], DaysForgotten: daysForgotten[word.ID], Next: p.cards[word.ID].nextReview(p.today)}
 		if _, known := p.cards[word.ID]; !known {
 			item.Mode = "learn"
 			if section.Part != book.AlphabeticalPart && word.ID == section.WordIDs[0] {

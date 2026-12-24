@@ -27,7 +27,7 @@ export type Choice = { value: Rating; label: string; shortcut: string; hint?: st
 export type Clue = 'word' | 'parts' | 'sentence' | 'new-sentence' | 'sound'
 
 type CardProps = {
-  item: Pick<QueueItem, 'mode' | 'word' | 'introduction' | 'learnedOnPage'> & { section?: Section }
+  item: Pick<QueueItem, 'mode' | 'word' | 'introduction' | 'learnedOnPage' | 'daysForgotten'> & { section?: Section }
   choices: Choice[]
   startRevealed: boolean
   clue?: Clue
@@ -43,7 +43,7 @@ function exampleWithFocus({ examples }: QueueItem['word']) {
 }
 
 export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, onShowWord, onLearned, onKnown, onRated }: CardProps) {
-  const { word, section, mode, introduction, learnedOnPage } = item
+  const { word, section, mode, introduction, learnedOnPage, daysForgotten } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const heading = useRef<HTMLHeadingElement>(null)
   const meaning = useRef<HTMLUListElement>(null)
@@ -140,7 +140,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
             ) : word.isSaved ? (
               <SavedDetail word={word} />
             ) : (
-              <WordDetail word={word} player={player} meaningRef={meaning} newSentence={newSentence} />
+              <WordDetail word={word} player={player} meaningRef={meaning} newSentence={newSentence} daysForgotten={daysForgotten} />
             )}
             {isIntroduced && <p>例句裡看不懂的字，點一下就看得到意思。</p>}
             {isIntroduced && <WordPartsGuide opens="first-time" />}
