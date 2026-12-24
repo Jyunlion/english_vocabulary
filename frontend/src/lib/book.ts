@@ -19,7 +19,9 @@ export type FormQuestion = { text: string; translation: string; focus: string[];
 
 export type WordForm = FormQuestion & { forms: (Sense & { term: string })[]; again?: FormQuestion }
 
-export type NearSynonym = { difference: string; text: string; translation: string; focus: string[]; others: { headword: string; meaning: string; difference: string }[] }
+type NearSynonymSentence = { text: string; translation: string; focus: string[] }
+
+export type NearSynonym = NearSynonymSentence & { difference: string; again?: NearSynonymSentence; others: { headword: string; meaning: string; difference: string }[] }
 
 export type Word = {
   id: number

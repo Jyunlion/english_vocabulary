@@ -323,7 +323,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
           ) : asked === 'word-form' && current.wordForm ? (
             <WordFormCard key={turn} wordForm={current.wordForm} isAskedAgain={practice.missed.includes(current.id)} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'near-synonym' && current.nearSynonym ? (
-            <NearSynonymCard key={turn} headword={current.headword} nearSynonym={current.nearSynonym} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+            <NearSynonymCard key={turn} headword={current.headword} nearSynonym={current.nearSynonym} isAskedAgain={practice.missed.includes(current.id)} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : (
             <Card
               key={turn}
