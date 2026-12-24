@@ -1,3 +1,4 @@
+import type { Word } from '@/lib/book'
 import type { ReadingTitle } from './api'
 
 const storageKey = 'passed-stories'
@@ -20,6 +21,15 @@ export function keepPassedStories(ids: number[]) {
 
 export function suggestedStories(readings: ReadingTitle[], learnedThroughPage: number) {
   return readings.filter(({ extra, finished, page }) => extra && !finished && page <= learnedThroughPage).reverse()
+}
+
+const fewestShared = 2
+
+export function storySharedBy(words: Pick<Word, 'headword' | 'story'>[], readings: ReadingTitle[], learnedThroughPage: number) {
+  const readable = readings.filter(({ extra, page }) => extra && page <= learnedThroughPage)
+  const shared = readable.map((story) => ({ story, headwords: [...new Set(words.filter((word) => word.story?.readingId === story.id).map(({ headword }) => headword))] }))
+  const best = shared.reduce<(typeof shared)[number] | null>((most, next) => (next.headwords.length > (most?.headwords.length ?? 0) ? next : most), null)
+  return best && best.headwords.length >= fewestShared ? best : null
 }
 
 export function nextStory(stories: ReadingTitle[], passed: number[]) {

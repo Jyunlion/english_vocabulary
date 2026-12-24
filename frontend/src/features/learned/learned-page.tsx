@@ -3,8 +3,9 @@ import { ChevronDown, ChevronLeft } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
-import { useAffixes } from '@/features/book/api'
+import { fromLearned, useAffixes, useReadings, type StudiedWord } from '@/features/book/api'
 import { useSavedWords, useSaveWord } from '@/features/book/saved-words'
+import { storySharedBy } from '@/features/book/stories'
 import { WordItem } from '@/features/book/word-item'
 import { allMeanings, relationLabel } from '@/lib/book'
 import { keptSummary, useSummary } from '@/lib/summary'
@@ -64,7 +65,7 @@ export function LearnedPage() {
                   </Fold>
                 )}
                 {forgottenLately.length > 0 && (
-                  <Fold title="最近 7 天忘過的" count={forgottenLately.length} practice="week" hasSound={canListen(forgottenLately)} hint="隔天以後複習時忘記的，學新單字當天忘的不算。">
+                  <Fold title="最近 7 天忘過的" count={forgottenLately.length} practice="week" hasSound={canListen(forgottenLately)} hint="隔天以後複習時忘記的，學新單字當天忘的不算。" extra={<SharedStory words={forgottenLately} learnedThroughPage={summary?.learnedThroughPage ?? 0} />}>
                     {forgottenLately.map((word) => (
                       <WordItem key={word.id} word={word} player={player} />
                     ))}
@@ -122,6 +123,24 @@ export function LearnedPage() {
         }
       </QueryState>
     </>
+  )
+}
+
+type SharedStoryProps = { words: StudiedWord[]; learnedThroughPage: number }
+
+function SharedStory({ words, learnedThroughPage }: SharedStoryProps) {
+  const { data: readings = [] } = useReadings()
+  const shared = storySharedBy(words, readings, learnedThroughPage)
+  if (!shared) return null
+  const { story, headwords } = shared
+  return (
+    <p className="mb-4 ml-4">
+      在短文裡再遇到{' '}
+      <span lang="en">{headwords.join(', ')}</span>：
+      <Link to={`/readings/${story.id}`} state={fromLearned} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
+        <span lang="en">{story.title}</span>
+      </Link>
+    </p>
   )
 }
 
@@ -195,9 +214,9 @@ function LearnedAffixes() {
   )
 }
 
-type FoldProps = { title: string; count: number; practiceCount?: number; startsOpen?: boolean; practice: string; hasSound: boolean; hint?: string; children: ReactNode[] }
+type FoldProps = { title: string; count: number; practiceCount?: number; startsOpen?: boolean; practice: string; hasSound: boolean; hint?: string; extra?: ReactNode; children: ReactNode[] }
 
-function Fold({ title, count, practiceCount = count, startsOpen = false, practice, hasSound, hint, children }: FoldProps) {
+function Fold({ title, count, practiceCount = count, startsOpen = false, practice, hasSound, hint, extra, children }: FoldProps) {
   const left = practiceLeft(practice)
   return (
     <details open={startsOpen} className="group/fold border-b">
@@ -219,6 +238,7 @@ function Fold({ title, count, practiceCount = count, startsOpen = false, practic
         )}
       </div>
       {hint && <p className="mb-4 ml-4">{hint}</p>}
+      {extra}
       <ul className="mb-4 ml-4 border-t">
         {children.map((child, index) => (
           <li key={index} className="border-b last:border-b-0">
