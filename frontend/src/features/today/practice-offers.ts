@@ -16,6 +16,7 @@ import type { Summary } from '@/lib/summary'
 export type Offer = { name: string; lead: string; action: string; to: string }
 
 const storageKey = 'passed-offers'
+const fewestForUses = 30
 
 export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summary): Offer[] | null {
   const { waiting } = useOutbox()
@@ -40,14 +41,14 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
   const standings = standingsByUse()
   const weakest = standings.length > 1 ? standings[0] : undefined
 
-  const uses = [
+  const uses = learnedCount < fewestForUses ? [] : [
     wordForms.length > 0 && { clue: 'word-form', name: 'word-forms', lead: '句子裡要用名詞、動詞還是形容詞？', action: `選詞性 ${wordForms.length} 題`, to: '/practice/word-forms' },
     patterns.length > 0 && { clue: 'preposition', name: 'patterns', lead: '學過的單字後面要接哪個介系詞？', action: `選介系詞 ${patterns.length} 題`, to: '/practice/patterns' },
     nearSynonyms.length > 0 && { clue: 'near-synonym', name: 'near-synonyms', lead: '中文意思很像的單字，句子裡該用哪一個？', action: `選單字 ${nearSynonyms.length} 題`, to: '/practice/near-synonyms' },
     listening > 0 && { clue: 'heard-sentence', name: 'listening', lead: '方便開聲音的話，聽一句例句，選出聽到的單字。', action: `聽 ${listening} 句`, to: '/practice/listening' },
   ].filter((use) => use !== false)
 
-  const canMix = learned.data !== undefined && canMixUses(learned.data)
+  const canMix = learnedCount >= fewestForUses && learned.data !== undefined && canMixUses(learned.data)
   const weakestMixed = learned.data && canMix ? weakestInMix(learned.data) : undefined
   const isMixFirst = weakestMixed !== undefined && weakestMixed.clue === weakest?.clue
   const weakestUse = isMixFirst ? undefined : uses.find(({ clue }) => clue === weakest?.clue)

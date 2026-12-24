@@ -5,12 +5,14 @@ import { CrashScreen } from '@/app/crash-screen'
 import { listenForInstallPrompt } from '@/lib/home-screen'
 import { reloadIntoNewVersion } from '@/lib/new-version'
 import { listenForProblems } from '@/lib/problems'
+import { applyTextSize } from '@/lib/text-size'
 import './index.css'
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   void navigator.serviceWorker.register('/service-worker.js').catch(() => undefined)
 }
 
+applyTextSize()
 listenForInstallPrompt()
 listenForProblems()
 reloadIntoNewVersion()

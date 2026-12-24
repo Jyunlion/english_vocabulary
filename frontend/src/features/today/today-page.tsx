@@ -43,7 +43,12 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
       )
     }
   }
-  return <QueryState query={summary}>{(data) => <Today summary={data} onSignedOut={onSignedOut} />}</QueryState>
+  return (
+    <>
+      <QueryState query={summary}>{(data) => <Today summary={data} onSignedOut={onSignedOut} />}</QueryState>
+      {summary.isError && <p className="mt-4">學過的紀錄都還在，也可以先到「全書」看單字、讀短文。</p>}
+    </>
+  )
 }
 
 function lastKnown() {

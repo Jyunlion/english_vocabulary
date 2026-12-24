@@ -36,6 +36,9 @@ func (s spelling) recognizableForms() []string {
 }
 
 func (s *Store) Similar(ctx context.Context, text string) ([]int64, error) {
+	if len(chineseCharacters(text)) > 0 {
+		return s.similarMeanings(ctx, text)
+	}
 	typed := strings.ToLower(text)
 	allowed := allowedTypos(typed)
 	if allowed == 0 {

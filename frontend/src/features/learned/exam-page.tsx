@@ -9,8 +9,10 @@ import { fromToday, type StudiedWord } from '@/features/book/api'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { studyDay } from '@/lib/kept-today'
+import { cn } from '@/lib/utils'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useReviewTomorrow } from './api'
+import { TranslationOnDemand } from '@/components/word/translation-on-demand'
 import { dayLabel } from './day-label'
 import { choose, drawQuestions, examSize, gainOverLast, goTo, keepExam, keptExam, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type Question } from './exam'
 import { useExamResults, useExamWords, useSubmitExam } from './exam-api'
@@ -133,7 +135,6 @@ type QuestionScreenProps = { exam: Exam; question: Question; onChanged: (exam: E
 
 function QuestionScreen({ exam, question: { headword, sentence, options }, onChanged }: QuestionScreenProps) {
   const heading = useTopOfScreen()
-  const [showsTranslation, setShowsTranslation] = useState(false)
   const isDoubleTap = useDoubleTap(exam.position)
   const unlessDoubleTap = useDoubleTapGuard(exam.position)
   const chosen = exam.answers[exam.position]
@@ -153,17 +154,11 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
   return (
     <>
       <div className="flex-1">
-        <section className="bg-field px-5 py-8 sm:px-8">
+        <section className={cn('bg-field px-5 sm:px-8', sentence ? 'py-5' : 'py-8')}>
           {sentence && (
-            <div className="mb-6">
+            <div className="mb-2">
               <BlankedSentence example={sentence} />
-              {showsTranslation ? (
-                <p className="mt-3 text-lg">{sentence.translation}</p>
-              ) : (
-                <Button variant="ghost" className="mt-2 -ml-4 h-11 text-base text-muted-foreground" onClick={() => setShowsTranslation(true)}>
-                  看句子的中文
-                </Button>
-              )}
+              <TranslationOnDemand>{sentence.translation}</TranslationOnDemand>
             </div>
           )}
           <h1 id="question" ref={heading} tabIndex={-1} className="text-xl leading-snug font-bold outline-none">
@@ -179,11 +174,14 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
             )}
           </h1>
         </section>
-        <div role="radiogroup" aria-labelledby="question" className="grid grid-cols-[minmax(0,1fr)] gap-3 px-5 py-6 sm:px-8">
+        <div role="radiogroup" aria-labelledby="question" className={cn('grid grid-cols-[minmax(0,1fr)] px-5 sm:px-8', sentence ? 'gap-2 py-4' : 'gap-3 py-6')}>
           {options.map(({ term, meaning }) => (
             <label
               key={term}
-              className="flex min-h-14 cursor-pointer items-center gap-4 rounded-md border px-5 py-3 text-lg hover:bg-muted has-checked:border-foreground has-checked:bg-muted has-checked:font-bold has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+              className={cn(
+                'flex cursor-pointer items-center gap-4 rounded-md border px-5 text-lg hover:bg-muted has-checked:border-foreground has-checked:bg-muted has-checked:font-bold has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50',
+                sentence ? 'min-h-12 py-2' : 'min-h-14 py-3',
+              )}
               onClick={(event) => {
                 if (isDoubleTap(event)) event.preventDefault()
               }}
@@ -211,7 +209,7 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
 }
 
 function Footer({ children }: { children: ReactNode }) {
-  return <footer className="sticky bottom-0 flex flex-wrap gap-3 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">{children}</footer>
+  return <footer className="sticky bottom-0 flex flex-wrap gap-3 border-t bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">{children}</footer>
 }
 
 function HandInScreen({ exam, onChanged, onHandedIn }: { exam: Exam; onChanged: (exam: Exam) => void; onHandedIn: () => void }) {
