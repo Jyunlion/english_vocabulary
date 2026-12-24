@@ -15,15 +15,18 @@ type Paragraph struct {
 }
 
 type ReadingTitle struct {
-	ID          int64  `json:"id"`
-	Title       string `json:"title"`
-	Translation string `json:"translation"`
-	Page        int    `json:"page"`
-	Extra       bool   `json:"extra"`
-	Own         bool   `json:"own"`
-	Finished    bool   `json:"finished"`
-	GapCount    int    `json:"gapCount"`
-	GapsRight   *int   `json:"gapsRight"`
+	ID              int64   `json:"id"`
+	Title           string  `json:"title"`
+	Translation     string  `json:"translation"`
+	Page            int     `json:"page"`
+	Extra           bool    `json:"extra"`
+	Own             bool    `json:"own"`
+	Finished        bool    `json:"finished"`
+	GapCount        int     `json:"gapCount"`
+	GapsRight       *int    `json:"gapsRight"`
+	GapsMissed      int     `json:"gapsMissed"`
+	QuestionsMissed int     `json:"questionsMissed"`
+	MissedOn        *string `json:"missedOn"`
 }
 
 type Reading struct {
@@ -86,17 +89,27 @@ func importReading(ctx context.Context, tx pgx.Tx, reading ImportReading) error 
 	return err
 }
 
-const titleColumns = `id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, jsonb_array_length(gaps),
-	(SELECT count(*) FILTER (WHERE is_right) FROM reading_answers WHERE reading_id = readings.id AND kind = 'passage-gap' HAVING count(*) > 0)`
+const (
+	titleColumns = `id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, jsonb_array_length(gaps),
+	gaps_right, coalesce(gaps_missed, 0), coalesce(questions_missed, 0), missed_on`
+	readingsWithAnswers = `readings LEFT JOIN (
+		SELECT reading_id,
+		       CASE WHEN bool_or(kind = 'passage-gap') THEN count(*) FILTER (WHERE kind = 'passage-gap' AND is_right) END AS gaps_right,
+		       count(*) FILTER (WHERE kind = 'passage-gap' AND NOT is_right AND NOT redone_right) AS gaps_missed,
+		       count(*) FILTER (WHERE kind = 'reading-question' AND NOT is_right AND NOT redone_right) AS questions_missed,
+		       to_char(max(coalesce(redone_on, answered_on)) FILTER (WHERE NOT is_right AND NOT redone_right), 'YYYY-MM-DD') AS missed_on
+		FROM reading_answers GROUP BY reading_id
+	) answers ON answers.reading_id = readings.id`
+)
 
 func (t *ReadingTitle) columns() []any {
-	return []any{&t.ID, &t.Title, &t.Translation, &t.Page, &t.Extra, &t.Own, &t.Finished, &t.GapCount, &t.GapsRight}
+	return []any{&t.ID, &t.Title, &t.Translation, &t.Page, &t.Extra, &t.Own, &t.Finished, &t.GapCount, &t.GapsRight, &t.GapsMissed, &t.QuestionsMissed, &t.MissedOn}
 }
 
 func (s *Store) Readings(ctx context.Context) ([]ReadingTitle, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT `+titleColumns+`
-		FROM readings ORDER BY page, id`)
+		FROM `+readingsWithAnswers+` ORDER BY page, id`)
 	if err != nil {
 		return nil, fmt.Errorf("list readings: %w", err)
 	}
@@ -107,7 +120,7 @@ func (s *Store) Reading(ctx context.Context, id int64) (Reading, error) {
 	var reading Reading
 	err := s.pool.QueryRow(ctx, `
 		SELECT `+titleColumns+`, paragraphs, questions, gaps
-		FROM readings WHERE id = $1`, id).
+		FROM `+readingsWithAnswers+` WHERE id = $1`, id).
 		Scan(append(reading.columns(), &reading.Paragraphs, &reading.Questions, &reading.Gaps)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Reading{}, ErrNotFound
@@ -162,7 +175,7 @@ func (s *Store) ReadingsWithWords(ctx context.Context) ([]ReadingWithWords, erro
 	}
 	rows, err := s.pool.Query(ctx, `
 		SELECT `+titleColumns+`, paragraphs, questions, gaps
-		FROM readings ORDER BY page, id`)
+		FROM `+readingsWithAnswers+` ORDER BY page, id`)
 	if err != nil {
 		return nil, fmt.Errorf("list whole readings: %w", err)
 	}

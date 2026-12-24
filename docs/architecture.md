@@ -78,7 +78,7 @@ erDiagram
 | `study` | `saved_words` | 讀文章時自己收的字 |
 | `study` | `activities` | 練習的每一題與讀完的每一篇 |
 | `study` | `use_answers` | 用法題每次第一次作答的結果，待考的題目和各題型成績由它算出來 |
-| `study` | `reading_answers` | 閱讀測驗與段落填空每一題第一次的對錯，重做不蓋掉，才看得出真的會不會 |
+| `study` | `reading_answers` | 閱讀測驗與段落填空每一題第一次的對錯，重做不蓋掉，才看得出真的會不會；第一次錯的另外記最後一次重做的日期和對錯 |
 | `study` | `exam_results` | 每次小考的日期、答對題數與總題數 |
 | `auth` | `sessions` | 只存 token 的雜湊 |
 
