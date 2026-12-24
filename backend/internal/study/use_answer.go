@@ -55,13 +55,8 @@ func (s *Service) RecordUse(ctx context.Context, id uuid.UUID, answer UseAnswer)
 	if !slices.Contains(useClues, answer.Clue) || answer.WordID <= 0 {
 		return ErrInvalidUse
 	}
-	err := pgx.BeginFunc(ctx, s.store.pool, func(tx pgx.Tx) error {
-		added, err := tx.Exec(ctx, `
-			INSERT INTO activities (id, kind, done_on) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, id, Practice, s.Today())
-		if err != nil || added.RowsAffected() == 0 {
-			return err
-		}
-		_, err = tx.Exec(ctx, `
+	err := s.recordAnswer(ctx, id, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `
 			INSERT INTO use_answers (id, word_id, clue, is_right, answered_on, answered_at)
 			SELECT $1, id, $3, $4, $5, $6 FROM words WHERE id = $2`,
 			id, answer.WordID, answer.Clue, answer.IsRight, s.Today(), s.now())
@@ -71,6 +66,17 @@ func (s *Service) RecordUse(ctx context.Context, id uuid.UUID, answer UseAnswer)
 		return fmt.Errorf("record use answer: %w", err)
 	}
 	return nil
+}
+
+func (s *Service) recordAnswer(ctx context.Context, id uuid.UUID, record func(pgx.Tx) error) error {
+	return pgx.BeginFunc(ctx, s.store.pool, func(tx pgx.Tx) error {
+		added, err := tx.Exec(ctx, `
+			INSERT INTO activities (id, kind, done_on) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, id, Practice, s.Today())
+		if err != nil || added.RowsAffected() == 0 {
+			return err
+		}
+		return record(tx)
+	})
 }
 
 func (s *Service) UseAnswers(ctx context.Context) (UseAnswers, error) {
@@ -94,7 +100,11 @@ func (s *Service) UseAnswers(ctx context.Context) (UseAnswers, error) {
 	rows, err = s.store.pool.Query(ctx, `
 		SELECT clue, is_right FROM (
 			SELECT id, clue, is_right, answered_at, row_number() OVER (PARTITION BY clue ORDER BY answered_at DESC, id DESC) AS place
-			FROM use_answers
+			FROM (
+				SELECT id, clue, is_right, answered_at FROM use_answers
+				UNION ALL
+				SELECT id, kind, is_right, answered_at FROM reading_answers
+			) answers
 		) recent
 		WHERE place <= $1 ORDER BY clue, place DESC`, listedUseResults)
 	if err != nil {
