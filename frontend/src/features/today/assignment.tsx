@@ -3,7 +3,7 @@ import { ExtraWordsButton } from '@/components/extra-words-button'
 import { Button } from '@/components/ui/button'
 import { minutesFor } from '@/lib/pace'
 import { useEnterToOpen } from '@/lib/shortcuts'
-import { cameBackAfterBreak, canLearnMore, describeBacklog, describeCatchingUp, inRound, isExtra, stepsInRound, type Summary } from '@/lib/summary'
+import { cameBackAfterBreak, canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, inRound, isExtra, reviewsTomorrow, stepsInRound, type Summary } from '@/lib/summary'
 import { PracticeOffer } from './practice-offer'
 
 const askedAgainLater = '學過的單字會在快忘記時再問你，通常隔幾天。'
@@ -18,7 +18,7 @@ export function Assignment({ summary }: { summary: Summary }) {
       <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
         <h1 className="text-3xl font-bold sm:text-4xl">{started ? '今天的份做完了' : '今天沒有要學的'}</h1>
         <p className="mt-3 text-lg">
-          {summary.dueTomorrow > 0 ? `明天要複習 ${summary.dueTomorrow} 個單字。` : `明天沒有要複習的單字。${summary.learnedCount > 0 ? askedAgainLater : ''}`}
+          {summary.dueTomorrow > 0 ? `明天要複習 ${reviewsTomorrow(summary)} 個單字。${describeLaterReviews(summary) ?? ''}` : `明天沒有要複習的單字。${summary.learnedCount > 0 ? askedAgainLater : ''}`}
         </p>
         {canLearnMore(summary) && (
           <div className="mt-7">

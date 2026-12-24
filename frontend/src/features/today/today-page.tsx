@@ -9,7 +9,7 @@ import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { isUnreachable } from '@/lib/api'
 import { useDeviceBackup } from '@/lib/device-backup'
 import { useOutbox } from '@/lib/outbox'
-import { inRound, keptSummary, useSummary, type Summary } from '@/lib/summary'
+import { finishedToday, inRound, keptSummary, useSummary, type Summary } from '@/lib/summary'
 import { useReconnect } from '@/lib/use-reconnect'
 import { Assignment } from './assignment'
 import { Attendance } from './attendance'
@@ -71,13 +71,15 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
       </section>
     )
   }
+  const isFinishDay = finishedToday(summary)
   return (
     <div className="space-y-10">
+      {isFinishDay && <BookProgress summary={summary} />}
       <Assignment summary={summary} />
       {summary.learnedCount === 0 && <TextSizeSelect />}
       <NextReading summary={summary} />
       <Attendance summary={summary} />
-      <BookProgress summary={summary} />
+      {!isFinishDay && <BookProgress summary={summary} />}
       {summary.learnedCount > 0 && <HomeScreenHint />}
       {summary.backupOverdue && <BackupReminder />}
       <Preferences onSignedOut={onSignedOut} />

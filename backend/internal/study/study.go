@@ -87,6 +87,13 @@ type Summary struct {
 	LatelyDays         int           `json:"latelyDays"`
 	DaysToFinishAtPace int           `json:"daysToFinishAtPace"`
 	DaysToCatchUp      int           `json:"daysToCatchUp"`
+	Finished           *Finished     `json:"finished,omitempty"`
+}
+
+type Finished struct {
+	Date          string `json:"date"`
+	ActiveDays    int    `json:"activeDays"`
+	SteadyReviews int    `json:"steadyReviews"`
 }
 
 type QueueItem struct {
@@ -373,6 +380,11 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	}
 	expected := projected.forecast()
 	summary.DaysToFinish, summary.DaysToCatchUp = expected.daysToFinish, expected.daysToCatchUp
+	if summary.WordCount > 0 && summary.LearnedCount == summary.WordCount {
+		if summary.Finished, err = s.finished(ctx, active, expected.steadyReviews); err != nil {
+			return Summary{}, err
+		}
+	}
 	summary.DaysToFinishAtPace = summary.DaysToFinish
 	summary.ActiveLately, summary.LatelyDays = recentAttendance(studyDays, p.today)
 	if summary.LatelyDays >= enoughPaceDays && summary.ActiveLately > 0 && summary.ActiveLately < summary.LatelyDays && summary.DaysToFinish < farthestProjectedDay {
@@ -382,6 +394,20 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	lastBackup, err := s.store.lastBackupOn(ctx)
 	summary.BackupOverdue = backupOverdue(lastBackup, studyDays, p.today)
 	return summary, err
+}
+
+func (s *Service) finished(ctx context.Context, active map[time.Time]bool, steadyReviews int) (*Finished, error) {
+	date, err := s.store.lastFirstRecall(ctx)
+	if err != nil {
+		return nil, err
+	}
+	finished := Finished{Date: date.Format(time.DateOnly), SteadyReviews: steadyReviews}
+	for day := range active {
+		if !day.After(date) {
+			finished.ActiveDays++
+		}
+	}
+	return &finished, nil
 }
 
 func sectionsFinishedOn(day time.Time, sections []book.Section, cards map[int64]card) []string {

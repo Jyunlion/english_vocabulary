@@ -125,7 +125,7 @@ export function LearnedPage() {
                     ))}
                   </Fold>
                 ))}
-                <UpcomingReviews upcoming={upcoming} today={today} />
+                <UpcomingReviews upcoming={upcoming} today={today} isLearning={summary?.notIntroduced !== 0} />
                 <p className="mt-6 text-muted-foreground">只列出最近 7 個有學新單字的日子。更早的單字可以在「全書」找。</p>
                 {player.failure && (
                   <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">

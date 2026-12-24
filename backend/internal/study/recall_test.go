@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
@@ -175,5 +176,23 @@ func TestWordsMissedLastTimeAreCountedWhenAskedAgain(t *testing.T) {
 	f.review(remembered, study.Recalled)
 	if got := f.summary().RecalledAgain; got != (study.RecalledAgain{Asked: 2, Recalled: 1}) {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestTheDayTheBookWasFinishedIsKept(t *testing.T) {
+	f := newFixture(t, 2)
+	items := f.queue()
+	f.learn(items[0].Word.ID)
+	if got := f.summary().Finished; got != nil {
+		t.Fatalf("got %+v before the last word", got)
+	}
+	f.now = f.now.AddDate(0, 0, 3)
+	finishedOn := f.now.Format(time.DateOnly)
+	f.learn(items[1].Word.ID)
+	f.now = f.now.AddDate(0, 0, 20)
+	f.review(items[0].Word.ID, study.Recalled)
+	got := f.summary().Finished
+	if got == nil || got.Date != finishedOn || got.ActiveDays != 2 {
+		t.Fatalf("got %+v, want 2 days until %s", got, finishedOn)
 	}
 }

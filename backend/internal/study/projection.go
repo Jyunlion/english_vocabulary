@@ -18,6 +18,8 @@ const (
 	assumedReviews       = 100.0
 	assumedNewWords      = 30.0
 	worstMemoryQuality   = 0.7
+	steadyFromDay        = 60
+	steadyDays           = 30
 )
 
 type projection struct {
@@ -150,6 +152,7 @@ func (s *Store) memoryQuality(ctx context.Context, since time.Time) (float64, er
 type forecast struct {
 	daysToFinish   int
 	daysToCatchUp  int
+	steadyReviews  int
 	unseenByTarget int
 }
 
@@ -162,7 +165,8 @@ func (p projection) daysToFinish() int {
 
 func (p projection) forecast() forecast {
 	projected := forecast{daysToFinish: farthestProjectedDay, daysToCatchUp: farthestProjectedDay, unseenByTarget: p.unseen}
-	if p.unseen == 0 || p.settings.newPerDay == 0 {
+	hasFinished := p.unseen == 0
+	if hasFinished || p.settings.newPerDay == 0 {
 		projected.daysToFinish = 0
 	}
 	cards := slices.Clone(p.cards)
@@ -173,6 +177,7 @@ func (p projection) forecast() forecast {
 	}
 	freshShare := float64(p.fresh) / float64(max(p.unseen, 1))
 	forgetting, added, known, attended := 0.0, 0.0, 0.0, 1-p.attendance
+	steadyTotal := 0
 	for day := range farthestProjectedDay {
 		if attended += p.attendance; attended < 1 {
 			continue
@@ -186,6 +191,9 @@ func (p projection) forecast() forecast {
 		}
 		if len(due) == reviews {
 			projected.daysToCatchUp = min(projected.daysToCatchUp, day)
+		}
+		if day >= steadyFromDay && day < steadyFromDay+steadyDays {
+			steadyTotal += reviews
 		}
 		for _, i := range due[:reviews] {
 			forgetting += 1 - p.memory*cards[i].recallChance(today)
@@ -203,7 +211,9 @@ func (p projection) forecast() forecast {
 		if p.unseen == 0 {
 			projected.daysToFinish = min(projected.daysToFinish, day)
 		}
-		if projected.daysToFinish < farthestProjectedDay && projected.daysToCatchUp < farthestProjectedDay {
+		isSteadyKnown := !hasFinished || day >= steadyFromDay+steadyDays-1
+		projected.steadyReviews = int(math.Round(float64(steadyTotal) / steadyDays))
+		if projected.daysToFinish < farthestProjectedDay && projected.daysToCatchUp < farthestProjectedDay && isSteadyKnown {
 			return projected
 		}
 		for added += float64(introduced) * freshShare; added >= 1; added-- {

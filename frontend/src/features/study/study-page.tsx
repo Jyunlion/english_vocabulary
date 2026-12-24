@@ -13,7 +13,7 @@ import { api } from '@/lib/api'
 import { recordStep } from '@/lib/pace'
 import { hasChosenReviewStyle, isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle } from '@/lib/review-style'
 import { useReturnAfterLongAway } from '@/lib/use-return'
-import { canLearnMore, describeBacklog, describeJourney, describeWeek, hasFinishedBook, inRound, describeRecalledAgain, overcomeWords, useSummary } from '@/lib/summary'
+import { canLearnMore, describeBacklog, describeJourney, describeLaterReviews, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, overcomeWords, reviewsTomorrow, useSummary } from '@/lib/summary'
 import { PracticeOffer } from '@/features/today/practice-offer'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
@@ -238,11 +238,11 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
     <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
       <h1 className="text-3xl font-bold">{finishedBook ? '整本書學完了' : isOffline || remaining > 0 ? '這一輪做完了' : '今天的份做完了'}</h1>
       {finishedBook && <p className="mt-3 text-lg">{describeJourney(finishedBook)}</p>}
-      {finishedBook && <p className="mt-3 text-lg">接下來不用再學新的，每天打開做完複習就好{finishedBook.dueTomorrow > 0 && `，明天是 ${finishedBook.dueTomorrow} 個`}。還沒記牢的會比較常出現。</p>}
+      {finishedBook && <p className="mt-3 text-lg">接下來不用再學新的，每天打開做完複習就好{finishedBook.dueTomorrow > 0 && `，明天是 ${reviewsTomorrow(finishedBook)} 個`}。{describeLaterReviews(finishedBook)}</p>}
       {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
       {repeated > 0 && <p className="mt-3 text-lg">想起的單字裡，有 {repeated} 個在書裡又出現一次，也算進學過的個數。</p>}
-      {recalledAgain && <p className="mt-3 text-lg">{recalledAgain}</p>}
-      {overcome && (
+      {recalledAgain && !finishedBook && <p className="mt-3 text-lg">{recalledAgain}</p>}
+      {overcome && !finishedBook && (
         <p className="mt-3 text-lg">
           以前常忘的{' '}
           <strong lang="en">{overcome.named.join(', ')}</strong>

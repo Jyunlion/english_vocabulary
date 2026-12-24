@@ -164,6 +164,14 @@ test('finishing the whole book is told on the start page', async () => {
   expect(screen.getByText('從 2026 年 1 月 5 日開始，來學了 40 天，20 個單字都學過了，其中 12 個已經記牢，預計隔三個星期還想得起來。')).toBeInTheDocument()
 })
 
+test('the day the book is finished is kept, and comes first on that day', async () => {
+  const finished = { date: summary.date, activeDays: 38, steadyReviews: 0 }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 20, notIntroduced: 0, finished } }]
+  open('/')
+  const journey = await screen.findByText(/^從 2026 年 1 月 5 日開始，.*學完，中間來學了 38 天，20 個單字都學過了/)
+  expect(journey.closest('section')).toBe(document.querySelector('main section'))
+})
+
 test('signing out other devices asks first', async () => {
   replies['DELETE /api/sessions/others'] = [{ status: 204 }]
   open('/')
