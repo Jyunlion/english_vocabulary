@@ -1,0 +1,64 @@
+import { Link } from 'react-router'
+import { Button } from '@/components/ui/button'
+import type { StudiedWord } from '@/features/book/api'
+import { allMeanings } from '@/lib/book'
+import { useReviewTomorrow } from './api'
+import { readingPath } from './kept-practice'
+
+type FinishedProps = { total: number; missed: StudiedWord[]; leaveTo: string; asksUse: boolean; canSchedule: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
+
+export function PracticeFinished({ total, missed, leaveTo, asksUse, canSchedule, isScheduled, onScheduled, onRepeat }: FinishedProps) {
+  const missedInBook = missed.filter(({ isSaved }) => !isSaved)
+  const review = useReviewTomorrow(onScheduled)
+  const isAskedForTomorrow = isScheduled || review.isSuccess
+  return (
+    <section className="mx-5 mt-6 mb-10 bg-field px-5 py-10 sm:mx-8 sm:px-8">
+      <h1 className="text-3xl font-bold">{total > 0 ? '練習完了' : '沒有可以練習的單字'}</h1>
+      {total > 0 && (
+        <p className="mt-3 text-lg">
+          {missed.length === 0 ? `${total} 個都一次就記得。` : `${total} 個裡，一次就記得 ${total - missed.length} 個。還不熟的是：`}
+        </p>
+      )}
+      {missed.length > 0 && (
+        <ul className="mt-3 divide-y border-y border-foreground/20">
+          {missed.map(({ id, headword, senses }) => (
+            <li key={id} className="py-2">
+              <span lang="en" className="mr-3 text-lg font-bold break-words">
+                {headword}
+              </span>
+              {allMeanings(senses)}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p role="status" className="mt-3">
+        {asksUse ? (missed.length > 0 ? '答錯的，明天做完今天的份後會用同一種題目再考一次。' : '練習不影響原本的複習安排，該複習時還是會出現。') : isAskedForTomorrow ? '好，明天會先複習這幾個。答錯表示還不熟，先不算記牢。' : canSchedule ? '練習不影響原本的複習安排，該複習時還是會出現。' : '一次就記得的過一個月再問一次，還不熟的下次練習就會再出現。'}
+      </p>
+      {review.error && (
+        <p role="alert" className="mt-3 text-destructive">
+          {review.error.message}
+        </p>
+      )}
+      <div className="mt-7 flex flex-wrap gap-3">
+        {missed.length > 0 && (
+          <Button className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" onClick={() => onRepeat(missed)}>
+            再練這 {missed.length} 個
+          </Button>
+        )}
+        {canSchedule && missedInBook.length > 0 && !isAskedForTomorrow && (
+          <Button variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" disabled={review.isPending} onClick={() => review.mutate(missedInBook.map(({ id }) => id))}>
+            明天複習這 {missedInBook.length} 個
+          </Button>
+        )}
+        <Button asChild variant={missed.length > 0 ? 'outline' : 'default'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
+          <Link to="/">回到今天</Link>
+        </Button>
+        {leaveTo !== '/' && (
+          <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
+            <Link to={leaveTo}>{leaveTo === '/learned' ? '練別組' : leaveTo === '/calendar' ? '回到學習紀錄' : leaveTo === '/affixes' ? '回到一覽表' : leaveTo === '/exam' ? '回到小考' : leaveTo.startsWith(readingPath('')) ? '回到短文' : '回到這一組'}</Link>
+          </Button>
+        )}
+      </div>
+    </section>
+  )
+}
