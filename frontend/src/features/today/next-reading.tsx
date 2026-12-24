@@ -13,7 +13,7 @@ const listNames: Record<string, string> = { forgotten: '常忘記的', lookalike
 export function NextReading({ summary }: { summary: Summary }) {
   const { data: readings } = useReadings()
   const [passed, setPassed] = useState(passedStories)
-  const stories = suggestedStories(readings ?? [], summary.learnedThroughPage)
+  const stories = suggestedStories(readings ?? [], summary)
   const next = nextStory(stories, passed)
   const pasteLink = (
     <Button asChild variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground">
@@ -75,6 +75,7 @@ export function NextReading({ summary }: { summary: Summary }) {
               {next.title}
             </span>
             {next.translation}
+            {(next.gapCount ?? 0) > 0 && <span className="block text-muted-foreground">有段落填空 {next.gapCount} 格</span>}
           </span>
           <ChevronRight aria-hidden className="size-5 shrink-0" />
         </Link>

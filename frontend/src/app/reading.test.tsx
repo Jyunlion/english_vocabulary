@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
@@ -185,6 +185,8 @@ test('the questions about a story can be answered, left for the text and continu
   await waitFor(() => expect(answersCounted()).toBe(1))
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一題' }))
+  await userEvent.click(screen.getByRole('button', { name: '看短文' }))
+  expect(screen.getByRole('button', { name: '收起短文' })).toHaveAttribute('aria-expanded', 'true')
   await userEvent.click(screen.getByRole('link', { name: '回去看短文' }))
   await userEvent.click(await screen.findByRole('link', { name: '接著做閱讀測驗，還剩 1 題' }))
   expect(screen.getByRole('heading', { name: 'Where did it fall?' })).toBeInTheDocument()
@@ -293,6 +295,10 @@ test('a passage is offered before reading, filled blank by blank, left, and expl
   open('/readings/3')
   await userEvent.click(await screen.findByRole('link', { name: '先不看，做段落填空' }))
   expect(await screen.findByRole('heading', { name: '段落填空' })).toHaveFocus()
+  await userEvent.click(screen.getByRole('button', { name: '第 2 格，還沒填' }))
+  act(() => window.history.back())
+  await waitFor(() => expect(screen.queryByRole('region', { name: '第 2 格' })).not.toBeInTheDocument())
+  expect(screen.getByRole('heading', { name: '段落填空' })).toBeInTheDocument()
   expect(screen.getByText(/The bakery opened/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '第 1 格，還沒填' }))
   expect(within(screen.getByRole('region', { name: '第 1 格' })).getAllByRole('listitem')).toHaveLength(4)
@@ -310,6 +316,10 @@ test('a passage is offered before reading, filled blank by blank, left, and expl
   expect(screen.getByText('說明開門的時間。')).toBeInTheDocument()
   expect(screen.getByText('後面是子音開頭。')).toBeInTheDocument()
   await waitFor(() => expect(answersCounted()).toBe(2))
+  expect(requests.flatMap(({ key, body }) => (key.includes('/reading-answers/') ? [body] : []))).toEqual([
+    { readingId: 3, kind: 'passage-gap', place: 1, isRight: false },
+    { readingId: 3, kind: 'passage-gap', place: 2, isRight: true },
+  ])
   expect(changesSent()).toEqual(['PUT /api/readings/3/finished'])
   await userEvent.click(screen.getByRole('link', { name: '回到短文' }))
   await userEvent.click(await screen.findByRole('link', { name: '看段落填空的結果' }))

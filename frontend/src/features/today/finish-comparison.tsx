@@ -7,19 +7,19 @@ import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
 import { finishDate, type Summary } from '@/lib/summary'
+import { keepTargetDate, keptTargetDate } from '@/lib/target-date'
 import { cn } from '@/lib/utils'
 import { daysUntil, describeTarget, shortDate, type Change, type FinishOptions, type Option } from './finish-target'
 
 const noticeableDays = 21
 const everyDay = 7
-const targetKey = 'target-date'
 const weeks = [everyDay, 5, 3, 2]
 
 export function FinishComparison({ summary, onChange }: { summary: Summary; onChange: (change: Change) => void }) {
   const { date, newPerDay, reviewsPerRound } = summary
   const [isOpen, setIsOpen] = useState(false)
   const [daysPerWeek, setDaysPerWeek] = useState(everyDay)
-  const [target, setTarget] = useState(() => localStorage.getItem(targetKey) ?? '')
+  const [target, setTarget] = useState(keptTargetDate)
   const upcoming = target > date ? target : ''
   const options = useQuery({
     queryKey: ['summary', 'finish-options', newPerDay, reviewsPerRound, daysPerWeek, upcoming],
@@ -30,8 +30,7 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
 
   function chooseTarget(day: string) {
     setTarget(day)
-    if (day) localStorage.setItem(targetKey, day)
-    else localStorage.removeItem(targetKey)
+    keepTargetDate(day)
   }
 
   return (

@@ -13,7 +13,8 @@ import { cn } from '@/lib/utils'
 import { createUUID } from '@/lib/uuid'
 import { AnsweredOption } from './choice-card'
 import { answerPath, readingPath } from './kept-practice'
-import { keepAttempt, keptAttempt, missedQuestions, moveOn, optionsOf, pick, startAttempt, undoPick, type Attempt } from './kept-questions'
+import { isAnswerOption, keepAttempt, keptAttempt, missedQuestions, moveOn, optionsOf, pick, startAttempt, undoPick, type Attempt } from './kept-questions'
+import { saveReadingAnswer } from './reading-answers'
 
 export function QuestionsPage() {
   const { readingId = '' } = useParams()
@@ -43,6 +44,7 @@ type QuizProps = { readingId: number; questions: Question[]; paragraphs: Paragra
 function Quiz({ readingId, questions, paragraphs, isFinished, isListening, leaveTo }: QuizProps) {
   const [attempt, setAttempt] = useState(() => keptAttempt(readingId, questions.length) ?? startAttempt(questions))
   const [turn, setTurn] = useState(0)
+  const [showsPassage, setShowsPassage] = useState(false)
   const { orders, answers, current } = attempt
   const markFinished = useMarkFinished()
   const total = questions.length
@@ -61,7 +63,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, leave
 
   function choose(option: number) {
     const answerId = createUUID()
-    saveLater(answerPath(answerId), 'PUT')
+    saveReadingAnswer(answerId, { readingId, kind: 'reading-question', place: current + 1, isRight: isAnswerOption(option) })
     update(pick(attempt, option, answerId))
     if (left === 1 && !isFinished) markFinished(readingId)
   }
@@ -83,8 +85,13 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, leave
         onUndo={answers.length > 0 ? undo : null}
       />
       {question ? (
-        <BesidePassage paragraphs={isListening ? null : paragraphs}>
-          <Button asChild variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3">
+        <BesidePassage paragraphs={isListening ? null : paragraphs} isOpen={showsPassage}>
+          {!isListening && (
+            <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3 lg:hidden" aria-expanded={showsPassage} onClick={() => setShowsPassage(!showsPassage)}>
+              {showsPassage ? '收起短文' : '看短文'}
+            </Button>
+          )}
+          <Button asChild variant="ghost" className={cn('mr-1 mb-1 h-11 self-end text-base sm:mr-3', !isListening && 'hidden lg:inline-flex')}>
             <Link to={isListening ? `${leaveTo}/listening` : leaveTo} state={isListening ? null : fromQuestions}>{isListening ? '再聽一次' : '回去看短文'}</Link>
           </Button>
           <QuestionCard
@@ -106,11 +113,11 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, leave
   )
 }
 
-function BesidePassage({ paragraphs, children }: { paragraphs: Paragraph[] | null; children: ReactNode }) {
+function BesidePassage({ paragraphs, isOpen, children }: { paragraphs: Paragraph[] | null; isOpen: boolean; children: ReactNode }) {
   if (!paragraphs) return children
   return (
     <div className="flex flex-1 flex-col lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
-      <section aria-label="短文" tabIndex={0} lang="en" className="hidden space-y-5 overflow-y-auto px-8 pb-10 text-lg leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 lg:sticky lg:top-0 lg:block lg:max-h-dvh">
+      <section aria-label="短文" tabIndex={0} lang="en" className={cn('sticky top-0 z-10 max-h-[45dvh] space-y-5 overflow-y-auto overscroll-contain border-b-4 border-foreground bg-background px-5 pt-3 pb-5 text-lg leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-8 lg:block lg:max-h-dvh lg:border-b-0 lg:px-8 lg:pt-0 lg:pb-10', !isOpen && 'hidden')}>
         {paragraphs.map(({ text }, index) => (
           <p key={index}>{text}</p>
         ))}

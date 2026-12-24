@@ -89,7 +89,7 @@ function ReadingList({ title, readings, learnedThroughPage = Infinity }: Reading
 }
 
 export function ReadingLink({ reading, learnedThroughPage = Infinity }: { reading: ReadingTitle; learnedThroughPage?: number }) {
-  const { id, title, translation, page, finished } = reading
+  const { id, title, translation, page, finished, gapCount = 0, gapsRight = null } = reading
   return (
     <Link to={`/readings/${id}`} className="block py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
       <span lang="en" className="block text-lg font-bold">
@@ -97,6 +97,7 @@ export function ReadingLink({ reading, learnedThroughPage = Infinity }: { readin
       </span>
       {translation}
       {finished && <span className="block text-muted-foreground">讀過了</span>}
+      {gapCount > 0 && <span className="block text-muted-foreground">{gapsRight === null ? `有段落填空 ${gapCount} 格` : `段落填空 ${gapCount} 格，第一次對 ${gapsRight} 格`}</span>}
       {!finished && savedPlace(id) > 0 && <span className="block text-muted-foreground">讀到一半</span>}
       {!finished && learnedThroughPage < Infinity && page <= learnedThroughPage && <span className="block font-bold">單字都學過了，現在就能讀</span>}
       {!finished && page > learnedThroughPage && (

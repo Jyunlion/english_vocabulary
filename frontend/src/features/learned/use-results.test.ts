@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest'
-import { countUseAnswer, standingsByUse, uncountUseAnswer, weakestUse } from './use-results'
+import { allStandings, countUseAnswer, replaceUseResults, standingsByUse, uncountUseAnswer, weakestUse } from './use-results'
 
 beforeEach(() => localStorage.clear())
 
@@ -16,6 +16,15 @@ test('the kind answered worst comes first, and too few answers say nothing', () 
     { clue: 'word-form', name: '選詞性', right: 4, total: 12 },
     { clue: 'preposition', name: '選介系詞', right: 9, total: 10 },
   ])
+})
+
+test('reading exercises are listed with the others but never offered as word practice', () => {
+  replaceUseResults({ 'passage-gap': [false, false, true], preposition: [true, true, false] })
+  expect(allStandings(3)).toEqual([
+    { clue: 'passage-gap', name: '段落填空', right: 1, total: 3 },
+    { clue: 'preposition', name: '選介系詞', right: 2, total: 3 },
+  ])
+  expect(standingsByUse(3)).toMatchObject([{ clue: 'preposition' }])
 })
 
 test('only the latest answers count and an undone answer is taken back', () => {

@@ -3,6 +3,7 @@ import { Check, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { splitTrailingMarks } from '@/lib/book'
+import { useBackToClose } from '@/lib/use-back-to-close'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
 import { emptyPlaces } from './blanks'
@@ -57,7 +58,9 @@ type BlankFillingProps<T extends Value> = {
 }
 
 export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers, optionsOf, isShared = false, onChanged, onChecked }: BlankFillingProps<T>) {
-  const [active, setActive] = useState<number | null>(null)
+  const [opened, setOpened] = useState<number | null>(null)
+  const [isPanelOpen, openPanel, closePanel] = useBackToClose()
+  const active = isPanelOpen ? opened : null
   const [isAsking, setIsAsking] = useState(false)
   const [message, setMessage] = useState('')
   const heading = useTopOfScreen()
@@ -76,13 +79,14 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
   }, [active])
 
   function open(blank: number) {
-    setActive(blank)
+    setOpened(blank)
+    openPanel()
     setIsAsking(false)
   }
 
   function close() {
     if (active !== null) buttons.current[active]?.focus({ preventScroll: true })
-    setActive(null)
+    closePanel()
   }
 
   function choose(blank: number, value: T | null) {
@@ -97,9 +101,9 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
         isFull ? '每一格都填好了，可以對答案。' : '',
       ].join(''),
     )
-    if (value !== null && !isFull) return setActive(left.find((empty) => empty > blank) ?? left[0])
+    if (value !== null && !isFull) return setOpened(left.find((empty) => empty > blank) ?? left[0])
     buttons.current[blank]?.focus({ preventScroll: true })
-    if (isFull) setActive(null)
+    if (isFull) closePanel()
   }
 
   return (

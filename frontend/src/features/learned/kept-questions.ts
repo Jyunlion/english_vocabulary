@@ -31,6 +31,10 @@ export function optionsOf({ answer, distractors }: Question, order: number[]) {
   return order.map((option) => ({ option, text: texts[option], isAnswer: option === answerOption }))
 }
 
+export function isAnswerOption(option: number) {
+  return option === answerOption
+}
+
 export function pick(attempt: Attempt, option: number, answerId: string): Attempt {
   return { ...attempt, answers: [...attempt.answers, { option, answerId }] }
 }
