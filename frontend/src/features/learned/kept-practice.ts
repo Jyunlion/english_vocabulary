@@ -138,12 +138,16 @@ export function answer(practice: Practice, forgot: boolean, details: Pick<Step, 
 export function onlyThoseWith(material: (word: StudiedWord) => unknown, clue: SingleClue, practice: Practice): Practice {
   const pending = practice.pending.filter(material)
   const skipped = practice.pending.filter((word) => !material(word)).map(({ id }) => id)
-  return { ...practice, clue, pending, skipped, total: practice.total - skipped.length }
+  return { ...practice, clue, pending, skipped, total: practice.total - neverMissed(skipped, practice) }
 }
 
 export function withSkippedWords({ skipped = [], ...practice }: Practice, words: StudiedWord[]): Practice {
   const returning = words.filter(({ id }) => skipped.includes(id))
-  return { ...practice, clue: null, pending: [...practice.pending, ...returning], total: practice.total + returning.length }
+  return { ...practice, clue: null, pending: [...practice.pending, ...returning], total: practice.total + neverMissed(skipped, practice) }
+}
+
+function neverMissed(ids: number[], { missed }: Pick<Practice, 'missed'>) {
+  return ids.filter((id) => !missed.includes(id)).length
 }
 
 export function undoAnswer(practice: Practice, words: StudiedWord[]): Practice {
@@ -154,6 +158,7 @@ export function undoAnswer(practice: Practice, words: StudiedWord[]): Practice {
   return {
     ...practice,
     steps,
+    ...(practice.skipped && { skipped: practice.skipped.filter((id) => id !== word.id) }),
     pending: [word, ...practice.pending.filter(({ id }) => id !== word.id)],
     missed: step.forgot && !step.wasMissed ? practice.missed.filter((id) => id !== word.id) : practice.missed,
   }

@@ -78,6 +78,19 @@ test('words without a preposition are skipped and come back with another kind of
   expect(withSkippedWords(changed, mixed)).toEqual(changed)
 })
 
+test('words missed before being skipped still count as missed', () => {
+  const pattern = { phrase: 'lean on', meaning: '靠著', text: 'We lean on walls.', translation: '我們靠著牆。', focus: ['on'], wrong: ['of', 'by', 'to'] }
+  const mixed = words.map((word) => (word.id === 2 ? { ...word, pattern } : word))
+  const missedAll = words.reduce((practice) => answer(practice, true), startPractice(mixed, 'word'))
+  const skipping = onlyThoseWith(({ pattern }) => pattern, 'preposition', missedAll)
+  expect(skipping).toMatchObject({ total: 3, pending: [{ id: 2 }] })
+  const finished = answer(skipping, false)
+  expect(finished.total - finished.missed.length).toBe(0)
+  expect(withSkippedWords(skipping, mixed).total).toBe(3)
+  const undone = undoAnswer(skipping, mixed)
+  expect(withSkippedWords(undone, mixed).pending.map(({ id }) => id).toSorted()).toEqual([1, 2, 3])
+})
+
 test('the kind of practice used last is offered first, unless only some words have it', () => {
   const choices = (['word', 'mixed', 'choice', 'preposition'] as const).map((clue) => ({ clue }))
   expect(lastClueFirst(choices)).toEqual(choices)
