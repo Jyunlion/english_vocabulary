@@ -145,3 +145,34 @@ func TestNearSynonymsAreListedOnceTwoOfAGroupWereReviewed(t *testing.T) {
 		t.Fatalf("got %v", got)
 	}
 }
+
+func TestReviewedWordsWithExercisesAreListedLatestFirst(t *testing.T) {
+	f := newFixture(t, 4)
+	form := func(headword string) book.ImportWordForm {
+		forms := []book.Form{}
+		for _, term := range []string{headword, "one", "two", "three"} {
+			forms = append(forms, book.Form{Term: term, Sense: book.Sense{PartOfSpeech: "名", Meaning: "意思"}})
+		}
+		return book.ImportWordForm{Headword: headword, WordForm: book.WordForm{Text: "Say " + headword + ".", Translation: "說。", Focus: []string{headword}, Forms: forms, Reason: "理由。"}}
+	}
+	pattern := book.ImportPattern{Headword: "word000", Pattern: book.Pattern{Phrase: "word000 at", Meaning: "意思", Text: "Say word000 at noon.", Translation: "說。", Focus: []string{"at"}, Wrong: []string{"of", "by", "to"}}}
+	file := book.ImportFile{WordForms: []book.ImportWordForm{form("word000"), form("word001"), form("word003")}, Patterns: []book.ImportPattern{pattern}}
+	if err := book.NewStore(f.pool).Import(context.Background(), file); err != nil {
+		t.Fatal(err)
+	}
+	items := f.queue()
+	for _, item := range items {
+		f.introduce(item.Word.ID)
+	}
+	f.review(items[0].Word.ID, study.Recalled)
+	f.review(items[2].Word.ID, study.Recalled)
+	f.now = f.now.AddDate(0, 0, 1)
+	f.review(items[1].Word.ID, study.Recalled)
+	learned := f.learned()
+	if got := learned.WordForms; len(got) != 2 || got[0].Headword != "word001" || got[1].Headword != "word000" {
+		t.Errorf("got %+v", got)
+	}
+	if got := learned.Patterns; len(got) != 1 || got[0].Headword != "word000" {
+		t.Errorf("got %+v", got)
+	}
+}

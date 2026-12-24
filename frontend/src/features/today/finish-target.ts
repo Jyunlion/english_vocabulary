@@ -3,19 +3,21 @@ import { finishDate, type Summary } from '@/lib/summary'
 export type Option = { count: number; days: number; learnedByTarget?: number }
 export type FinishOptions = { newPerDay: Option[]; reviewsPerRound: Option[] }
 
-export function describeTarget({ newPerDay, reviewsPerRound }: FinishOptions, summary: Pick<Summary, 'date' | 'newPerDay' | 'wordCount'>, target: string) {
+export type Change = { newPerDay: number } | { reviewsPerRound: number }
+
+export function describeTarget({ newPerDay, reviewsPerRound }: FinishOptions, summary: Pick<Summary, 'date' | 'newPerDay' | 'wordCount'>, target: string): { text: string; change?: Change } {
   const day = shortDate(target)
   const finishesInTime = ({ days }: Option) => days > 0 && days < daysUntil(summary.date, target)
   const now = newPerDay.find(({ count }) => count === summary.newPerDay)
-  if (now && finishesInTime(now)) return `照現在的個數，${day} 前學得完整本。`
+  if (now && finishesInTime(now)) return { text: `照現在的個數，${day} 前學得完整本。` }
   const left = now?.learnedByTarget === undefined ? '' : `照現在的個數，${day} 前大約學過 ${now.learnedByTarget} 個，還差 ${summary.wordCount - now.learnedByTarget} 個。`
   const moreWords = newPerDay.find(finishesInTime)
-  if (moreWords) return `${left}每天新單字改成 ${moreWords.count} 個就學得完整本。`
+  if (moreWords) return { text: `${left}每天新單字改成 ${moreWords.count} 個就學得完整本。`, change: { newPerDay: moreWords.count } }
   const moreReviews = reviewsPerRound.find(finishesInTime)
-  if (moreReviews) return `${left}每輪複習改成 ${moreReviews.count} 個就學得完整本。`
+  if (moreReviews) return { text: `${left}每輪複習改成 ${moreReviews.count} 個就學得完整本。`, change: { reviewsPerRound: moreReviews.count } }
   const possible = [...newPerDay, ...reviewsPerRound].map(({ days }) => days).filter((days) => days > 0)
   const soonest = finishDate(summary.date, Math.min(...possible))
-  return `${left}只調其中一個個數，${day} 前還學不完整本${soonest === '三年以上' ? '' : `，最早大約 ${soonest}學完`}。`
+  return { text: `${left}只調其中一個個數，${day} 前還學不完整本${soonest === '三年以上' ? '' : `，最早大約 ${soonest}學完`}。` }
 }
 
 export function shortDate(day: string) {

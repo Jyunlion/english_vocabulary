@@ -14,6 +14,8 @@ export type Learned = {
   oftenForgotten: ForgottenWord[]
   lookalikes: LookalikeWord[]
   nearSynonyms?: StudiedWord[]
+  patterns?: StudiedWord[]
+  wordForms?: StudiedWord[]
   forgottenLately: ForgottenWord[]
   sectionsLately: { id: number; affix: string; count: number }[]
   recall: { reviewed: number; remembered: number }
@@ -22,11 +24,13 @@ export type Learned = {
   upcoming: { date: string; count: number }[]
 }
 
-export function chosenWords({ days, oftenForgotten, forgottenLately, lookalikes, nearSynonyms }: Learned, chosen: string): StudiedWord[] {
+export function chosenWords({ days, oftenForgotten, forgottenLately, lookalikes, nearSynonyms, patterns, wordForms }: Learned, chosen: string): StudiedWord[] {
   if (chosen === 'forgotten') return oftenForgotten
   if (chosen === 'week') return forgottenLately
   if (chosen === 'lookalikes') return lookalikes
   if (chosen === 'near-synonyms') return nearSynonyms ?? []
+  if (chosen === 'patterns') return patterns ?? []
+  if (chosen === 'word-forms') return wordForms ?? []
   if (chosen === 'recent') return days.flatMap(({ words }) => words)
   return days.find(({ date }) => date === chosen)?.words ?? []
 }

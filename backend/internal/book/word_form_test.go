@@ -9,7 +9,7 @@ import (
 	"github.com/Jyunlion/english_vocabulary/backend/internal/postgres/postgrestest"
 )
 
-const alphaForm = `{"headword":"alpha","text":"We walk alphaly home.","translation":"我們甲地走回家。","focus":["alphaly"],"forms":[{"term":"alpha","partOfSpeech":"名","meaning":"甲"},{"term":"alphaly","partOfSpeech":"副","meaning":"甲地"},{"term":"alphaic","partOfSpeech":"形","meaning":"甲的"},{"term":"alphaize","partOfSpeech":"動","meaning":"變甲"}]}`
+const alphaForm = `{"headword":"alpha","text":"We walk alphaly home.","translation":"我們甲地走回家。","focus":["alphaly"],"forms":[{"term":"alpha","partOfSpeech":"名","meaning":"甲"},{"term":"alphaly","partOfSpeech":"副","meaning":"甲地"},{"term":"alphaic","partOfSpeech":"形","meaning":"甲的"},{"term":"alphaize","partOfSpeech":"動","meaning":"變甲"}],"reason":"修飾動詞。"}`
 
 func TestWordFormsComeWithTheirWordsAndOutliveOtherImports(t *testing.T) {
 	ctx := context.Background()
@@ -42,6 +42,7 @@ func TestWordFormsComeWithTheirWordsAndOutliveOtherImports(t *testing.T) {
 func TestInvalidWordFormsAreRejected(t *testing.T) {
 	for name, wordForms := range map[string]string{
 		"no translation":          strings.Replace(alphaForm, "我們甲地走回家。", "", 1),
+		"no reason":               strings.Replace(alphaForm, "修飾動詞。", "", 1),
 		"answer not in text":      strings.Replace(alphaForm, "We walk alphaly home.", "We walk home.", 1),
 		"answer not a form":       strings.Replace(alphaForm, `{"term":"alphaly"`, `{"term":"alphas"`, 1),
 		"repeated form":           strings.Replace(alphaForm, "alphaic", "alphaize", 1),

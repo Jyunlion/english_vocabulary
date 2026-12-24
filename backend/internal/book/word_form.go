@@ -20,6 +20,7 @@ type WordForm struct {
 	Translation string   `json:"translation"`
 	Focus       []string `json:"focus"`
 	Forms       []Form   `json:"forms"`
+	Reason      string   `json:"reason"`
 }
 
 type ImportWordForm struct {
@@ -28,8 +29,8 @@ type ImportWordForm struct {
 }
 
 func (w ImportWordForm) validate() error {
-	if w.Headword == "" || len(w.Focus) != 1 {
-		return errors.New("headword and one focus are required")
+	if w.Headword == "" || w.Reason == "" || len(w.Focus) != 1 {
+		return errors.New("headword, reason and one focus are required")
 	}
 	terms := map[string]bool{}
 	for _, form := range w.Forms {
@@ -59,6 +60,10 @@ func importWordForms(ctx context.Context, tx pgx.Tx, wordForms []ImportWordForm)
 			return []any{wordForms[i].Headword, wordForms[i].WordForm}, nil
 		}))
 	return err
+}
+
+func (s *Store) WordsWithForms(ctx context.Context, wordIDs []int64, limit int) ([]int64, error) {
+	return s.wordsAmong(ctx, `SELECT headword FROM word_forms`, wordIDs, limit)
 }
 
 func (s *Store) addWordForms(ctx context.Context, words []Word) error {
