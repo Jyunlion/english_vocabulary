@@ -46,6 +46,7 @@ type Learned struct {
 	NearSynonyms    []WordProgress   `json:"nearSynonyms"`
 	Patterns        []WordProgress   `json:"patterns"`
 	WordForms       []WordProgress   `json:"wordForms"`
+	Collocations    []WordProgress   `json:"collocations"`
 	ForgottenLately []ForgottenWord  `json:"forgottenLately"`
 	SectionsLately  []LearnedSection `json:"sectionsLately"`
 	Recall          Recall           `json:"recall"`
@@ -130,7 +131,11 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	if err != nil {
 		return Learned{}, err
 	}
-	ids = slices.Concat(ids, nearSynonyms, withPatterns, withForms)
+	withCollocations, err := s.book.WordsWithCollocations(ctx, reviewed, exerciseLimit)
+	if err != nil {
+		return Learned{}, err
+	}
+	ids = slices.Concat(ids, nearSynonyms, withPatterns, withForms, withCollocations)
 	standings, err := s.standings(ctx)
 	if err != nil {
 		return Learned{}, err
@@ -143,7 +148,7 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, word := range words {
 		progress[word.ID] = standings.of(word)
 	}
-	learned := Learned{Today: s.Today().Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, ForgottenLately: []ForgottenWord{}, NearSynonyms: []WordProgress{}, Patterns: []WordProgress{}, WordForms: []WordProgress{}}
+	learned := Learned{Today: s.Today().Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, ForgottenLately: []ForgottenWord{}, NearSynonyms: []WordProgress{}, Patterns: []WordProgress{}, WordForms: []WordProgress{}, Collocations: []WordProgress{}}
 	for _, word := range recent {
 		date := word.On.Format(time.DateOnly)
 		if last := len(learned.Days) - 1; last < 0 || learned.Days[last].Date != date {
@@ -170,6 +175,9 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	}
 	for _, id := range withForms {
 		learned.WordForms = append(learned.WordForms, progress[id])
+	}
+	for _, id := range withCollocations {
+		learned.Collocations = append(learned.Collocations, progress[id])
 	}
 	recallStart := s.Today().AddDate(0, 0, 1-recallDays)
 	if learned.Recall, err = s.store.recall(ctx, recallStart, s.Today()); err != nil {

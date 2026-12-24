@@ -22,7 +22,7 @@ import { heardSentence } from './heard-sentence'
 import { HeardSentenceCard } from './heard-sentence-card'
 import { NearSynonymCard } from './near-synonym-card'
 import { PracticeFinished } from './practice-finished'
-import { PrepositionCard } from './preposition-card'
+import { PatternCard } from './pattern-card'
 import { countUseAnswer, uncountUseAnswer } from './use-results'
 import { WordFormCard } from './word-form-card'
 
@@ -82,6 +82,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     { clue: 'sentence', label: '看例句，想單字', isOffered: !areRelatedTerms && has(({ examples }) => examples.length > 0) },
     { clue: 'fill-in', label: '四個選一個，填進沒讀過的句子', isOffered: has(fillIn) },
     { clue: 'preposition', label: `四個選一個，選介系詞${howMany(({ pattern }) => pattern)}`, isOffered: has(({ pattern }) => pattern) },
+    { clue: 'collocation', label: `四個選一個，選搭配的字${howMany(({ collocation }) => collocation)}`, isOffered: has(({ collocation }) => collocation) },
     { clue: 'word-form', label: `四個選一個，選詞性${howMany(({ wordForm }) => wordForm)}`, isOffered: has(({ wordForm }) => wordForm) },
     { clue: 'new-sentence', label: '看沒讀過的句子，想單字', isOffered: has(({ newSentence }) => newSentence) },
     { clue: 'sound', label: '聽發音，想單字', isOffered: has(({ audio }) => audio) },
@@ -180,7 +181,9 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
           {(asked === 'choice' || asked === 'fill-in') && current.options ? (
             <ChoiceCard key={turn} word={current} origin={current.relatedTo} sentence={asked === 'fill-in' ? fillIn(current) : null} options={current.options} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'preposition' && current.pattern ? (
-            <PrepositionCard key={turn} pattern={current.pattern} isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+            <PatternCard key={turn} pattern={current.pattern} question="空格裡是哪一個介系詞？" isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+          ) : asked === 'collocation' && current.collocation ? (
+            <PatternCard key={turn} pattern={current.collocation} question="空格裡用哪一個字才對？" isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'word-form' && current.wordForm ? (
             <WordFormCard key={turn} wordForm={current.wordForm} isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'near-synonym' && current.nearSynonym ? (
@@ -235,6 +238,7 @@ function cardClue(asked: SingleClue, isMissed: boolean): CardClue {
 
 function startWith(clue: Clue, practice: Practice) {
   if (clue === 'preposition') return onlyThoseWith(({ pattern }) => pattern, clue, practice)
+  if (clue === 'collocation') return onlyThoseWith(({ collocation }) => collocation, clue, practice)
   if (clue === 'word-form') return onlyThoseWith(({ wordForm }) => wordForm, clue, practice)
   if (clue === 'heard-sentence') return onlyThoseWith(heardSentence, clue, practice)
   return { ...practice, clue }

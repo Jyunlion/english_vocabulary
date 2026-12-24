@@ -11,13 +11,14 @@ type Kind = { clue: UseClue; words: StudiedWord[] }
 export type Asks = Record<number, UseClue>
 export type MixedUses = { words: StudiedWord[]; asks: Asks }
 
-const evenShares = [4, 3, 3]
-const weakestShares = [5, 3, 2]
+const evenShares = [3, 3, 2, 2]
+const weakestShares = [4, 2, 2, 2]
 
-function kindsOf({ wordForms = [], patterns = [], nearSynonyms = [] }: Learned): Kind[] {
+function kindsOf({ wordForms = [], patterns = [], collocations = [], nearSynonyms = [] }: Learned): Kind[] {
   const kinds: Kind[] = [
     { clue: 'word-form', words: wordForms },
     { clue: 'preposition', words: patterns },
+    { clue: 'collocation', words: collocations },
     { clue: 'near-synonym', words: nearSynonyms },
   ]
   return kinds.filter(({ words }) => words.length > 0)

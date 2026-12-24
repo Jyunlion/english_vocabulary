@@ -43,7 +43,7 @@
 
 | 路由 | 用途與規則 |
 |------|-----------|
-| `GET /api/learned` | 最近 7 個有學新單字的日子各學了哪些，以及忘過兩次以上、還沒記牢的單字（最多 20 個，次數多的在前）。`recall` 只算隔天以後的複習，每個單字每天看第一次的評分；`upcoming` 是接下來 7 天到期的個數，還沒做完的算在明天。`forgottenLately`（最多 20 個）和 `sectionsLately` 算最近 7 天，第一次學的當天按忘了不算。`nearSynonyms` 是同一組至少學過兩個的單字，最近複習過的組在前，最多 10 組。`wordForms` 和 `patterns` 是複習過、有詞性題或介系詞題的單字，最近複習的在前，各最多 20 個 |
+| `GET /api/learned` | 最近 7 個有學新單字的日子各學了哪些，以及忘過兩次以上、還沒記牢的單字（最多 20 個，次數多的在前）。`recall` 只算隔天以後的複習，每個單字每天看第一次的評分；`upcoming` 是接下來 7 天到期的個數，還沒做完的算在明天。`forgottenLately`（最多 20 個）和 `sectionsLately` 算最近 7 天，第一次學的當天按忘了不算。`nearSynonyms` 是同一組至少學過兩個的單字，最近複習過的組在前，最多 10 組。`wordForms`、`patterns` 和 `collocations` 是複習過、有詞性題、介系詞題或搭配題的單字，最近複習的在前，各最多 20 個 |
 | `GET /api/history` | 每個有學習的日子，各學了幾個新單字、複習了幾個以前學過的、練習幾題、讀完幾篇短文。前兩項由 `cards` 與 `reviews` 算出，後兩項來自 `activities` |
 | `PUT`、`DELETE /api/practice-answers/{id}` | 記下或收回練習的一題 |
 | `GET /api/exam-results` | 最近 10 次小考的日期、答對題數與總題數，新的在前 |
@@ -78,7 +78,9 @@
 - `ownSentences`：自己貼的文章裡用到它的句子，最多兩篇各一句。
 - `newSentence`：練習用的新句子，沒有就是 null。
 - `pattern`：單字常接的介系詞，有 `phrase`、`meaning`、`text`、`translation`、`focus`（只有一個，就是正確的介系詞）、`wrong`（三個錯的介系詞）與可以省略的 `again`（答錯再問時換的第二句，答案相同），沒有就是 null。舊的離線資料沒有這個欄位。
+- `collocation`：單字常和哪個字一起用，格式和 `pattern` 相同，`focus` 是搭配的字。
 - `wordForm`：同一個字的詞性變化題，有 `text`、`translation`、`focus`（只有一個，就是答案）、`forms`（四個拼法，各有 `term`、`partOfSpeech`、`meaning`）、`reason`（為什麼用這個詞性）與可以省略的 `again`（答錯再問時換的第二句，欄位和第一句相同，選項共用 `forms`），沒有就是 null。舊的離線資料沒有這個欄位。
+- `collocation`：單字常和哪個字一起用，格式和 `pattern` 相同，`focus` 是搭配的字。
 - `nearSynonym`：和意思相近的單字差在哪，有 `difference`、`text`、`translation`、`focus`、可以省略的 `again`（答錯再問時換的第二句）與 `others`（同組其他字的 `headword`、`meaning`、`difference`），沒有就是 null。
 - `related` 缺中文意思時（書上的同義字），用 `glosses` 補上。
 - 構詞的 `translation` 是自己寫的中文意思，可以省略；沒有的話畫面只顯示英文。
@@ -117,6 +119,7 @@
 | `affixes` | 附錄的字首字根表 | 整份取代 |
 | `sentences` | 練習用的新句子，每個單字最多一句 | 整份取代 |
 | `patterns` | 單字常接的介系詞，每個單字最多一個。`focus` 要出現在 `phrase` 和 `text` 裡，`wrong` 剛好 3 個，彼此和答案都不同；有 `again` 時答案要和第一句相同 | 整份取代 |
+| `collocations` | 單字常和哪個字一起用，格式與規則和 `patterns` 相同 | 整份取代 |
 | `wordForms` | 同一個字的詞性變化，每個單字最多一題。`forms` 剛好 4 個、拼法都不同，`focus` 要是其中一個，`reason` 必填；有 `again` 時規則相同 | 整份取代 |
 | `nearSynonyms` | 意思相近的單字，每組 `words` 有 2 到 4 個，每個有 `headword`、`difference`、`text`、`translation` 與 `focus`（只有一個，就是單字本身），可以再有 `again`（答錯再問時換的第二句，欄位和第一句相同）。一個單字最多在一組裡 | 整份取代 |
 | `glosses` | 常用字的簡單意思，字一律小寫 | 整份取代 |

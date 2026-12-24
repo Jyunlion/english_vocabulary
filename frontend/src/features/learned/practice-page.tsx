@@ -16,7 +16,7 @@ import { mixedUses, mixedUsesKey } from './mixed-uses'
 import { PracticeRound } from './practice-round'
 import { relatedTermsOf } from './related-terms'
 
-const onlyClueOf: Record<string, Clue | undefined> = { 'near-synonyms': 'near-synonym', patterns: 'preposition', 'word-forms': 'word-form' }
+const onlyClueOf: Record<string, Clue | undefined> = { 'near-synonyms': 'near-synonym', patterns: 'preposition', collocations: 'collocation', 'word-forms': 'word-form' }
 
 type RoundPageProps<T> = { query: UseQueryResult<T, Error>; isReady?: boolean; leaveTo: string; children: (data: T) => ReactNode }
 
