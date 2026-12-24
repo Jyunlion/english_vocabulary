@@ -12,13 +12,18 @@ import (
 
 const wrongPrepositions = 3
 
-type Pattern struct {
-	Phrase      string   `json:"phrase"`
-	Meaning     string   `json:"meaning"`
+type PatternSentence struct {
 	Text        string   `json:"text"`
 	Translation string   `json:"translation"`
 	Focus       []string `json:"focus"`
-	Wrong       []string `json:"wrong"`
+}
+
+type Pattern struct {
+	PatternSentence
+	Phrase  string           `json:"phrase"`
+	Meaning string           `json:"meaning"`
+	Wrong   []string         `json:"wrong"`
+	Again   *PatternSentence `json:"again,omitempty"`
 }
 
 type ImportPattern struct {
@@ -42,6 +47,14 @@ func (p ImportPattern) validate() error {
 	}
 	if len(p.Wrong) != wrongPrepositions || len(options) != wrongPrepositions+1 {
 		return fmt.Errorf("%d different wrong prepositions are required", wrongPrepositions)
+	}
+	if p.Again != nil {
+		if len(p.Again.Focus) != 1 || !strings.EqualFold(p.Again.Focus[0], answer) {
+			return fmt.Errorf("again: %q must be the only focus", answer)
+		}
+		if err := validateText(p.Again.Text, p.Again.Translation, p.Again.Focus); err != nil {
+			return fmt.Errorf("again: %w", err)
+		}
 	}
 	return validateText(p.Text, p.Translation, p.Focus)
 }

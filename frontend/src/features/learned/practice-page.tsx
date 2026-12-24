@@ -326,7 +326,7 @@ function Round({ chosen, title, words: startingWords, others = [], leaveTo: usua
           {(asked === 'choice' || asked === 'fill-in') && current.options ? (
             <ChoiceCard key={turn} word={current} origin={current.relatedTo} sentence={asked === 'fill-in' ? fillIn(current) : null} options={current.options} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'preposition' && current.pattern ? (
-            <PrepositionCard key={turn} pattern={current.pattern} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+            <PrepositionCard key={turn} pattern={current.pattern} isAskedAgain={practice.missed.includes(current.id)} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'word-form' && current.wordForm ? (
             <WordFormCard key={turn} wordForm={current.wordForm} isAskedAgain={practice.missed.includes(current.id)} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'near-synonym' && current.nearSynonym ? (

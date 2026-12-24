@@ -13,15 +13,15 @@ export type Option = { term: string; meaning: string }
 
 export type Marked = Pick<Example, 'text' | 'focus'>
 
-export type Pattern = { phrase: string; meaning: string; text: string; translation: string; focus: string[]; wrong: string[] }
+type FilledSentence = { text: string; translation: string; focus: string[] }
 
-export type FormQuestion = { text: string; translation: string; focus: string[]; reason: string }
+export type Pattern = FilledSentence & { phrase: string; meaning: string; wrong: string[]; again?: FilledSentence }
+
+export type FormQuestion = FilledSentence & { reason: string }
 
 export type WordForm = FormQuestion & { forms: (Sense & { term: string })[]; again?: FormQuestion }
 
-type NearSynonymSentence = { text: string; translation: string; focus: string[] }
-
-export type NearSynonym = NearSynonymSentence & { difference: string; again?: NearSynonymSentence; others: { headword: string; meaning: string; difference: string }[] }
+export type NearSynonym = FilledSentence & { difference: string; again?: FilledSentence; others: { headword: string; meaning: string; difference: string }[] }
 
 export type Word = {
   id: number
