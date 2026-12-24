@@ -2,7 +2,7 @@ import { api, ApiError } from '@/lib/api'
 import { readBackup } from '@/lib/backup-file'
 
 export type Upload = { file: File; kind: 'words' } | { file: File; kind: 'audio'; track: number }
-export type Outcome = { status: 'saved'; wordCount: number; readingCount: number; affixCount: number; guideCount: number; sentenceCount: number; patternCount: number; collocationCount: number; wordFormCount: number; nearSynonymCount: number; glossCount: number } | { status: 'unchanged' } | { status: 'failed'; message: string }
+export type Outcome = { status: 'saved'; wordCount: number; readingCount: number; affixCount: number; guideCount: number; sentenceCount: number; patternCount: number; collocationCount: number; wordFormCount: number; nearSynonymCount: number; glossCount: number; frequencyCount: number } | { status: 'unchanged' } | { status: 'failed'; message: string }
 
 const parallelUploads = 3
 const audioFileName = /^(\d{3})\.mp3$/i
@@ -45,13 +45,13 @@ async function send(upload: Upload, savedHashes: Map<number, string>): Promise<O
     const content = await upload.file.arrayBuffer()
     if (upload.kind === 'words') {
       if (await readBackup(upload.file)) return { status: 'failed', message: backupChosen }
-      const { wordCount, readingCount, affixCount, guideCount, sentenceCount, patternCount, collocationCount, wordFormCount, nearSynonymCount, glossCount } = await api<{ wordCount: number; readingCount: number; affixCount: number; guideCount: number; sentenceCount: number; patternCount: number; collocationCount: number; wordFormCount: number; nearSynonymCount: number; glossCount: number }>('/imports', 'POST', new Blob([content]))
-      return { status: 'saved', wordCount, readingCount, affixCount, guideCount, sentenceCount, patternCount, collocationCount, wordFormCount, nearSynonymCount, glossCount }
+      const { wordCount, readingCount, affixCount, guideCount, sentenceCount, patternCount, collocationCount, wordFormCount, nearSynonymCount, glossCount, frequencyCount } = await api<{ wordCount: number; readingCount: number; affixCount: number; guideCount: number; sentenceCount: number; patternCount: number; collocationCount: number; wordFormCount: number; nearSynonymCount: number; glossCount: number; frequencyCount: number }>('/imports', 'POST', new Blob([content]))
+      return { status: 'saved', wordCount, readingCount, affixCount, guideCount, sentenceCount, patternCount, collocationCount, wordFormCount, nearSynonymCount, glossCount, frequencyCount }
     }
     const savedHash = savedHashes.get(upload.track)
     if (savedHash && savedHash === (await sha256(content))) return { status: 'unchanged' }
     await api(`/audio/${upload.track}`, 'PUT', new Blob([content]))
-    return { status: 'saved', wordCount: 0, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 0, patternCount: 0, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, glossCount: 0 }
+    return { status: 'saved', wordCount: 0, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 0, patternCount: 0, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, glossCount: 0, frequencyCount: 0 }
   } catch (error) {
     return { status: 'failed', message: error instanceof ApiError ? error.message : unreadableFile }
   }

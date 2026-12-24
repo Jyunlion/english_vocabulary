@@ -374,6 +374,19 @@ test('a word forgotten on several days asks for another way to remember it until
   expect(screen.queryByText(/換個方法記/)).not.toBeInTheDocument()
 })
 
+test('a rare word says so, and a word in between says nothing', async () => {
+  const next = { recalled: 3, easy: 9 }
+  const items = [{ mode: 'review', word: { ...word, frequency: 'rare' }, section, next }, { mode: 'review', word: { ...word, id: 8, headword: 'refit', frequency: '' }, section, next }]
+  replies['GET /api/queue'] = [{ status: 200, body: { items, learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
+  replies['PUT /api/words/7/reviews'] = [reviewed]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  expect(screen.getByText('少見字')).toBeInTheDocument()
+  await userEvent.keyboard(' 2')
+  await screen.findByRole('heading', { name: 'refit' })
+  expect(screen.queryByText(/見字/)).not.toBeInTheDocument()
+})
+
 test('a round is started, undone and left from the keyboard', async () => {
   replies['PUT /api/words/7/reviews'] = [reviewed]
   replies['DELETE /api/words/7/reviews'] = [{ status: 204 }]

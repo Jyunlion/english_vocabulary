@@ -1,6 +1,7 @@
 import { ChevronDown } from 'lucide-react'
 import { PlayButton } from '@/components/word/play-button'
 import { WordDetail } from '@/components/word/word-detail'
+import { WordFrequency } from '@/components/word/word-frequency'
 import { WordParts } from '@/components/word/word-parts'
 import { allMeanings, relationLabel, type Related } from '@/lib/book'
 import type { useClipPlayer } from '@/lib/use-clip-player'
@@ -46,9 +47,10 @@ export function WordItem({ word, affix, note, showsPage, via, player }: WordItem
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
       </summary>
       <div className="space-y-6 pt-2 pb-8">
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <span className="text-lg">{word.pronunciations.map((ipa) => `[${ipa}]`).join(' ')}</span>
           <PlayButton player={player} track={word.track} clip={word.audio} label={`播放 ${word.headword} 的發音`} />
+          <WordFrequency word={word} />
         </div>
         {word.parts && word.parts.length > 0 && (
           <div className="bg-field px-5 py-5">

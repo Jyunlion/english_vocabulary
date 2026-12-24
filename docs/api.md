@@ -125,6 +125,7 @@
 | `wordForms` | 同一個字的詞性變化，每個單字最多一題。`forms` 剛好 4 個、拼法都不同，`focus` 要是其中一個，`reason` 必填；有 `again` 時規則相同 | 整份取代 |
 | `nearSynonyms` | 意思相近的單字，每組 `words` 有 2 到 4 個，每個有 `headword`、`difference`、`text`、`translation` 與 `focus`（只有一個，就是單字本身），可以再有 `again`（答錯再問時換的第二句，欄位和第一句相同）。一個單字最多在一組裡 | 整份取代 |
 | `glosses` | 常用字的簡單意思，字一律小寫 | 整份取代 |
+| `frequencies` | 單字的常見程度，`level` 是 `common` 或 `rare`，其他不列 | 整份取代 |
 
 `questions` 每題有 `question`、`answer`、`distractors`（剛好 3 個，彼此和答案都不同）、`paragraph`（從 1 開始的段落編號，要在這篇裡）與 `explanation`（中文解釋），都必填。
 
