@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ReadingTitle } from './api'
-import { afterPassing, nextStory, storiesNamed, suggestedStories } from './stories'
+import { afterPassing, nextStory, storiesNamed, storySharedBy, suggestedStories } from './stories'
 
 function story(id: number, page: number, finished = false): ReadingTitle {
   return { id, page, finished, title: `Story ${id}`, translation: '', extra: true, own: false }
@@ -26,4 +26,14 @@ test('stories are found by either title', () => {
   expect(storiesNamed(readings, 'clock').map(({ id }) => id)).toEqual([1])
   expect(storiesNamed(readings, '鐘錶').map(({ id }) => id)).toEqual([1])
   expect(storiesNamed(readings, 'c')).toEqual([])
+})
+
+test('the story with most of the forgotten words is offered once its words are learned', () => {
+  const inStory = (headword: string, readingId: number) => ({ headword, story: { readingId, title: '', text: '', focus: [], paragraphTranslation: '' } })
+  const words = [inStory('lamp', 1), inStory('river', 2), inStory('chair', 2), inStory('chair', 2), inStory('key', 3), inStory('window', 3), inStory('cloud', 3), { headword: 'shoe', story: null }]
+  const readings = [story(1, 1), story(2, 2), story(3, 9)]
+  expect(storySharedBy(words, readings, 5)).toMatchObject({ story: { id: 2 }, headwords: ['river', 'chair'] })
+  expect(storySharedBy(words, readings, 9)?.story.id).toBe(3)
+  expect(storySharedBy(words, readings, 1)).toBeNull()
+  expect(storySharedBy([], readings, 9)).toBeNull()
 })
