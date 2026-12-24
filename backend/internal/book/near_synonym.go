@@ -52,6 +52,9 @@ func (g ImportNearSynonyms) validate() error {
 		return fmt.Errorf("%d to %d words are required", fewestNearSynonyms, mostNearSynonyms)
 	}
 	for _, word := range g.Words {
+		if word.hasSentence() != g.Words[0].hasSentence() {
+			return errors.New("every word or none needs a sentence")
+		}
 		if err := word.validate(); err != nil {
 			return fmt.Errorf("word %q: %w", word.Headword, err)
 		}
@@ -59,9 +62,19 @@ func (g ImportNearSynonyms) validate() error {
 	return nil
 }
 
+func (u NearSynonymUse) hasSentence() bool {
+	return u.Text != ""
+}
+
 func (s ImportNearSynonym) validate() error {
 	if s.Headword == "" || s.Difference == "" {
 		return errors.New("headword and difference are required")
+	}
+	if !s.hasSentence() {
+		if s.Translation != "" || len(s.Focus) > 0 || s.Again != nil {
+			return errors.New("text is required")
+		}
+		return nil
 	}
 	if s.Again != nil {
 		if err := s.Again.validate(s.Headword); err != nil {
@@ -138,7 +151,7 @@ func (s *Store) addNearSynonyms(ctx context.Context, words []Word) error {
 func (s *Store) NearSynonymsAmong(ctx context.Context, wordIDs []int64, limit int) ([]int64, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT id, group_number, headword FROM words JOIN near_synonyms USING (headword)
-		WHERE id = ANY ($1) ORDER BY array_position($1, id)`, wordIDs)
+		WHERE id = ANY ($1) AND near_synonyms.detail->>'text' <> '' ORDER BY array_position($1, id)`, wordIDs)
 	if err != nil {
 		return nil, fmt.Errorf("list words with near synonyms: %w", err)
 	}
