@@ -97,12 +97,13 @@ function StartScreen({ leaveTo, onStart }: { leaveTo: string; onStart: (question
 function Offer({ words, onStart }: { words: StudiedWord[]; onStart: (questions: Question[], learnedCount: number) => void }) {
   const [questions] = useState(() => drawQuestions(words, keptExam()?.questions.map(({ wordId }) => wordId)))
   const learnedCount = learnedOnce(words).length
+  const hasRepeats = learnedCount < words.filter(({ status }) => status !== 'new').length
   if (learnedCount < examSize) return <p className="mt-3 text-lg">學過 {examSize} 個單字後就可以考，現在學過 {learnedCount} 個。</p>
   if (questions.length < examSize) return <p className="mt-3 text-lg">學過的單字意思太接近，還湊不出 {examSize} 題。再多學幾個就可以考。</p>
   return (
     <>
-      <p className="mt-3 text-lg">從學過的 {learnedCount} 個單字裡隨機出 {examSize} 題，看看還記得多少。</p>
-      <p className="mt-3">交卷前可以改答案，也可以先離開，今天回來都能接著考。不影響複習安排。</p>
+      <p className="mt-3 text-lg">從學過的 {learnedCount} 個單字裡隨機出 {examSize} 題，看看還記得多少。{hasRepeats && '在書裡出現兩次以上的只算一個。'}</p>
+      <p className="mt-3">交卷前可以改答案，也可以先離開，今天用這台裝置回來都能接著考。不影響複習安排。</p>
       <Button className="mt-7 h-14 w-full text-lg sm:w-56" onClick={() => onStart(questions, learnedCount)}>
         開始
       </Button>

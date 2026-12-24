@@ -59,6 +59,16 @@ func (s *Store) gainsSince(ctx context.Context, since time.Time) (learned, firm 
 	return learned, firm, nil
 }
 
+func (s *Store) lastFirstRecall(ctx context.Context) (time.Time, error) {
+	var day time.Time
+	err := s.pool.QueryRow(ctx, `
+		SELECT coalesce(max(first), current_date) FROM (SELECT min(reviewed_on) AS first FROM reviews GROUP BY word_id) recalled`).Scan(&day)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("find the day the book was finished: %w", err)
+	}
+	return day, nil
+}
+
 type RecalledAgain struct {
 	Asked    int `json:"asked"`
 	Recalled int `json:"recalled"`

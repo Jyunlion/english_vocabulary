@@ -121,3 +121,15 @@ func TestTheProjectionTellsHowManyWordsAreLeftBeforeADay(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+func TestReviewsGetFewerOnceEveryWordIsLearned(t *testing.T) {
+	today := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	cards := make([]card, 600)
+	for i := range cards {
+		cards[i] = card{}.after(Recalled, today.AddDate(0, 0, -i/20))
+	}
+	projected := projection{today: today, cards: cards, settings: settings{10, 40}, memory: 1, attendance: 1, reviewsNow: 40}.forecast()
+	if projected.steadyReviews == 0 || projected.steadyReviews >= 40 {
+		t.Fatalf("got %d reviews a day", projected.steadyReviews)
+	}
+}
