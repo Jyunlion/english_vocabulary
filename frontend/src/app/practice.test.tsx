@@ -775,3 +775,18 @@ test('a word is practised with the word it usually goes with, and its phrase sho
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
   expect(missedNow()).toMatchObject([{ wordId: 7, clue: 'collocation' }])
 })
+
+test('questions missed on another device are asked again here, and the answer is sent back', async () => {
+  localStorage.setItem('missed-uses', JSON.stringify([{ wordId: 8, clue: 'word-form', on: '2026-03-01' }]))
+  replies['GET /api/use-answers'] = [{ status: 200, body: { missed: [{ wordId: 7, clue: 'preposition', on: '2026-03-02' }], results: { preposition: [false] } } }, { status: 200, body: { missed: [], results: { preposition: [false, true] } } }]
+  const learned = { ...word, pattern: wordPattern, status: 'learning', known: false, dueInDays: 7, affix: 're-', via: null }
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [learned, { ...learned, id: 8 }], readings: [] } }]
+  open('/practice/missed-uses')
+  await screen.findByText('還剩 1 個')
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'at' }))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  await waitFor(() => expect(requests.find(({ key }) => key.startsWith('PUT /api/use-answers/'))?.body).toEqual({ wordId: 7, clue: 'preposition', isRight: true }))
+  expect(missedNow()).toEqual([])
+})

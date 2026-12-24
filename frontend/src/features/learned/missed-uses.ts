@@ -7,7 +7,7 @@ export const missedUsesKey = 'missed-uses'
 
 export type UseClue = 'preposition' | 'collocation' | 'word-form' | 'near-synonym' | 'heard-sentence'
 export const useNames: Record<UseClue, string> = { 'word-form': '選詞性', preposition: '選介系詞', collocation: '選搭配', 'near-synonym': '意思相近的', 'heard-sentence': '聽句子' }
-type MissedUse = { wordId: number; clue: UseClue; on: string }
+export type MissedUse = { wordId: number; clue: UseClue; on: string }
 
 const mostKept = 60
 const longAgo = ''
@@ -34,6 +34,10 @@ function store(uses: MissedUse[]) {
 
 function isSame(wordId: number, clue: UseClue) {
   return (use: MissedUse) => use.wordId === wordId && use.clue === clue
+}
+
+export function replaceMissedUses(uses: MissedUse[]) {
+  store(uses)
 }
 
 export function markMissedUse(wordId: number, clue: UseClue, on = studyDay()) {

@@ -8,6 +8,7 @@ import { practiceLeft, wasPractised } from '@/features/learned/kept-practice'
 import { listeningCount, listeningKey } from '@/features/learned/listening-words'
 import { canMixUses, mixedSize, mixedUsesKey, weakestInMix } from '@/features/learned/mixed-uses'
 import { missedUseCount } from '@/features/learned/missed-uses'
+import { useSyncedUses } from '@/features/learned/synced-uses'
 import { standingsByUse } from '@/features/learned/use-results'
 import { keep, kept } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
@@ -26,7 +27,8 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
   const affixes = useAffixes()
   const learned = useLearned()
   const results = useExamResults(canTakeExam)
-  if ([saved, related, affixes, learned, results].some(({ isLoading }) => isLoading)) return null
+  const syncedUses = useSyncedUses()
+  if ([saved, related, affixes, learned, results, syncedUses].some(({ isLoading }) => isLoading)) return null
 
   const savedCount = waitingWords(saved.data ?? []).length
   const affixCount = affixRound(affixes.data ?? []).length
