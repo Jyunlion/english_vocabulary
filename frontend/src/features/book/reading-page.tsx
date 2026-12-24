@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, Square, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
@@ -6,6 +6,7 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { GlossedText } from '@/components/word/glossed-text'
 import { WordGloss } from '@/components/word/word-gloss'
+import { drawCloze, emptyBlanks, keptCloze } from '@/features/learned/cloze'
 import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
 import { keptAttempt } from '@/features/learned/kept-questions'
 import { splitByFocus, splitTrailingMarks } from '@/lib/book'
@@ -151,7 +152,8 @@ function headwordsOf(words: StudiedWord[]) {
 }
 
 function useOwnArticleWords({ id, own }: Reading) {
-  const { data: words = [] } = useReadingWords(String(id), own)
+  const { data = [] } = useReadingWords(String(id), own)
+  const words = own ? data : []
   const learned = headwordsOf(words.filter(({ status }) => status !== 'new'))
   const notLearned = words.filter(({ headword }) => !learned.has(headword.toLowerCase()))
   return { learnedCount: learned.size, notLearned: headwordsOf(notLearned) }
@@ -184,6 +186,7 @@ function FinishReading({ reading, onFinished }: { reading: Reading; onFinished: 
             <Link to={`${practice}/practice`}>{left > 0 ? `接著練習，還剩 ${left} 個` : '練習這篇的單字'}</Link>
           </Button>
           <QuestionsLink reading={reading} />
+          <ClozeLink reading={reading} />
           <Button asChild variant="outline" className="h-12 text-base">
             <Link to="/">回今天</Link>
           </Button>
@@ -198,6 +201,7 @@ function FinishReading({ reading, onFinished }: { reading: Reading; onFinished: 
         讀完了
       </Button>
       <QuestionsLink reading={reading} />
+      <ClozeLink reading={reading} />
     </div>
   )
 }
@@ -210,6 +214,21 @@ function QuestionsLink({ reading: { id, questions = [] } }: { reading: Reading }
   return (
     <Button asChild variant="outline" className="h-auto min-h-12 max-w-full py-2 text-base whitespace-normal">
       <Link to={`${readingPath(id)}/questions`}>{label}</Link>
+    </Button>
+  )
+}
+
+function ClozeLink({ reading: { id, own, paragraphs } }: { reading: Reading }) {
+  const { data: words } = useReadingWords(String(id), !own)
+  const isPossible = useMemo(() => !own && words !== undefined && drawCloze(paragraphs, words) !== null, [own, paragraphs, words])
+  if (!isPossible) return null
+  const attempt = keptCloze(id)
+  const left = attempt ? emptyBlanks(attempt).length : 0
+  const hasStarted = attempt !== null && left < attempt.blanks.length
+  const label = attempt?.checked ? '看文意選填的結果' : hasStarted ? (left > 0 ? `接著做文意選填，還剩 ${left} 格` : '接著做文意選填') : '做文意選填'
+  return (
+    <Button asChild variant="outline" className="h-auto min-h-12 max-w-full py-2 text-base whitespace-normal">
+      <Link to={`${readingPath(id)}/cloze`}>{label}</Link>
     </Button>
   )
 }
