@@ -3,15 +3,13 @@ import { ChevronLeft, Square, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
-import { GlossedText } from '@/components/word/glossed-text'
 import { WordGloss } from '@/components/word/word-gloss'
 import { drawCloze, keptCloze } from '@/features/learned/cloze'
 import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
 import { emptyPlaces } from '@/features/learned/blanks'
 import { keptGaps } from '@/features/learned/gaps'
 import { keptAttempt } from '@/features/learned/kept-questions'
-import { splitByFocus, splitTrailingMarks } from '@/lib/book'
-import { baseForms, meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
+import { meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
 import { useOutbox } from '@/lib/outbox'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 import { translateURL } from '@/lib/translate'
@@ -19,9 +17,10 @@ import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { sentenceWith } from './saved-words'
 import { DeleteArticle } from './delete-article'
-import { fromLearned, fromQuestions, fromStudy, fromToday, lookupText, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type StudiedWord } from './api'
+import { fromLearned, fromQuestions, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type StudiedWord } from './api'
 import { savedPlace, savePlace } from './reading-place'
 import { nextStory, passedStories, suggestedStories } from './stories'
+import { LookupText } from './lookup-text'
 import { WordLookup } from './word-lookup'
 
 const origins: Record<string, { to: string; label: string } | undefined> = {
@@ -280,10 +279,6 @@ function NextStory() {
   )
 }
 
-function isOneOf(headwords: Set<string>, text: string) {
-  return [text, ...baseForms(text)].some((form) => headwords.has(form))
-}
-
 type ReadingParagraphProps = {
   paragraph: Paragraph
   own: boolean
@@ -300,25 +295,7 @@ function ReadingParagraph({ paragraph, own, notLearned, glosses, isReadAloud, on
   return (
     <section className="scroll-mt-4 pt-8">
       <p lang="en" className="text-lg leading-loose wrap-anywhere">
-        {splitByFocus(paragraph).map(({ text, isFocus }, index, pieces) =>
-          isFocus ? (
-            <span key={index} className="whitespace-nowrap">
-              <button
-                type="button"
-                className={cn(
-                  'cursor-pointer rounded-sm font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                  isOneOf(notLearned, lookupText(text)) && 'decoration-dashed',
-                )}
-                onClick={() => onLookup(lookupText(text))}
-              >
-                {text}
-              </button>
-              {splitTrailingMarks(pieces[index + 1]?.text ?? '').marks}
-            </span>
-          ) : (
-            <GlossedText key={index} text={index > 0 ? splitTrailingMarks(text).rest : text} glosses={glosses} onLookup={onPlainLookup} />
-          ),
-        )}
+        <LookupText paragraph={paragraph} glosses={glosses} notLearned={notLearned} onLookup={onLookup} onPlainLookup={onPlainLookup} />
       </p>
       {translated && <p className="mt-2 leading-relaxed">{paragraph.translation}</p>}
       {paragraph.translation && (

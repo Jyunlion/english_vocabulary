@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import type { ReadingTitle } from './api'
 import { keepTargetDate } from '@/lib/target-date'
-import { afterPassing, nextStory, splitByKind, storiesNamed, storySharedBy, suggestedStories } from './stories'
+import { afterPassing, missedPassage, nextStory, splitByKind, storiesNamed, storySharedBy, suggestedStories } from './stories'
 
 function story(id: number, page: number, finished = false): ReadingTitle {
   return { id, page, finished, title: `Story ${id}`, translation: '', extra: true, own: false }
@@ -52,4 +52,12 @@ test('the story with most of the forgotten words is offered once its words are l
 test('easy stories and everyday papers are listed apart from the longer stories', () => {
   const stories = ['肚子餓的狗（簡單）', '電梯維修（公告）', '夜間教師'].map((translation, index) => ({ ...story(index, 1), translation }))
   expect(splitByKind(stories).map(({ stories: [only] }) => only.translation)).toEqual(['肚子餓的狗（簡單）', '電梯維修（公告）', '夜間教師'])
+})
+
+test('a passage answered wrong is asked again after three days, the longest waiting first', () => {
+  const missed = (id: number, missedOn: string | null, counts = {}) => ({ ...story(id, 1, true), missedOn, ...counts })
+  const readings = [missed(1, null), missed(2, '2026-03-08', { gapsMissed: 2, questionsMissed: 1 }), missed(3, '2026-03-07', { questionsMissed: 1 })]
+  expect(missedPassage(readings, '2026-03-09')).toBeUndefined()
+  expect(missedPassage(readings, '2026-03-10')).toEqual({ id: 3, title: 'Story 3', kind: '閱讀測驗', missed: 1, unit: '題', path: 'questions' })
+  expect(missedPassage(readings.slice(0, 2), '2026-03-11')).toMatchObject({ kind: '段落填空', missed: 2, path: 'gaps' })
 })
