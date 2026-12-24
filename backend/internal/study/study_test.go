@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"testing"
@@ -665,6 +666,54 @@ func TestReviewsShowTheReadableStoriesInTurn(t *testing.T) {
 	}
 	if want := []string{"First", "Second", "First", "Second"}; !slices.Equal(titles, want) {
 		t.Fatalf("got %v, want %v", titles, want)
+	}
+}
+
+func TestStoriesCountTheWordsForgottenLately(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 3)
+	file := booktest.File("word000", "word001", "word002")
+	story := func(title string, focus ...string) book.ImportReading {
+		return book.ImportReading{Title: title, Translation: "短文", Page: 3, Extra: true, Paragraphs: []book.Paragraph{{Text: "We saw word000, word001 and word002.", Translation: "看到。", Focus: focus}}}
+	}
+	file.Readings = []book.ImportReading{story("Both", "word000", "word001"), story("One", "word000", "word002"), story("Read", "word000", "word001")}
+	store := book.NewStore(f.pool)
+	if err := store.Import(ctx, file); err != nil {
+		t.Fatal(err)
+	}
+	counts := func() map[string]int {
+		readings, err := f.service.Readings(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := map[string]int{}
+		for _, reading := range readings {
+			found[reading.Title] = reading.ForgottenCount
+			if reading.Title == "Read" && !reading.Finished {
+				if _, err := store.FinishReading(ctx, reading.ID); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		return found
+	}
+	items := f.queue()
+	for _, item := range items {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	if got := counts(); got["Both"] != 0 {
+		t.Fatalf("before forgetting: %v", got)
+	}
+	f.now = f.now.AddDate(0, 0, 60)
+	f.review(items[0].Word.ID, study.Forgot)
+	f.review(items[1].Word.ID, study.Forgot)
+	if got, want := counts(), map[string]int{"Both": 2, "One": 1, "Read": 0}; !maps.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	f.now = f.now.AddDate(0, 0, 14)
+	if got := counts(); got["Both"] != 0 {
+		t.Fatalf("two weeks later: %v", got)
 	}
 }
 

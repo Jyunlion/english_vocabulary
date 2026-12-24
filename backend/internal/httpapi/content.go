@@ -149,15 +149,6 @@ func (h contentHandler) glosses(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"glosses": glosses})
 }
 
-func (h contentHandler) readings(w http.ResponseWriter, r *http.Request) {
-	readings, err := h.book.Readings(r.Context())
-	if err != nil {
-		writeInternalError(w, r, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"readings": readings})
-}
-
 func (h contentHandler) reading(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {

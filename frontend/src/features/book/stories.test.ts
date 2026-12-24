@@ -13,6 +13,11 @@ test('unread stories with learned words are suggested, the latest first', () => 
   expect(nextStory([], [])).toBeUndefined()
 })
 
+test('stories with several words forgotten lately come first', () => {
+  const readings = [{ ...story(1, 2), forgottenCount: 3 }, { ...story(2, 3), forgottenCount: 4 }, { ...story(3, 4), forgottenCount: 1 }, story(4, 5), { ...story(5, 9), forgottenCount: 9 }]
+  expect(suggestedStories(readings, { learnedThroughPage: 6, learnedCount: 300, date: '2026-03-10' }).map(({ id }) => id)).toEqual([2, 1, 4, 3])
+})
+
 test('letters and notices come first while an exam date is still ahead', () => {
   const readings = [{ ...story(1, 2), translation: '停水（公告）' }, story(2, 3), { ...story(3, 4), translation: '小狗（簡單）' }]
   const idsOn = (date: string) => suggestedStories(readings, { learnedThroughPage: 6, learnedCount: 300, date }).map(({ id }) => id)

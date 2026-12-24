@@ -259,6 +259,11 @@ func (h studyHandler) updateReviewsPerRound(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (h studyHandler) readings(w http.ResponseWriter, r *http.Request) {
+	readings, err := h.study.Readings(r.Context())
+	respond(w, r, map[string]any{"readings": readings}, err)
+}
+
 func (h studyHandler) readingWords(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {
