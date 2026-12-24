@@ -103,7 +103,7 @@ func (s *Store) Guide(ctx context.Context, id int64) (Guide, error) {
 
 func (s *Store) GuidePageImage(ctx context.Context, id int64, number int) ([]byte, error) {
 	var image []byte
-	err := s.pool.QueryRow(ctx, `SELECT image FROM guide_pages WHERE guide_id = $1 AND number = $2`, id, number).Scan(&image)
+	err := s.pool.QueryRow(ctx, `SELECT image FROM guide_pages WHERE guide_id = $1 AND number = $2::bigint`, id, number).Scan(&image)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}

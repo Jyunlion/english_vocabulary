@@ -542,3 +542,11 @@ func TestRelatedTermsAreRemembered(t *testing.T) {
 	c.expect(http.StatusNoContent, "PUT", "/api/affixes/re-/remembered", "")
 	c.expect(http.StatusNoContent, "DELETE", "/api/affixes/re-/remembered", "")
 }
+
+func TestTextThatCannotBeStoredIsRefused(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	c.expect(http.StatusBadRequest, "POST", "/api/readings", `{"title":"Ro\u0000pe","text":"They fixed it."}`)
+	c.expect(http.StatusBadRequest, "PUT", "/api/saved-words/top%00up", `{"meaning":"加滿"}`)
+	c.expect(http.StatusNotFound, "GET", "/api/guides/1/pages/9223372036854775807", "")
+}
