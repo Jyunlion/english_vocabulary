@@ -17,6 +17,7 @@ import { canLearnMore, describeBacklog, describeJourney, describeLaterReviews, d
 import { PracticeOffer } from '@/features/today/practice-offer'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
+import { FinishedSections } from './finished-sections'
 import { forgetOpenCard, keepSession, keepSteps, keptSession, keptSteps, loadSession, wasCardOpen } from './kept-session'
 import { LeaveLink } from './leave-link'
 import { RoundHeader } from './round-header'
@@ -258,9 +259,7 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
       )}
       {week && !overcome && !recalledAgain && !finishedBook && <p className="mt-3 text-lg">{week}</p>}
       {upToDate && !finishedBook && upToDate.sectionsFinished.length > 0 && (
-        <p className="mt-3 text-lg">
-          <strong lang="en">{upToDate.sectionsFinished.join(', ')}</strong> 的單字都學過了。
-        </p>
+        <FinishedSections affixes={upToDate.sectionsFinished} />
       )}
       {remaining > 0 && upToDate && !finishedBook && upToDate.reviewsDue > 0 && (
         <p className="mt-3">{describeBacklog(upToDate)}</p>
