@@ -177,6 +177,7 @@ function Answering({ cloze, attempt, paragraphs, onChanged, onChecked }: Answeri
         isFull ? '每一格都填好了，可以對答案。' : '',
       ].join(''),
     )
+    if (wordId !== null && !isFull) return setActive(emptyBlanks(next).find((empty) => empty > blank) ?? emptyBlanks(next)[0])
     buttons.current[blank]?.focus({ preventScroll: true })
     if (isFull) setActive(null)
   }
