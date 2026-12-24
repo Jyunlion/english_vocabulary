@@ -7,17 +7,20 @@ import { useAffixes } from '@/features/book/api'
 import { useSavedWords, useSaveWord } from '@/features/book/saved-words'
 import { WordItem } from '@/features/book/word-item'
 import { relationLabel } from '@/lib/book'
+import { keptSummary, useSummary } from '@/lib/summary'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { useRelatedTerms, useLearned } from './api'
 import { affixRound, waitingAffixes } from './affix-practice'
 import { dayLabel } from './day-label'
 import { practiceLeft } from './kept-practice'
 import { canListen } from './clips'
+import { examSize } from './exam'
 import { RecallShare, UpcomingReviews } from './recall-summary'
 
 export function LearnedPage() {
   const player = useClipPlayer()
   const learned = useLearned()
+  const { data: summary = keptSummary() } = useSummary()
   return (
     <>
       <Link to="/" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
@@ -35,6 +38,11 @@ export function LearnedPage() {
           ) : (
             <>
               <RecallShare recall={recall} recallBefore={recallBefore} firmCount={firmCount} />
+              {summary && summary.learnedCount >= examSize && (
+                <Button asChild variant="outline" className="mr-3 mb-8 h-auto min-h-12 py-2 text-base whitespace-normal">
+                  <Link to="/exam">小考 {examSize} 題</Link>
+                </Button>
+              )}
               {days.length > 1 && canListen(days.flatMap(({ words }) => words)) && (
                 <Button asChild variant="outline" className="mb-8 h-auto min-h-12 py-2 text-base whitespace-normal">
                   <Link to="/listen/recent">連續播放最近學的 {days.reduce((sum, { words }) => sum + words.length, 0)} 個</Link>

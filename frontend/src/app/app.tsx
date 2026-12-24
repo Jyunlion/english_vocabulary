@@ -11,9 +11,10 @@ import { ReadingPage } from '@/features/book/reading-page'
 import { SectionPage } from '@/features/book/section-page'
 import { ImportPage } from '@/features/import/import-page'
 import { CalendarPage } from '@/features/learned/calendar-page'
+import { ExamPage } from '@/features/learned/exam-page'
 import { LearnedPage } from '@/features/learned/learned-page'
 import { ListenPage, SectionListenPage } from '@/features/learned/listen-page'
-import { AffixPracticePage, RelatedTermsPage, PracticePage, ReadingPracticePage, SavedWordsPage, SectionRelatedTermsPage, SectionPracticePage } from '@/features/learned/practice-page'
+import { AffixPracticePage, ExamPracticePage, RelatedTermsPage, PracticePage, ReadingPracticePage, SavedWordsPage, SectionRelatedTermsPage, SectionPracticePage } from '@/features/learned/practice-page'
 import { QuestionsPage } from '@/features/learned/questions-page'
 import { keptSession } from '@/features/study/kept-session'
 import { StudyPage } from '@/features/study/study-page'
@@ -86,9 +87,11 @@ function Gate() {
   return (
     <Routes>
       <Route path="/study" element={<StudyPage />} />
+      <Route path="/exam" element={<ExamPage />} />
       <Route path="/practice/related" element={<RelatedTermsPage />} />
       <Route path="/practice/affixes" element={<AffixPracticePage />} />
       <Route path="/practice/saved" element={<SavedWordsPage />} />
+      <Route path="/practice/exam" element={<ExamPracticePage />} />
       <Route path="/practice/:words" element={<PracticePage />} />
       <Route path="/listen/:words" element={<ListenPage />} />
       <Route path="/book/:sectionId/practice" element={<SectionPracticePage />} />

@@ -47,6 +47,7 @@ type Backup struct {
 	RememberedTerms []RememberedTerm `json:"rememberedTerms"`
 	Activities      []Activity       `json:"activities"`
 	SavedWords      []SavedWord      `json:"savedWords"`
+	ExamResults     []ExamResult     `json:"examResults"`
 }
 
 type BackupReading struct {
@@ -130,6 +131,13 @@ func (b Backup) validate() error {
 			return ErrInvalidBackup
 		}
 		savedWords[word.Term] = true
+	}
+	exams := map[uuid.UUID]bool{}
+	for _, result := range b.ExamResults {
+		if !result.valid() || exams[result.ID] {
+			return ErrInvalidBackup
+		}
+		exams[result.ID] = true
 	}
 	for _, article := range b.Articles {
 		if article.Validate() != nil {
@@ -242,7 +250,10 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		if backup.Activities, err = backupActivities(ctx, tx); err != nil {
 			return err
 		}
-		backup.SavedWords, err = backupSavedWords(ctx, tx)
+		if backup.SavedWords, err = backupSavedWords(ctx, tx); err != nil {
+			return err
+		}
+		backup.ExamResults, err = backupExamResults(ctx, tx)
 		return err
 	})
 	if err != nil {
@@ -324,6 +335,9 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 			return err
 		}
 		if err := restoreSavedWords(ctx, tx, backup.SavedWords); err != nil {
+			return err
+		}
+		if err := restoreExamResults(ctx, tx, backup.ExamResults); err != nil {
 			return err
 		}
 		if err := replaceArticles(ctx, tx, backup.Articles); err != nil {
