@@ -1,7 +1,7 @@
 import type { StudiedWord } from '@/features/book/api'
 import { allLearned, type Learned } from './api'
 import { heardSentence } from './heard-sentence'
-import { shuffled, wordIdsIn } from './kept-practice'
+import { practiceLeft, shuffled, wordIdsIn } from './kept-practice'
 
 export const listeningKey = 'listening'
 const mostAtOnce = 20
@@ -14,8 +14,9 @@ export function listeningCount(learned: Learned) {
   return Math.min(withSentences(learned).length, mostAtOnce)
 }
 
-export function listeningWords(learned: Learned): StudiedWord[] {
+export function listeningWords(learned: Learned, showsFinished = false): StudiedWord[] {
   const words = withSentences(learned)
-  const started = words.filter(({ id }) => wordIdsIn(listeningKey).includes(id))
+  const startedIds = practiceLeft(listeningKey) > 0 || showsFinished ? wordIdsIn(listeningKey) : []
+  const started = words.filter(({ id }) => startedIds.includes(id))
   return started.length > 0 ? started : shuffled(words).slice(0, mostAtOnce)
 }

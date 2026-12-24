@@ -4,10 +4,10 @@ import { keep, kept } from '@/lib/kept-today'
 import type { UseClue } from './missed-uses'
 
 export type SingleClue = CardClue | 'choice' | 'fill-in' | UseClue
-export type Clue = SingleClue | 'mixed' | 'missed-use'
+export type Clue = SingleClue | 'mixed' | 'missed-use' | 'mixed-use'
 type Step = { wordId: number; forgot: boolean; wasMissed: boolean; answerId?: string; use?: UseClue; isSettled?: boolean }
 
-export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[]; missed: number[]; skipped?: number[]; steps: Step[]; title?: string; scheduled?: boolean }
+export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[]; missed: number[]; skipped?: number[]; steps: Step[]; title?: string; scheduled?: boolean; asks?: Record<number, UseClue> }
 type Stored = Omit<Practice, 'clue' | 'pending'> & { clue: Clue; pending: number[] }
 type AllStored = Record<string, Stored>
 
@@ -113,7 +113,7 @@ export function resumePractice(chosen: string, words: StudiedWord[], showsFinish
   const { pending: ids = [], ...practice } = stored()[chosen] ?? {}
   const pending = ids.flatMap((id) => words.find((word) => word.id === id) ?? [])
   const isWanted = pending.length > 0 || (showsFinished && isFinished(stored()[chosen]))
-  if (!isWanted || !practice.clue) return startPractice(words)
+  if (!isWanted || !practice.clue) return { ...startPractice(words), asks: practice.asks }
   return { ...startPractice(words), ...practice, pending }
 }
 

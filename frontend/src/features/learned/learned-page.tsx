@@ -17,6 +17,7 @@ import { practiceLeft } from './kept-practice'
 import { canListen } from './clips'
 import { examSize, keptExam } from './exam'
 import { listeningCount, listeningKey } from './listening-words'
+import { canMixUses, mixedSize, mixedUsesKey } from './mixed-uses'
 import { standingsByUse } from './use-results'
 import { RecallShare, UpcomingReviews } from './recall-summary'
 
@@ -83,6 +84,7 @@ export function LearnedPage() {
                 )}
                 <SavedWords />
                 <MoreKinds hasMore={nearSynonyms.length + wordForms.length + patterns.length > 0}>
+                  <MixedUses />
                   {nearSynonyms.length > 0 && (
                     <Fold title="意思相近的" count={nearSynonyms.length} practice="near-synonyms" hasSound={canListen(nearSynonyms)} hint="中文意思很像，用的時候卻不能互換。看句子，選出對的那一個。">
                       {nearSynonyms.map((word) => (
@@ -212,6 +214,12 @@ function UseStandings() {
       </ul>
     </div>
   )
+}
+
+function MixedUses() {
+  const { data } = useLearned()
+  if (!data || !canMixUses(data)) return null
+  return <Fold title="混著考" count={mixedSize} practice={mixedUsesKey} hasSound={false} hint="詞性、介系詞、意思相近的混在一起，最近錯得多的多出幾題。" />
 }
 
 function ListeningPractice() {
