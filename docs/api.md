@@ -124,7 +124,7 @@
 | `affixes` | 附錄的字首字根表 | 整份取代 |
 | `sentences` | 練習用的新句子，每個單字最多一句 | 整份取代 |
 | `patterns` | 單字常接的介系詞，每個單字最多一個。`focus` 要出現在 `phrase` 和 `text` 裡，`wrong` 剛好 3 個，彼此和答案都不同；有 `again` 時答案要和第一句相同 | 整份取代 |
-| `collocations` | 單字常和哪個字一起用，格式與規則和 `patterns` 相同 | 整份取代 |
+| `collocations` | 單字常和哪個字一起用，格式與規則和 `patterns` 相同；可以附 `tip` 說明為什麼不能用別的字（`patterns` 也可以） | 整份取代 |
 | `wordForms` | 同一個字的詞性變化，每個單字最多一題。`forms` 剛好 4 個、拼法都不同，`focus` 要是其中一個，`reason` 必填；有 `again` 時規則相同 | 整份取代 |
 | `nearSynonyms` | 意思相近的單字，每組 `words` 有 2 到 4 個，每個有 `headword`、`difference`、`text`、`translation` 與 `focus`（只有一個，就是單字本身），可以再有 `again`（答錯再問時換的第二句，欄位和第一句相同）。句子裡常常換哪個都對的一組，整組只寫 `headword` 和 `difference`，不出題。一個單字最多在一組裡 | 整份取代 |
 | `mixUps` | 拼法很像的單字怎麼分，每筆有 `headwords`（2 到 4 個）與 `tip`。同一個單字可以在好幾筆裡 | 整份取代 |

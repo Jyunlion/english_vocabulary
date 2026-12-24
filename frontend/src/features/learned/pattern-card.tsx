@@ -14,6 +14,7 @@ export function PatternCard({ pattern, question, isAskedAgain, ...card }: Props)
         </span>
         {pattern.meaning}
       </p>
+      {pattern.tip && <p className="mt-2 text-lg leading-relaxed">{pattern.tip}</p>}
     </BlankCard>
   )
 }

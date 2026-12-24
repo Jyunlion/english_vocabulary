@@ -27,6 +27,7 @@ type Pattern struct {
 	Phrase  string           `json:"phrase"`
 	Meaning string           `json:"meaning"`
 	Wrong   []string         `json:"wrong"`
+	Tip     string           `json:"tip,omitempty"`
 	Again   *PatternSentence `json:"again,omitempty"`
 }
 

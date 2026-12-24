@@ -155,7 +155,7 @@ func TestReviewedWordsWithExercisesAreListedLatestFirst(t *testing.T) {
 		}
 		return book.ImportWordForm{Headword: headword, WordForm: book.WordForm{FormQuestion: book.FormQuestion{Text: "Say " + headword + ".", Translation: "說。", Focus: []string{headword}, Reason: "理由。"}, Forms: forms}}
 	}
-	pattern := book.ImportPattern{Headword: "word000", Pattern: book.Pattern{Phrase: "word000 at", Meaning: "意思", PatternSentence: book.PatternSentence{Text: "Say word000 at noon.", Translation: "說。", Focus: []string{"at"}}, Wrong: []string{"of", "by", "to"}}}
+	pattern := book.ImportPattern{Headword: "word000", Pattern: book.Pattern{Phrase: "word000 at", Meaning: "意思", PatternSentence: book.PatternSentence{Text: "Say word000 at noon.", Translation: "說。", Focus: []string{"at"}}, Wrong: []string{"of", "by", "to"}, Tip: "時間用 at。"}}
 	file := book.ImportFile{WordForms: []book.ImportWordForm{form("word000"), form("word001"), form("word003")}, Patterns: []book.ImportPattern{pattern}, Collocations: []book.ImportPattern{pattern}}
 	if err := book.NewStore(f.pool).Import(context.Background(), file); err != nil {
 		t.Fatal(err)
@@ -172,7 +172,7 @@ func TestReviewedWordsWithExercisesAreListedLatestFirst(t *testing.T) {
 	if got := learned.WordForms; len(got) != 2 || got[0].Headword != "word001" || got[1].Headword != "word000" {
 		t.Errorf("got %+v", got)
 	}
-	if got := learned.Collocations; len(got) != 1 || got[0].Headword != "word000" || got[0].Collocation == nil {
+	if got := learned.Collocations; len(got) != 1 || got[0].Headword != "word000" || got[0].Collocation == nil || got[0].Collocation.Tip != "時間用 at。" {
 		t.Errorf("collocations: got %+v", got)
 	}
 	if got := learned.Patterns; len(got) != 1 || got[0].Headword != "word000" {
