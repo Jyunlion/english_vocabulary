@@ -3,7 +3,7 @@ import { Check, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { splitTrailingMarks } from '@/lib/book'
-import { useBackToClose } from '@/lib/use-back-to-close'
+import { useCloseOnBack } from '@/lib/use-close-on-back'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
 import { emptyPlaces } from './blanks'
@@ -58,9 +58,7 @@ type BlankFillingProps<T extends Value> = {
 }
 
 export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers, optionsOf, isShared = false, onChanged, onChecked }: BlankFillingProps<T>) {
-  const [opened, setOpened] = useState<number | null>(null)
-  const [isPanelOpen, openPanel, closePanel] = useBackToClose()
-  const active = isPanelOpen ? opened : null
+  const [active, setActive] = useState<number | null>(null)
   const [isAsking, setIsAsking] = useState(false)
   const [message, setMessage] = useState('')
   const heading = useTopOfScreen()
@@ -79,14 +77,13 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
   }, [active])
 
   function open(blank: number) {
-    setOpened(blank)
-    openPanel()
+    setActive(blank)
     setIsAsking(false)
   }
 
   function close() {
     if (active !== null) buttons.current[active]?.focus({ preventScroll: true })
-    closePanel()
+    setActive(null)
   }
 
   function choose(blank: number, value: T | null) {
@@ -101,9 +98,9 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
         isFull ? '每一格都填好了，可以對答案。' : '',
       ].join(''),
     )
-    if (value !== null && !isFull) return setOpened(left.find((empty) => empty > blank) ?? left[0])
+    if (value !== null && !isFull) return setActive(left.find((empty) => empty > blank) ?? left[0])
     buttons.current[blank]?.focus({ preventScroll: true })
-    if (isFull) closePanel()
+    if (isFull) setActive(null)
   }
 
   return (
@@ -194,6 +191,7 @@ type OptionPanelProps<T extends Value> = {
 function OptionPanel<T extends Value>({ ref, options, placeOf, answers, blank, onChosen, onClose }: OptionPanelProps<T>) {
   const heading = useRef<HTMLHeadingElement>(null)
   const unlessDoubleTap = useDoubleTapGuard(`${blank} ${answers.join()}`)
+  useCloseOnBack(onClose)
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
@@ -257,7 +255,7 @@ function OptionPanel<T extends Value>({ ref, options, placeOf, answers, blank, o
 type CheckedParagraph = { pieces: Piece[]; translation: string; notes?: ReactNode }
 
 type BlankResultProps = {
-  hint?: string
+  hint?: ReactNode
   paragraphs: CheckedParagraph[]
   right: string[]
   chosen: (string | null)[]
@@ -278,7 +276,7 @@ export function BlankResult({ hint, paragraphs, right, chosen, leaveTo, onRepeat
         <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
           {rightCount === total ? `${total} 格都答對了` : `${total} 格答對 ${rightCount} 格`}
         </h1>
-        {hint && <p className="mt-3 text-lg">{hint}</p>}
+        {hint}
       </section>
       <div className="px-5 sm:px-8">
         {paragraphs.map(({ pieces, translation, notes }, index) => (

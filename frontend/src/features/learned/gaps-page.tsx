@@ -6,11 +6,13 @@ import { useMarkFinished, useReading, type Gap, type Paragraph } from '@/feature
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { saveLater } from '@/lib/outbox'
+import { useStopwatch } from '@/lib/use-stopwatch'
 import { BlankFilling, BlankResult } from './blank-filling'
 import { emptyPlaces } from './blanks'
 import { fillGap, keepGaps, keptGaps, piecesOf, startGaps, type GapAttempt } from './gaps'
 import { answerPath, readingPath } from './kept-practice'
 import { saveReadingAnswer } from './reading-answers'
+import { TimeSpent } from './time-spent'
 
 export function GapsPage() {
   const { readingId = '' } = useParams()
@@ -39,8 +41,13 @@ function Gaps({ readingId, paragraphs, gaps, isFinished, leaveTo }: GapsProps) {
   const [attempt, setAttempt] = useState(() => keptGaps(readingId, gaps) ?? startGaps(gaps))
   const markFinished = useMarkFinished()
   const queryClient = useQueryClient()
+  const takeSeconds = useStopwatch(!attempt.checked)
   const pieces = piecesOf(paragraphs, gaps)
   const left = attempt.checked ? 0 : emptyPlaces(attempt.answers).length
+
+  function withTime(): GapAttempt {
+    return { ...attempt, seconds: (attempt.seconds ?? 0) + takeSeconds() }
+  }
 
   function update(next: GapAttempt) {
     setAttempt(next)
@@ -55,7 +62,7 @@ function Gaps({ readingId, paragraphs, gaps, isFinished, leaveTo }: GapsProps) {
       if (chosen === null) saveLater(answerPath(answerId), 'PUT')
       else saveReadingAnswer(answerId, { readingId, kind: 'passage-gap', place: index + 1, isRight: chosen === answer }, () => queryClient.invalidateQueries({ queryKey: ['readings'], exact: true }))
     })
-    update({ ...attempt, checked: true })
+    update({ ...withTime(), checked: true })
     if (!isFinished) markFinished(readingId)
   }
 
@@ -64,6 +71,7 @@ function Gaps({ readingId, paragraphs, gaps, isFinished, leaveTo }: GapsProps) {
       <RoundHeader leaveTo={leaveTo} label="填空進度" done={gaps.length - left} total={gaps.length} remaining={left > 0 ? `還剩 ${left} 格` : null} onUndo={null} />
       {attempt.checked ? (
         <BlankResult
+          hint={<TimeSpent seconds={attempt.seconds} count={gaps.length} unit="格" />}
           paragraphs={pieces.map((part, index) => ({ pieces: part, translation: paragraphs[index].translation, notes: <Explanations gaps={gaps} paragraph={index + 1} /> }))}
           right={gaps.map(({ answer }) => answer)}
           chosen={attempt.answers}
@@ -77,7 +85,7 @@ function Gaps({ readingId, paragraphs, gaps, isFinished, leaveTo }: GapsProps) {
           paragraphs={pieces}
           answers={attempt.answers}
           optionsOf={(gap) => attempt.options[gap].map((form) => ({ value: form, form }))}
-          onChanged={(gap, form) => update(fillGap(attempt, gap, form))}
+          onChanged={(gap, form) => update(fillGap(withTime(), gap, form))}
           onChecked={check}
         />
       )}
