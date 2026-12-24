@@ -156,6 +156,7 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
           {sentence && (
             <div className="mb-6">
               <BlankedSentence example={sentence} />
+              <p className="mt-3 text-lg">{sentence.translation}</p>
             </div>
           )}
           <h1 id="question" ref={heading} tabIndex={-1} className="text-xl leading-snug font-bold outline-none">

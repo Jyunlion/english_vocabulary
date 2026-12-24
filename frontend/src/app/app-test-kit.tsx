@@ -123,6 +123,7 @@ beforeEach(() => {
     'GET /api/saved-words': [{ status: 200, body: { words: [] } }],
     'GET /api/exam-results': [{ status: 200, body: { results: [] } }],
     'GET /api/guides': [{ status: 200, body: { guides: [] } }],
+    'GET /api/learned': [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [] } }],
     'GET /api/related-terms': [{ status: 200, body: noRelatedTerms }],
     'GET /api/affixes': [{ status: 200, body: { affixes: [] } }],
     'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }],

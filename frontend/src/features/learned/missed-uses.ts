@@ -1,0 +1,72 @@
+import type { StudiedWord } from '@/features/book/api'
+import { studyDay } from '@/lib/kept-today'
+
+export type UseClue = 'preposition' | 'word-form' | 'near-synonym'
+type MissedUse = { wordId: number; clue: UseClue; on: string }
+
+const storageKey = 'missed-uses'
+const mostKept = 60
+const longAgo = ''
+
+export function isUseClue(clue: string | null): clue is UseClue {
+  return clue === 'preposition' || clue === 'word-form' || clue === 'near-synonym'
+}
+
+function stored(): MissedUse[] {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey) ?? '[]') as MissedUse[]
+  } catch {
+    return []
+  }
+}
+
+function store(uses: MissedUse[]) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(uses.slice(-mostKept)))
+  } catch {
+    return
+  }
+}
+
+function isSame(wordId: number, clue: UseClue) {
+  return (use: MissedUse) => use.wordId === wordId && use.clue === clue
+}
+
+export function markMissedUse(wordId: number, clue: UseClue, on = studyDay()) {
+  store([...stored().filter((use) => !isSame(wordId, clue)(use)), { wordId, clue, on }])
+}
+
+export function forgetMissedUse(wordId: number, clue: UseClue) {
+  store(stored().filter((use) => !isSame(wordId, clue)(use)))
+}
+
+export function settleMissedUse(wordId: number, clue: UseClue) {
+  const isSettled = missedBefore().some(isSame(wordId, clue))
+  if (isSettled) forgetMissedUse(wordId, clue)
+  return isSettled
+}
+
+export function restoreMissedUse(wordId: number, clue: UseClue) {
+  markMissedUse(wordId, clue, longAgo)
+}
+
+function missedBefore(day = studyDay()) {
+  return stored().filter(({ on }) => on < day)
+}
+
+export function missedUseCount() {
+  return new Set(missedBefore().map(({ wordId }) => wordId)).size
+}
+
+export function missedUseOf(word: StudiedWord): UseClue | null {
+  return stored().find(({ wordId, clue }) => wordId === word.id && hasQuestion(word, clue))?.clue ?? null
+}
+
+export function wordsMissedBefore(words: StudiedWord[]) {
+  const missed = missedBefore()
+  return words.filter((word) => missed.some(({ wordId, clue }) => wordId === word.id && hasQuestion(word, clue)))
+}
+
+function hasQuestion({ pattern, wordForm, nearSynonym }: StudiedWord, clue: UseClue) {
+  return Boolean({ preposition: pattern, 'word-form': wordForm, 'near-synonym': nearSynonym }[clue])
+}
