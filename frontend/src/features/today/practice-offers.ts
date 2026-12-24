@@ -31,7 +31,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
 
   const offers = [
     hasStartedExam && { name: 'exam', lead: '小考還沒交卷。', action: '接著考', to: '/exam' },
-    savedCount > 0 && { name: 'saved', lead: '讀文章時收的單字還沒練。', action: `練這 ${savedCount} 個`, to: '/practice/saved' },
+    savedCount > 0 && { name: 'saved', lead: wasPractised('saved') ? '讀文章時收的單字，還沒記得的還有。' : '讀文章時收的單字還沒練。', action: `練這 ${savedCount} 個`, to: '/practice/saved' },
     forgottenCount > 0 && { name: 'forgotten', lead: '有些單字忘過兩次以上。', action: `練常忘的 ${forgottenCount} 個`, to: '/practice/forgotten' },
     isExamOffered && !hasStartedExam && { name: 'exam', lead: '想知道還記得多少？', action: `小考 ${examSize} 題`, to: '/exam' },
     terms.related.length > 0 && {

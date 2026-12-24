@@ -8,9 +8,7 @@ import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
 import { finishDate, type Summary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
-
-type Option = { count: number; days: number; learnedByTarget?: number }
-type FinishOptions = { newPerDay: Option[]; reviewsPerRound: Option[] }
+import { daysUntil, describeTarget, shortDate, type FinishOptions, type Option } from './finish-target'
 
 const noticeableDays = 21
 const everyDay = 7
@@ -83,6 +81,7 @@ export function FinishComparison({ summary }: { summary: Summary }) {
           <QueryState query={options}>
             {(data) => (
               <>
+                {upcoming && <p className="text-lg">{describeTarget(data, summary, upcoming)}</p>}
                 <Comparison title="每天新單字" options={data.newPerDay} chosen={newPerDay} date={date} target={upcoming} minutes={(count) => minutesFor(reviewsPerRound + count * 2)} />
                 {addingWordsHardlyHelps(data.newPerDay, newPerDay) ? (
                   <p>每天學更多新單字，學完的時間也差不多，因為複習變多時，新單字會先減少。想早點學完，可以調多每輪複習。</p>
@@ -96,7 +95,7 @@ export function FinishComparison({ summary }: { summary: Summary }) {
               </>
             )}
           </QueryState>
-          <p className="text-muted-foreground">以來的日子都做完一輪推算，分鐘是做滿一輪的時間。</p>
+          <p className="text-muted-foreground">假設來的那幾天都做完一輪。「一輪」是複習排滿時大約要花的時間。</p>
         </div>
       )}
     </details>
@@ -120,10 +119,6 @@ function largestAreAlike(options: Option[]) {
   return most !== undefined && Math.abs(second.days - most.days) < noticeableDays
 }
 
-function daysUntil(date: string, target: string) {
-  return (Date.parse(target) - Date.parse(date)) / 86_400_000
-}
-
 function learnedBefore(count: number, isFinished: boolean) {
   return isFinished ? '整本學完' : `約 ${count} 個`
 }
@@ -136,7 +131,7 @@ function Comparison({ title, options, chosen, date, target, minutes }: Compariso
       <thead>
         <tr className="border-b text-left">
           <th className="py-2 font-bold">{title}</th>
-          <th className="py-2 font-bold">{target ? `${Number(target.slice(5, 7))}/${Number(target.slice(8))} 前學過` : '學完'}</th>
+          <th className="py-2 font-bold">{target ? `${shortDate(target)} 前學過` : '學完'}</th>
           <th className="py-2 text-right font-bold">一輪</th>
         </tr>
       </thead>

@@ -1,5 +1,5 @@
 import type { StudiedWord } from '@/features/book/api'
-import type { Option, Word } from '@/lib/book'
+import { allMeanings, type Option, type Word } from '@/lib/book'
 import { keep, kept } from '@/lib/kept-today'
 import { createUUID } from '@/lib/uuid'
 import { shuffled } from './kept-practice'
@@ -39,7 +39,7 @@ export function drawQuestions(words: StudiedWord[], askedBefore: number[] = []):
     if (!asked?.options) continue
     const sentence = fillIns < mostFillIns ? (fillIn(asked) ?? null) : null
     if (sentence) fillIns += 1
-    const meaning = [...new Set(word.senses.map((sense) => sense.meaning))].join('；')
+    const meaning = allMeanings(word.senses)
     questions.push({ wordId: word.id, headword: word.headword, meaning, sentence, options: shuffled(asked.options) })
   }
   return shuffled(questions)
