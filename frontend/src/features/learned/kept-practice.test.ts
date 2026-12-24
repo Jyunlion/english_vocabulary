@@ -58,6 +58,7 @@ test('words that left the list are no longer counted as left', () => {
   const missed = answer(startPractice(words, 'word'), true)
   keepPractice('recent', missed)
   dropGoneWords('recent', words.filter(({ id }) => id !== missed.pending[0].id))
+  expect(resumePractice('recent', words.filter(({ id }) => id !== missed.pending[0].id)).total).toBe(2)
   expect(practiceLeft('recent')).toBe(2)
   dropGoneWords('recent', [])
   expect(practicesToday()).toEqual([])
