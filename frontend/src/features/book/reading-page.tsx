@@ -5,8 +5,10 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { GlossedText } from '@/components/word/glossed-text'
 import { WordGloss } from '@/components/word/word-gloss'
-import { drawCloze, emptyBlanks, keptCloze } from '@/features/learned/cloze'
+import { drawCloze, keptCloze } from '@/features/learned/cloze'
 import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
+import { emptyPlaces } from '@/features/learned/blanks'
+import { keptGaps } from '@/features/learned/gaps'
 import { keptAttempt } from '@/features/learned/kept-questions'
 import { splitByFocus, splitTrailingMarks } from '@/lib/book'
 import { baseForms, meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
@@ -101,6 +103,7 @@ function Article({ reading }: { reading: Reading }) {
           <Link to={`${readingPath(id)}/listening`}>先不看，用聽的</Link>
         </Button>
       )}
+      {!reading.finished && <GapsLink reading={reading} className="mt-5 mr-3 align-top" />}
       {failed && (
         <p role="alert" className="mt-3 text-destructive">
           這台裝置現在念不出英文。可以到系統設定確認有沒有英文語音。
@@ -188,6 +191,7 @@ function FinishReading({ reading, onFinished }: { reading: Reading; onFinished: 
             <Link to={`${practice}/practice`}>{left > 0 ? `接著練習，還剩 ${left} 個` : '練習這篇的單字'}</Link>
           </Button>
           <QuestionsLink reading={reading} />
+          <GapsLink reading={reading} />
           <ClozeLink reading={reading} />
           <Button asChild variant="outline" className="h-12 text-base">
             <Link to="/">回今天</Link>
@@ -232,12 +236,25 @@ function QuestionsLink({ reading: { id, questions = [] } }: { reading: Reading }
   )
 }
 
+function GapsLink({ reading: { id, finished, gaps = [] }, className }: { reading: Reading; className?: string }) {
+  if (gaps.length === 0) return null
+  const attempt = keptGaps(id, gaps)
+  const left = attempt ? emptyPlaces(attempt.answers).length : gaps.length
+  const started = left > 0 ? `接著做段落填空，還剩 ${left} 格` : '接著做段落填空'
+  const label = attempt?.checked ? '看段落填空的結果' : left < gaps.length ? started : finished ? '做段落填空' : '先不看，做段落填空'
+  return (
+    <Button asChild variant="outline" className={cn('h-auto min-h-12 max-w-full py-2 text-base whitespace-normal', className)}>
+      <Link to={`${readingPath(id)}/gaps`}>{label}</Link>
+    </Button>
+  )
+}
+
 function ClozeLink({ reading: { id, own, paragraphs } }: { reading: Reading }) {
   const { data: words } = useReadingWords(String(id), !own)
   const isPossible = useMemo(() => !own && words !== undefined && drawCloze(paragraphs, words) !== null, [own, paragraphs, words])
   if (!isPossible) return null
   const attempt = keptCloze(id)
-  const left = attempt ? emptyBlanks(attempt).length : 0
+  const left = attempt ? emptyPlaces(attempt.answers).length : 0
   const hasStarted = attempt !== null && left < attempt.blanks.length
   const label = attempt?.checked ? '看文意選填的結果' : hasStarted ? (left > 0 ? `接著做文意選填，還剩 ${left} 格` : '接著做文意選填') : '做文意選填'
   return (

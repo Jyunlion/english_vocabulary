@@ -1,0 +1,93 @@
+import { useState } from 'react'
+import { useParams } from 'react-router'
+import { QueryState } from '@/components/query-state'
+import { useMarkFinished, useReading, type Gap, type Paragraph } from '@/features/book/api'
+import { LeaveLink } from '@/features/study/leave-link'
+import { RoundHeader } from '@/features/study/round-header'
+import { saveLater } from '@/lib/outbox'
+import { BlankFilling, BlankResult } from './blank-filling'
+import { emptyPlaces } from './blanks'
+import { fillGap, keepGaps, keptGaps, piecesOf, startGaps, type GapAttempt } from './gaps'
+import { answerPath, readingPath } from './kept-practice'
+
+export function GapsPage() {
+  const { readingId = '' } = useParams()
+  const reading = useReading(readingId)
+  const leaveTo = readingPath(readingId)
+  const { id, paragraphs = [], gaps = [], finished = false } = reading.data ?? {}
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      {id && gaps.length > 0 ? (
+        <Gaps key={JSON.stringify([paragraphs, gaps])} readingId={id} paragraphs={paragraphs} gaps={gaps} isFinished={finished} leaveTo={leaveTo} />
+      ) : (
+        <div className="px-5 py-6">
+          <LeaveLink to={leaveTo} />
+          <div className="mt-6">
+            <QueryState query={reading}>{() => <p className="text-lg">這篇沒有段落填空。</p>}</QueryState>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
+type GapsProps = { readingId: number; paragraphs: Paragraph[]; gaps: Gap[]; isFinished: boolean; leaveTo: string }
+
+function Gaps({ readingId, paragraphs, gaps, isFinished, leaveTo }: GapsProps) {
+  const [attempt, setAttempt] = useState(() => keptGaps(readingId, gaps) ?? startGaps(gaps))
+  const markFinished = useMarkFinished()
+  const pieces = piecesOf(paragraphs, gaps)
+  const left = attempt.checked ? 0 : emptyPlaces(attempt.answers).length
+
+  function update(next: GapAttempt) {
+    setAttempt(next)
+    keepGaps(readingId, next)
+    return next.answers
+  }
+
+  function check() {
+    for (const answerId of attempt.answerIds) saveLater(answerPath(answerId), 'PUT')
+    update({ ...attempt, checked: true })
+    if (!isFinished) markFinished(readingId)
+  }
+
+  return (
+    <>
+      <RoundHeader leaveTo={leaveTo} label="填空進度" done={gaps.length - left} total={gaps.length} remaining={left > 0 ? `還剩 ${left} 格` : null} onUndo={null} />
+      {attempt.checked ? (
+        <BlankResult
+          paragraphs={pieces.map((part, index) => ({ pieces: part, translation: paragraphs[index].translation, notes: <Explanations gaps={gaps} paragraph={index + 1} /> }))}
+          right={gaps.map(({ answer }) => answer)}
+          chosen={attempt.answers}
+          leaveTo={leaveTo}
+          onRepeat={() => update(startGaps(gaps))}
+        />
+      ) : (
+        <BlankFilling
+          title="段落填空"
+          hint="點空格，從四個選項裡選一個。"
+          paragraphs={pieces}
+          answers={attempt.answers}
+          optionsOf={(gap) => attempt.options[gap].map((form) => ({ value: form, form }))}
+          onChanged={(gap, form) => update(fillGap(attempt, gap, form))}
+          onChecked={check}
+        />
+      )}
+    </>
+  )
+}
+
+function Explanations({ gaps, paragraph }: { gaps: Gap[]; paragraph: number }) {
+  const explained = gaps.flatMap((gap, index) => (gap.paragraph === paragraph ? [{ number: index + 1, text: gap.explanation }] : []))
+  if (explained.length === 0) return null
+  return (
+    <ul className="mt-2 space-y-2 border-l-4 border-foreground/20 pl-3">
+      {explained.map(({ number, text }) => (
+        <li key={number} className="leading-relaxed">
+          <span className="mr-2 text-muted-foreground tabular-nums">{number}</span>
+          {text}
+        </li>
+      ))}
+    </ul>
+  )
+}
