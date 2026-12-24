@@ -245,6 +245,7 @@ function NextStory() {
       <Link to={`/readings/${next.id}`} lang="en" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
         {next.title}
       </Link>
+      <span className="ml-2">{next.translation}</span>
     </p>
   )
 }
