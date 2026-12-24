@@ -16,7 +16,7 @@ import { runUploads, sortFiles, type Upload } from './uploads'
 type AudioTrack = { track: number; hash: string }
 type LastImport = { glossCount: number; importedAt: string | null }
 type Failure = { upload: Upload; message: string }
-type Run = { total: number; finished: number; words: number; readings: number; affixes: number; guides: number; sentences: number; patterns: number; collocations: number; wordForms: number; nearSynonyms: number; glosses: number; frequencies: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
+type Run = { isUpdate: boolean; total: number; finished: number; words: number; readings: number; affixes: number; guides: number; sentences: number; patterns: number; collocations: number; wordForms: number; nearSynonyms: number; glosses: number; frequencies: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
 
 const maxListedFiles = 20
 const importDay = new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -94,7 +94,7 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
   }, [uploading])
 
   async function start(uploads: Upload[], ignored: string[] = []) {
-    setRun({ total: uploads.length, finished: 0, words: 0, readings: 0, affixes: 0, guides: 0, sentences: 0, patterns: 0, collocations: 0, wordForms: 0, nearSynonyms: 0, glosses: 0, frequencies: 0, audio: 0, unchanged: 0, failures: [], ignored })
+    setRun({ isUpdate: !isFirstImport, total: uploads.length, finished: 0, words: 0, readings: 0, affixes: 0, guides: 0, sentences: 0, patterns: 0, collocations: 0, wordForms: 0, nearSynonyms: 0, glosses: 0, frequencies: 0, audio: 0, unchanged: 0, failures: [], ignored })
     const savedHashes = new Map(tracks.map(({ track, hash }) => [track, hash]))
     await runUploads(uploads, savedHashes, leaving.current.signal, (upload, outcome) =>
       setRun((previous) => {
@@ -161,6 +161,7 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
           <p role="status" className="mt-3">
             {uploading ? `已處理 ${run.finished} 個，共 ${run.total} 個。請先不要離開這個畫面。` : describe(run)}
           </p>
+          {!uploading && run.isUpdate && run.words > 0 && <p className="mt-3 text-lg font-bold">學習紀錄和設定都沒有變。</p>}
           {!uploading && isFirstImport && run.words === 0 && run.audio + run.unchanged > 0 && (
             <p className="mt-3 text-lg font-bold">還缺單字檔，傳完才能開始學。請再選一次單字檔。</p>
           )}
