@@ -49,3 +49,14 @@ test('a question asked again gets wrong ones chosen anew', () => {
   expect(withOtherOptions(asked, [pool[3], ...pool.slice(0, 2)]).options!.map(({ term }) => term).toSorted()).toEqual(['lamp', 'pen', 'river', 'spoon'])
   expect(withOtherOptions(asked, [])).toBe(asked)
 })
+
+test('wrong options share every part of speech when there are enough, and at least two are spelled alike', () => {
+  const both = { ...word(9, 'proverse', '石頭'), senses: [{ partOfSpeech: '名', meaning: '石頭' }, { partOfSpeech: '動', meaning: '滾動' }] } as StudiedWord
+  const pool = [both, word(2, 'progress', '前進'), word(3, 'prologue', '開場'), word(4, 'protract', '拉長'), word(5, 'lamp', '檯燈'), word(6, 'spoon', '湯匙')]
+  for (let times = 0; times < 20; times += 1) {
+    const [{ options = [] }] = withMeaningOptions([word(1, 'province', '省份')], pool)
+    const wrong = options.slice(1).map(({ term }) => term)
+    expect(wrong).not.toContain('proverse')
+    expect(wrong.filter((term) => term.startsWith('pro')).length).toBeGreaterThanOrEqual(2)
+  }
+})

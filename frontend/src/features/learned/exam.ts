@@ -12,7 +12,7 @@ const dayMs = 24 * 60 * 60 * 1000
 const storageKey = 'exam'
 
 export type Question = { wordId: number; headword: string; meaning: string; sentence: NonNullable<Word['newSentence']> | null; options: Option[] }
-export type Exam = { id: string; questions: Question[]; answers: (string | null)[]; position: number; hasSeenAll: boolean; submitted: boolean; scheduled: boolean }
+export type Exam = { id: string; questions: Question[]; answers: (string | null)[]; position: number; hasSeenAll: boolean; submitted: boolean; scheduled: boolean; learnedCount?: number }
 export type ExamResult = { id: string; date: string; correct: number; total: number }
 
 export function keptExam() {
@@ -28,11 +28,12 @@ export function learnedOnce(words: StudiedWord[]) {
   return [...new Map(learned.map((word) => [word.headword.toLowerCase(), word])).values()]
 }
 
-export function drawQuestions(words: StudiedWord[]): Question[] {
+export function drawQuestions(words: StudiedWord[], askedBefore: number[] = []): Question[] {
   const learned = learnedOnce(words)
+  const drawn = shuffled(learned).toSorted((a, b) => Number(askedBefore.includes(a.id)) - Number(askedBefore.includes(b.id)))
   const questions: Question[] = []
   let fillIns = 0
-  for (const word of shuffled(learned)) {
+  for (const word of drawn) {
     if (questions.length === examSize) break
     const asked = [learned, words].map((pool) => withMeaningOptions([word], pool)[0]).find(({ options }) => options)
     if (!asked?.options) continue
@@ -44,8 +45,8 @@ export function drawQuestions(words: StudiedWord[]): Question[] {
   return shuffled(questions)
 }
 
-export function startExam(questions: Question[]): Exam {
-  return { id: createUUID(), questions, answers: questions.map(() => null), position: 0, hasSeenAll: false, submitted: false, scheduled: false }
+export function startExam(questions: Question[], learnedCount?: number): Exam {
+  return { learnedCount, id: createUUID(), questions, answers: questions.map(() => null), position: 0, hasSeenAll: false, submitted: false, scheduled: false }
 }
 
 export function choose(exam: Exam, term: string): Exam {
@@ -54,6 +55,11 @@ export function choose(exam: Exam, term: string): Exam {
 
 export function goTo(exam: Exam, position: number): Exam {
   return { ...exam, position, hasSeenAll: exam.hasSeenAll || position === exam.questions.length }
+}
+
+export function nextPosition(exam: Exam) {
+  if (!exam.hasSeenAll) return exam.position + 1
+  return unansweredIn(exam).find((position) => position > exam.position) ?? exam.questions.length
 }
 
 export function unansweredIn({ answers }: Exam) {
@@ -66,6 +72,10 @@ export function marked({ questions, answers }: Exam) {
     chosen: question.options.find(({ term }) => term === answers[index]) ?? null,
     isRight: answers[index] === question.headword,
   }))
+}
+
+export function rememberedAbout(correct: number, { questions, learnedCount = 0 }: Exam) {
+  return learnedCount > questions.length ? Math.round((correct / questions.length) * learnedCount / 10) * 10 : 0
 }
 
 export function missedWordIds(exam: Exam | null) {

@@ -3,7 +3,7 @@ import { Check, X } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
-import { lookupText, useReading, useReadingWords, type Paragraph, type StudiedWord } from '@/features/book/api'
+import { lookupText, useMarkFinished, useReading, useReadingWords, type Paragraph, type StudiedWord } from '@/features/book/api'
 import { WordLookup } from '@/features/book/word-lookup'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
@@ -19,7 +19,7 @@ const footerButton = 'h-auto min-h-14 flex-1 basis-32 px-2 py-2 text-lg whitespa
 const resultButton = 'h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal'
 const lookupButton = 'min-w-0 max-w-full cursor-pointer rounded-sm text-left whitespace-normal font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
-type Material = { readingId: number; paragraphs: Paragraph[]; words: StudiedWord[]; others: StudiedWord[] }
+type Material = { readingId: number; isFinished: boolean; paragraphs: Paragraph[]; words: StudiedWord[]; others: StudiedWord[] }
 type Round = { cloze: Cloze; attempt: Attempt }
 
 export function ClozePage() {
@@ -28,9 +28,9 @@ export function ClozePage() {
   const words = useReadingWords(readingId)
   const others = useExamWords()
   const leaveTo = readingPath(readingId)
-  const { id, own, paragraphs = [] } = reading.data ?? {}
+  const { id, own, finished = false, paragraphs = [] } = reading.data ?? {}
   const isReady = id !== undefined && words.data && !others.isPending
-  const material = { readingId: id ?? 0, paragraphs, words: own ? [] : (words.data ?? []), others: others.data ?? [] }
+  const material = { readingId: id ?? 0, isFinished: finished, paragraphs, words: own ? [] : (words.data ?? []), others: others.data ?? [] }
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       {isReady ? (
@@ -62,6 +62,7 @@ function started({ readingId, paragraphs, words, others }: Material): Round | nu
 }
 
 function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) {
+  const markFinished = useMarkFinished()
   const [round, setRound] = useState(() => resumed(material) ?? started(material))
   if (!round) {
     return (
@@ -72,7 +73,7 @@ function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) 
     )
   }
   const { cloze, attempt } = round
-  const { paragraphs, readingId } = material
+  const { paragraphs, readingId, isFinished } = material
   const left = attempt.checked ? 0 : emptyBlanks(attempt).length
 
   function update(next: Attempt) {
@@ -83,6 +84,7 @@ function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) 
   function check() {
     for (const answerId of attempt.answerIds) saveLater(answerPath(answerId), 'PUT')
     update({ ...attempt, checked: true })
+    if (!isFinished) markFinished(readingId)
   }
 
   return (

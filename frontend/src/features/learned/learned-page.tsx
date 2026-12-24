@@ -14,11 +14,12 @@ import { affixRound, waitingAffixes } from './affix-practice'
 import { dayLabel } from './day-label'
 import { practiceLeft } from './kept-practice'
 import { canListen } from './clips'
-import { examSize } from './exam'
+import { examSize, keptExam } from './exam'
 import { RecallShare, UpcomingReviews } from './recall-summary'
 
 export function LearnedPage() {
   const player = useClipPlayer()
+  const isExamStarted = keptExam()?.submitted === false
   const learned = useLearned()
   const { data: summary = keptSummary() } = useSummary()
   return (
@@ -40,7 +41,7 @@ export function LearnedPage() {
               <RecallShare recall={recall} recallBefore={recallBefore} firmCount={firmCount} />
               {summary && summary.learnedCount >= examSize && (
                 <Button asChild variant="outline" className="mr-3 mb-8 h-auto min-h-12 py-2 text-base whitespace-normal">
-                  <Link to="/exam">小考 {examSize} 題</Link>
+                  <Link to="/exam">{isExamStarted ? '接著小考' : `小考 ${examSize} 題`}</Link>
                 </Button>
               )}
               {days.length > 1 && canListen(days.flatMap(({ words }) => words)) && (
