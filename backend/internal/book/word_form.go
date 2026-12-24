@@ -15,12 +15,17 @@ type Form struct {
 	Sense
 }
 
-type WordForm struct {
+type FormQuestion struct {
 	Text        string   `json:"text"`
 	Translation string   `json:"translation"`
 	Focus       []string `json:"focus"`
-	Forms       []Form   `json:"forms"`
 	Reason      string   `json:"reason"`
+}
+
+type WordForm struct {
+	FormQuestion
+	Forms []Form        `json:"forms"`
+	Again *FormQuestion `json:"again,omitempty"`
 }
 
 type ImportWordForm struct {
@@ -29,8 +34,8 @@ type ImportWordForm struct {
 }
 
 func (w ImportWordForm) validate() error {
-	if w.Headword == "" || w.Reason == "" || len(w.Focus) != 1 {
-		return errors.New("headword, reason and one focus are required")
+	if w.Headword == "" {
+		return errors.New("headword is required")
 	}
 	terms := map[string]bool{}
 	for _, form := range w.Forms {
@@ -42,10 +47,22 @@ func (w ImportWordForm) validate() error {
 	if len(w.Forms) != formsPerQuestion || len(terms) != formsPerQuestion {
 		return fmt.Errorf("%d different forms are required", formsPerQuestion)
 	}
-	if !terms[w.Focus[0]] {
-		return fmt.Errorf("%q is not among the forms", w.Focus[0])
+	if w.Again != nil {
+		if err := w.Again.validate(terms); err != nil {
+			return fmt.Errorf("again: %w", err)
+		}
 	}
-	return validateText(w.Text, w.Translation, w.Focus)
+	return w.FormQuestion.validate(terms)
+}
+
+func (q FormQuestion) validate(terms map[string]bool) error {
+	if q.Reason == "" || len(q.Focus) != 1 {
+		return errors.New("reason and one focus are required")
+	}
+	if !terms[q.Focus[0]] {
+		return fmt.Errorf("%q is not among the forms", q.Focus[0])
+	}
+	return validateText(q.Text, q.Translation, q.Focus)
 }
 
 func importWordForms(ctx context.Context, tx pgx.Tx, wordForms []ImportWordForm) error {

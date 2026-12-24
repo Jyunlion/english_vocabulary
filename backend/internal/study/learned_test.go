@@ -153,7 +153,7 @@ func TestReviewedWordsWithExercisesAreListedLatestFirst(t *testing.T) {
 		for _, term := range []string{headword, "one", "two", "three"} {
 			forms = append(forms, book.Form{Term: term, Sense: book.Sense{PartOfSpeech: "名", Meaning: "意思"}})
 		}
-		return book.ImportWordForm{Headword: headword, WordForm: book.WordForm{Text: "Say " + headword + ".", Translation: "說。", Focus: []string{headword}, Forms: forms, Reason: "理由。"}}
+		return book.ImportWordForm{Headword: headword, WordForm: book.WordForm{FormQuestion: book.FormQuestion{Text: "Say " + headword + ".", Translation: "說。", Focus: []string{headword}, Reason: "理由。"}, Forms: forms}}
 	}
 	pattern := book.ImportPattern{Headword: "word000", Pattern: book.Pattern{Phrase: "word000 at", Meaning: "意思", Text: "Say word000 at noon.", Translation: "說。", Focus: []string{"at"}, Wrong: []string{"of", "by", "to"}}}
 	file := book.ImportFile{WordForms: []book.ImportWordForm{form("word000"), form("word001"), form("word003")}, Patterns: []book.ImportPattern{pattern}}
