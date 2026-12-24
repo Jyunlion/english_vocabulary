@@ -711,7 +711,7 @@ func TestWordsSeenOnAnEarlierDayAreRecalledFirst(t *testing.T) {
 
 func TestFinishOptionsAgreeWithTheSummary(t *testing.T) {
 	f := newFixture(t, 200)
-	options, err := f.service.FinishOptions(context.Background(), 7)
+	options, err := f.service.FinishOptions(context.Background(), 7, time.Time{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -725,7 +725,7 @@ func TestFinishOptionsAgreeWithTheSummary(t *testing.T) {
 	if len(options.ReviewsPerRound) != 4 || options.ReviewsPerRound[1].Days != days[10] {
 		t.Fatalf("got %+v", options.ReviewsPerRound)
 	}
-	partTime, err := f.service.FinishOptions(context.Background(), 3)
+	partTime, err := f.service.FinishOptions(context.Background(), 3, time.Time{})
 	if err != nil {
 		t.Fatal(err)
 	}

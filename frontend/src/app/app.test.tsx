@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor, waitForElementToBeRemoved, within } from '@testing-library/react'
+import { act, fireEvent, cleanup, render, screen, waitFor, waitForElementToBeRemoved, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
@@ -1551,6 +1551,25 @@ test('the finish dates of other settings can be compared', async () => {
   expect(screen.getByText(/每天學更多新單字，學完的時間也差不多/)).toBeInTheDocument()
   await userEvent.selectOptions(screen.getByLabelText('我打算'), '一週來 3 天')
   expect(await screen.findByRole('row', { name: /10 個 2026 年 6 月中旬/ })).toBeInTheDocument()
+})
+
+test('a day to aim for shows how many words are learned before it', async () => {
+  const body = { newPerDay: [{ count: 10, days: 40, learnedByTarget: 850 }, { count: 20, days: 20, learnedByTarget: 1898 }], reviewsPerRound: [{ count: 40, days: 40, learnedByTarget: 850 }] }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-10', newPerDay: 10, reviewsPerRound: 40, notIntroduced: 300, daysToFinish: 40 } }]
+  replies['GET /api/finish-options?daysPerWeek=7'] = [{ status: 200, body: { newPerDay: [{ count: 10, days: 40 }], reviewsPerRound: [{ count: 40, days: 40 }] } }]
+  replies['GET /api/finish-options?daysPerWeek=7&target=2026-04-01'] = [{ status: 200, body }]
+  open('/')
+  await userEvent.click(await screen.findByText('比較不同個數多久學完'))
+  fireEvent.change(await screen.findByLabelText('有考試或目標日期'), { target: { value: '2026-04-01' } })
+  expect(await screen.findByRole('row', { name: /^20 個 整本學完/ })).toBeInTheDocument()
+  expect(screen.getAllByRole('columnheader', { name: '4/1 前學過' })).toHaveLength(2)
+  expect(screen.getAllByRole('row', { name: /約 850 個/ })).toHaveLength(2)
+  cleanup()
+  open('/')
+  await userEvent.click(await screen.findByText('比較不同個數多久學完'))
+  expect(await screen.findByLabelText('有考試或目標日期')).toHaveValue('2026-04-01')
+  await userEvent.click(screen.getByRole('button', { name: '清除' }))
+  expect(await screen.findByRole('row', { name: /10 個 2026 年 4 月中旬/ })).toBeInTheDocument()
 })
 
 test('a reminder can skip the days without time', async () => {
