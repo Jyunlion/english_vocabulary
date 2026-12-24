@@ -10,7 +10,8 @@ import { allLearned, chosenWords, useLearned, useRelatedTerms } from './api'
 import { keptExam, learnedOnce, missedWordIds } from './exam'
 import { useExamWords } from './exam-api'
 import { readingPath, relatedTermsPath, sectionPath, type Clue } from './kept-practice'
-import { wordsMissedBefore } from './missed-uses'
+import { listeningKey, listeningWords } from './listening-words'
+import { missedUsesKey, wordsMissedBefore } from './missed-uses'
 import { PracticeRound } from './practice-round'
 import { relatedTermsOf } from './related-terms'
 
@@ -74,11 +75,20 @@ export function ExamPracticePage() {
   )
 }
 
+export function ListeningPracticePage() {
+  const learned = useLearned()
+  return (
+    <RoundPage query={learned} leaveTo="/learned">
+      {(words) => <PracticeRound chosen={listeningKey} words={listeningWords(words)} others={allLearned(words)} onlyClue="heard-sentence" />}
+    </RoundPage>
+  )
+}
+
 export function MissedUsesPage() {
   const words = useExamWords()
   return (
     <RoundPage query={words} leaveTo="/learned">
-      {(asked) => <PracticeRound chosen="missed-uses" words={wordsMissedBefore(asked)} onlyClue="missed-use" />}
+      {(asked) => <PracticeRound chosen={missedUsesKey} words={wordsMissedBefore(asked)} onlyClue="missed-use" />}
     </RoundPage>
   )
 }

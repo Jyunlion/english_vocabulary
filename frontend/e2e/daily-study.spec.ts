@@ -77,6 +77,8 @@ test('content is imported, learned for a day and read in a story', async ({ page
 
 test('derivatives picked without a connection are remembered afterwards', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 568 })
+  await expect(page.getByRole('link', { name: '聽 5 句' })).toBeVisible()
+  await page.getByRole('button', { name: '換一個' }).click()
   await page.getByRole('link', { name: `練這 ${derivatives.length} 個` }).click()
   await page.getByRole('button', { name: '四個選一個，像考試那樣' }).click()
   await context.setOffline(true)

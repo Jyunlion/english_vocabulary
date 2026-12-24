@@ -18,7 +18,9 @@ export function describeTarget({ newPerDay, reviewsPerRound }: FinishOptions, su
   const moreReviews = reviewsPerRound.find(finishesInTime)
   if (moreReviews) return { text: `${left}每輪複習改成 ${moreReviews.count} 個就學得完整本。`, change: { reviewsPerRound: moreReviews.count } }
   const possible = [...newPerDay, ...reviewsPerRound].map(({ days }) => days).filter((days) => days > 0)
-  const soonest = describeFinish(summary.date, Math.min(...possible), daysUntil(summary.date, target))
+  const fewestDays = Math.min(...possible)
+  if (fewestDays === daysUntil(summary.date, target)) return { text: `${left}只調其中一個個數，最早也要到 ${day} 當天才學完。` }
+  const soonest = describeFinish(summary.date, fewestDays, daysUntil(summary.date, target))
   return { text: `${left}只調其中一個個數，${day} 前還學不完整本${soonest === '三年以上' ? '' : `，最早大約 ${soonest}學完`}。` }
 }
 

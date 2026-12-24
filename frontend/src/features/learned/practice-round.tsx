@@ -59,7 +59,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
   const isMissed = current !== undefined && practice.missed.includes(current.id)
   const asked = current ? askedClue(current, clue, isMissed) : null
   const isAskedAgain = isMissed !== (clue === 'missed-use')
-  const asksUse = onlyClue !== null
+  const asksUse = onlyClue !== null && onlyClue !== 'heard-sentence'
   const areRelatedTerms = words.some(({ relatedTo }) => relatedTo)
   const areAffixes = words.some(({ listedAffix }) => listedAffix)
   const areSaved = words.every(({ isSaved }) => isSaved)
@@ -120,10 +120,11 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     const answerId = createUUID()
     saveLater(answerPath(answerId), 'PUT')
     const use = isUseClue(asked) ? asked : undefined
-    if (use && !practice.missed.includes(word.id)) countUseAnswer(use, !forgot)
+    const measured = use ?? (asked === 'heard-sentence' ? asked : undefined)
+    if (measured && !practice.missed.includes(word.id)) countUseAnswer(measured, !forgot)
     if (use && forgot) markMissedUse(word.id, use)
     const isSettled = use !== undefined && !forgot && settleMissedUse(word.id, use)
-    const next = answer(practice, forgot, { answerId, use, isSettled })
+    const next = answer(practice, forgot, { answerId, use, measured, isSettled })
     if (!forgot) return show(next)
     const askedAgain = withOtherOptions(word, pool)
     show({ ...next, pending: next.pending.map((pending) => (pending.id === word.id ? askedAgain : pending)) })
@@ -142,7 +143,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     const remembered = word && rememberedPath(word)
     if (remembered && !step?.forgot && !step?.wasMissed) saveLater(remembered, 'DELETE')
     if (step?.answerId) saveLater(answerPath(step.answerId), 'DELETE')
-    if (step?.use && !step.wasMissed) uncountUseAnswer(step.use)
+    if (step?.measured && !step.wasMissed) uncountUseAnswer(step.measured)
     if (step?.use && step.forgot && !step.wasMissed) forgetMissedUse(step.wordId, step.use)
     if (step?.use && (step.isSettled || (step.forgot && !step.wasMissed && clue === 'missed-use'))) restoreMissedUse(step.wordId, step.use)
     show(undoAnswer(practice, words), true)

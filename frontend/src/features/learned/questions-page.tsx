@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
-import { fromListening, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
+import { fromListening, fromQuestions, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { saveLater } from '@/lib/outbox'
@@ -82,7 +82,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, leaveTo }: QuizPro
       {question ? (
         <>
           <Button asChild variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3">
-            <Link to={isListening ? `${leaveTo}/listening` : leaveTo}>{isListening ? '再聽一次' : '回去看短文'}</Link>
+            <Link to={isListening ? `${leaveTo}/listening` : leaveTo} state={isListening ? null : fromQuestions}>{isListening ? '再聽一次' : '回去看短文'}</Link>
           </Button>
           <QuestionCard
             key={turn}

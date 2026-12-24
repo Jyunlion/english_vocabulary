@@ -1,10 +1,12 @@
 import type { StudiedWord } from '@/features/book/api'
 import { studyDay } from '@/lib/kept-today'
+import { wordIdsIn } from './kept-practice'
+
+export const missedUsesKey = 'missed-uses'
 
 export type UseClue = 'preposition' | 'word-form' | 'near-synonym'
 type MissedUse = { wordId: number; clue: UseClue; on: string }
 
-const storageKey = 'missed-uses'
 const mostKept = 60
 const longAgo = ''
 
@@ -14,7 +16,7 @@ export function isUseClue(clue: string | null): clue is UseClue {
 
 function stored(): MissedUse[] {
   try {
-    return JSON.parse(localStorage.getItem(storageKey) ?? '[]') as MissedUse[]
+    return JSON.parse(localStorage.getItem(missedUsesKey) ?? '[]') as MissedUse[]
   } catch {
     return []
   }
@@ -22,7 +24,7 @@ function stored(): MissedUse[] {
 
 function store(uses: MissedUse[]) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(uses.slice(-mostKept)))
+    localStorage.setItem(missedUsesKey, JSON.stringify(uses.slice(-mostKept)))
   } catch {
     return
   }
@@ -63,7 +65,8 @@ export function missedUseOf(word: StudiedWord): UseClue | null {
 }
 
 export function wordsMissedBefore(words: StudiedWord[]) {
-  const missed = missedBefore()
+  const started = wordIdsIn(missedUsesKey)
+  const missed = [...missedBefore(), ...stored().filter(({ wordId }) => started.includes(wordId))]
   return words.filter((word) => missed.some(({ wordId, clue }) => wordId === word.id && hasQuestion(word, clue)))
 }
 
