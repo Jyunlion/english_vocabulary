@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { AutoPlayToggle } from '@/components/auto-play-toggle'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { ReviewStyleSelect } from '@/components/review-style-select'
@@ -60,9 +60,10 @@ function ratingsFor(item: QueueItem): Choice[] {
 
 export function StudyPage() {
   const [round, setRound] = useState(1)
+  const isReopened = useLocation().key === 'default'
   const queue = useQuery({
     queryKey: ['queue', round],
-    queryFn: loadSession,
+    queryFn: () => loadSession(isReopened && round === 1),
     networkMode: 'always',
     staleTime: Infinity,
     gcTime: 0,

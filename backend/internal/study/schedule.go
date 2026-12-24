@@ -18,6 +18,7 @@ const (
 	overcomeMisses   = 2
 	noNewWordsRounds = 5
 	fewestNewWords   = 3
+	longBreakDays    = 7
 	missesPerDay     = 3
 )
 
@@ -98,6 +99,13 @@ func newWordGoal(s settings, backlog, unseen int) int {
 	most := tooMany - s.reviewsPerRound
 	room := min(max(tooMany-backlog, 0), most)
 	return max(int(math.Ceil(float64(s.newPerDay*room)/float64(most))), min(fewestNewWords, s.newPerDay))
+}
+
+func easedAfterBreak(goal, daysAway, backlog int) int {
+	if daysAway < longBreakDays || backlog <= goal {
+		return goal
+	}
+	return min(goal, fewestNewWords)
 }
 
 func studyDay(now time.Time, zone *time.Location) time.Time {

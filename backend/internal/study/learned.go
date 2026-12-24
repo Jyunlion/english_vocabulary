@@ -48,6 +48,7 @@ type Learned struct {
 	WordForms       []WordProgress   `json:"wordForms"`
 	Collocations    []WordProgress   `json:"collocations"`
 	ForgottenLately []ForgottenWord  `json:"forgottenLately"`
+	ForgottenCount  int              `json:"forgottenLatelyCount"`
 	SectionsLately  []LearnedSection `json:"sectionsLately"`
 	Recall          Recall           `json:"recall"`
 	RecallBefore    Recall           `json:"recallBefore"`
@@ -81,10 +82,12 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 		return Learned{}, err
 	}
 	weekStart := s.Today().AddDate(0, 0, 1-latelyDays)
-	lately, err := s.store.forgottenSince(ctx, weekStart, oftenForgottenLimit)
+	lately, err := s.store.forgottenSince(ctx, weekStart, forgottenForStories)
 	if err != nil {
 		return Learned{}, err
 	}
+	forgottenCount := len(lately)
+	lately = lately[:min(forgottenCount, oftenForgottenLimit)]
 	cards, err := s.store.cards(ctx)
 	if err != nil {
 		return Learned{}, err
@@ -148,7 +151,7 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, word := range words {
 		progress[word.ID] = standings.of(word)
 	}
-	learned := Learned{Today: s.Today().Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, ForgottenLately: []ForgottenWord{}, NearSynonyms: []WordProgress{}, Patterns: []WordProgress{}, WordForms: []WordProgress{}, Collocations: []WordProgress{}}
+	learned := Learned{Today: s.Today().Format(time.DateOnly), ForgottenCount: forgottenCount, Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, ForgottenLately: []ForgottenWord{}, NearSynonyms: []WordProgress{}, Patterns: []WordProgress{}, WordForms: []WordProgress{}, Collocations: []WordProgress{}}
 	for _, word := range recent {
 		date := word.On.Format(time.DateOnly)
 		if last := len(learned.Days) - 1; last < 0 || learned.Days[last].Date != date {

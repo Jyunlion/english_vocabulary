@@ -19,7 +19,7 @@ test('the finish at the recent pace is told when it is slower than planned', () 
   expect(finishAtRecentPace(slower)).toBe('大約 2027 年 2 月上旬學完')
   expect(finishAtRecentPace({ ...slower, daysToFinish: 42 })).toBeNull()
   expect(finishAtRecentPace({ ...slower, newPerDay: 0 })).toBeNull()
-  expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 1095 })).toBe('要三年以上才會學完')
+  expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 1095 })).toBeNull()
 })
 
 test('a finish well after the plain count is explained', () => {
@@ -59,8 +59,8 @@ test('words that used to be forgotten are named, the rest are counted', () => {
 })
 
 test('the end of a round tells how many words missed last time came back', () => {
-  expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 3 } })).toBe('今天問到上次忘了的 5 個，想起 3 個。')
-  expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 5 } })).toBe('今天問到上次忘了的 5 個，都想起來了。')
+  expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 3 } })).toBe('今天問到上次複習時忘了的 5 個，想起 3 個。')
+  expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 5 } })).toBe('今天問到上次複習時忘了的 5 個，都想起來了。')
   expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 0 } })).toBeNull()
   expect(describeRecalledAgain(base)).toBeNull()
 })

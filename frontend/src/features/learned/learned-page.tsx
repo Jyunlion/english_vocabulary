@@ -12,7 +12,7 @@ import { WordItem } from '@/features/book/word-item'
 import { allMeanings, relationLabel } from '@/lib/book'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { useClipPlayer } from '@/lib/use-clip-player'
-import { useRelatedTerms, useLearned } from './api'
+import { describeForgottenLately, useRelatedTerms, useLearned } from './api'
 import { affixRound, waitingAffixes } from './affix-practice'
 import { dayLabel } from './day-label'
 import { practiceLeft } from './kept-practice'
@@ -33,7 +33,7 @@ export function LearnedPage() {
       <BackLink to="/" label="今天" />
       <h1 className="mb-6 text-3xl font-bold">學過的單字</h1>
       <QueryState query={learned}>
-        {({ today, days, oftenForgotten, forgottenLately = [], lookalikes, nearSynonyms = [], patterns = [], collocations = [], wordForms = [], recall, recallBefore, firmCount, upcoming }) =>
+        {({ today, days, oftenForgotten, forgottenLately = [], forgottenLatelyCount, lookalikes, nearSynonyms = [], patterns = [], collocations = [], wordForms = [], recall, recallBefore, firmCount, upcoming }) =>
           days.length === 0 ? (
             <>
               <p className="mb-6">還沒有學過的單字。</p>
@@ -68,7 +68,7 @@ export function LearnedPage() {
                   </Fold>
                 )}
                 {forgottenLately.length > 0 && (
-                  <Fold title="最近 7 天忘過的" count={forgottenLately.length} practice="week" hasSound={canListen(forgottenLately)} hint="隔天以後複習時忘記的，學新單字當天忘的不算。" extra={<SharedStory words={forgottenLately} learnedThroughPage={summary?.learnedThroughPage ?? 0} />}>
+                  <Fold title="最近 7 天忘過的" count={forgottenLately.length} practice="week" hasSound={canListen(forgottenLately)} hint={describeForgottenLately({ forgottenLately, forgottenLatelyCount })} extra={<SharedStory words={forgottenLately} learnedThroughPage={summary?.learnedThroughPage ?? 0} />}>
                     {forgottenLately.map((word) => (
                       <WordItem key={word.id} word={word} player={player} />
                     ))}

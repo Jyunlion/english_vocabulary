@@ -112,7 +112,7 @@ export function overcomeWords({ overcame = [] }: Summary) {
 export function describeRecalledAgain({ recalledAgain }: Summary) {
   if (!recalledAgain || recalledAgain.recalled === 0) return null
   const { asked, recalled } = recalledAgain
-  return `今天問到上次忘了的 ${asked} 個，${recalled === asked ? '都想起來了' : `想起 ${recalled} 個`}。`
+  return `今天問到上次複習時忘了的 ${asked} 個，${recalled === asked ? '都想起來了' : `想起 ${recalled} 個`}。`
 }
 
 export function describeBacklog(summary: Summary) {
@@ -162,7 +162,7 @@ export function finishEstimate({ date, newPerDay, daysToFinish, notIntroduced }:
 }
 
 export function finishAtRecentPace({ date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace }: Summary) {
-  if (newPerDay === 0 || notIntroduced === 0 || daysToFinish >= daysToFinishAtPace * nearlyAsPlanned) return null
+  if (newPerDay === 0 || notIntroduced === 0 || daysToFinish >= daysToFinishAtPace * nearlyAsPlanned || daysToFinishAtPace >= farthestProjectedDay) return null
   return finishText(date, daysToFinishAtPace)
 }
 
