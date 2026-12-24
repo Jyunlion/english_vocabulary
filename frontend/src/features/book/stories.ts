@@ -22,9 +22,14 @@ export function keepPassedStories(ids: number[]) {
 }
 
 const fewestForLongStories = 300
+const fewestForgotten = 2
+
+export function forgottenIn({ forgottenCount = 0 }: Pick<ReadingTitle, 'forgottenCount'>) {
+  return forgottenCount >= fewestForgotten ? forgottenCount : 0
+}
 
 export function suggestedStories(readings: ReadingTitle[], { learnedThroughPage, learnedCount, date }: Pick<Summary, 'learnedThroughPage' | 'learnedCount' | 'date'>) {
-  const stories = readings.filter(({ extra, finished, page }) => extra && !finished && page <= learnedThroughPage).reverse()
+  const stories = readings.filter(({ extra, finished, page }) => extra && !finished && page <= learnedThroughPage).toSorted((a, b) => forgottenIn(b) - forgottenIn(a) || b.page - a.page || b.id - a.id)
   if (learnedCount < fewestForLongStories) return stories.toSorted((a, b) => Number(isEasy(b)) - Number(isEasy(a)))
   return isPreparingExam(date) ? stories.toSorted((a, b) => Number(isFromWork(b)) - Number(isFromWork(a))) : stories
 }

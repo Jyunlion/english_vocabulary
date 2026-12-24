@@ -24,6 +24,7 @@ const (
 	defaultReviewsPerRound = 40
 	searchLimit            = 30
 	MaxExtraWords          = 30
+	forgottenForStories    = 200
 )
 
 var (
@@ -636,6 +637,35 @@ func (s *Service) OfflineCopy(ctx context.Context) (OfflineCopy, error) {
 	}
 	readings, err := s.book.ReadingsWithWords(ctx)
 	return OfflineCopy{Words: words, Readings: readings}, err
+}
+
+type ReadingTitle struct {
+	book.ReadingTitle
+	ForgottenCount int `json:"forgottenCount"`
+}
+
+func (s *Service) Readings(ctx context.Context) ([]ReadingTitle, error) {
+	titles, err := s.book.Readings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	forgotten, err := s.store.forgottenSince(ctx, s.Today().AddDate(0, 0, 1-recentDays), forgottenForStories)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]int64, 0, len(forgotten))
+	for _, word := range forgotten {
+		ids = append(ids, word.WordID)
+	}
+	counts, err := s.book.CountInUnfinishedStories(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	readings := make([]ReadingTitle, 0, len(titles))
+	for _, title := range titles {
+		readings = append(readings, ReadingTitle{ReadingTitle: title, ForgottenCount: counts[title.ID]})
+	}
+	return readings, nil
 }
 
 func (s *Service) ReadingWords(ctx context.Context, readingID int64) ([]WordProgress, error) {

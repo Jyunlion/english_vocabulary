@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { fromToday, useReadings } from '@/features/book/api'
-import { afterPassing, keepPassedStories, nextStory, passedStories, suggestedStories } from '@/features/book/stories'
+import { afterPassing, forgottenIn, keepPassedStories, nextStory, passedStories, suggestedStories } from '@/features/book/stories'
 import { type Summary } from '@/lib/summary'
 import { TodayPractices } from './today-practices'
 
@@ -46,6 +46,7 @@ export function NextReading({ summary }: { summary: Summary }) {
               {next.title}
             </span>
             {next.translation}
+            {forgottenIn(next) > 0 && <span className="block">裡面有你這兩週忘過的 {forgottenIn(next)} 個單字</span>}
             {(next.gapCount ?? 0) > 0 && <span className="block text-muted-foreground">有段落填空 {next.gapCount} 格</span>}
           </span>
           <ChevronRight aria-hidden className="size-5 shrink-0" />
