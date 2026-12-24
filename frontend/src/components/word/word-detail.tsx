@@ -7,7 +7,7 @@ import { WordFamilies } from '@/components/word/word-families'
 import { WordGloss } from '@/components/word/word-gloss'
 import { WordNote } from '@/components/word/word-note'
 import { fromStudy } from '@/features/book/api'
-import { groupRelated, relationLabel, type Word } from '@/lib/book'
+import { groupRelated, relationLabel, withoutRepeats, type Word } from '@/lib/book'
 import { meaningOf, useGlosses } from '@/lib/glosses'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { useWordNote } from '@/lib/use-word-note'
@@ -115,6 +115,22 @@ export function WordDetail({ word, player, meaningRef, newSentence }: Props) {
             </li>
           ))}
         </ul>
+      )}
+      {word.nearSynonym && (
+        <section>
+          <h2 className="text-muted-foreground">意思相近的</h2>
+          <ul className="mt-1 space-y-2">
+            {[{ headword: word.headword, meaning: '', difference: word.nearSynonym.difference }, ...word.nearSynonym.others].map(({ headword, meaning, difference }) => (
+              <li key={headword}>
+                <span lang="en" className="mr-2 font-bold">
+                  {headword}
+                </span>
+                {meaning && <span className="mr-2 text-muted-foreground">{withoutRepeats(meaning)}</span>}
+                <span className="block">{difference}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {!note && <WordNote note="" onSave={setNote} />}
       <WordFamilies word={word} />

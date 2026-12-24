@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { groupRelated, shortMeaning, splitTrailingMarks } from './book'
+import { groupRelated, shortMeaning, splitTrailingMarks, withoutRepeats } from './book'
 
 test('meanings of the same related term are shown together', () => {
   const groups = groupRelated([
@@ -21,4 +21,8 @@ test('a short meaning drops repeats, notes about the book and everything after t
 test('marks right after a word are kept with it, not a quote that opens the next one', () => {
   expect(splitTrailingMarks('." She left.')).toEqual({ marks: '."', rest: ' She left.' })
   expect(splitTrailingMarks(' "Stay," he said.')).toEqual({ marks: '', rest: ' "Stay," he said.' })
+})
+
+test('a meaning given in two chapters is shown once', () => {
+  expect(withoutRepeats('保留；保留，保持')).toBe('保留、保持')
 })

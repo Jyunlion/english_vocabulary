@@ -10,13 +10,14 @@ import (
 )
 
 type ImportFile struct {
-	Sections  []ImportSection  `json:"sections"`
-	Readings  []ImportReading  `json:"readings"`
-	Affixes   []Affix          `json:"affixes"`
-	Guides    []ImportGuide    `json:"guides"`
-	Sentences []ImportSentence `json:"sentences"`
-	Patterns  []ImportPattern  `json:"patterns"`
-	Glosses   []Gloss          `json:"glosses"`
+	Sections     []ImportSection      `json:"sections"`
+	Readings     []ImportReading      `json:"readings"`
+	Affixes      []Affix              `json:"affixes"`
+	Guides       []ImportGuide        `json:"guides"`
+	Sentences    []ImportSentence     `json:"sentences"`
+	Patterns     []ImportPattern      `json:"patterns"`
+	NearSynonyms []ImportNearSynonyms `json:"nearSynonyms"`
+	Glosses      []Gloss              `json:"glosses"`
 }
 
 type ImportSection struct {
@@ -60,8 +61,8 @@ func (f ImportFile) WordCount() int {
 }
 
 func (f ImportFile) validate() error {
-	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 && len(f.Guides) == 0 && len(f.Sentences) == 0 && len(f.Patterns) == 0 && len(f.Glosses) == 0 {
-		return errors.New("content has no sections, readings, affixes, guides, sentences, patterns or glosses")
+	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 && len(f.Guides) == 0 && len(f.Sentences) == 0 && len(f.Patterns) == 0 && len(f.NearSynonyms) == 0 && len(f.Glosses) == 0 {
+		return errors.New("content has no sections, readings, affixes, guides, sentences, patterns, near synonyms or glosses")
 	}
 	var problems []error
 	for _, section := range f.Sections {
@@ -117,6 +118,18 @@ func (f ImportFile) validate() error {
 		seenPatterns[pattern.Headword] = true
 		if err := pattern.validate(); err != nil {
 			problems = append(problems, fmt.Errorf("pattern for %q: %w", pattern.Headword, err))
+		}
+	}
+	seenNearSynonyms := map[string]bool{}
+	for number, group := range f.NearSynonyms {
+		for _, word := range group.Words {
+			if seenNearSynonyms[word.Headword] {
+				problems = append(problems, fmt.Errorf("duplicate near synonym %q", word.Headword))
+			}
+			seenNearSynonyms[word.Headword] = true
+		}
+		if err := group.validate(); err != nil {
+			problems = append(problems, fmt.Errorf("near synonyms %d: %w", number+1, err))
 		}
 	}
 	seenGlosses := map[string]bool{}

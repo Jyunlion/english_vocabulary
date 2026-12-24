@@ -1426,6 +1426,81 @@ test('the usual pattern of a word shows only after its answer', async () => {
   expect(screen.getByText('常用搭配').parentElement).toHaveTextContent('常用搭配refillable at可以在……補充')
 })
 
+const nearSynonym = {
+  difference: '東西用完可以再裝新的',
+  text: 'Please bring your refillable bottle.',
+  translation: '請帶可以補充的瓶子。',
+  focus: ['refillable'],
+  others: [{ headword: 'reusable', meaning: '可重複使用的', difference: '同一個東西可以一用再用' }],
+}
+
+async function openNearSynonymPractice() {
+  const learned = { ...word, nearSynonym, status: 'learning', known: false, dueInDays: 7 }
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], oftenForgotten: [], lookalikes: [], nearSynonyms: [learned], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
+  open('/learned')
+  await userEvent.click((await screen.findAllByRole('heading', { name: '意思相近的' }))[0])
+  expect(screen.getByText('和 reusable 相近')).toBeInTheDocument()
+  await userEvent.click(screen.getAllByRole('link', { name: '練習這 1 個' })[0])
+  return screen.findByRole('heading', { name: '意思相近，哪一個才對？' })
+}
+
+test('the right one of two near synonyms is picked for a sentence', async () => {
+  expect(await openNearSynonymPractice()).toHaveFocus()
+  expect(screen.queryByRole('button', { name: '換練法' })).not.toBeInTheDocument()
+  expect(document.body).not.toHaveTextContent(nearSynonym.difference)
+  expect(document.body).not.toHaveTextContent(nearSynonym.translation)
+  await userEvent.click(screen.getByRole('button', { name: 'reusable' }))
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  await userEvent.keyboard(String(screen.getAllByRole('listitem').findIndex(({ textContent }) => textContent === 'reusable') + 1))
+  expect(screen.getByRole('status')).toHaveTextContent('答錯了')
+  expect(screen.getByLabelText('正確答案').parentElement).toHaveTextContent(`refillable${nearSynonym.difference}`)
+  expect(screen.getByLabelText('你選的').parentElement).toHaveTextContent(`reusable${nearSynonym.others[0].difference}`)
+  expect(screen.getByText(nearSynonym.translation)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /復原/ }))
+  expect(document.body).not.toHaveTextContent(nearSynonym.difference)
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'refillable' }))
+  expect(screen.getByRole('status')).toHaveTextContent('答對了')
+  await userEvent.keyboard(' ')
+  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+})
+
+test('a started practice of near synonyms is offered again today and goes on where it stopped', async () => {
+  await openNearSynonymPractice()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'reusable' }))
+  await userEvent.keyboard(' ')
+  cleanup()
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 1 } }]
+  open('/')
+  expect(await screen.findByRole('link', { name: /意思相近的.*還剩 1 個/ })).toHaveAttribute('href', '/practice/near-synonyms')
+  cleanup()
+  open('/practice/near-synonyms')
+  expect(await screen.findByRole('heading', { name: '意思相近，哪一個才對？' })).toBeInTheDocument()
+})
+
+test('near synonyms are left out when an older copy does not have them', async () => {
+  const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], oftenForgotten: [], lookalikes: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
+  open('/learned')
+  expect(await screen.findByRole('heading', { name: '昨天' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: '意思相近的' })).not.toBeInTheDocument()
+  cleanup()
+  open('/practice/near-synonyms')
+  expect(await screen.findByRole('heading', { name: '沒有可以練習的單字' })).toBeInTheDocument()
+})
+
+test('how near synonyms differ shows only after the answer', async () => {
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: { ...word, nearSynonym }, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  expect(screen.queryByText('意思相近的')).not.toBeInTheDocument()
+  expect(document.body).not.toHaveTextContent('reusable')
+  await userEvent.keyboard(' ')
+  const members = within(screen.getByRole('heading', { name: '意思相近的' }).parentElement!).getAllByRole('listitem')
+  expect(members.map(({ textContent }) => textContent)).toEqual([`refillable${nearSynonym.difference}`, `reusable可重複使用的${nearSynonym.others[0].difference}`])
+})
+
 test('a note that was not saved explicitly is kept when the word is rated', async () => {
   replies['PUT /api/words/7/note'] = [{ status: 204 }]
   replies['PUT /api/words/7/reviews'] = [reviewed]

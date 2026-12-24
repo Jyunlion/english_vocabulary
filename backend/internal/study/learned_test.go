@@ -2,6 +2,7 @@ package study_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
@@ -97,5 +98,50 @@ func TestLearnedTellsWhatTheLastSevenDaysBrought(t *testing.T) {
 	got = f.learned()
 	if len(got.ForgottenLately) != 1 || got.ForgottenLately[0].ID != ids[1] || got.ForgottenLately[0].Times != 1 || len(got.SectionsLately) != 0 {
 		t.Fatalf("got %+v and %+v a week later", got.ForgottenLately, got.SectionsLately)
+	}
+}
+
+func nearSynonyms(headwords ...string) book.ImportNearSynonyms {
+	group := book.ImportNearSynonyms{}
+	for _, headword := range headwords {
+		use := book.NearSynonymUse{Difference: "差別", Text: "Say " + headword + ".", Translation: "說。", Focus: []string{headword}}
+		group.Words = append(group.Words, book.ImportNearSynonym{Headword: headword, NearSynonymUse: use})
+	}
+	return group
+}
+
+func (f *fixture) learnedNearSynonyms() []string {
+	f.t.Helper()
+	headwords := []string{}
+	for _, word := range f.learned().NearSynonyms {
+		headwords = append(headwords, word.Headword)
+	}
+	return headwords
+}
+
+func TestNearSynonymsAreListedOnceTwoOfAGroupWereReviewed(t *testing.T) {
+	f := newFixture(t, 6)
+	file := book.ImportFile{NearSynonyms: []book.ImportNearSynonyms{nearSynonyms("word000", "word001", "word002"), nearSynonyms("word003", "word004")}}
+	if err := book.NewStore(f.pool).Import(context.Background(), file); err != nil {
+		t.Fatal(err)
+	}
+	items := f.queue()
+	for _, item := range items {
+		f.introduce(item.Word.ID)
+	}
+	f.review(items[0].Word.ID, study.Recalled)
+	f.review(items[3].Word.ID, study.Recalled)
+	f.review(items[5].Word.ID, study.Recalled)
+	if got := f.learnedNearSynonyms(); len(got) != 0 {
+		t.Fatalf("got %v", got)
+	}
+	f.review(items[2].Word.ID, study.Recalled)
+	if got := f.learnedNearSynonyms(); !slices.Equal(got, []string{"word000", "word002"}) {
+		t.Fatalf("got %v", got)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	f.review(items[4].Word.ID, study.Recalled)
+	if got := f.learnedNearSynonyms(); !slices.Equal(got, []string{"word004", "word003", "word000", "word002"}) {
+		t.Fatalf("got %v", got)
 	}
 }

@@ -18,6 +18,7 @@ const (
 	oftenForgottenTimes = 2
 	oftenForgottenLimit = 20
 	lookalikePairLimit  = 10
+	nearSynonymLimit    = 10
 	latelyDays          = 7
 )
 
@@ -41,6 +42,7 @@ type Learned struct {
 	Days            []LearnedDay     `json:"days"`
 	OftenForgotten  []ForgottenWord  `json:"oftenForgotten"`
 	Lookalikes      []LookalikeWord  `json:"lookalikes"`
+	NearSynonyms    []WordProgress   `json:"nearSynonyms"`
 	ForgottenLately []ForgottenWord  `json:"forgottenLately"`
 	SectionsLately  []LearnedSection `json:"sectionsLately"`
 	Recall          Recall           `json:"recall"`
@@ -113,6 +115,11 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, pair := range pairs {
 		ids = append(ids, pair[:]...)
 	}
+	nearSynonyms, err := s.book.NearSynonymsAmong(ctx, reviewed, nearSynonymLimit)
+	if err != nil {
+		return Learned{}, err
+	}
+	ids = append(ids, nearSynonyms...)
 	standings, err := s.standings(ctx)
 	if err != nil {
 		return Learned{}, err
@@ -125,7 +132,7 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, word := range words {
 		progress[word.ID] = standings.of(word)
 	}
-	learned := Learned{Today: s.Today().Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, ForgottenLately: []ForgottenWord{}}
+	learned := Learned{Today: s.Today().Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, ForgottenLately: []ForgottenWord{}, NearSynonyms: []WordProgress{}}
 	for _, word := range recent {
 		date := word.On.Format(time.DateOnly)
 		if last := len(learned.Days) - 1; last < 0 || learned.Days[last].Date != date {
@@ -144,6 +151,9 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 		return Learned{}, err
 	}
 	learned.Lookalikes = lookalikeWords(pairs, progress)
+	for _, id := range nearSynonyms {
+		learned.NearSynonyms = append(learned.NearSynonyms, progress[id])
+	}
 	recallStart := s.Today().AddDate(0, 0, 1-recallDays)
 	if learned.Recall, err = s.store.recall(ctx, recallStart, s.Today()); err != nil {
 		return Learned{}, err
