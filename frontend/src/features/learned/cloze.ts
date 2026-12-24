@@ -135,14 +135,6 @@ export function fill(attempt: Attempt, blank: number, wordId: number | null): At
   return { ...attempt, answers }
 }
 
-export function emptyBlanks({ answers }: Attempt) {
-  return answers.flatMap((answer, index) => (answer === null ? [index] : []))
-}
-
-export function rightAnswers({ blanks, answers }: Attempt) {
-  return answers.filter((answer, index) => answer === blanks[index]).length
-}
-
 function stored() {
   return kept<AllAttempts>(storageKey) ?? {}
 }

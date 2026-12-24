@@ -283,6 +283,41 @@ test('the blanks of a story are filled from a word bank, left, checked once and 
   expect(screen.getAllByRole('button', { name: /還沒填$/ })).toHaveLength(5)
 }, 15_000)
 
+test('a passage is offered before reading, filled blank by blank, left, and explained once checked', async () => {
+  const gaps = [
+    { paragraph: 1, answer: 'late', distractors: ['lately', 'later', 'lateness'], explanation: '說明開門的時間。' },
+    { paragraph: 2, answer: 'a', distractors: ['an', 'any', 'some'], explanation: '後面是子音開頭。' },
+  ]
+  replies['GET /api/readings/3'] = [{ status: 200, body: { ...clozeStory, gaps } }]
+  replies['PUT /api/readings/3/finished'] = [{ status: 204 }]
+  open('/readings/3')
+  await userEvent.click(await screen.findByRole('link', { name: '先不看，做段落填空' }))
+  expect(await screen.findByRole('heading', { name: '段落填空' })).toHaveFocus()
+  expect(screen.getByText(/The bakery opened/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '第 1 格，還沒填' }))
+  expect(within(screen.getByRole('region', { name: '第 1 格' })).getAllByRole('listitem')).toHaveLength(4)
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'lately' }))
+  expect(screen.getByRole('heading', { name: '第 2 格' })).toHaveFocus()
+  await userEvent.keyboard('{Escape}')
+  await userEvent.click(screen.getByRole('link', { name: /離開/ }))
+  await userEvent.click(await screen.findByRole('link', { name: '接著做段落填空，還剩 1 格' }))
+  await screen.findByRole('button', { name: '第 1 格，填了 lately' })
+  await fillBlank(2, 'a$')
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '對答案' }))
+  expect(screen.getByRole('heading', { name: '2 格答對 1 格' })).toHaveFocus()
+  expect(screen.getByText('說明開門的時間。')).toBeInTheDocument()
+  expect(screen.getByText('後面是子音開頭。')).toBeInTheDocument()
+  await waitFor(() => expect(answersCounted()).toBe(2))
+  expect(changesSent()).toEqual(['PUT /api/readings/3/finished'])
+  await userEvent.click(screen.getByRole('link', { name: '回到短文' }))
+  await userEvent.click(await screen.findByRole('link', { name: '看段落填空的結果' }))
+  await pastDoubleTap()
+  await userEvent.click(await screen.findByRole('button', { name: '再做一次' }))
+  expect(screen.getAllByRole('button', { name: /還沒填$/ })).toHaveLength(2)
+}, 15_000)
+
 test('the word bank is not offered for own articles or when too few words are learned', async () => {
   offerCloze()
   replies['GET /api/readings/3/words'] = [{ status: 200, body: { words: clozeWords.map((item, index) => (index === 0 ? { ...item, status: 'new' } : item)) } }]

@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from 'vitest'
 import type { Paragraph, StudiedWord } from '@/features/book/api'
-import { clozeOf, drawCloze, emptyBlanks, fill, keepCloze, keptCloze, rightAnswers, startAttempt } from './cloze'
+import { emptyPlaces } from './blanks'
+import { clozeOf, drawCloze, fill, keepCloze, keptCloze, startAttempt } from './cloze'
 
 const base = { status: 'learning', related: [] } as unknown as StudiedWord
 
@@ -87,8 +88,7 @@ test('a used word moves to another blank, and the attempt is kept as numbers', (
   const [first, second] = opening.blanks
   const moved = fill(fill(fill(opening, 0, first), 1, second), 2, first)
   expect(moved.answers.slice(0, 3)).toEqual([null, second, first])
-  expect(emptyBlanks(moved)).toEqual([0, 3, 4, 5])
-  expect(rightAnswers(moved)).toBe(1)
+  expect(emptyPlaces(moved.answers)).toEqual([0, 3, 4, 5])
   expect(fill(moved, 1, null).answers[1]).toBeNull()
   keepCloze(3, moved)
   expect(keptCloze(3)).toEqual(moved)
