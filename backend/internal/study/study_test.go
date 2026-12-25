@@ -669,6 +669,33 @@ func TestReviewsShowTheReadableStoriesInTurn(t *testing.T) {
 	}
 }
 
+func TestTheFirstReviewShowsAnEasyStory(t *testing.T) {
+	f := newFixture(t, 3)
+	file := booktest.File("word000", "word001", "word002")
+	for page, translation := range []string{"第一篇", "第二篇", "第三篇（簡單）"} {
+		file.Readings = append(file.Readings, book.ImportReading{Title: translation, Translation: translation, Page: page + 1, Extra: true, Paragraphs: []book.Paragraph{
+			{Text: "One day we saw word000 here.", Translation: "這裡。", Focus: []string{"word000"}},
+		}})
+	}
+	if err := book.NewStore(f.pool).Import(context.Background(), file); err != nil {
+		t.Fatal(err)
+	}
+	item := f.queue()[0]
+	if item.Word.Story.Title != "第一篇" {
+		t.Fatalf("a new word shows a story with words not learned yet: %q", item.Word.Story.Title)
+	}
+	for _, next := range f.queue() {
+		f.introduce(next.Word.ID)
+		f.review(next.Word.ID, study.Recalled)
+	}
+	f.now = f.now.AddDate(3, 0, 0)
+	items := f.queue()
+	at := slices.IndexFunc(items, func(next study.QueueItem) bool { return next.Word.ID == item.Word.ID })
+	if title := items[at].Word.Story.Title; title != "第三篇（簡單）" {
+		t.Fatalf("the first review shows %q", title)
+	}
+}
+
 func (f *fixture) forgottenIn(title string) []string {
 	f.t.Helper()
 	readings, err := f.service.Readings(context.Background())

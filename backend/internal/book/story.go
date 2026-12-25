@@ -13,6 +13,7 @@ import (
 const (
 	fewestWords = 10
 	mostWords   = 30
+	easyEnding  = "（簡單）"
 )
 
 type StorySentence struct {
@@ -22,6 +23,7 @@ type StorySentence struct {
 	Focus                []string `json:"focus"`
 	ParagraphTranslation string   `json:"paragraphTranslation"`
 	Page                 int      `json:"-"`
+	Easy                 bool     `json:"-"`
 }
 
 func (s *Store) addStorySentences(ctx context.Context, words []Word) error {
@@ -59,7 +61,7 @@ type markedStories struct {
 func (s *Store) readStories(ctx context.Context) (*markedStories, error) {
 	var version string
 	err := s.pool.QueryRow(ctx, `
-		SELECT coalesce(md5(string_agg(md5(row(id, title, page, paragraphs)::text), '' ORDER BY id)), '')
+		SELECT coalesce(md5(string_agg(md5(row(id, title, translation, page, paragraphs)::text), '' ORDER BY id)), '')
 		FROM readings WHERE is_extra`).Scan(&version)
 	if err != nil {
 		return nil, fmt.Errorf("check for new stories: %w", err)
@@ -69,13 +71,13 @@ func (s *Store) readStories(ctx context.Context) (*markedStories, error) {
 	if s.stories.stories != nil && s.stories.version == version {
 		return s.stories.stories, nil
 	}
-	rows, err := s.pool.Query(ctx, `SELECT id, title, page, paragraphs FROM readings WHERE is_extra ORDER BY page, id`)
+	rows, err := s.pool.Query(ctx, `SELECT id, title, translation, page, paragraphs FROM readings WHERE is_extra ORDER BY page, id`)
 	if err != nil {
 		return nil, fmt.Errorf("list stories: %w", err)
 	}
 	stories, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Reading, error) {
 		var story Reading
-		err := row.Scan(&story.ID, &story.Title, &story.Page, &story.Paragraphs)
+		err := row.Scan(&story.ID, &story.Title, &story.Translation, &story.Page, &story.Paragraphs)
 		return story, err
 	})
 	if err != nil {
@@ -137,6 +139,7 @@ func markedSentences(stories []Reading) map[string][]StorySentence {
 					Focus:                []string{focus},
 					ParagraphTranslation: paragraph.Translation,
 					Page:                 story.Page,
+					Easy:                 strings.HasSuffix(story.Translation, easyEnding),
 				}
 				for _, form := range lookupForms(focus) {
 					marked[form] = append(marked[form], sentence)

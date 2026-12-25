@@ -516,7 +516,10 @@ func storyInTurn(word book.Word, learnedThrough, reviewDays int) *book.StorySent
 	if turn == 0 {
 		return word.Story
 	}
-	return &readable[turn-1]
+	isHard := func(story book.StorySentence) bool { return !story.Easy }
+	isEasy := func(story book.StorySentence) bool { return story.Easy }
+	easyFirst := append(slices.DeleteFunc(slices.Clone(readable), isHard), slices.DeleteFunc(slices.Clone(readable), isEasy)...)
+	return &easyFirst[turn-1]
 }
 
 func (s *Service) Today() time.Time {

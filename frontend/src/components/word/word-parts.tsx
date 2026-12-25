@@ -30,14 +30,18 @@ export function WordParts({ parts, headword }: { parts: WordPart[] | null; headw
 function PartsNote({ parts, headword }: { parts: WordPart[]; headword: string }) {
   const changed = changedForms(parts, headword)
   const hasLinkingLetters = parts.some(({ form }) => form.includes('('))
+  const told = changed.filter(({ became }) => became)
+  const blended = changed.filter(({ became }) => !became)
   if (changed.length === 0 && !hasLinkingLetters) return null
   return (
     <p className="mt-4 text-muted-foreground">
-      {changed.map(({ form, became }) => (
+      {told.map(({ form, became }) => (
         <Fragment key={form}>
-          <span lang="en">{form}</span> 是原本的拼法，放進這個單字後{became ? <>寫成 <span lang="en">{became}</span></> : '變了'}。
+          <span lang="en">{form}</span> 是原本的拼法，放進這個單字後寫成 <span lang="en">{became}</span>。
         </Fragment>
       ))}
+      {blended.length === 1 && <><span lang="en">{blended[0].form}</span> 是原本的拼法，放進這個單字後變了。</>}
+      {blended.length > 1 && <><span lang="en">{blended.map(({ form }) => form).join('、')}</span> 接在一起後，拼法跟著變了，整個寫成 <span lang="en">{headword}</span>。</>}
       {hasLinkingLetters && '括號裡的字母只是為了好發音，沒有意思。'}
     </p>
   )

@@ -474,7 +474,7 @@ test('the right form of a word is picked out of four', async () => {
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words }], oftenForgotten: [] } }]
   open('/practice/2026-03-09')
   await pickClue('四個選一個，選詞性（1 個有題目）')
-  expect(screen.getByRole('heading', { name: '空格裡要用哪一個詞性？' })).toHaveFocus()
+  expect(screen.getByRole('heading', { name: '空格裡要填哪一種變化？' })).toHaveFocus()
   expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('副詞')
   await pastDoubleTap()
@@ -502,7 +502,7 @@ test('the questions of all learned words can be practised from one place', async
   expect(links).toEqual(['/practice/word-forms', '/practice/patterns', '/practice/2026-03-09'])
   cleanup()
   open('/practice/word-forms')
-  expect(await screen.findByRole('heading', { name: '空格裡要用哪一個詞性？' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: '空格裡要填哪一種變化？' })).toBeInTheDocument()
   cleanup()
   open('/practice/patterns')
   expect(await screen.findByRole('heading', { name: '空格裡是哪一個介系詞？' })).toBeInTheDocument()
