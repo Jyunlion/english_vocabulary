@@ -21,14 +21,14 @@ export function useLastImport(isWanted = true) {
 
 export function useOutdatedContent() {
   const [isDismissed, setIsDismissed] = useState(() => localStorage.getItem(storageKey) === contentRevisedAt)
-  const { data } = useLastImport(!isDismissed)
+  const lastImport = useLastImport(!isDismissed)
 
   function dismiss() {
     rememberSeen()
     setIsDismissed(true)
   }
 
-  return { isOutdated: !isDismissed && data !== undefined && isBeforeRevision(data), dismiss }
+  return { lastImport, isOutdated: !isDismissed && lastImport.data !== undefined && isBeforeRevision(lastImport.data), dismiss }
 }
 
 function isBeforeRevision({ importedAt }: LastImport) {

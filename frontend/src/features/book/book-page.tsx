@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
+import { Steady } from '@/components/steady'
 import { Input } from '@/components/ui/input'
+import { useRelatedTerms } from '@/features/learned/api'
+import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
-import { useSections } from './api'
+import { useAffixes, useGuides, useReadings, useSections } from './api'
 import { BookSize } from './book-size'
 import { currentGroup, groupKey, groupSections, type Group } from './groups'
 import { ReadingLists } from './reading-list'
@@ -43,32 +46,36 @@ export function BookPage() {
         value={text}
         onChange={(event) => search(event.target.value)}
       />
-      {!isSearching && <ReadingLists />}
-      {isSearching ? <SearchResults text={text.trim()} /> : <GroupList />}
+      {isSearching ? <SearchResults text={text.trim()} /> : <Contents />}
     </>
   )
 }
 
-function GroupList() {
+function Contents() {
   const sections = useSections()
+  const terms = useRelatedTerms()
+  const loading = [sections, terms, useReadings(), useSummary(), useAffixes(), useGuides()]
   return (
-    <QueryState query={sections}>
-      {(data) =>
-        data.length === 0 ? (
-          <p>
-            還沒有單字。
-            <Link to="/import" className="inline-flex min-h-11 items-center underline underline-offset-4">
-              匯入內容
-            </Link>
-          </p>
-        ) : (
-          <>
-            <BookSize wordCount={data.reduce((sum, { wordCount }) => sum + wordCount, 0)} />
-            <Groups groups={groupSections(data)} />
-          </>
-        )
-      }
-    </QueryState>
+    <Steady until={loading}>
+      <ReadingLists />
+      <QueryState query={sections}>
+        {(data) =>
+          data.length === 0 ? (
+            <p>
+              還沒有單字。
+              <Link to="/import" className="inline-flex min-h-11 items-center underline underline-offset-4">
+                匯入內容
+              </Link>
+            </p>
+          ) : (
+            <>
+              {terms.data && <BookSize wordCount={data.reduce((sum, { wordCount }) => sum + wordCount, 0)} terms={terms.data} />}
+              <Groups groups={groupSections(data)} />
+            </>
+          )
+        }
+      </QueryState>
+    </Steady>
   )
 }
 

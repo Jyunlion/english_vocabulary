@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
+import { Steady } from '@/components/steady'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { withCopy } from '@/lib/copies'
@@ -25,12 +26,15 @@ export function CalendarPage() {
     queryFn: () => withCopy<History>('/history', { load: () => savedFirst(() => api<History>('/history')) }),
     networkMode: 'always',
   })
+  const loading = [history, useLearned()]
   return (
     <>
       <BackLink to="/" label="今天" />
       <h1 className="mb-6 text-3xl font-bold">學習紀錄</h1>
-      <QueryState query={history}>{(data) => (data.days.length === 0 ? <p>還沒有學習紀錄。</p> : <Calendar {...data} />)}</QueryState>
-      <LastSevenDays />
+      <Steady until={loading}>
+        <QueryState query={history}>{(data) => (data.days.length === 0 ? <p>還沒有學習紀錄。</p> : <Calendar {...data} />)}</QueryState>
+        <LastSevenDays />
+      </Steady>
     </>
   )
 }

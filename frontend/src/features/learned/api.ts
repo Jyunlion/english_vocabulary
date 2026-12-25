@@ -47,9 +47,11 @@ export function allLearned({ days, oftenForgotten, forgottenLately, lookalikes }
   return [...days.flatMap(({ words }) => words), ...(oftenForgotten ?? []), ...(forgottenLately ?? []), ...(lookalikes ?? [])]
 }
 
-type WaitingTerms = {
+export type TermCounts = {
   size: { headwords: number; derivatives: number; synonyms: number }
   remembered: number
+}
+type WaitingTerms = TermCounts & {
   waiting: number
   terms: string[]
   words: StudiedWord[]

@@ -112,6 +112,8 @@ export const quizStory = {
   ],
 }
 
+const noWords = [{ status: 200, body: { words: [] } }]
+
 beforeEach(() => {
   requests = []
   replies = {
@@ -121,6 +123,7 @@ beforeEach(() => {
     'PUT /api/reading-answers': [{ status: 204 }],
     'DELETE /api/practice-answers': [{ status: 204 }],
     'GET /api/summary': [{ status: 200, body: summary }],
+    'GET /api/sections': [{ status: 200, body: { sections: [] } }],
     'GET /api/readings': [{ status: 200, body: { readings: [] } }],
     'GET /api/imports': [{ status: 200, body: { glossCount: 1, importedAt: '2100-01-01T00:00:00Z' } }],
     'GET /api/glosses': [{ status: 200, body: { glosses: { pen: '筆' } } }],
@@ -138,7 +141,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = { method: 'GET' }) => {
     const key = `${init.method} ${url.replace(/(reviews|known|practice-answers|use-answers|reading-answers|exam-results)\/.+/, '$1')}`
     requests.push({ key: `${init.method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
-    const queue = replies[key]
+    const queue = replies[key] ?? (/^GET .+\/readings\/\d+\/words$/.test(key) ? noWords : undefined)
     if (!queue) throw new Error(`unexpected request ${key}`)
     const reply = queue.length > 1 ? queue.shift()! : queue[0]
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), { status: reply.status })

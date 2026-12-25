@@ -13,7 +13,7 @@ test('signing in shows why a password was refused, then opens today', async () =
   expect(await screen.findByRole('alert')).toHaveTextContent('密碼不對')
   await userEvent.click(screen.getByRole('button', { name: '登入' }))
   expect(await screen.findByRole('heading', { name: '複習 1 個' })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: '連續 3 天' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: '連續 3 天' })).toBeInTheDocument()
 })
 
 test('a large backlog explains the round size', async () => {

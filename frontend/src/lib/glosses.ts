@@ -29,8 +29,8 @@ const contractedEndings: Record<string, string[]> = { m: ['am'], re: ['are'], ve
 const subjects = ['it', 'he', 'she', 'that', 'this', 'there', 'here', 'what', 'who', 'where', 'how']
 export const noGlosses: Glosses = {}
 
-export function useGlosses() {
-  const { data } = useQuery({
+export function useGlossList() {
+  return useQuery({
     queryKey: ['glosses'],
     queryFn: async () => {
       const { glosses } = await api<{ glosses: Glosses }>('/glosses')
@@ -41,7 +41,10 @@ export function useGlosses() {
     networkMode: 'offlineFirst',
     retry: false,
   })
-  return data ?? noGlosses
+}
+
+export function useGlosses() {
+  return useGlossList().data ?? noGlosses
 }
 
 export async function forgetOldGlosses() {
