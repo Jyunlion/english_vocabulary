@@ -6,7 +6,7 @@ import { offlineReading, offlineReadingWords, offlineSearch, offlineSection } fr
 import type { AffixDetail, Related, Section, Word } from '@/lib/book'
 
 export type SectionProgress = Section & { wordCount: number; learnedCount: number; firmCount: number }
-export type WordStatus = 'new' | 'learning' | 'firm'
+type WordStatus = 'new' | 'learning' | 'firm'
 export type StudiedWord = Word & { status: WordStatus; known: boolean; dueInDays: number | null }
 export type ReadingWord = StudiedWord & { forgottenLately?: boolean }
 export type SectionDetail = Section & { words: StudiedWord[] }

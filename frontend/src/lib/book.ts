@@ -17,7 +17,7 @@ type FilledSentence = { text: string; translation: string; focus: string[] }
 
 export type Pattern = FilledSentence & { phrase: string; meaning: string; wrong: string[]; tip?: string; again?: FilledSentence }
 
-export type FormQuestion = FilledSentence & { reason: string }
+type FormQuestion = FilledSentence & { reason: string }
 
 export type WordForm = FormQuestion & { forms: (Sense & { term: string })[]; again?: FormQuestion }
 
