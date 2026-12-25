@@ -19,14 +19,14 @@ import { translateURL } from '@/lib/translate'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { DeleteArticle } from './delete-article'
-import { fromLearned, fromQuestions, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type StudiedWord } from './api'
+import { fromLearned, fromQuestions, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type StudiedWord } from './api'
 import { rememberStarted, savedPlace, savePlace } from './reading-place'
 import { ForgottenWords } from './forgotten-words'
 import { AwaitedEpisode } from './awaited-episode'
-import { isEpisode, nextStory, passedStories, suggestedStories } from './stories'
+import { episodeBefore, episodeOf, isEpisode, nextStory, passedStories, suggestedStories } from './stories'
 import { savedIn, useSavedWords, waitingWords } from './saved-words'
 import { LookupText } from './lookup-text'
-import { WordLookup } from './word-lookup'
+import { WordLookup, type Tapped } from './word-lookup'
 
 const origins: Record<string, { to: string; label: string } | undefined> = {
   [fromToday.from]: { to: '/', label: '今天' },
@@ -68,7 +68,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
   const { learnedCount, notLearned } = useOwnArticleWords(reading)
   const hasGlosses = glosses !== noGlosses
   const origin = own ? '' : extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`
-  const [lookup, setLookup] = useState<string | null>(null)
+  const [lookup, setLookup] = useState<{ text: string; tapped?: Tapped } | null>(null)
   const [plain, setPlain] = useState<{ word: string; passage: Paragraph } | null>(null)
   const [place] = useState(() => savedPlace(id))
   const body = useRef<HTMLDivElement>(null)
@@ -100,10 +100,10 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
     }
   }, [id, finished, focusedParagraph])
 
-  const lookUp = (text: string) => {
+  const lookUp = (text: string, tapped?: Tapped) => {
     stop()
     setPlain(null)
-    setLookup(text)
+    setLookup({ text, tapped })
   }
 
   return (
@@ -112,9 +112,10 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
         {title}
       </h1>
       {translation && <p className="mt-2 text-lg">{translation}</p>}
+      {isEpisode(reading) && episodeOf(reading) > 1 && <PreviousEpisode episode={reading} />}
       <p className="mt-2 text-muted-foreground">{hasBookWords(reading) ? `${origin}點有底線的單字看意思，再展開有完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && (own ? '其他的字也可以點，常用的字會有簡單的意思。' : '其他的字也可以點，看簡單的意思。')}</p>
       {learnedCount > 0 && <p className="mt-2 text-lg">這篇有 {learnedCount} 個你學過的單字{notLearned.size > 0 && '，虛線的還沒學到'}。</p>}
-      <ForgottenWords readingId={id} title="這兩週忘過的：" onLookup={lookUp} className="mt-4" />
+      <ForgottenWords readingId={id} title="這兩週忘過的：" onLookup={(headword) => lookUp(headword)} className="mt-4" />
       {canReadAloud && (
         <Button
           variant="outline"
@@ -155,7 +156,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
             glosses={glosses}
             isReadAloud={readingAloud === index}
             onReadAloud={() => (readingAloud === index ? stop() : read(texts, index))}
-            onLookup={lookUp}
+            onLookup={(text, spelled) => lookUp(text, { spelled, passage: paragraph })}
             onPlainLookup={(word) => {
               stop()
               setLookup(null)
@@ -166,7 +167,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
       </div>
       <FinishReading
         reading={reading}
-        onLookup={lookUp}
+        onLookup={(headword) => lookUp(headword)}
         onFinished={() => {
           setLookup(null)
           setPlain(null)
@@ -174,7 +175,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
       />
       {own && <DeleteArticle id={id} />}
       {!lookup && !plain && <WayBack reading={reading} isPartWay={focusedParagraph > 0} />}
-      {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
+      {lookup && <WordLookup key={lookup.text} text={lookup.text} tapped={lookup.tapped} onClose={() => setLookup(null)} />}
       {plain && <WordGloss word={plain.word} meaning={meaningOf(glosses, plain.word)} passage={plain.passage} onClose={() => setPlain(null)} />}
     </article>
   )
@@ -229,7 +230,8 @@ function FinishReading({ reading, onLookup, onFinished }: { reading: Reading; on
         </div>
         {stuck && <p className="mt-2">現在連不上，紀錄先存在這台裝置，連上後會自動儲存。</p>}
         <ForgottenWords readingId={reading.id} title="再看一眼這兩週忘過的：" onLookup={onLookup} withMeanings className="mt-4" />
-        <div className="mt-4 flex flex-wrap gap-3">
+        {isEpisode(reading) && <NextStory isAfterEpisode />}
+        <div className="mt-6 flex flex-wrap gap-3">
           <WordPracticeLink reading={reading} />
           <QuestionsLink reading={reading} />
           <GapsLink reading={reading} />
@@ -238,7 +240,7 @@ function FinishReading({ reading, onLookup, onFinished }: { reading: Reading; on
             <Link to="/">回今天</Link>
           </Button>
         </div>
-        <NextStory isAfterEpisode={isEpisode(reading)} />
+        {!isEpisode(reading) && <NextStory />}
       </div>
     )
   }
@@ -273,7 +275,7 @@ function WordPracticeLink({ reading }: { reading: Reading }) {
   const hasWords = hasBookWords(reading) || waitingWords(savedIn(reading, saved)).length > 0
   if (!hasWords) return null
   return (
-    <Button asChild className="h-12 text-base">
+    <Button asChild variant={isEpisode(reading) ? 'outline' : 'default'} className="h-12 text-base">
       <Link to={`${practice}/practice`}>{left > 0 ? `接著練習，還剩 ${left} 個` : '練習這篇的單字'}</Link>
     </Button>
   )
@@ -319,7 +321,20 @@ function ClozeLink({ reading: { id, own, paragraphs } }: { reading: Reading }) {
   )
 }
 
-function NextStory({ isAfterEpisode }: { isAfterEpisode: boolean }) {
+function PreviousEpisode({ episode }: { episode: ReadingTitle }) {
+  const { data: readings = [] } = useReadings()
+  const before = episodeBefore(readings, episode)
+  if (!before) return null
+  return (
+    <p className="mt-2">
+      <Link to={`/readings/${before.id}`} className="inline-flex min-h-11 items-center underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        忘了前面的事，再看第 {episodeOf(before)} 集
+      </Link>
+    </p>
+  )
+}
+
+function NextStory({ isAfterEpisode = false }: { isAfterEpisode?: boolean }) {
   const { data: readings = [] } = useReadings()
   const { data: summary } = useSummary()
   if (!summary) return null
@@ -347,7 +362,7 @@ type ReadingParagraphProps = {
   isReadAloud: boolean
   onReadAloud: () => void
   glosses: Glosses
-  onLookup: (text: string) => void
+  onLookup: (text: string, spelled: string) => void
   onPlainLookup: (word: string) => void
 }
 

@@ -4,7 +4,7 @@ import { baseForms, type Glosses } from '@/lib/glosses'
 import { cn } from '@/lib/utils'
 import { lookupText, type Paragraph } from './api'
 
-type Props = { paragraph: Paragraph; glosses: Glosses; notLearned?: Set<string>; onLookup: (text: string) => void; onPlainLookup: (word: string) => void }
+type Props = { paragraph: Paragraph; glosses: Glosses; notLearned?: Set<string>; onLookup: (text: string, spelled: string) => void; onPlainLookup: (word: string) => void }
 
 export function LookupText({ paragraph, glosses, notLearned, onLookup, onPlainLookup }: Props) {
   return splitByFocus(paragraph).map(({ text, isFocus }, index, pieces) =>
@@ -16,7 +16,7 @@ export function LookupText({ paragraph, glosses, notLearned, onLookup, onPlainLo
             'cursor-pointer rounded-sm font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
             notLearned && isOneOf(notLearned, lookupText(text)) && 'decoration-dashed',
           )}
-          onClick={() => onLookup(lookupText(text))}
+          onClick={() => onLookup(lookupText(text), text)}
         >
           {text}
         </button>

@@ -5,18 +5,25 @@ import { WordDetail } from '@/components/word/word-detail'
 import { WordFrequency } from '@/components/word/word-frequency'
 import { WordParts } from '@/components/word/word-parts'
 import { allMeanings, relationLabel, type Related } from '@/lib/book'
+import { sensesOf } from '@/lib/sense-here'
 import type { useClipPlayer } from '@/lib/use-clip-player'
 import type { StudiedWord } from './api'
 import { standingLabel } from './standing'
 import { WordStanding } from './word-standing'
 
-type WordItemProps = { word: StudiedWord; affix?: string; note?: string; showsPage?: boolean; via?: Related | null; player: ReturnType<typeof useClipPlayer> }
+type WordItemProps = { word: StudiedWord; here?: string | null; affix?: string; note?: string; showsPage?: boolean; via?: Related | null; player: ReturnType<typeof useClipPlayer> }
 
 function isLetter(affix: string) {
   return affix.length === 1
 }
 
-export function WordItem({ word, affix, note, showsPage, via, player }: WordItemProps) {
+function otherMeanings({ senses }: StudiedWord, here: string) {
+  return sensesOf(allMeanings(senses))
+    .filter((sense) => sense !== here)
+    .join('；')
+}
+
+export function WordItem({ word, here, affix, note, showsPage, via, player }: WordItemProps) {
   return (
     <KeptDetails
       name={`word ${word.id}`}
@@ -38,7 +45,8 @@ export function WordItem({ word, affix, note, showsPage, via, player }: WordItem
                 </span>
               )}
               <span className="mt-1 line-clamp-2 text-muted-foreground group-open:hidden">
-                {allMeanings(word.senses)}
+                {here && <strong className="text-foreground">{here}</strong>}
+                {here ? `，也有「${otherMeanings(word, here)}」的意思` : allMeanings(word.senses)}
               </span>
             </span>
             {affix && !isLetter(affix) && (
