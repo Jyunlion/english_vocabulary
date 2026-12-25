@@ -3,7 +3,8 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useReadings } from '@/features/book/api'
 import { forgetStarted, startedReading } from '@/features/book/reading-place'
-import { afterPassing, keepPassedStories, nextStory, passedStories, suggestedStories } from '@/features/book/stories'
+import { AwaitedEpisode } from '@/features/book/awaited-episode'
+import { afterPassing, episodeOf, isEpisode, keepPassedStories, nextStory, passedStories, suggestedStories } from '@/features/book/stories'
 import type { Summary } from '@/lib/summary'
 import { StoryLink } from './story-link'
 import { TodayPractices } from './today-practices'
@@ -25,6 +26,7 @@ export function NextReading({ summary }: { summary: Summary }) {
     return (
       <div className="space-y-2">
         {practices}
+        <AwaitedEpisode readings={readings ?? []} learnedThroughPage={summary.learnedThroughPage} />
         {pasteLink}
       </div>
     )
@@ -40,7 +42,7 @@ export function NextReading({ summary }: { summary: Summary }) {
     <div className="space-y-10">
       {practices}
       <section>
-        <h2 className="text-xl font-bold">{started ? '上次還沒讀完的' : '用學過的單字讀一篇短文'}</h2>
+        <h2 className="text-xl font-bold">{started ? '上次還沒讀完的' : isEpisode(next) ? `連載小說，第 ${episodeOf(next)} 集` : '用學過的單字讀一篇短文'}</h2>
         <StoryLink story={next} resumes={started !== undefined} />
         <div className="mt-2 flex flex-wrap items-center gap-x-4">
           {(started || stories.length > 1) && (
@@ -50,6 +52,7 @@ export function NextReading({ summary }: { summary: Summary }) {
           )}
           {pasteLink}
         </div>
+        <AwaitedEpisode readings={readings ?? []} learnedThroughPage={summary.learnedThroughPage} className="mt-2" />
       </section>
     </div>
   )

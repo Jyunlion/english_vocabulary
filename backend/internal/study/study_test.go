@@ -797,6 +797,33 @@ func TestStoriesCountTheWordsForgottenLately(t *testing.T) {
 	}
 }
 
+func TestStoriesTellHowManyWordsAreLeft(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 3)
+	file := booktest.File("word000", "word001", "word002")
+	story := func(title string, page int, extra bool) book.ImportReading {
+		return book.ImportReading{Title: title, Translation: "短文", Page: page, Extra: extra, Paragraphs: []book.Paragraph{{Text: "We saw it.", Translation: "看到。"}}}
+	}
+	file.Readings = []book.ImportReading{story("First", 1, true), story("Second", 2, true), story("Third", 3, true), story("Book", 3, false)}
+	if err := book.NewStore(f.pool).Import(ctx, file); err != nil {
+		t.Fatal(err)
+	}
+	first := f.queue()[0].Word.ID
+	f.introduce(first)
+	f.review(first, study.Recalled)
+	readings, err := f.service.Readings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]int{}
+	for _, reading := range readings {
+		got[reading.Title] = reading.WordsLeft
+	}
+	if want := map[string]int{"First": 0, "Second": 1, "Third": 2, "Book": 0}; !maps.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
 func TestAForgottenWordStaysInTheRoundAfterLeaving(t *testing.T) {
 	ctx := context.Background()
 	f := newFixture(t, 60)

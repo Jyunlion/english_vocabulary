@@ -11,9 +11,10 @@ import (
 )
 
 const (
-	fewestWords = 10
-	mostWords   = 30
-	easyEnding  = "（簡單）"
+	fewestWords  = 10
+	mostWords    = 30
+	easyEnding   = "（簡單）"
+	serialEnding = "（連載）"
 )
 
 type StorySentence struct {
@@ -83,8 +84,18 @@ func (s *Store) readStories(ctx context.Context) (*markedStories, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read stories: %w", err)
 	}
-	s.stories.version, s.stories.stories = version, &markedStories{sentences: markedSentences(stories), forms: markedForms(stories)}
+	s.stories.version, s.stories.stories = version, &markedStories{sentences: markedSentences(withoutEpisodes(stories)), forms: markedForms(stories)}
 	return s.stories.stories, nil
+}
+
+func withoutEpisodes(stories []Reading) []Reading {
+	var others []Reading
+	for _, story := range stories {
+		if !strings.HasSuffix(story.Translation, serialEnding) {
+			others = append(others, story)
+		}
+	}
+	return others
 }
 
 func markedForms(stories []Reading) map[int64]map[string]bool {

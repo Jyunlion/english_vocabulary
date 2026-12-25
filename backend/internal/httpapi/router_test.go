@@ -470,7 +470,7 @@ func TestFinishedReadingSurvivesReimport(t *testing.T) {
 	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
 	c.expect(http.StatusOK, "POST", "/api/imports", file)
 	got := strings.TrimSpace(c.expect(http.StatusOK, "GET", "/api/readings", "").Body.String())
-	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"finished":true,"gapCount":0,"gapsRight":null,"gapsMissed":0,"questionsMissed":0,"missedOn":null,"forgottenCount":0}]}`
+	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"finished":true,"gapCount":0,"gapsRight":null,"gapsMissed":0,"questionsMissed":0,"missedOn":null,"forgottenCount":0,"wordsLeft":2}]}`
 	if got != want {
 		t.Fatalf("got %s", got)
 	}

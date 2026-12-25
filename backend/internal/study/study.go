@@ -685,6 +685,7 @@ func (s *Service) OfflineCopy(ctx context.Context) (OfflineCopy, error) {
 type ReadingTitle struct {
 	book.ReadingTitle
 	ForgottenCount int `json:"forgottenCount"`
+	WordsLeft      int `json:"wordsLeft"`
 }
 
 func (s *Service) Readings(ctx context.Context) ([]ReadingTitle, error) {
@@ -704,9 +705,17 @@ func (s *Service) Readings(ctx context.Context) ([]ReadingTitle, error) {
 	if err != nil {
 		return nil, err
 	}
+	wordPages, err := s.store.pagesNotLearned(ctx)
+	if err != nil {
+		return nil, err
+	}
 	readings := make([]ReadingTitle, 0, len(titles))
 	for _, title := range titles {
-		readings = append(readings, ReadingTitle{ReadingTitle: title, ForgottenCount: counts[title.ID]})
+		reading := ReadingTitle{ReadingTitle: title, ForgottenCount: counts[title.ID]}
+		if title.Extra {
+			reading.WordsLeft, _ = slices.BinarySearch(wordPages, title.Page+1)
+		}
+		readings = append(readings, reading)
 	}
 	return readings, nil
 }

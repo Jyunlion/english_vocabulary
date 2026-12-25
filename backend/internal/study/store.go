@@ -217,6 +217,20 @@ func (s *Store) learnedThroughPage(ctx context.Context) (int, error) {
 	return page, nil
 }
 
+func (s *Store) pagesNotLearned(ctx context.Context) ([]int, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT page FROM words w LEFT JOIN cards c ON c.word_id = w.id
+		WHERE c.last_reviewed_on IS NULL ORDER BY page`)
+	if err != nil {
+		return nil, fmt.Errorf("list pages not learned: %w", err)
+	}
+	pages, err := pgx.CollectRows(rows, pgx.RowTo[int])
+	if err != nil {
+		return nil, fmt.Errorf("read pages not learned: %w", err)
+	}
+	return pages, nil
+}
+
 func (s *Store) setNewPerDay(ctx context.Context, count int) error {
 	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET new_per_day = $1`, count); err != nil {
 		return fmt.Errorf("save settings: %w", err)

@@ -29,27 +29,51 @@ export function forgottenIn({ forgottenCount = 0 }: Pick<ReadingTitle, 'forgotte
 }
 
 export function suggestedStories(readings: ReadingTitle[], { learnedThroughPage, learnedCount, ...plan }: Pick<Summary, 'learnedThroughPage' | 'learnedCount' | 'date' | 'targetDate'>) {
-  const stories = readings.filter(({ extra, finished, page }) => extra && !finished && page <= learnedThroughPage).toSorted((a, b) => forgottenIn(b) - forgottenIn(a) || b.page - a.page || b.id - a.id)
-  if (learnedCount < fewestForLongStories) return stories.toSorted((a, b) => Number(isEasy(b)) - Number(isEasy(a)))
-  return isPreparingExam(plan) ? stories.toSorted((a, b) => Number(isFromWork(b)) - Number(isFromWork(a))) : stories
+  const stories = readings
+    .filter((story) => story.extra && !story.finished && story.page <= learnedThroughPage && !isEpisode(story))
+    .toSorted((a, b) => forgottenIn(b) - forgottenIn(a) || b.page - a.page || b.id - a.id)
+  const episode = nextEpisode(readings)
+  const comesFirst = learnedCount < fewestForLongStories ? isEasy : isPreparingExam(plan) ? isFromWork : () => false
+  return [...(episode && episode.page <= learnedThroughPage ? [episode] : []), ...stories.toSorted((a, b) => Number(comesFirst(b)) - Number(comesFirst(a)))]
 }
 
 const easyEnding = '（簡單）'
+const serialEnding = '（連載）'
 const workEnding = /（[^）]+）$/
+const episodeNumber = /(\d+)：/
 
 export function isEasy({ translation }: Pick<ReadingTitle, 'translation'>) {
   return translation.endsWith(easyEnding)
 }
 
 function isFromWork(story: ReadingTitle) {
-  return !isEasy(story) && workEnding.test(story.translation)
+  return !isEasy(story) && !isEpisode(story) && workEnding.test(story.translation)
+}
+
+export function isEpisode({ translation }: Pick<ReadingTitle, 'translation'>) {
+  return translation.endsWith(serialEnding)
+}
+
+export function episodeOf({ translation }: Pick<ReadingTitle, 'translation'>) {
+  return Number(episodeNumber.exec(translation)?.[1] ?? 0)
+}
+
+export function nextEpisode(readings: ReadingTitle[]) {
+  return readings.filter((story) => isEpisode(story) && !story.finished).toSorted((a, b) => episodeOf(a) - episodeOf(b))[0] as ReadingTitle | undefined
+}
+
+export function awaitedEpisode(readings: ReadingTitle[], learnedThroughPage: number) {
+  const next = nextEpisode(readings)
+  const hasStarted = readings.some((story) => isEpisode(story) && story.finished)
+  return next && hasStarted && next.page > learnedThroughPage ? next : null
 }
 
 export function splitByKind(stories: ReadingTitle[]) {
   return [
+    { title: '連載小說', stories: stories.filter(isEpisode).toSorted((a, b) => episodeOf(a) - episodeOf(b)) },
     { title: '簡單的短文', stories: stories.filter(isEasy) },
     { title: '信件、公告與對話', stories: stories.filter(isFromWork) },
-    { title: '延伸短文', stories: stories.filter((story) => !isEasy(story) && !isFromWork(story)) },
+    { title: '延伸短文', stories: stories.filter((story) => !isEasy(story) && !isFromWork(story) && !isEpisode(story)) },
   ]
 }
 

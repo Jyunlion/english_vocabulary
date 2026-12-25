@@ -114,6 +114,29 @@ test('an extra reading is offered once its words are learned, until it is finish
   expect(screen.getByRole('link', { name: /Two Pens/ })).toHaveAttribute('href', '/readings/2/practice')
 })
 
+test('the serial goes on with the next episode, then tells how many words are left until the one after it', async () => {
+  const episode = (id: number, number: number, page: number, finished: boolean) => ({ id, title: `The Lamp ${number}`, translation: `燈 ${number}：門（連載）`, page, extra: true, own: false, finished, wordsLeft: id === 12 ? 7 : 0 })
+  const paragraphs = [{ text: 'A door closed.', translation: '門關上了。', focus: [] }]
+  const readings = (first: boolean, second: boolean) => ({ status: 200, body: { readings: [episode(10, 1, 2, first), episode(11, 2, 5, second), episode(12, 3, 9, false)] } })
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 6 } }]
+  replies['GET /api/readings'] = [readings(false, false), readings(true, false), readings(true, true)]
+  for (const [id, number, page] of [[10, 1, 2], [11, 2, 5]]) {
+    replies[`GET /api/readings/${id}`] = [{ status: 200, body: { ...episode(id, number, page, false), paragraphs } }, { status: 200, body: { ...episode(id, number, page, true), paragraphs } }]
+    replies[`GET /api/readings/${id}/words`] = [{ status: 200, body: { words: [] } }]
+    replies[`PUT /api/readings/${id}/finished`] = [{ status: 204 }]
+  }
+  open('/')
+  expect(await screen.findByRole('heading', { name: '連載小說，第 1 集' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: /The Lamp 1/ }))
+  await userEvent.click(await screen.findByRole('button', { name: '讀完了' }))
+  await userEvent.click(await screen.findByRole('link', { name: 'The Lamp 2' }))
+  expect(screen.queryByText(/再學會/)).not.toBeInTheDocument()
+  await screen.findByRole('heading', { name: 'The Lamp 2' })
+  await pastDoubleTap()
+  await userEvent.click(await screen.findByRole('button', { name: '讀完了' }))
+  expect(await screen.findByText('連載小說第 3 集：再學會 7 個單字就能讀。')).toBeInTheDocument()
+})
+
 test('practice after a pasted article asks the learned and the kept words, not the ones still to come', async () => {
   const learned = { ...word, status: 'learning', known: false, dueInDays: 3 }
   const later = { ...word, id: 8, headword: 'replayable', status: 'new', known: false, dueInDays: null }
