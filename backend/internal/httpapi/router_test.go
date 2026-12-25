@@ -102,6 +102,7 @@ func TestBookContentNeedsSignIn(t *testing.T) {
 	c.expect(http.StatusUnauthorized, "PUT", "/api/backup", "{}")
 	c.expect(http.StatusUnauthorized, "PUT", "/api/practice-answers/0191f8a4-0000-7000-8000-000000000001", "")
 	c.expect(http.StatusUnauthorized, "PUT", "/api/readings/1/finished", "")
+	c.expect(http.StatusUnauthorized, "DELETE", "/api/readings/1/finished", "")
 	c.expect(http.StatusUnauthorized, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
 	c.expect(http.StatusOK, "GET", "/api/health", "")
 }
@@ -462,6 +463,9 @@ func TestFinishedReadingSurvivesReimport(t *testing.T) {
 	const file = `{"readings":[{"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"paragraphs":[{"text":"A pen.","translation":"一枝筆。"}]}]}`
 	c.expect(http.StatusOK, "POST", "/api/imports", file)
 	c.expect(http.StatusNotFound, "PUT", "/api/readings/999/finished", "")
+	c.expect(http.StatusNotFound, "DELETE", "/api/readings/999/finished", "")
+	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
+	c.expect(http.StatusNoContent, "DELETE", "/api/readings/1/finished", "")
 	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
 	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
 	c.expect(http.StatusOK, "POST", "/api/imports", file)

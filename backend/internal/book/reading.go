@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -147,8 +148,8 @@ func (s *Store) Reading(ctx context.Context, id int64) (Reading, error) {
 	return reading, nil
 }
 
-func (s *Store) FinishReading(ctx context.Context, id int64) (isFirstTime bool, err error) {
-	tag, err := s.pool.Exec(ctx, `UPDATE readings SET finished_at = now() WHERE id = $1 AND finished_at IS NULL`, id)
+func (s *Store) FinishReading(ctx context.Context, id int64, at time.Time) (isFirstTime bool, err error) {
+	tag, err := s.pool.Exec(ctx, `UPDATE readings SET finished_at = $2 WHERE id = $1 AND finished_at IS NULL`, id, at)
 	if err != nil {
 		return false, fmt.Errorf("finish reading %d: %w", id, err)
 	}
@@ -163,6 +164,21 @@ func (s *Store) FinishReading(ctx context.Context, id int64) (isFirstTime bool, 
 		return false, ErrNotFound
 	}
 	return false, nil
+}
+
+func (s *Store) ReopenReading(ctx context.Context, tx pgx.Tx, id int64) (finishedAt *time.Time, err error) {
+	err = tx.QueryRow(ctx, `
+		UPDATE readings SET finished_at = NULL
+		FROM (SELECT id, finished_at FROM readings WHERE id = $1 FOR UPDATE) AS before
+		WHERE readings.id = before.id
+		RETURNING before.finished_at`, id).Scan(&finishedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reopen reading %d: %w", id, err)
+	}
+	return finishedAt, nil
 }
 
 func (s *Store) ReadingWordIDs(ctx context.Context, id int64) ([]int64, error) {
