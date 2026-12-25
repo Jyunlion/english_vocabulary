@@ -1,6 +1,7 @@
 import { forgetCopies } from '@/lib/copies'
 
 const dayStartHour = 4
+const zoneKey = 'time-zone'
 
 type Kept<T> = { day: string; value: T }
 
@@ -38,7 +39,22 @@ export function forgetRounds() {
 }
 
 export function studyDay(now = new Date()) {
-  const day = new Date(now)
-  day.setHours(day.getHours() - dayStartHour)
-  return [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
+  const wall = wallClock(now, localStorage.getItem(zoneKey) ?? undefined)
+  wall.setUTCHours(wall.getUTCHours() - dayStartHour)
+  return wall.toISOString().slice(0, 10)
+}
+
+export function rememberTimeZone(zone: string) {
+  try {
+    wallClock(new Date(), zone)
+    localStorage.setItem(zoneKey, zone)
+  } catch {
+    localStorage.removeItem(zoneKey)
+  }
+}
+
+function wallClock(at: Date, timeZone?: string) {
+  const format = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric' })
+  const parts = Object.fromEntries(format.formatToParts(at).map(({ type, value }) => [type, Number(value)]))
+  return new Date(Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour))
 }

@@ -52,6 +52,7 @@ type Day struct {
 
 type Summary struct {
 	Date               string        `json:"date"`
+	TimeZone           string        `json:"timeZone"`
 	ReviewsDue         int           `json:"reviewsDue"`
 	ReviewsInRound     int           `json:"reviewsInRound"`
 	RoundFinished      bool          `json:"roundFinished"`
@@ -323,6 +324,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	}
 	summary := Summary{
 		Date:             p.today.Format(time.DateOnly),
+		TimeZone:         s.zone.String(),
 		ReviewsDue:       len(p.reviews),
 		ReviewsInRound:   p.reviewsInRound(),
 		RoundFinished:    p.reviewsFinished() && len(p.newWords)+len(p.toRecall) == 0,
