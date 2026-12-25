@@ -17,7 +17,6 @@ import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 import { translateURL } from '@/lib/translate'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
-import { sentenceWith } from './saved-words'
 import { DeleteArticle } from './delete-article'
 import { fromLearned, fromQuestions, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type StudiedWord } from './api'
 import { rememberStarted, savedPlace, savePlace } from './reading-place'
@@ -68,7 +67,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
   const hasGlosses = glosses !== noGlosses
   const origin = own ? '' : extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`
   const [lookup, setLookup] = useState<string | null>(null)
-  const [plain, setPlain] = useState<{ word: string; sentence: string } | null>(null)
+  const [plain, setPlain] = useState<{ word: string; passage: Paragraph } | null>(null)
   const [place] = useState(() => savedPlace(id))
   const body = useRef<HTMLDivElement>(null)
   const { read, stop, reading: readingAloud, failed } = useReadAloud()
@@ -158,7 +157,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
             onPlainLookup={(word) => {
               stop()
               setLookup(null)
-              setPlain({ word, sentence: sentenceWith(paragraph.text, word) })
+              setPlain({ word, passage: paragraph })
             }}
           />
         ))}
@@ -174,7 +173,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
       {own && <DeleteArticle id={id} />}
       {!lookup && !plain && <WayBack reading={reading} isPartWay={focusedParagraph > 0} />}
       {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
-      {plain && <WordGloss word={plain.word} meaning={meaningOf(glosses, plain.word)} sentence={plain.sentence} onClose={() => setPlain(null)} />}
+      {plain && <WordGloss word={plain.word} meaning={meaningOf(glosses, plain.word)} passage={plain.passage} onClose={() => setPlain(null)} />}
     </article>
   )
 }

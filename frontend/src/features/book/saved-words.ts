@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Reading, StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
 import { withCopy } from '@/lib/copies'
-import { sentences } from '@/lib/use-read-aloud'
 import { saveLater, savedFirst, waitingUnder } from '@/lib/outbox'
 
 export type SavedWord = { id: number; term: string; meaning: string; sentence: string; focus: string; isWaiting: boolean }
@@ -59,10 +58,6 @@ export function useSaveWord() {
   }
 
   return { save, remove }
-}
-
-export function sentenceWith(text: string, word: string) {
-  return sentences(text).find((sentence) => sentence.split(/[^A-Za-z’'-]+/).includes(word)) ?? ''
 }
 
 function asStudied({ id, term, meaning, sentence, focus }: SavedWord): StudiedWord {
