@@ -38,6 +38,7 @@ export function suggestedStories(readings: ReadingTitle[], { learnedThroughPage,
 }
 
 const easyEnding = '（簡單）'
+export const serialTitle = '連載小說'
 const serialEnding = '（連載）'
 const workEnding = /（[^）]+）$/
 const episodeNumber = /(\d+)：/
@@ -62,6 +63,15 @@ export function nextEpisode(readings: ReadingTitle[]) {
   return readings.filter((story) => isEpisode(story) && !story.finished).toSorted((a, b) => episodeOf(a) - episodeOf(b))[0] as ReadingTitle | undefined
 }
 
+export function episodeBefore(readings: ReadingTitle[], episode: ReadingTitle) {
+  return readings.find((story) => isEpisode(story) && episodeOf(story) === episodeOf(episode) - 1)
+}
+
+export function shownEpisodes(readings: ReadingTitle[]) {
+  const next = nextEpisode(readings)
+  return readings.filter((story) => story.finished || story === next)
+}
+
 export function awaitedEpisode(readings: ReadingTitle[], learnedThroughPage: number) {
   const next = nextEpisode(readings)
   const hasStarted = readings.some((story) => isEpisode(story) && story.finished)
@@ -70,7 +80,7 @@ export function awaitedEpisode(readings: ReadingTitle[], learnedThroughPage: num
 
 export function splitByKind(stories: ReadingTitle[]) {
   return [
-    { title: '連載小說', stories: stories.filter(isEpisode).toSorted((a, b) => episodeOf(a) - episodeOf(b)) },
+    { title: serialTitle, stories: stories.filter(isEpisode).toSorted((a, b) => episodeOf(a) - episodeOf(b)) },
     { title: '簡單的短文', stories: stories.filter(isEasy) },
     { title: '信件、公告與對話', stories: stories.filter(isFromWork) },
     { title: '延伸短文', stories: stories.filter((story) => !isEasy(story) && !isFromWork(story) && !isEpisode(story)) },
@@ -98,7 +108,7 @@ export function afterPassing(stories: ReadingTitle[], passed: number[], id: numb
 export function storiesNamed(readings: ReadingTitle[], text: string) {
   const typed = text.trim().toLowerCase()
   if (typed.length < 2) return []
-  return readings.filter(({ title, translation }) => title.toLowerCase().includes(typed) || translation.includes(typed))
+  return readings.filter((story) => story.finished || !isEpisode(story)).filter(({ title, translation }) => title.toLowerCase().includes(typed) || translation.includes(typed))
 }
 
 export const daysBeforeRedoing = 3

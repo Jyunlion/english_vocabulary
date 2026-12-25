@@ -1,21 +1,31 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useReadings } from '@/features/book/api'
 import { forgetStarted, startedReading } from '@/features/book/reading-place'
 import { AwaitedEpisode } from '@/features/book/awaited-episode'
 import { afterPassing, episodeOf, isEpisode, keepPassedStories, nextStory, passedStories, suggestedStories } from '@/features/book/stories'
-import type { Summary } from '@/lib/summary'
+import { forget, keep, kept } from '@/lib/kept-today'
+import { inRound, type Summary } from '@/lib/summary'
 import { StoryLink } from './story-link'
 import { TodayPractices } from './today-practices'
+
+const suggestedKey = 'suggested-story'
 
 export function NextReading({ summary }: { summary: Summary }) {
   const { data: readings } = useReadings()
   const [passed, setPassed] = useState(passedStories)
-  const stories = suggestedStories(readings ?? [], summary)
+  const isEpisodeOffered = inRound(summary) === 0 || summary.roundFinished
+  const stories = suggestedStories(readings ?? [], summary).filter((story) => !isEpisodeOffered || !isEpisode(story))
   const [startedId, setStartedId] = useState(startedReading)
   const started = readings?.find(({ id, finished }) => id === startedId && !finished)
-  const next = started ?? nextStory(stories, passed)
+  const upcoming = nextStory(stories, passed)
+  const suggested = upcoming && isEpisode(upcoming) ? upcoming : (stories.find(({ id }) => id === kept<number>(suggestedKey)) ?? upcoming)
+  const next = started ?? suggested
+  const keptId = suggested && !isEpisode(suggested) ? suggested.id : undefined
+  useEffect(() => {
+    if (keptId !== undefined) keep(suggestedKey, keptId)
+  }, [keptId])
   const pasteLink = (
     <Button asChild variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground">
       <Link to="/articles/new">貼上自己找的英文文章</Link>
@@ -33,6 +43,7 @@ export function NextReading({ summary }: { summary: Summary }) {
   }
   function pass() {
     forgetStarted(next.id)
+    forget(suggestedKey)
     setStartedId(null)
     const later = afterPassing(stories, passed, next.id)
     keepPassedStories(later)

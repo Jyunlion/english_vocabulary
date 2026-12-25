@@ -135,6 +135,46 @@ test('the serial goes on with the next episode, then tells how many words are le
   await pastDoubleTap()
   await userEvent.click(await screen.findByRole('button', { name: '讀完了' }))
   expect(await screen.findByText('連載小說第 3 集：再學會 7 個單字就能讀。')).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: '忘了前面的事，再看第 1 集' })).toHaveAttribute('href', '/readings/10')
+})
+
+test('the book lists the serial only as far as the next episode, which waits for its words', async () => {
+  const episode = (number: number, page: number, finished: boolean) => ({ id: number, title: `The Lamp ${number}`, translation: `燈 ${number}：第 ${number} 扇門（連載）`, page, extra: true, own: false, finished, wordsLeft: finished ? 0 : 7 * number })
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 3 } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [episode(1, 2, true), episode(2, 5, false), episode(3, 9, false)] } }]
+  open('/book')
+  await userEvent.click(await screen.findByRole('heading', { name: '連載小說' }))
+  expect(screen.getByText('讀過 1 / 3 篇')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /The Lamp 1/ })).toBeInTheDocument()
+  expect(screen.getByText('再學會 14 個單字就能讀')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /The Lamp 2/ })).not.toBeInTheDocument()
+  expect(screen.queryByText(/The Lamp 3/)).not.toBeInTheDocument()
+  expect(screen.getByText('後面還有 1 集，讀完一集才列出下一集。')).toBeInTheDocument()
+})
+
+test('a finished day announces the next episode and keeps the other story it suggested', async () => {
+  const story = (id: number, title: string, page: number, translation: string) => ({ id, title, translation, page, extra: true, own: false, finished: false })
+  const done = { ...summary, reviewsInRound: 0, reviewsDue: 0, newInRound: 0, toRecall: 0, repeatsInRound: 0, introducedToday: 5 }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 3 } }, { status: 200, body: { ...done, learnedThroughPage: 6 } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [story(1, 'First Rain', 2, '第一場雨'), story(2, 'Late Snow', 5, '遲來的雪'), story(3, 'The Lamp 1', 6, '燈 1：門（連載）')] } }]
+  const page = open('/')
+  expect(await screen.findByRole('link', { name: /First Rain/ })).toBeInTheDocument()
+  page.unmount()
+  open('/')
+  expect(await screen.findByRole('link', { name: '讀第 1 集' })).toHaveAttribute('href', '/readings/3')
+  expect(screen.getByRole('link', { name: /First Rain/ })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /The Lamp 1/ })).not.toBeInTheDocument()
+})
+
+test('a tapped book word starts with the meaning it has in that sentence', async () => {
+  const paragraphs = [{ text: 'Sue bought a refillable pen.', translation: '蘇買了一枝可再裝的筆。', focus: ['refillable'] }]
+  const senses = [{ partOfSpeech: '形', meaning: '免費續杯的；可再裝的' }]
+  replies['GET /api/readings/9'] = [{ status: 200, body: { id: 9, title: 'A Pen', translation: '一枝筆', page: 1, extra: true, own: false, finished: false, paragraphs } }]
+  replies['GET /api/words?q=refillable'] = [{ status: 200, body: { words: [{ ...word, senses, affix: 're-', status: 'learning', dueInDays: 3 }] } }]
+  open('/readings/9')
+  await userEvent.click(await screen.findByRole('button', { name: 'refillable' }))
+  expect(await screen.findByText('可再裝的')).toBeInTheDocument()
+  expect(screen.getByText(/也有「免費續杯的」的意思/)).toBeInTheDocument()
 })
 
 test('practice after a pasted article asks the learned and the kept words, not the ones still to come', async () => {

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { KeptDetails } from '@/components/kept-details'
 import { useSummary } from '@/lib/summary'
 import { savedPlace } from './reading-place'
-import { splitByKind } from './stories'
+import { isEpisode, serialTitle, shownEpisodes, splitByKind } from './stories'
 import { useAffixes, useGuides, useReadings, type ReadingTitle } from './api'
 
 export function ReadingLists() {
@@ -55,7 +55,7 @@ export function ReadingLists() {
       )}
       <ReadingList title="書裡的短文" readings={book} />
       {splitByKind(extra).map(({ title, stories }) => (
-        <ReadingList key={title} title={title} readings={stories} learnedThroughPage={summary?.learnedThroughPage} />
+        <ReadingList key={title} title={title} readings={title === serialTitle ? shownEpisodes(stories) : stories} total={stories.length} learnedThroughPage={summary?.learnedThroughPage} />
       ))}
       <ReadingList title="我的文章" readings={own} />
       <Link
@@ -71,9 +71,9 @@ export function ReadingLists() {
 
 const longListSize = 10
 
-type ReadingListProps = { title: string; readings: ReadingTitle[]; learnedThroughPage?: number }
+type ReadingListProps = { title: string; readings: ReadingTitle[]; total?: number; learnedThroughPage?: number }
 
-function ReadingList({ title, readings, learnedThroughPage = Infinity }: ReadingListProps) {
+function ReadingList({ title, readings, total = readings.length, learnedThroughPage = Infinity }: ReadingListProps) {
   if (readings.length === 0) return null
   const finished = readings.filter((reading) => reading.finished)
   const foldsFinished = readings.length > longListSize && finished.length > 0
@@ -86,7 +86,7 @@ function ReadingList({ title, readings, learnedThroughPage = Infinity }: Reading
         <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <h2 className="min-w-[5em] flex-1 group-open:font-bold">{title}</h2>
           <span className="text-muted-foreground">
-            讀過 {finished.length} / {readings.length} 篇
+            讀過 {finished.length} / {total} 篇
           </span>
           <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
         </summary>
@@ -119,12 +119,24 @@ function ReadingList({ title, readings, learnedThroughPage = Infinity }: Reading
           </li>
         ))}
       </ul>
+      {total > readings.length && <p className="mb-4 ml-4">後面還有 {total - readings.length} 集，讀完一集才列出下一集。</p>}
     </KeptDetails>
   )
 }
 
 export function ReadingLink({ reading, learnedThroughPage = Infinity }: { reading: ReadingTitle; learnedThroughPage?: number }) {
-  const { id, title, translation, page, finished, gapCount = 0, gapsRight = null } = reading
+  const { id, title, translation, page, finished, gapCount = 0, gapsRight = null, wordsLeft = 0 } = reading
+  if (isEpisode(reading) && !finished && page > learnedThroughPage) {
+    return (
+      <div className="py-4">
+        <span lang="en" className="block text-lg font-bold">
+          {title}
+        </span>
+        {translation}
+        <span className="block text-muted-foreground">{wordsLeft > 0 ? `再學會 ${wordsLeft} 個單字就能讀` : `學到第 ${page} 頁就能讀`}</span>
+      </div>
+    )
+  }
   return (
     <Link to={`/readings/${id}`} className="block py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
       <span lang="en" className="block text-lg font-bold">
