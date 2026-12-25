@@ -49,7 +49,7 @@ export type Word = {
   senses: Sense[]
   related: Related[] | null
   examples: Example[]
-  relatedTo?: Pick<Word, 'headword' | 'senses'> & Pick<Related, 'relation'> & { example: Marked | null; parts: WordPart[] | null }
+  relatedTo?: Pick<Word, 'headword' | 'senses'> & Pick<Related, 'relation'> & { example: Marked | null; parts: WordPart[] | null; origin?: string }
   options?: Option[]
   nextOptions?: Option[]
   beyond?: BeyondQuestion
@@ -61,6 +61,12 @@ export const relationLabel: Record<Related['relation'], string> = {
   derivative: '衍生',
   synonym: '同義',
   antonym: '反義',
+}
+
+export const relationText: Record<Related['relation'], string> = {
+  derivative: '同一組的單字',
+  synonym: '意思相近的',
+  antonym: '意思相反的',
 }
 
 export type Section = {
@@ -83,6 +89,10 @@ const mostMeanings = 2
 export function shortMeaning(senses: Pick<Sense, 'meaning'>[]) {
   const meanings = senses.flatMap(({ meaning }) => meaning.replace(/（書上[^）]*）/g, '').split('；'))
   return [...new Set(meanings)].slice(0, mostMeanings).join('；')
+}
+
+export function withoutSpellings(meaning: string) {
+  return meaning.replace(/（[^（）]*[A-Za-z][^（）]*）/g, '') || meaning
 }
 
 export function allMeanings(senses: Pick<Sense, 'meaning'>[]) {

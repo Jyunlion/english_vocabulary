@@ -143,7 +143,7 @@ test('the related terms of learned words can be practised from the word they com
   replies['DELETE /api/related-terms/refillability'] = [{ status: 204 }]
   const related = [{ relation: 'derivative', term: 'refillability', partOfSpeech: '名', meaning: '可補充的特性' }]
   replies['GET /api/sections/1'] = [
-    { status: 200, body: { id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', words: [{ ...word, related, status: 'learning', known: false, dueInDays: 7 }] } },
+    { status: 200, body: { id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', words: [{ ...word, related, origin: '能再裝滿一次，就是可補充的。', status: 'learning', known: false, dueInDays: 7 }] } },
   ]
   open('/book/1')
   await userEvent.click(await screen.findByRole('link', { name: '練習衍生字和同義字 1 個' }))
@@ -156,6 +156,7 @@ test('the related terms of learned words can be practised from the word they com
   await userEvent.keyboard(' ')
   expect(screen.getByRole('heading', { name: 'refillability' })).toBeInTheDocument()
   expect(document.body).toHaveTextContent('把 refillable 拆開來看：')
+  expect(screen.getByText('能再裝滿一次，就是可補充的。')).toBeInTheDocument()
   await userEvent.keyboard('1')
   await screen.findByText('可補充的特性')
   expect(screen.getByText('再問 1 個')).toBeInTheDocument()
@@ -191,6 +192,7 @@ test('words that are not in the book are guessed from the parts that are known',
   await userEvent.click(screen.getByRole('button', { name: /搬走/ }))
   expect(screen.getByRole('status')).toHaveTextContent('沒猜對')
   expect(screen.getByText(`${missed} 的說明`)).toBeInTheDocument()
+  replies['GET /api/beyond-words'] = [{ status: 200, body: { remembered: 9, waiting: 1, words: [] } }]
   for (let left = 3; left > 0; left -= 1) {
     await pastDoubleTap()
     await userEvent.click(screen.getByRole('button', { name: '下一個' }))
@@ -201,6 +203,7 @@ test('words that are not in the book are guessed from the parts that are known',
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
   expect(await screen.findByText(/3 個裡，一次就猜對 2 個/)).toBeInTheDocument()
+  expect(await screen.findByText('到現在總共猜對 9 個沒背過的字。')).toBeInTheDocument()
   await waitFor(() => expect(changesSent().toSorted()).toEqual([`DELETE /api/beyond-words/${missed}/remembered`, ...words.filter(({ headword }) => headword !== missed).map(({ headword }) => `PUT /api/beyond-words/${headword}/remembered`)].toSorted()))
 })
 

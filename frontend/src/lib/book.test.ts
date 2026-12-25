@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { allMeanings, groupRelated, shortMeaning, splitTrailingMarks, withoutRepeats } from './book'
+import { allMeanings, groupRelated, shortMeaning, splitTrailingMarks, withoutRepeats, withoutSpellings } from './book'
 
 test('meanings of the same related term are shown together', () => {
   const groups = groupRelated([
@@ -11,6 +11,12 @@ test('meanings of the same related term are shown together', () => {
     ['refill', 2],
     ['disposable', 1],
   ])
+})
+
+test('an option does not give away its spelling', () => {
+  expect(withoutSpellings('氣氛，周圍環境（或拼作 ambiance）')).toBe('氣氛，周圍環境')
+  expect(withoutSpellings('三重奏（唱）')).toBe('三重奏（唱）')
+  expect(withoutSpellings('（half 的複數）')).toBe('（half 的複數）')
 })
 
 test('a short meaning drops repeats, notes about the book and everything after two', () => {

@@ -8,7 +8,7 @@ import { RelatedOrigin } from '@/components/word/related-prompt'
 import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
-import { allMeanings, type Example, type Option, type Word } from '@/lib/book'
+import { allMeanings, withoutSpellings, type Example, type Option, type Word } from '@/lib/book'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
@@ -72,7 +72,7 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
               ) : (
                 <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 text-left text-lg whitespace-normal" lang={asksTerm ? 'en' : undefined} onClick={unlessDoubleTap(() => onChosen(term))}>
                   <KeyHint>{index + 1}</KeyHint>
-                  {asksTerm ? term : meaning}
+                  {asksTerm ? term : withoutSpellings(meaning)}
                 </Button>
               )}
             </li>

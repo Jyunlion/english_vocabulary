@@ -1,11 +1,9 @@
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordParts } from '@/components/word/word-parts'
-import { shortMeaning, type Sense, type Word } from '@/lib/book'
+import { relationText, shortMeaning, type Sense, type Word } from '@/lib/book'
 
 type Origin = NonNullable<Word['relatedTo']>
 type Props = { term: string; origin: Origin; senses: Sense[] }
-
-const relationText: Record<Origin['relation'], string> = { derivative: '同一組的單字', synonym: '意思相近的', antonym: '意思相反的' }
 
 export function RelatedPrompt({ term, origin, senses }: Props) {
   const headword = (
@@ -64,7 +62,7 @@ export function RelatedOrigin({ term, origin }: Omit<Props, 'senses'>) {
   )
 }
 
-function OriginParts({ origin: { headword, parts } }: { origin: Origin }) {
+function OriginParts({ origin: { headword, parts, origin } }: { origin: Origin }) {
   if (!parts?.length) return null
   return (
     <div className="mt-3">
@@ -74,6 +72,7 @@ function OriginParts({ origin: { headword, parts } }: { origin: Origin }) {
         拆開來看：
       </p>
       <WordParts parts={parts} headword={headword} />
+      {origin && <p className="mt-4 leading-relaxed">{origin}</p>}
     </div>
   )
 }

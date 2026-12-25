@@ -42,7 +42,7 @@ function PartsNote({ parts, headword }: { parts: WordPart[]; headword: string })
       ))}
       {blended.length === 1 && <><span lang="en">{blended[0].form}</span> 是原本的拼法，放進這個單字後變了。</>}
       {blended.length > 1 && <><span lang="en">{blended.map(({ form }) => form).join('、')}</span> 接在一起後，拼法跟著變了，整個寫成 <span lang="en">{headword}</span>。</>}
-      {hasLinkingLetters && '括號裡的字母只是為了好發音，沒有意思。'}
+      {hasLinkingLetters && '括號裡的字母只是把前後接起來，沒有另外的意思。'}
     </p>
   )
 }
