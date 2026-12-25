@@ -10,7 +10,7 @@ import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
 import { emptyPlaces } from '@/features/learned/blanks'
 import { keptGaps } from '@/features/learned/gaps'
 import { keptAttempt } from '@/features/learned/kept-questions'
-import { meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
+import { meaningOf, noGlosses, useGlosses, type Glosses } from '@/lib/glosses'
 import { useOutbox } from '@/lib/outbox'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 import { translateURL } from '@/lib/translate'
@@ -57,7 +57,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
   const glosses = useGlosses()
   const { learnedCount, notLearned } = useOwnArticleWords(reading)
   const hasBookWords = paragraphs.some(({ focus }) => focus && focus.length > 0)
-  const hasGlosses = Object.keys(glosses).length > 0
+  const hasGlosses = glosses !== noGlosses
   const origin = own ? '' : extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`
   const [lookup, setLookup] = useState<string | null>(null)
   const [plain, setPlain] = useState<{ word: string; sentence: string } | null>(null)

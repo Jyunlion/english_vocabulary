@@ -27,18 +27,21 @@ const derivedForms: [ending: string, kind: string][] = [
 const irregularNegatives: Record<string, string> = { wo: 'will', ca: 'can', sha: 'shall' }
 const contractedEndings: Record<string, string[]> = { m: ['am'], re: ['are'], ve: ['have'], ll: ['will'], d: ['would', 'had'] }
 const subjects = ['it', 'he', 'she', 'that', 'this', 'there', 'here', 'what', 'who', 'where', 'how']
-const none: Glosses = {}
+export const noGlosses: Glosses = {}
 
 export function useGlosses() {
   const { data } = useQuery({
     queryKey: ['glosses'],
-    queryFn: async () => (await api<{ glosses: Glosses }>('/glosses')).glosses,
+    queryFn: async () => {
+      const { glosses } = await api<{ glosses: Glosses }>('/glosses')
+      return Object.keys(glosses).length > 0 ? glosses : noGlosses
+    },
     staleTime: Infinity,
     gcTime: Infinity,
     networkMode: 'offlineFirst',
     retry: false,
   })
-  return data ?? none
+  return data ?? noGlosses
 }
 
 export async function forgetOldGlosses() {

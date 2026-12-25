@@ -454,18 +454,21 @@ test('a word lists the other stories that use it', async () => {
   const story = { readingId: 3, title: 'Two Pens', text: 'Her pens were refillable.', focus: ['refillable'], paragraphTranslation: '她的筆可以補充。' }
   replies['GET /api/words?q=refillable'] = [{ status: 200, body: { words: [{ ...word, story, storyIds: [3, 4], status: 'learning', known: false, dueInDays: 3, affix: 'fill', via: null }], similar: false } }]
   open('/book?q=refillable')
+  await userEvent.click(await screen.findByText('refillable'))
   await userEvent.click(await screen.findByText('還有 1 篇短文用到這個單字'))
   expect(screen.getByRole('link', { name: /Old Ink.*讀過了/ })).toHaveAttribute('href', '/readings/4')
   expect(screen.queryByRole('link', { name: /No Pens/ })).not.toBeInTheDocument()
 })
 
 test('finished stories fold away once the list is long', async () => {
-  const titles = Array.from({ length: 11 }, (_, index) => ({ id: index + 1, title: `Story ${index + 1}`, translation: '短文', page: 1, extra: true, own: false, finished: index < 2 }))
+  const titles = Array.from({ length: 11 }, (_, index) => ({ id: index + 1, title: `Story ${index + 1}`, translation: '短文', page: 1, extra: false, own: true, finished: index < 2 }))
   replies['GET /api/readings'] = [{ status: 200, body: { readings: titles } }]
   open('/book')
-  const folded = (await screen.findByText('讀過的 2 篇')).closest('details') as HTMLElement
-  expect(within(folded).getAllByRole('link', { hidden: true })).toHaveLength(2)
-  expect(screen.getAllByRole('link', { name: /^Story/, hidden: true })).toHaveLength(11)
+  await userEvent.click(await screen.findByRole('heading', { name: '我的文章' }))
+  const folded = await screen.findByText('讀過的 2 篇')
+  expect(screen.getAllByRole('link', { name: /^Story/ })).toHaveLength(9)
+  await userEvent.click(folded)
+  await waitFor(() => expect(screen.getAllByRole('link', { name: /^Story/ })).toHaveLength(11))
 })
 
 test('going back finds the list as it was left', async () => {
