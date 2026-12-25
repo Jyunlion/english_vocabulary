@@ -12,7 +12,7 @@ type Filled = { word: StudiedWord; form: string }
 type Marked = Filled & { paragraph: number; sentence: number }
 type BankWord = { id: number; form: string }
 export type Cloze = { blanks: Marked[]; bank: BankWord[] }
-export type Attempt = { blanks: number[]; bank: number[]; answers: (number | null)[]; answerIds: string[]; checked: boolean }
+export type Attempt = { blanks: number[]; bank: number[]; answers: (number | null)[]; answerIds: string[]; checked: boolean; isScheduled?: boolean }
 type AllAttempts = Record<string, Attempt>
 
 const storageKey = 'word-bank-clozes'
