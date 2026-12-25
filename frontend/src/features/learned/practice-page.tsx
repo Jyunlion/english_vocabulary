@@ -6,6 +6,7 @@ import { learnedWords, useAffixes, useReading, useReadingWords, useSection, type
 import { savedIn, useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { LeaveLink } from '@/features/study/leave-link'
 import { affixQuestions, affixRound } from './affix-practice'
+import { useBeyondWords } from './beyond-words'
 import { allLearned, chosenWords, useLearned, useRelatedTerms } from './api'
 import { keptExam, learnedOnce, missedWordIds } from './exam'
 import { useExamWords } from './exam-api'
@@ -59,6 +60,15 @@ export function RelatedTermsPage() {
   return (
     <RoundPage query={terms} isReady={terms.isFetchedAfterMount} leaveTo="/learned">
       {({ related }) => <PracticeRound chosen="related" words={related} />}
+    </RoundPage>
+  )
+}
+
+export function BeyondWordsPage() {
+  const beyond = useBeyondWords()
+  return (
+    <RoundPage query={beyond} isReady={beyond.isFetchedAfterMount} leaveTo="/learned">
+      {({ words }) => <PracticeRound chosen="beyond" words={words} onlyClue="beyond" />}
     </RoundPage>
   )
 }

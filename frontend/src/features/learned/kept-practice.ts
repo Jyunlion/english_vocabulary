@@ -3,7 +3,7 @@ import type { Clue as CardClue } from '@/features/study/card'
 import { keep, kept } from '@/lib/kept-today'
 import type { UseClue } from './missed-uses'
 
-export type SingleClue = CardClue | 'choice' | 'fill-in' | UseClue
+export type SingleClue = CardClue | 'choice' | 'fill-in' | 'beyond' | UseClue
 export type Clue = SingleClue | 'mixed' | 'missed-use' | 'mixed-use'
 type Step = { wordId: number; forgot: boolean; wasMissed: boolean; answerId?: string; use?: UseClue; isSettled?: boolean }
 

@@ -168,6 +168,42 @@ test('the related terms of learned words can be practised from the word they com
   expect(await screen.findByRole('link', { name: /re- 的衍生字和同義字/ })).toHaveAttribute('href', '/book/1/related/practice')
 })
 
+test('words that are not in the book are guessed from the parts that are known', async () => {
+  const parts = [{ form: 'un', meaning: 'not', kind: 'prefix', translation: '不' }, { form: 'wrap', meaning: 'wrap', kind: 'root', translation: '包起來' }]
+  const asked = (id: number, headword: string, meaning: string) => ({ id, headword, partOfSpeech: '動', meaning, parts, origin: `${headword} 的說明`, text: `They ${headword} the box.`, translation: '他們對箱子做了一件事。', wrong: ['搬走', '畫畫', '修理'] })
+  const words = [asked(1, 'unwrap', '拆開包裝，打開'), asked(2, 'unload', '卸貨'), asked(3, 'unlock', '打開鎖')]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 } }]
+  replies['GET /api/beyond-words'] = [{ status: 200, body: { remembered: 0, waiting: 3, words } }]
+  for (const { headword } of words) {
+    replies[`PUT /api/beyond-words/${headword}/remembered`] = [{ status: 204 }]
+    replies[`DELETE /api/beyond-words/${headword}/remembered`] = [{ status: 204 }]
+  }
+  open('/')
+  await userEvent.click(await screen.findByRole('link', { name: '猜 3 個' }))
+  const answers = ['拆開包裝', '卸貨', '打開鎖']
+  const answerOf = () => answers[words.findIndex(({ headword }) => screen.getByRole('heading', { level: 1 }).textContent?.startsWith(headword))]
+  await screen.findByRole('heading', { name: /猜猜看是什麼意思/ })
+  const missed = screen.getByRole('heading', { level: 1 }).textContent!.replace(/書裡沒有.*/, '')
+  expect(screen.queryByRole('list', { name: '構詞' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '猜不出來，看拆開的部分' }))
+  expect(screen.getByRole('list', { name: '構詞' })).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: /搬走/ }))
+  expect(screen.getByRole('status')).toHaveTextContent('沒猜對')
+  expect(screen.getByText(`${missed} 的說明`)).toBeInTheDocument()
+  for (let left = 3; left > 0; left -= 1) {
+    await pastDoubleTap()
+    await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+    await pastDoubleTap()
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(answerOf()) }))
+    expect(screen.getByRole('status')).toHaveTextContent('猜對了')
+  }
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(await screen.findByText(/3 個裡，一次就猜對 2 個/)).toBeInTheDocument()
+  await waitFor(() => expect(changesSent().toSorted()).toEqual([`DELETE /api/beyond-words/${missed}/remembered`, ...words.filter(({ headword }) => headword !== missed).map(({ headword }) => `PUT /api/beyond-words/${headword}/remembered`)].toSorted()))
+})
+
 test('remembered related terms are saved and the others are asked again', async () => {
   const related = ['refillability', 'refiller'].map((term) => ({ relation: 'derivative', term, partOfSpeech: '名', meaning: `${term} 的意思` }))
   const body = { size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 5, waiting: 2, terms: ['refillability', 'refiller'], words: [{ ...word, related, status: 'learning', known: false, dueInDays: 7 }] }

@@ -2,6 +2,7 @@ import { useAffixes, useReadings } from '@/features/book/api'
 import { missedPassage } from '@/features/book/stories'
 import { useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { affixRound } from '@/features/learned/affix-practice'
+import { useBeyondWords } from '@/features/learned/beyond-words'
 import { useLearned, useRelatedTerms } from '@/features/learned/api'
 import { examSize, isExamDue, keptExam } from '@/features/learned/exam'
 import { useExamResults } from '@/features/learned/exam-api'
@@ -20,7 +21,8 @@ export type Offer = { name: string; lead: string; action: string; to: string }
 
 const storageKey = 'passed-offers'
 const fewestForUses = 30
-const sameWhenRepeated = ['forgotten', 'word-forms', 'patterns', 'collocations', 'near-synonyms', listeningKey, mixedUsesKey]
+const fewestBeyond = 3
+const sameWhenRepeated = ['forgotten', 'word-forms', 'patterns', 'collocations', 'near-synonyms', listeningKey, mixedUsesKey, 'beyond']
 
 export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summary): Offer[] | null {
   const { waiting } = useOutbox()
@@ -28,14 +30,16 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
   const saved = useSavedWords()
   const related = useRelatedTerms(waiting === 0)
   const affixes = useAffixes()
+  const beyond = useBeyondWords(waiting === 0)
   const learned = useLearned()
   const results = useExamResults(canTakeExam)
   const syncedUses = useSyncedUses()
   const readings = useReadings()
-  if ([saved, related, affixes, learned, results, syncedUses, readings].some(({ isLoading }) => isLoading)) return null
+  if ([saved, related, beyond, affixes, learned, results, syncedUses, readings].some(({ isLoading }) => isLoading)) return null
 
   const savedCount = waitingWords(saved.data ?? []).length
   const affixCount = affixRound(affixes.data ?? []).length
+  const beyondCount = beyond.data?.words.length ?? 0
   const missedUses = missedUseCount()
   const passage = missedPassage(readings.data ?? [], date)
   const { wordForms = [], patterns = [], collocations = [], nearSynonyms = [] } = learned.data ?? {}
@@ -81,6 +85,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
     !isMixFirst && mixed,
     ...weakestFirst(uses.filter((use) => use !== weakestUse)),
     isHearingFirst && hearing,
+    beyondCount >= fewestBeyond && { name: 'beyond', lead: '書裡沒有的字，用學過的字首字根猜得出意思嗎？', action: `猜 ${beyondCount} 個`, to: '/practice/beyond' },
     terms.related.length > 0 && {
       name: 'related',
       lead: `${wasPractised('related') ? '還沒記得的衍生字和同義字還有' : '學過的單字還附了變化出來的字（衍生字）和意思相同的字（同義字）'}${hasMoreTerms ? `，有 ${terms.waiting} 個可以練` : ''}。`,

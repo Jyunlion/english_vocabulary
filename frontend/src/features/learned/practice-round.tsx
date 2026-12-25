@@ -12,6 +12,8 @@ import { studyDay } from '@/lib/kept-today'
 import { saveLater } from '@/lib/outbox'
 import { createUUID } from '@/lib/uuid'
 import { relatedTermPath } from './api'
+import { BeyondCard } from './beyond-card'
+import { beyondWordPath } from './beyond-words'
 import { ChoiceCard } from './choice-card'
 import { useExamWords } from './exam-api'
 import { ClueChoices, type ClueChoice } from './clue-choices'
@@ -36,8 +38,9 @@ const choices: Choice[] = [
   { value: 'recalled', label: '記得', shortcut: '2', hint: '這次不再出現' },
 ]
 
-function rememberedPath({ relatedTo, isSaved, listedAffix, headword }: StudiedWord) {
+function rememberedPath({ beyond, relatedTo, isSaved, listedAffix, headword }: StudiedWord) {
   if (listedAffix) return rememberedAffixPath(headword)
+  if (beyond) return beyondWordPath(headword)
   if (relatedTo) return relatedTermPath(headword)
   return isSaved ? `${savedWordPath(headword)}/remembered` : null
 }
@@ -64,7 +67,8 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
   const askedAgain = pending.filter(({ id }) => practice.missed.includes(id)).length
   const asked = current ? askedClue(current, practice, isMissed, startedOn) : null
   const isAskedAgain = isMissed !== (clue === 'missed-use')
-  const asksUse = onlyClue !== null
+  const isGuessing = onlyClue === 'beyond'
+  const asksUse = onlyClue !== null && !isGuessing
   const asksOnlyUse = asksUse || isUseClue(clue)
   const areRelatedTerms = words.some(({ relatedTo }) => relatedTo)
   const areAffixes = words.some(({ listedAffix }) => listedAffix)
@@ -118,6 +122,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     if (next.pending.length === 0 && next.total > 0) markDone(chosen)
     if (next.pending.length === 0) void queryClient.invalidateQueries({ queryKey: ['learned'] })
     if (next.pending.length === 0 && asksUse) void queryClient.invalidateQueries({ queryKey: ['use-answers'] })
+    if (next.pending.length === 0 && isGuessing) void queryClient.invalidateQueries({ queryKey: ['beyond-words'] })
     if (next.pending.length === 0 && areAffixes) void queryClient.invalidateQueries({ queryKey: ['affixes'] })
     if (next.pending.length === 0 && hasSaved) void queryClient.invalidateQueries({ queryKey: ['saved-words'] })
   }
@@ -190,6 +195,8 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
           )}
           {(asked === 'choice' || asked === 'fill-in') && current.options ? (
             <ChoiceCard key={turn} word={current} origin={current.relatedTo} sentence={asked === 'fill-in' ? fillIn(current) : null} options={current.options} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+          ) : current.beyond ? (
+            <BeyondCard key={turn} word={current} question={current.beyond} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'preposition' && current.pattern ? (
             <PatternCard key={turn} isLastTry={isMissed} pattern={current.pattern} question="空格裡是哪一個介系詞？" isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'collocation' && current.collocation ? (
@@ -224,8 +231,9 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
           noteOf={(word) => <UseNote word={word} use={usedClue(word, practice)} isRetest={clue === 'missed-use'} />}
           leaveTo={leaveTo}
           asksUse={asksOnlyUse}
+          isGuessing={isGuessing}
           clue={clue}
-          canSchedule={words.length === 0 || (!areRelatedTerms && !areSaved && !areAffixes && !asksOnlyUse)}
+          canSchedule={words.length === 0 || (!areRelatedTerms && !areSaved && !areAffixes && !asksOnlyUse && !isGuessing)}
           isScheduled={practice.scheduled ?? false}
           onScheduled={() => markScheduled(chosen)}
           onRepeat={(missed) => show({ ...startPractice(missed, clue), title, asks: practice.asks })}
@@ -254,7 +262,7 @@ function questionsLeft(unasked: number, askedAgain: number) {
 
 function cardClue(asked: SingleClue, isMissed: boolean): CardClue {
   if (asked === 'new-sentence' && isMissed) return 'sentence'
-  if (asked === 'choice' || asked === 'fill-in' || isUseClue(asked)) return 'word'
+  if (asked === 'choice' || asked === 'fill-in' || asked === 'beyond' || isUseClue(asked)) return 'word'
   return asked
 }
 

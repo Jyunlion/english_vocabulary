@@ -13,6 +13,7 @@ import { allMeanings, relationLabel } from '@/lib/book'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { describeForgottenLately, useRelatedTerms, useLearned } from './api'
+import { useBeyondWords } from './beyond-words'
 import { affixRound, waitingAffixes } from './affix-practice'
 import { dayLabel } from './day-label'
 import { practiceLeft } from './kept-practice'
@@ -115,6 +116,7 @@ export function LearnedPage() {
                   )}
                   <RelatedTerms />
                   <LearnedAffixes />
+                  <BeyondWords />
                 </MoreKinds>
                 <h2 className="mt-10 border-b pb-3 text-xl font-bold">照學的日子</h2>
                 {days.map(({ date, words }, index) => (
@@ -173,8 +175,9 @@ function SavedWords() {
 function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNode }) {
   const { data: terms } = useRelatedTerms()
   const { data: affixes = [] } = useAffixes()
+  const { data: beyond } = useBeyondWords()
   const state = useLocation().state as { opensKinds?: boolean } | null
-  if (!hasMore && !terms?.related.length && !terms?.remembered && affixRound(affixes).length === 0) return null
+  if (!hasMore && !terms?.related.length && !terms?.remembered && !beyond?.words.length && affixRound(affixes).length === 0) return null
   return (
     <KeptDetails
       name="kinds"
@@ -210,6 +213,12 @@ function ListeningPractice() {
   const count = data ? listeningCount(data) : 0
   if (count === 0) return null
   return <Fold title="聽句子" count={count} practice={listeningKey} hasSound={false} hint="聽一句例句，選出聽到的單字。從最近學的和常忘記的單字出題，要開聲音。" />
+}
+
+function BeyondWords() {
+  const { data } = useBeyondWords()
+  if (!data || data.words.length === 0) return null
+  return <Fold title="猜書外的字" count={data.words.length} practice="beyond" hasSound={false} hint={`書裡沒有的字，用你學過的字首字根就猜得出意思。${data.waiting > data.words.length ? `目前有 ${data.waiting} 個猜得出來，先猜這些。` : '學得越多，猜得出來的越多。'}`} />
 }
 
 function RelatedTerms() {
