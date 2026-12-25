@@ -174,7 +174,7 @@ function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNod
   const { data: terms } = useRelatedTerms()
   const { data: affixes = [] } = useAffixes()
   const state = useLocation().state as { opensKinds?: boolean } | null
-  if (!hasMore && !terms?.related.length && affixRound(affixes).length === 0) return null
+  if (!hasMore && !terms?.related.length && !terms?.remembered && affixRound(affixes).length === 0) return null
   return (
     <KeptDetails
       name="kinds"
@@ -189,6 +189,11 @@ function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNod
     >
       <p className="mb-4 ml-4">考的是單字怎麼用，或想換口味時打開。沒練也不影響每天的份。</p>
       <UseStandings className="mb-4 ml-4" />
+      {terms && terms.related.length + terms.remembered > 0 && (
+        <p className="mb-4 ml-4">
+          整本書的衍生字和同義字有 {terms.size.derivatives + terms.size.synonyms} 個，記得 {terms.remembered} 個。
+        </p>
+      )}
       <div className="ml-4 border-t">{children}</div>
     </KeptDetails>
   )
