@@ -86,6 +86,28 @@ func TestStorySentencesFollowANewImport(t *testing.T) {
 	}
 }
 
+func TestEpisodesDoNotGiveAwayTheirPlotOnWordCards(t *testing.T) {
+	ctx := context.Background()
+	store := book.NewStore(postgrestest.New(t))
+	file := booktest.File("lantern")
+	episode := book.ImportReading{Title: "Serial 9", Translation: "連載 9：燈籠（連載）", Page: 1, Extra: true, Paragraphs: []book.Paragraph{{Text: "The lantern was his.", Translation: "燈籠是他的。", Focus: []string{"lantern"}}}}
+	file.Readings = []book.ImportReading{episode}
+	if err := store.Import(ctx, file); err != nil {
+		t.Fatal(err)
+	}
+	sections, err := store.Sections(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	words, err := store.Words(ctx, sections[0].WordIDs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if words[0].Story != nil || len(words[0].StoryIDs) > 0 {
+		t.Fatalf("got a sentence from an episode: %+v", words[0].Story)
+	}
+}
+
 func TestAWordKnowsEveryStoryThatUsesIt(t *testing.T) {
 	ctx := context.Background()
 	store := book.NewStore(postgrestest.New(t))

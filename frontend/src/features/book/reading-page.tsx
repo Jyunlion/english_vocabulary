@@ -22,7 +22,8 @@ import { DeleteArticle } from './delete-article'
 import { fromLearned, fromQuestions, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type StudiedWord } from './api'
 import { rememberStarted, savedPlace, savePlace } from './reading-place'
 import { ForgottenWords } from './forgotten-words'
-import { nextStory, passedStories, suggestedStories } from './stories'
+import { AwaitedEpisode } from './awaited-episode'
+import { isEpisode, nextStory, passedStories, suggestedStories } from './stories'
 import { savedIn, useSavedWords, waitingWords } from './saved-words'
 import { LookupText } from './lookup-text'
 import { WordLookup } from './word-lookup'
@@ -237,7 +238,7 @@ function FinishReading({ reading, onLookup, onFinished }: { reading: Reading; on
             <Link to="/">回今天</Link>
           </Button>
         </div>
-        <NextStory />
+        <NextStory isAfterEpisode={isEpisode(reading)} />
       </div>
     )
   }
@@ -318,19 +319,24 @@ function ClozeLink({ reading: { id, own, paragraphs } }: { reading: Reading }) {
   )
 }
 
-function NextStory() {
+function NextStory({ isAfterEpisode }: { isAfterEpisode: boolean }) {
   const { data: readings = [] } = useReadings()
   const { data: summary } = useSummary()
-  const next = summary && nextStory(suggestedStories(readings, summary), passedStories())
-  if (!next) return null
+  if (!summary) return null
+  const next = nextStory(suggestedStories(readings, summary), passedStories())
   return (
-    <p className="mt-6">
-      再讀一篇：
-      <Link to={`/readings/${next.id}`} lang="en" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        {next.title}
-      </Link>
-      <span className="ml-2">{next.translation}</span>
-    </p>
+    <>
+      {isAfterEpisode && <AwaitedEpisode readings={readings} learnedThroughPage={summary.learnedThroughPage} className="mt-6 text-lg" />}
+      {next && (
+        <p className="mt-6">
+          {isEpisode(next) ? '接著讀下一集：' : '再讀一篇：'}
+          <Link to={`/readings/${next.id}`} lang="en" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            {next.title}
+          </Link>
+          <span className="ml-2">{next.translation}</span>
+        </p>
+      )}
+    </>
   )
 }
 

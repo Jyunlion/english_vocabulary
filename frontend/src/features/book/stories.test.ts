@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ReadingTitle } from './api'
-import { afterPassing, missedPassage, nextStory, splitByKind, storiesNamed, storySharedBy, suggestedStories } from './stories'
+import { afterPassing, awaitedEpisode, missedPassage, nextStory, splitByKind, storiesNamed, storySharedBy, suggestedStories } from './stories'
 
 function story(id: number, page: number, finished = false): ReadingTitle {
   return { id, page, finished, title: `Story ${id}`, translation: '', extra: true, own: false }
@@ -30,6 +30,18 @@ test('easy stories come first until three hundred words are learned', () => {
   const idsAt = (learnedCount: number) => suggestedStories(readings, { learnedThroughPage: 6, learnedCount, date: '2026-03-10', targetDate: '2026-03-28' }).map(({ id }) => id)
   expect(idsAt(40)).toEqual([2, 3, 1])
   expect(idsAt(300)).toEqual([1, 3, 2])
+})
+
+test('only the next episode of the serial is suggested, before the other stories', () => {
+  const episode = (id: number, number: number, page: number, finished = false) => ({ ...story(id, page, finished), translation: `燈塔 ${number}：門（連載）` })
+  const readings = [story(1, 6), episode(2, 10, 9), episode(3, 2, 5), episode(4, 1, 2, true), { ...story(5, 3), translation: '停水（公告）' }]
+  const idsAt = (learnedThroughPage: number) => suggestedStories(readings, { learnedThroughPage, learnedCount: 300, date: '2026-03-10' }).map(({ id }) => id)
+  expect(idsAt(4)).toEqual([5])
+  expect(idsAt(9)).toEqual([3, 1, 5])
+  expect(awaitedEpisode(readings, 4)?.id).toBe(3)
+  expect(awaitedEpisode(readings, 5)).toBeNull()
+  expect(awaitedEpisode(readings.filter(({ finished }) => !finished), 4)).toBeNull()
+  expect(splitByKind(readings).map(({ stories }) => stories.map(({ id }) => id))).toEqual([[4, 3, 2], [], [5], [1]])
 })
 
 test('passed stories come back after the others were offered', () => {
@@ -66,7 +78,7 @@ test('every story a word appears in counts, and one not read yet comes first', (
 
 test('easy stories and everyday papers are listed apart from the longer stories', () => {
   const stories = ['肚子餓的狗（簡單）', '電梯維修（公告）', '夜間教師'].map((translation, index) => ({ ...story(index, 1), translation }))
-  expect(splitByKind(stories).map(({ stories: [only] }) => only.translation)).toEqual(['肚子餓的狗（簡單）', '電梯維修（公告）', '夜間教師'])
+  expect(splitByKind(stories).flatMap(({ stories: listed }) => listed.map(({ translation }) => translation))).toEqual(['肚子餓的狗（簡單）', '電梯維修（公告）', '夜間教師'])
 })
 
 test('a passage answered wrong is asked again after three days, the longest waiting first', () => {
