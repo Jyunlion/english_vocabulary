@@ -95,10 +95,11 @@ test('derivatives picked without a connection are remembered afterwards', async 
   for (let i = 0; i < derivatives.length; i++) {
     const heading = await page.getByRole('heading', { level: 1 }).textContent()
     const { meaning } = derivatives.find(({ term }) => heading?.includes(term))!
+    await page.waitForTimeout(doubleTapMs)
     await page.getByRole('button', { name: meaning, exact: true }).click()
     await expect(page.getByRole('status')).toHaveText('答對了')
     await expect(page.getByRole('button', { name: '聽發音' })).toBeInViewport()
-    await page.getByRole('button', { name: '下一個' }).click()
+    await press(page, '下一個')
   }
   await expect(page.getByText(`${derivatives.length} 個都一次就記得。`)).toBeVisible()
   await context.setOffline(false)
