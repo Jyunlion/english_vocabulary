@@ -479,6 +479,19 @@ test('a round is started, undone and left from the keyboard', async () => {
   expect(await screen.findByRole('link', { name: /開始|繼續/ })).toBeInTheDocument()
 })
 
+test('Escape closes the explanation of a word before it leaves the round', async () => {
+  const examples = [{ text: 'My pen is refillable.', translation: '我的筆可以換芯。', focus: ['refillable'] }]
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'review', word: { ...word, examples }, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' ')
+  await userEvent.click((await screen.findAllByText('pen'))[0])
+  expect(await screen.findByRole('region', { name: '查「pen」' })).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  expect(screen.queryByRole('region', { name: '查「pen」' })).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+})
+
 test('a story opened from a card starts at the word and comes back to the open answer', async () => {
   const story = { readingId: 3, title: 'Two Pens', text: 'Her pens were refillable.', focus: ['refillable'], paragraphTranslation: '她的筆可以補充。' }
   replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'review', word: { ...word, story, storyIds: [3, 4] }, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]

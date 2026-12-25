@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { showTappedAbove } from '@/lib/last-tapped'
 import { useCloseOnBack } from '@/lib/use-close-on-back'
+import { useCloseOnEscape } from '@/lib/use-close-on-escape'
 
 const loadingMs = 1500
 
@@ -10,6 +11,7 @@ export function LookupPanel({ text, onClose, children }: { text: string; onClose
   const panel = useRef<HTMLElement>(null)
   const close = useEffectEvent(onClose)
   useCloseOnBack(onClose)
+  useCloseOnEscape(onClose)
   useEffect(() => {
     function closeFromOutside({ target }: PointerEvent) {
       if (!(target instanceof Element) || panel.current?.contains(target) || target.closest('button, a')) return
