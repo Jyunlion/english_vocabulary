@@ -1,4 +1,5 @@
 import type { StudiedWord } from '@/features/book/api'
+import { Highlighted } from '@/components/word/highlighted'
 import type { UseClue } from './missed-uses'
 
 export function UseNote({ word, use }: { word: StudiedWord; use: UseClue | null }) {
@@ -13,6 +14,14 @@ export function UseNote({ word, use }: { word: StudiedWord; use: UseClue | null 
       </p>
     )
   }
-  const reason = use === 'word-form' ? word.wordForm?.reason : use === 'near-synonym' ? word.nearSynonym?.difference : null
-  return reason ? <p>{reason}</p> : null
+  const sentence = use === 'word-form' ? word.wordForm : use === 'near-synonym' ? word.nearSynonym : null
+  if (!sentence) return null
+  return (
+    <>
+      <p lang="en">
+        <Highlighted example={sentence} />
+      </p>
+      <p>{'reason' in sentence ? sentence.reason : sentence.difference}</p>
+    </>
+  )
 }

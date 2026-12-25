@@ -4,6 +4,7 @@ import { ChevronLeft } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
+import { ContentNews } from '@/components/content-news'
 import { ProblemReport } from '@/components/problem-report'
 import { Button } from '@/components/ui/button'
 import { renewOfflineCopy } from '@/features/book/offline-copy'
@@ -174,6 +175,12 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
           {!uploading && isFirstImport && run.words === 0 && run.audio + run.unchanged > 0 && (
             <p className="mt-3 text-lg font-bold">還缺單字檔，傳完才能開始學。請再選一次單字檔。</p>
           )}
+          {!uploading && run.isUpdate && run.origins > 0 && (
+            <div className="mt-5">
+              <h2 className="text-lg font-bold">最近的單字檔加了什麼</h2>
+              <ContentNews className="mt-2" />
+            </div>
+          )}
           {!uploading && run.isUpdate && hasUses(run) && (
             <p className="mt-3 text-lg">
               新的練習在<Link to="/learned" state={{ opensKinds: true }} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">其他種類的練習</Link>，用學過的單字出題。
@@ -226,20 +233,15 @@ function hasUses({ patterns, collocations, wordForms, nearSynonyms }: Run) {
 }
 
 function describe(run: Run) {
+  const exercises = run.sentences + run.patterns + run.collocations + run.wordForms + run.nearSynonyms
   const saved = [
     run.words > 0 && `${run.words} 個單字`,
     run.readings > 0 && `${run.readings} 篇短文`,
     run.affixes > 0 && `${run.affixes} 個字首字根`,
     run.guides > 0 && `${run.guides} 篇說明`,
-    run.sentences > 0 && `${run.sentences} 個練習用的新句子`,
-    run.patterns > 0 && `${run.patterns} 個介系詞搭配`,
-    run.collocations > 0 && `${run.collocations} 個常用搭配`,
-    run.wordForms > 0 && `${run.wordForms} 題詞性變化`,
-    run.nearSynonyms > 0 && `${run.nearSynonyms} 組意思相近的單字`,
-    run.mixUps > 0 && `${run.mixUps} 組拼法很像的單字怎麼分`,
-    run.origins > 0 && `${run.origins} 個單字的拆解說明`,
+    exercises > 0 && `${exercises} 個練習用的句子和題目`,
+    run.mixUps + run.origins + run.frequencies > 0 && '單字的說明',
     run.glosses > 0 && `${run.glosses} 個常用字的意思`,
-    run.frequencies > 0 && `${run.frequencies} 個單字的常見程度`,
     run.audio > 0 && `${run.audio} 個音檔`,
   ].filter(Boolean)
   const sentences = [

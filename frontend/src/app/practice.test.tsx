@@ -582,6 +582,9 @@ test('a missed near synonym comes back in another sentence', async () => {
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: 'refillable' }))
   expect(screen.getByText(nearSynonym.again.translation)).toBeInTheDocument()
+  await userEvent.keyboard(' ')
+  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(screen.getByText(nearSynonym.difference).parentElement).toHaveTextContent(nearSynonym.text)
 })
 
 test('the right one of two near synonyms is picked for a sentence', async () => {

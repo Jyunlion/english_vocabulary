@@ -12,7 +12,8 @@ import { savedFirst } from '@/lib/outbox'
 import { cn } from '@/lib/utils'
 import { dayLabel } from './day-label'
 import { practiceLeft } from './kept-practice'
-import { describeForgottenLately, useLearned } from './api'
+import { describeForgottenLately, useLearned, type Learned } from './api'
+import { RecallShare } from './recall-summary'
 import { daysOf, monthOf, monthTitle, neighborMonth } from './months'
 
 type StudiedDay = { date: string; learned: number; reviewed: number; practiced?: number; read?: number }
@@ -26,23 +27,29 @@ export function CalendarPage() {
     queryFn: () => withCopy<History>('/history', { load: () => savedFirst(() => api<History>('/history')) }),
     networkMode: 'always',
   })
-  const loading = [history, useLearned()]
+  const learned = useLearned()
+  const loading = [history, learned]
   return (
     <>
       <BackLink to="/" label="今天" />
       <h1 className="mb-6 text-3xl font-bold">學習紀錄</h1>
       <Steady until={loading}>
         <QueryState query={history}>{(data) => (data.days.length === 0 ? <p>還沒有學習紀錄。</p> : <Calendar {...data} />)}</QueryState>
-        <LastSevenDays />
+        {learned.isSuccess && (
+          <>
+            <div className="mt-10 empty:hidden">
+              <RecallShare {...learned.data} />
+            </div>
+            <LastSevenDays learned={learned.data} />
+          </>
+        )}
       </Steady>
     </>
   )
 }
 
-function LastSevenDays() {
-  const learned = useLearned()
-  if (!learned.isSuccess) return null
-  const { sectionsLately, forgottenLately } = learned.data
+function LastSevenDays({ learned }: { learned: Learned }) {
+  const { sectionsLately, forgottenLately } = learned
   if (sectionsLately.length + forgottenLately.length === 0) return null
   const left = practiceLeft('week')
   return (
@@ -68,7 +75,7 @@ function LastSevenDays() {
       {forgottenLately.length > 0 && (
         <>
           <h3 className="mt-7 text-lg font-bold">忘過的單字</h3>
-          <p className="mt-1 text-muted-foreground">{describeForgottenLately(learned.data)}</p>
+          <p className="mt-1 text-muted-foreground">{describeForgottenLately(learned)}</p>
           <ul lang="en" className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-lg">
             {forgottenLately.map(({ id, headword }) => (
               <li key={id}>{headword}</li>

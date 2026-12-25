@@ -83,7 +83,7 @@ test('importing again shows what is there now and since when', async () => {
     { status: 200, body: { glossCount: 0, importedAt: null } },
     { status: 200, body: { glossCount: 8, importedAt: '2026-03-10T04:00:00Z' } },
   ]
-  replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 1, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 0, glossCount: 8 } }]
+  replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 1, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 2, patternCount: 3, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, mixUpCount: 0, originCount: 5, glossCount: 8 } }]
   open('/import')
   expect(await screen.findByText(/目前有/)).toHaveTextContent('1 個音檔。')
   expect(screen.queryByText(/單字檔上次在/)).not.toBeInTheDocument()
@@ -91,6 +91,8 @@ test('importing again shows what is there now and since when', async () => {
   expect(await screen.findByText(/單字檔上次在 3月10日/)).toBeInTheDocument()
   expect(screen.getByText(/目前有/)).toHaveTextContent('8 個常用字的意思')
   expect(screen.getByText('學習紀錄和設定都沒有變。')).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('傳好了：1 個單字、5 個練習用的句子和題目、單字的說明、8 個常用字的意思。')
+  expect(screen.getByRole('heading', { name: '最近的單字檔加了什麼' })).toBeInTheDocument()
 })
 
 test('restoring a backup asks first, then replaces the progress', async () => {
@@ -151,12 +153,13 @@ test('the calendar tells what was learned on a day', async () => {
   replies['GET /api/learned'] = [
     {
       status: 200,
-      body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], sectionsLately: [{ id: 3, affix: 're-', count: 6 }], forgottenLately: [{ ...word, status: 'learning', known: false, dueInDays: 7, times: 1 }] },
+      body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], recall: { reviewed: 40, remembered: 34 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, sectionsLately: [{ id: 3, affix: 're-', count: 6 }], forgottenLately: [{ ...word, status: 'learning', known: false, dueInDays: 7, times: 1 }] },
     },
   ]
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: '看每個月的紀錄' }))
   expect(await screen.findByRole('heading', { name: '2026 年 3 月' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '最近 30 天記得 85%' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '9 日，學了 10 個新單字，複習 18 個' }))
   expect(screen.getByRole('status')).toHaveTextContent('昨天學了 10 個新單字，複習 18 個。')
   await userEvent.click(screen.getByRole('button', { name: '8 日，練習 34 題，讀完 1 篇短文' }))
