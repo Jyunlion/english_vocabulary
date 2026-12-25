@@ -2,8 +2,10 @@ import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
+import { rememberStarted } from '@/features/book/reading-place'
 import { answer, keepPractice, readingPath, startPractice } from '@/features/learned/kept-practice'
 import { word, summary, replies, requests, changesSent, answersCounted, open, pastDoubleTap, quizStory } from './app-test-kit'
+import { saveLater } from '@/lib/outbox'
 
 const clozeEntries = [
   ['bakery', '麵包店', 'The bakery opened late.'],
@@ -164,6 +166,46 @@ test('a finished day announces the next episode and keeps the other story it sug
   expect(await screen.findByRole('link', { name: '讀第 1 集' })).toHaveAttribute('href', '/readings/3')
   expect(screen.getByRole('link', { name: /First Rain/ })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /The Lamp 1/ })).not.toBeInTheDocument()
+})
+
+test('an episode put off today is not offered in its place again, and one already begun is not offered twice', async () => {
+  const episode = { id: 3, title: 'The Lamp 1', translation: '燈 1：門（連載）', page: 2, extra: true, own: false, finished: false }
+  const other = { ...episode, id: 1, title: 'First Rain', translation: '第一場雨' }
+  const done = { ...summary, reviewsInRound: 0, reviewsDue: 0, newInRound: 0, toRecall: 0, repeatsInRound: 0, introducedToday: 5, learnedThroughPage: 6 }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 6 } }, { status: 200, body: done }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [episode, other] } }]
+  const page = open('/')
+  await userEvent.click(await screen.findByRole('button', { name: '換一篇' }))
+  expect(screen.getByRole('link', { name: /First Rain/ })).toBeInTheDocument()
+  expect(localStorage.getItem('passed-stories')).toBeNull()
+  page.unmount()
+  rememberStarted(3)
+  open('/')
+  expect(await screen.findByRole('heading', { name: '上次還沒讀完的' })).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: /The Lamp 1/ })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: '讀第 1 集' })).not.toBeInTheDocument()
+})
+
+test('the words left before an episode are counted again once the round is saved', async () => {
+  const episode = { id: 2, title: 'The Lamp 2', translation: '燈 2：門（連載）', page: 5, extra: true, own: false, finished: false, wordsLeft: 14 }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsInRound: 0, reviewsDue: 0, newInRound: 0, toRecall: 0, repeatsInRound: 0, introducedToday: 5, learnedThroughPage: 2 } }]
+  const read = { ...episode, id: 1, title: 'The Lamp 1', page: 1, finished: true, wordsLeft: 0 }
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [read, episode] } }, { status: 200, body: { readings: [read, { ...episode, wordsLeft: 9 }] } }]
+  replies['PUT /api/reviews'] = [{ status: 204 }]
+  open('/')
+  await screen.findByText(/再學會 14 個/)
+  act(() => saveLater('/reviews/1', 'PUT', {}))
+  expect(await screen.findByText(/再學會 9 個/)).toBeInTheDocument()
+})
+
+test('without a summary the next episode stays closed', async () => {
+  const episode = { id: 2, title: 'The Lamp 2', translation: '燈 2：門（連載）', page: 5, extra: true, own: false, finished: false, wordsLeft: 14 }
+  replies['GET /api/summary'] = [{ status: 503 }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [episode] } }]
+  open('/book')
+  await userEvent.click(await screen.findByRole('heading', { name: '連載小說' }))
+  expect(screen.getByText('再學會 14 個單字就能讀')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /The Lamp 2/ })).not.toBeInTheDocument()
 })
 
 test('a tapped book word starts with the meaning it has in that sentence', async () => {

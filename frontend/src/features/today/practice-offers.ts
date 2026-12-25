@@ -1,5 +1,6 @@
 import { useAffixes, useReadings } from '@/features/book/api'
 import { episodeOf, missedPassage, nextEpisode } from '@/features/book/stories'
+import { startedReading } from '@/features/book/reading-place'
 import { useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { affixRound } from '@/features/learned/affix-practice'
 import { useBeyondWords } from '@/features/learned/beyond-words'
@@ -82,7 +83,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
   }
 
   const offers = [
-    episode !== undefined && episode.page <= learnedThroughPage && { name: 'episode', lead: `連載小說第 ${episodeOf(episode)} 集可以讀了。`, action: `讀第 ${episodeOf(episode)} 集`, to: `/readings/${episode.id}` },
+    episode !== undefined && episode.page <= learnedThroughPage && episode.id !== startedReading() && { name: 'episode', lead: `連載小說第 ${episodeOf(episode)} 集可以讀了。`, action: `讀第 ${episodeOf(episode)} 集`, to: `/readings/${episode.id}` },
     hasStartedExam && { name: 'exam', lead: '小考還沒交卷。', action: '接著考', to: '/exam' },
     missedUses > 0 && { name: 'missed-uses', lead: '上次選詞性、介系詞、搭配、相近的單字或聽句子時答錯的，再考一次。', action: `再考這 ${missedUses} 個`, to: '/practice/missed-uses' },
     passage !== undefined && { name: 'missed-passage', lead: `前幾天做「${passage.title}」的${passage.kind}錯了 ${passage.missed} ${passage.unit}，再做一次看看。`, action: `再做一次${passage.kind}`, to: `/readings/${passage.id}/${passage.path}` },

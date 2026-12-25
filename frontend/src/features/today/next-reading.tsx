@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useReadings } from '@/features/book/api'
@@ -6,17 +7,33 @@ import { forgetStarted, startedReading } from '@/features/book/reading-place'
 import { AwaitedEpisode } from '@/features/book/awaited-episode'
 import { afterPassing, episodeOf, isEpisode, keepPassedStories, nextStory, passedStories, suggestedStories } from '@/features/book/stories'
 import { forget, keep, kept } from '@/lib/kept-today'
+import { useOutbox } from '@/lib/outbox'
 import { inRound, type Summary } from '@/lib/summary'
 import { StoryLink } from './story-link'
 import { TodayPractices } from './today-practices'
 
 const suggestedKey = 'suggested-story'
+const passedEpisodeKey = 'passed-episode'
+
+function useReadingsAfterSaving() {
+  const queryClient = useQueryClient()
+  const { waiting } = useOutbox()
+  const hasWaited = useRef(waiting > 0)
+  useEffect(() => {
+    if (waiting > 0) hasWaited.current = true
+    else if (hasWaited.current) {
+      hasWaited.current = false
+      void queryClient.invalidateQueries({ queryKey: ['readings'], exact: true })
+    }
+  }, [queryClient, waiting])
+  return useReadings()
+}
 
 export function NextReading({ summary }: { summary: Summary }) {
-  const { data: readings } = useReadings()
+  const { data: readings } = useReadingsAfterSaving()
   const [passed, setPassed] = useState(passedStories)
   const isEpisodeOffered = inRound(summary) === 0 || summary.roundFinished
-  const stories = suggestedStories(readings ?? [], summary).filter((story) => !isEpisodeOffered || !isEpisode(story))
+  const stories = suggestedStories(readings ?? [], summary).filter((story) => !isEpisode(story) || !(isEpisodeOffered || story.id === kept<number>(passedEpisodeKey)))
   const [startedId, setStartedId] = useState(startedReading)
   const started = readings?.find(({ id, finished }) => id === startedId && !finished)
   const upcoming = nextStory(stories, passed)
@@ -43,8 +60,13 @@ export function NextReading({ summary }: { summary: Summary }) {
   }
   function pass() {
     forgetStarted(next.id)
-    forget(suggestedKey)
     setStartedId(null)
+    forget(suggestedKey)
+    if (isEpisode(next)) {
+      keep(passedEpisodeKey, next.id)
+      setPassed([...passed])
+      return
+    }
     const later = afterPassing(stories, passed, next.id)
     keepPassedStories(later)
     setPassed(later)
