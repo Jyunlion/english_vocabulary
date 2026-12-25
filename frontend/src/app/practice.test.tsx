@@ -728,6 +728,21 @@ test('what was missed the day before is asked again in the same way with another
   expect(screen.getByRole('heading', { name: '空格裡是哪一個介系詞？' })).toBeInTheDocument()
 })
 
+test('a retest lists the sentence that was asked this time', async () => {
+  localStorage.setItem('missed-uses', JSON.stringify([{ wordId: 7, clue: 'near-synonym', on: '2026-03-01' }]))
+  const learned = { ...word, nearSynonym, status: 'learning', known: false, dueInDays: 7, affix: 're-', via: null }
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [learned], readings: [] } }]
+  open('/practice/missed-uses')
+  for (const name of ['reusable', word.headword]) {
+    await pastDoubleTap()
+    await userEvent.click(await screen.findByRole('button', { name }))
+    await pastDoubleTap()
+    await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  }
+  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(screen.getByText(nearSynonym.difference).parentElement).toHaveTextContent(nearSynonym.again.text)
+})
+
 test('missed questions asked again can be left halfway without losing the ones missed twice', async () => {
   localStorage.setItem('missed-uses', JSON.stringify([7, 8].map((wordId) => ({ wordId, clue: 'preposition', on: '2026-03-01' }))))
   const learned = { ...word, pattern: wordPattern, status: 'learning', known: false, dueInDays: 7, affix: 're-', via: null }
