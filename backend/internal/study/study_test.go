@@ -696,6 +696,51 @@ func TestReviewsShowTheReadableStoriesInTurn(t *testing.T) {
 	}
 }
 
+func TestEveryOtherReviewShowsAnEpisodeAlreadyRead(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 3)
+	file := booktest.File("word000", "word001", "word002")
+	for page, title := range []string{"Story", "Serial 1", "Serial 2"} {
+		translation := "短文"
+		if page > 0 {
+			translation = title + "（連載）"
+		}
+		file.Readings = append(file.Readings, book.ImportReading{Title: title, Translation: translation, Page: 1, Extra: true, Paragraphs: []book.Paragraph{
+			{Text: title + " time we saw word000 here.", Translation: "這裡。", Focus: []string{"word000"}},
+		}})
+	}
+	store := book.NewStore(f.pool)
+	if err := store.Import(ctx, file); err != nil {
+		t.Fatal(err)
+	}
+	readings, err := store.Readings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, reading := range readings {
+		if reading.Title == "Serial 1" {
+			if _, err := store.FinishReading(ctx, reading.ID, f.now); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	id := f.queue()[0].Word.ID
+	var titles []string
+	for range 4 {
+		items := f.queue()
+		at := slices.IndexFunc(items, func(item study.QueueItem) bool { return item.Word.ID == id })
+		titles = append(titles, items[at].Word.Story.Title)
+		for _, item := range items {
+			f.introduce(item.Word.ID)
+			f.review(item.Word.ID, study.Recalled)
+		}
+		f.now = f.now.AddDate(3, 0, 0)
+	}
+	if want := []string{"Story", "Serial 1", "Story", "Serial 1"}; !slices.Equal(titles, want) {
+		t.Fatalf("got %v, want %v", titles, want)
+	}
+}
+
 func TestTheFirstReviewShowsAnEasyStory(t *testing.T) {
 	f := newFixture(t, 3)
 	file := booktest.File("word000", "word001", "word002")

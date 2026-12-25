@@ -90,7 +90,7 @@ export function WordDetail({ word, player, meaningRef, showsMeaning = true, newS
               onClick={() => isStudying && keepCardOpen(word.id)}
               className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
-              延伸短文：
+              {word.story.isEpisode ? '讀過的連載小說：' : '延伸短文：'}
               <span lang="en">{word.story.title}</span>
             </Link>
             <details>

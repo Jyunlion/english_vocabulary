@@ -106,6 +106,9 @@ func TestEpisodesDoNotGiveAwayTheirPlotOnWordCards(t *testing.T) {
 	if words[0].Story != nil || len(words[0].StoryIDs) > 0 {
 		t.Fatalf("got a sentence from an episode: %+v", words[0].Story)
 	}
+	if len(words[0].EpisodesRead) > 0 {
+		t.Fatalf("got an episode not read yet: %+v", words[0].EpisodesRead)
+	}
 }
 
 func TestAWordKnowsEveryStoryThatUsesIt(t *testing.T) {
