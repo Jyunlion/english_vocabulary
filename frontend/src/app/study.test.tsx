@@ -222,12 +222,14 @@ test('playing a word for the first time offers to play the next ones by itself',
   replies['GET /api/queue'][0].body = { items: [{ mode: 'learn', word: spoken, section, next: null }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
   open('/study')
   await userEvent.click(await screen.findByRole('button', { name: '播放發音' }))
+  expect(screen.getByText('跟著唸出聲，之後比較容易想起來。')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('checkbox', { name: '看到答案時自動播放發音' }))
   expect(localStorage.getItem('auto-play-pronunciation')).toBe('on')
   cleanup()
   open('/study')
   await userEvent.click(await screen.findByRole('button', { name: '播放發音' }))
   expect(screen.queryByRole('checkbox', { name: '看到答案時自動播放發音' })).not.toBeInTheDocument()
+  expect(screen.queryByText('跟著唸出聲，之後比較容易想起來。')).not.toBeInTheDocument()
 })
 
 test('coming back after a while shows the round as it is on the server', async () => {
