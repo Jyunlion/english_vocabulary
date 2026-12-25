@@ -105,6 +105,11 @@ func (h studyHandler) relatedTerms(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, terms, err)
 }
 
+func (h studyHandler) beyondWords(w http.ResponseWriter, r *http.Request) {
+	words, err := h.study.BeyondWords(r.Context())
+	respond(w, r, words, err)
+}
+
 func (h studyHandler) term(change func(ctx context.Context, term string) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if err := change(r.Context(), r.PathValue("term")); err != nil {

@@ -23,6 +23,8 @@ export type WordForm = FormQuestion & { forms: (Sense & { term: string })[]; aga
 
 export type NearSynonym = FilledSentence & { difference: string; again?: FilledSentence; others: { headword: string; meaning: string; difference: string }[] }
 
+export type BeyondQuestion = { sentence: Pick<Example, 'text' | 'translation' | 'focus'>; wrong: string[] }
+
 export type Word = {
   id: number
   sectionId: number
@@ -50,6 +52,7 @@ export type Word = {
   relatedTo?: Pick<Word, 'headword' | 'senses'> & Pick<Related, 'relation'> & { example: Marked | null; parts: WordPart[] | null }
   options?: Option[]
   nextOptions?: Option[]
+  beyond?: BeyondQuestion
   isSaved?: true
   listedAffix?: AffixDetail & { sameSpelling: SameSpelling[] }
 }
