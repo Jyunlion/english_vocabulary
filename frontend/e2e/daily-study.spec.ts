@@ -39,6 +39,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await page.getByRole('link', { name: '匯入內容' }).click()
   await page.getByLabel('單字檔和音檔').setInputFiles(files)
   await page.getByRole('link', { name: '看今天要學什麼' }).click()
+  await page.getByText('調整每天的份').click()
   await page.getByLabel('每天新單字').selectOption('5')
   await expect(page.getByRole('heading', { name: '學 5 個新單字' })).toBeVisible()
 
@@ -104,8 +105,11 @@ test('derivatives picked without a connection are remembered afterwards', async 
   await expect(page.getByText(`${derivatives.length} 個都一次就記得。`)).toBeVisible()
   await context.setOffline(false)
   await page.getByRole('link', { name: '回到今天' }).click()
-  await expect(page.getByText(`記得 ${derivatives.length} 個。`)).toBeVisible({ timeout: 40_000 })
+  await expect(page.getByRole('link', { name: '看學過的單字' })).toBeVisible({ timeout: 40_000 })
   await expect(page.getByRole('link', { name: /練這/ })).toBeHidden()
+  await page.getByRole('link', { name: '看學過的單字' }).click()
+  await page.getByText('其他種類的練習').click()
+  await expect(page.getByText(`記得 ${derivatives.length} 個。`)).toBeVisible({ timeout: 40_000 })
 })
 
 test('a text that was never opened can be read after reopening without a connection', async ({ page }) => {
@@ -157,6 +161,7 @@ test.describe('without a service worker', () => {
   test.use({ serviceWorkers: 'block' })
 
   test('the next morning starts without a connection', async ({ page }) => {
+    await page.getByText('調整每天的份').click()
     await page.getByLabel('每天新單字').selectOption('5')
     await expect.poll(() => page.evaluate(() => localStorage.getItem('tomorrow-round'))).toContain('samplef')
     await page.route('**/api/**', (route) => route.abort())

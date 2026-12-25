@@ -99,8 +99,9 @@ export function describeWeek({ weekFirm = 0 }: Summary) {
 const daysPerMonth = 30
 const dayMs = 24 * 60 * 60 * 1000
 
-export function describeRecentGains({ date, startedOn, weekLearned = 0, weekFirm = 0, monthLearned, monthFirm }: Summary) {
+export function describeRecentGains({ date, startedOn, learnedCount, weekLearned = 0, weekFirm = 0, monthLearned, monthFirm }: Summary) {
   const hasMonth = Date.parse(date) - Date.parse(startedOn) >= daysPerMonth * dayMs
+  if (weekLearned === learnedCount && weekFirm === 0) return null
   if (!hasMonth || monthLearned === undefined || monthFirm === undefined) return describeGains(7, weekLearned, weekFirm)
   return describeGains(daysPerMonth, monthLearned, monthFirm)
 }

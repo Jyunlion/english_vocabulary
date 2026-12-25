@@ -50,6 +50,7 @@ test('gains are told over a month once there is one', () => {
   expect(describeRecentGains({ ...gains, startedOn: '2026-12-01' })).toContain('最近 7 天新學 12 個，記牢 4 個')
   expect(describeRecentGains({ ...gains, startedOn: '2026-10-01' })).toContain('最近 30 天新學 90 個，記牢 60 個')
   expect(describeRecentGains({ ...gains, startedOn: '2026-10-01', monthFirm: 120 })).toContain('記牢 120 個（包含更早學的）')
+  expect(describeRecentGains({ ...gains, startedOn: '2026-12-01', learnedCount: 12, weekFirm: 0 })).toBeNull()
 })
 
 test('words that used to be forgotten are named, the rest are counted', () => {

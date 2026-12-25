@@ -212,7 +212,9 @@ test('the finish dates of other settings can be compared', async () => {
   ]
   replies['GET /api/finish-options?daysPerWeek=3'] = [{ status: 200, body: { newPerDay: [{ count: 10, days: 95 }], reviewsPerRound: [{ count: 40, days: 95 }] } }]
   open('/')
-  await userEvent.click(await screen.findByText('比較不同個數，或填考試日期'))
+  expect(await screen.findByText('每天新單字 10 個，每輪複習 40 個')).toBeInTheDocument()
+  expect(requests.some(({ key }) => key.includes('finish-options'))).toBe(false)
+  await userEvent.click(await screen.findByText('調整每天的份'))
   expect(await screen.findByRole('row', { name: '5 個 三年以上 8 分鐘' })).toBeInTheDocument()
   expect(screen.getByRole('row', { name: /10 個 2026 年 4 月中旬/ })).toHaveAttribute('aria-current', 'true')
   expect(screen.getByText(/每天學更多新單字，學完的時間也差不多/)).toBeInTheDocument()
@@ -226,7 +228,7 @@ test('a day to aim for shows how many words are learned before it', async () => 
   replies['GET /api/finish-options?daysPerWeek=7'] = [{ status: 200, body: { newPerDay: [{ count: 10, days: 40 }], reviewsPerRound: [{ count: 40, days: 40 }] } }]
   replies['GET /api/finish-options?daysPerWeek=7&target=2026-04-01'] = [{ status: 200, body }]
   open('/')
-  await userEvent.click(await screen.findByText('比較不同個數，或填考試日期'))
+  await userEvent.click(await screen.findByText('調整每天的份'))
   fireEvent.change(await screen.findByLabelText('有考試或目標日期'), { target: { value: '2026-04-01' } })
   expect(await screen.findByRole('row', { name: /^20 個 整本學完/ })).toBeInTheDocument()
   expect(screen.getAllByRole('columnheader', { name: '4/1 前學過' })).toHaveLength(2)
@@ -237,7 +239,7 @@ test('a day to aim for shows how many words are learned before it', async () => 
   expect(requests.find(({ key }) => key === 'PUT /api/settings')?.body).toEqual({ newPerDay: 20 })
   cleanup()
   open('/')
-  await userEvent.click(await screen.findByText('看 4/1 前學不學得完'))
+  await userEvent.click(await screen.findByText('調整每天的份，看 4/1 前學不學得完'))
   expect(await screen.findByLabelText('有考試或目標日期')).toHaveValue('2026-04-01')
   await userEvent.click(screen.getByRole('button', { name: '清除' }))
   expect(await screen.findByRole('row', { name: /10 個 2026 年 4 月中旬/ })).toBeInTheDocument()
