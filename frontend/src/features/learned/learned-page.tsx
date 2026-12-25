@@ -9,7 +9,7 @@ import { fromLearned, useAffixes } from '@/features/book/api'
 import { useSavedWords, useSaveWord } from '@/features/book/saved-words'
 import { SharedStory } from '@/features/book/shared-story'
 import { WordItem } from '@/features/book/word-item'
-import { allMeanings, relationLabel } from '@/lib/book'
+import { allMeanings, relationText } from '@/lib/book'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { describeForgottenLately, useRelatedTerms, useLearned } from './api'
@@ -192,9 +192,9 @@ function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNod
     >
       <p className="mb-4 ml-4">考的是單字怎麼用，或想換口味時打開。沒練也不影響每天的份。</p>
       <UseStandings className="mb-4 ml-4" />
-      {terms && terms.related.length + terms.remembered > 0 && (
+      {terms && terms.remembered > 0 && (
         <p className="mb-4 ml-4">
-          整本書的衍生字和同義字有 {terms.size.derivatives + terms.size.synonyms} 個，記得 {terms.remembered} 個。
+          衍生字和同義字記得 {terms.remembered} 個，整本書有 {terms.size.derivatives + terms.size.synonyms} 個。
         </p>
       )}
       <div className="ml-4 border-t">{children}</div>
@@ -218,7 +218,7 @@ function ListeningPractice() {
 function BeyondWords() {
   const { data } = useBeyondWords()
   if (!data || data.words.length === 0) return null
-  return <Fold title="猜書外的字" count={data.words.length} practice="beyond" hasSound={false} hint={`書裡沒有的字，用你學過的字首字根就猜得出意思。${data.waiting > data.words.length ? `目前有 ${data.waiting} 個猜得出來，先猜這些。` : '學得越多，猜得出來的越多。'}`} />
+  return <Fold title="猜書外的字" count={data.words.length} practice="beyond" hasSound={false} hint={`書裡沒有的字，用你學過的字首字根就猜得出意思。${data.guessed > 0 ? `已經猜對 ${data.guessed} 個。` : ''}${data.waiting > data.words.length ? `目前有 ${data.waiting} 個猜得出來，先猜這些。` : '學得越多，猜得出來的越多。'}`} />
 }
 
 function RelatedTerms() {
@@ -234,7 +234,7 @@ function RelatedTerms() {
           </span>
           {allMeanings(senses)}
           <span className="block text-muted-foreground">
-            {relatedTo && relationLabel[relatedTo.relation]} <span lang="en">{relatedTo?.headword}</span>
+            {relatedTo && relationText[relatedTo.relation]} <span lang="en">{relatedTo?.headword}</span>
           </span>
         </p>
       ))}

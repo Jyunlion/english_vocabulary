@@ -84,3 +84,22 @@ func TestWrongChoicesLookLikeTheAnswerAndAreNotUsedTwice(t *testing.T) {
 		t.Fatalf("got %v", again)
 	}
 }
+
+func TestWrongChoicesDoNotRepeatEachOther(t *testing.T) {
+	words := []book.Explained{
+		{WordID: 1, Term: "analyze", PartOfSpeech: "動", Meaning: "分析"},
+		{WordID: 2, Term: "paralyze", PartOfSpeech: "動", Meaning: "癱瘓，使動彈不得"},
+		{WordID: 3, Term: "immobilize", PartOfSpeech: "動", Meaning: "使不能動彈"},
+		{WordID: 4, Term: "precede", PartOfSpeech: "動", Meaning: "早於，先於"},
+		{WordID: 5, Term: "borrow", PartOfSpeech: "動", Meaning: "借"},
+	}
+	for _, seed := range []string{"2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13"} {
+		terms := []string{}
+		for _, choice := range wrongChoices("analyze", seed, words, func(int64) bool { return true }, map[string]bool{}) {
+			terms = append(terms, choice.Term)
+		}
+		if len(terms) != 3 || slices.Contains(terms, "paralyze") && slices.Contains(terms, "immobilize") {
+			t.Fatalf("got %v", terms)
+		}
+	}
+}

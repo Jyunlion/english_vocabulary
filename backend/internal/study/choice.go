@@ -15,6 +15,7 @@ const (
 	mostAlikeChoices    = 2
 	alikeStart          = 3
 	alikeEnd            = 4
+	mostSharedLetters   = 1
 	commonMeaningLetter = "的地得不有使被人在於或和與是了上下一以為"
 )
 
@@ -98,8 +99,19 @@ func falseFirst(a, b bool) int {
 
 func isRepeated(chosen []candidate, wrong candidate) bool {
 	return slices.ContainsFunc(chosen, func(other candidate) bool {
-		return strings.EqualFold(other.Term, wrong.Term) || other.Meaning == wrong.Meaning
+		return strings.EqualFold(other.Term, wrong.Term) || other.Meaning == wrong.Meaning || sharedLetters(other.Meaning, wrong.Meaning) > mostSharedLetters
 	})
+}
+
+func sharedLetters(a, b string) int {
+	shared := map[rune]bool{}
+	others := meaningLetters(b)
+	for _, letter := range meaningLetters(a) {
+		if slices.Contains(others, letter) {
+			shared[letter] = true
+		}
+	}
+	return len(shared)
 }
 
 func looksAlike(a, b string) bool {

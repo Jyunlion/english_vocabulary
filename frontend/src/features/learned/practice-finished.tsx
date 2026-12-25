@@ -5,6 +5,7 @@ import type { StudiedWord } from '@/features/book/api'
 import { allMeanings } from '@/lib/book'
 import { useWayBack } from '@/lib/use-way-back'
 import { useReviewTomorrow } from './api'
+import { useBeyondWords } from './beyond-words'
 import { readingPath } from './kept-practice'
 import { usePaths, weakestUse } from './use-results'
 import { UseStandings } from './use-standings'
@@ -42,6 +43,7 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGu
       <p role="status" className="mt-3">
         {asksUse ? (missed.length > 0 ? '答錯的，明天做完今天的份後會用同一種題目再考一次。' : '練習不影響原本的複習安排，該複習時還是會出現。') : isAskedForTomorrow ? '好，明天會先複習這幾個。答錯表示還不熟，先不算記牢。' : canSchedule ? '練習不影響原本的複習安排，該複習時還是會出現。' : `一次就${verb}的過一個月再問一次，${isGuessing ? '沒猜對' : '還不熟'}的下次練習就會再出現。`}
       </p>
+      {isGuessing && total > 0 && <GuessedSoFar />}
       {asksUse && total > 0 && <UseStandings className="mt-5" />}
       {review.error && (
         <p role="alert" className="mt-3 text-destructive">
@@ -75,4 +77,9 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGu
       </div>
     </section>
   )
+}
+
+function GuessedSoFar() {
+  const { data, isFetching } = useBeyondWords()
+  return <p className="mt-3 min-h-7 text-lg">{!isFetching && data && data.guessed > 0 && `到現在總共猜對 ${data.guessed} 個沒背過的字。`}</p>
 }

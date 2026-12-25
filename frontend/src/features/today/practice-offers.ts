@@ -39,7 +39,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
 
   const savedCount = waitingWords(saved.data ?? []).length
   const affixCount = affixRound(affixes.data ?? []).length
-  const beyondCount = beyond.data?.words.length ?? 0
+  const { guessed = 0, words: guessable = [] } = beyond.data ?? {}
   const missedUses = missedUseCount()
   const passage = missedPassage(readings.data ?? [], date)
   const { wordForms = [], patterns = [], collocations = [], nearSynonyms = [] } = learned.data ?? {}
@@ -73,19 +73,27 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
     to: '/practice/mixed-uses',
   }
 
+  const guessing = guessable.length >= fewestBeyond && {
+    name: 'beyond',
+    lead: `書裡沒有的字，用學過的字首字根猜得出意思嗎？${guessed > 0 ? `已經猜對 ${guessed} 個。` : ''}`,
+    action: `猜 ${guessable.length} 個`,
+    to: '/practice/beyond',
+  }
+
   const offers = [
     hasStartedExam && { name: 'exam', lead: '小考還沒交卷。', action: '接著考', to: '/exam' },
     missedUses > 0 && { name: 'missed-uses', lead: '上次選詞性、介系詞、搭配、相近的單字或聽句子時答錯的，再考一次。', action: `再考這 ${missedUses} 個`, to: '/practice/missed-uses' },
     passage !== undefined && { name: 'missed-passage', lead: `前幾天做「${passage.title}」的${passage.kind}錯了 ${passage.missed} ${passage.unit}，再做一次看看。`, action: `再做一次${passage.kind}`, to: `/readings/${passage.id}/${passage.path}` },
+    guessed === 0 && guessing,
     isMixFirst && mixed,
     weakest !== undefined && weakestUse !== undefined && { ...weakestUse, lead: `「${weakest.name}」最近錯得最多，${weakest.total} 題第一次就對 ${weakest.right} 題。` },
     savedCount > 0 && { name: 'saved', lead: wasPractised('saved') ? '讀文章時收的單字，還沒記得的還有。' : '讀文章時收的單字還沒練。', action: `練這 ${savedCount} 個`, to: '/practice/saved' },
     forgottenCount > 0 && { name: 'forgotten', lead: '有些單字在兩天以上忘過。', action: `練常忘的 ${forgottenCount} 個`, to: '/practice/forgotten' },
     isExamOffered && !hasStartedExam && { name: 'exam', lead: '想知道還記得多少？', action: `小考 ${examSize} 題`, to: '/exam' },
+    guessed > 0 && guessing,
     !isMixFirst && mixed,
     ...weakestFirst(uses.filter((use) => use !== weakestUse)),
     isHearingFirst && hearing,
-    beyondCount >= fewestBeyond && { name: 'beyond', lead: '書裡沒有的字，用學過的字首字根猜得出意思嗎？', action: `猜 ${beyondCount} 個`, to: '/practice/beyond' },
     terms.related.length > 0 && {
       name: 'related',
       lead: `${wasPractised('related') ? '還沒記得的衍生字和同義字還有' : '學過的單字還附了變化出來的字（衍生字）和意思相同的字（同義字）'}${hasMoreTerms ? `，有 ${terms.waiting} 個可以練` : ''}。`,

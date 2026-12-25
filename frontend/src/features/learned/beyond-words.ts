@@ -19,8 +19,9 @@ export function useBeyondWords(enabled = true) {
   return useQuery({
     queryKey: ['beyond-words'],
     queryFn: async () => {
-      const { waiting, words } = await withCopy<BeyondWords>(path, { load: () => savedFirst(() => api<BeyondWords>(path)) })
-      return { waiting, words: words.filter(({ headword }) => !isWaiting(beyondWordPath(headword))).map(questionOf) }
+      const { remembered, waiting, words } = await withCopy<BeyondWords>(path, { load: () => savedFirst(() => api<BeyondWords>(path)) })
+      const unanswered = words.filter(({ headword }) => !isWaiting(beyondWordPath(headword)))
+      return { guessed: remembered + words.length - unanswered.length, waiting, words: unanswered.map(questionOf) }
     },
     enabled,
     networkMode: 'always',
