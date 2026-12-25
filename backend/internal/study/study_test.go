@@ -152,7 +152,7 @@ func TestExtraWordsAddFiveBeyondTheDailyLimitForToday(t *testing.T) {
 	learnQueued(0)
 	addExtra()
 	addExtra()
-	if got := f.summary(); got.NewInRound != 5 || got.NotIntroduced != 20 {
+	if got := f.summary(); got.NewInRound != 5 || got.NotIntroduced != 20 || !got.ExtraRound {
 		t.Fatalf("got %+v", got)
 	}
 	learnQueued(5)
@@ -392,6 +392,33 @@ func TestWordsNotYetRecalledTakeThePlaceOfNewWordsTheNextDay(t *testing.T) {
 	}
 	if got := f.summary(); got.NewInRound != 5 {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestExtraWordsLeftHalfwayStayAnExtraRound(t *testing.T) {
+	f := newFixture(t, 30)
+	for _, item := range f.queue() {
+		f.introduce(item.Word.ID)
+		if f.summary().ExtraRound {
+			t.Fatal("the words of the day count as extra")
+		}
+	}
+	for _, item := range f.queue() {
+		f.review(item.Word.ID, study.Recalled)
+	}
+	if f.summary().ExtraRound {
+		t.Fatal("a finished day has an extra round left")
+	}
+	if err := f.service.AddExtraWords(context.Background(), 5); err != nil {
+		t.Fatal(err)
+	}
+	f.introduce(f.queue()[0].Word.ID)
+	if got := f.summary(); !got.ExtraRound || got.ToRecall != 1 || got.NewInRound != 4 {
+		t.Fatalf("got %+v", got)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if f.summary().ExtraRound {
+		t.Fatal("the next day starts as an extra round")
 	}
 }
 

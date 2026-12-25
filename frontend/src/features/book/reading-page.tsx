@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils'
 import { sentenceWith } from './saved-words'
 import { DeleteArticle } from './delete-article'
 import { fromLearned, fromQuestions, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type StudiedWord } from './api'
-import { savedPlace, savePlace } from './reading-place'
+import { rememberStarted, savedPlace, savePlace } from './reading-place'
 import { ForgottenWords } from './forgotten-words'
 import { nextStory, passedStories, suggestedStories } from './stories'
 import { LookupText } from './lookup-text'
@@ -47,13 +47,13 @@ export function ReadingPage() {
   return (
     <>
       <BackLink to={back.to} label={back.label} />
-      <QueryState query={reading}>{(data) => <Article key={data.id} reading={data} focus={state?.focus} />}</QueryState>
+      <QueryState query={reading}>{(data) => <Article key={data.id} reading={data} focus={state?.focus} resumes={state?.resumes} />}</QueryState>
     </>
   )
 }
 
-function Article({ reading, focus }: { reading: Reading; focus?: string }) {
-  const { id, title, translation, page, extra, own, paragraphs } = reading
+function Article({ reading, focus, resumes = false }: { reading: Reading; focus?: string; resumes?: boolean }) {
+  const { id, title, translation, page, extra, own, finished, paragraphs } = reading
   const glosses = useGlosses()
   const { learnedCount, notLearned } = useOwnArticleWords(reading)
   const hasBookWords = paragraphs.some(({ focus }) => focus && focus.length > 0)
@@ -65,17 +65,19 @@ function Article({ reading, focus }: { reading: Reading; focus?: string }) {
   const body = useRef<HTMLDivElement>(null)
   const { read, stop, reading: readingAloud, failed } = useReadAloud()
   const focusedParagraph = focus ? paragraphs.findIndex((paragraph) => paragraph.focus?.includes(focus)) : -1
+  const openedAt = resumes && place < paragraphs.length ? place : focusedParagraph
   const texts = paragraphs.map(({ text }) => text)
 
   useEffect(() => {
-    if (focusedParagraph > 0) body.current?.children[focusedParagraph].scrollIntoView({ block: 'start' })
-  }, [focusedParagraph])
+    if (openedAt > 0) body.current?.children[openedAt].scrollIntoView({ block: 'start' })
+  }, [openedAt])
 
   useEffect(() => {
     if (focusedParagraph > 0) return
     function rememberPlace() {
       const current = [...(body.current?.children ?? [])].findIndex((paragraph) => paragraph.getBoundingClientRect().bottom > topMargin)
       if (current >= 0) savePlace(id, current)
+      if (!finished) rememberStarted(id)
     }
     let settling: number | undefined
     function onScroll() {
@@ -87,7 +89,7 @@ function Article({ reading, focus }: { reading: Reading; focus?: string }) {
       window.clearTimeout(settling)
       window.removeEventListener('scroll', onScroll)
     }
-  }, [id, focusedParagraph])
+  }, [id, finished, focusedParagraph])
 
   const lookUp = (text: string) => {
     stop()
@@ -125,7 +127,7 @@ function Article({ reading, focus }: { reading: Reading; focus?: string }) {
           這台裝置現在念不出英文。可以到系統設定確認有沒有英文語音。
         </p>
       )}
-      {place > 0 && place < paragraphs.length && (
+      {place > 0 && place < paragraphs.length && !resumes && (
         <Button
           variant="outline"
           className="mt-5 h-12 align-top text-base"

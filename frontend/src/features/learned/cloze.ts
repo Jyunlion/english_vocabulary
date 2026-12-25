@@ -4,6 +4,7 @@ import { baseForms } from '@/lib/glosses'
 import { keep, kept } from '@/lib/kept-today'
 import { sentences } from '@/lib/use-read-aloud'
 import { createUUID } from '@/lib/uuid'
+import { emptyPlaces } from './blanks'
 import { shuffled } from './kept-practice'
 import { sharesMeaning } from './meaning-options'
 
@@ -141,6 +142,13 @@ function stored() {
 
 export function keptCloze(readingId: number): Attempt | null {
   return stored()[readingId] ?? null
+}
+
+export function startedClozes() {
+  return Object.entries(stored()).flatMap(([readingId, { answers, checked }]) => {
+    const left = emptyPlaces(answers).length
+    return !checked && left < answers.length ? [{ readingId: Number(readingId), left }] : []
+  })
 }
 
 export function keepCloze(readingId: number, attempt: Attempt) {

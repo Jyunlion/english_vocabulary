@@ -18,6 +18,13 @@ export function keptAttempt(readingId: number, questionCount: number): Attempt |
   return attempt?.orders.length === questionCount ? attempt : null
 }
 
+export function startedQuestions() {
+  return Object.entries(stored()).flatMap(([readingId, { orders, answers }]) => {
+    const left = orders.length - answers.length
+    return answers.length > 0 && left > 0 ? [{ readingId: Number(readingId), left }] : []
+  })
+}
+
 export function keepAttempt(readingId: number, attempt: Attempt) {
   keep(storageKey, { ...stored(), [readingId]: attempt })
 }

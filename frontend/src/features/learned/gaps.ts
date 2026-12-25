@@ -2,6 +2,7 @@ import type { Gap, Paragraph } from '@/features/book/api'
 import { keep, kept } from '@/lib/kept-today'
 import { createUUID } from '@/lib/uuid'
 import type { Piece } from './blank-filling'
+import { emptyPlaces } from './blanks'
 import { shuffled } from './kept-practice'
 
 export type GapAttempt = { options: string[][]; answers: (string | null)[]; answerIds: string[]; checked: boolean; seconds?: number }
@@ -16,6 +17,13 @@ export function keptGaps(readingId: number, gaps: Gap[]): GapAttempt | null {
   const attempt = stored()[readingId]
   const isSame = attempt?.options.length === gaps.length && gaps.every((gap, index) => sameOptions(attempt.options[index], choicesOf(gap)))
   return isSame ? attempt : null
+}
+
+export function startedGaps() {
+  return Object.entries(stored()).flatMap(([readingId, { answers, checked }]) => {
+    const left = emptyPlaces(answers).length
+    return !checked && left < answers.length ? [{ readingId: Number(readingId), left }] : []
+  })
 }
 
 export function keepGaps(readingId: number, attempt: GapAttempt) {

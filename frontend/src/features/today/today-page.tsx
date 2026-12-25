@@ -9,7 +9,7 @@ import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { isUnreachable } from '@/lib/api'
 import { useDeviceBackup } from '@/lib/device-backup'
 import { useOutbox } from '@/lib/outbox'
-import { finishedToday, inRound, keptSummary, useSummary, type Summary } from '@/lib/summary'
+import { finishedToday, inRound, isDoneForToday, keptSummary, useSummary, type Summary } from '@/lib/summary'
 import { useReconnect } from '@/lib/use-reconnect'
 import { Assignment } from './assignment'
 import { Attendance } from './attendance'
@@ -31,7 +31,7 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const isOffline = stuck || summary.fetchStatus === 'paused' || isUnreachable(summary.failureReason)
   const session = isOffline ? keptSession() : null
   useReconnect(isOffline, () => void summary.refetch())
-  if (session) return <OfflineRound session={session} waiting={waiting} isExtra={(summary.data ?? keptSummary())?.roundFinished === true} />
+  if (session) return <OfflineRound session={session} waiting={waiting} isExtra={isExtraRound(summary.data ?? keptSummary())} />
   if (summary.isPending || (summary.isError && isUnreachable(summary.error))) {
     const last = lastKnown()
     if (last.round) return <WaitingRound session={last.round} />
@@ -55,8 +55,12 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
 function lastKnown() {
   const session = keptSession()
   const summary = keptSummary()
-  if (session && session.pending.length > 0 && !summary?.roundFinished) return { round: session }
-  return { summary: summary && (!session || summary.roundFinished || inRound(summary) === 0) ? summary : null }
+  if (session && session.pending.length > 0 && !isExtraRound(summary)) return { round: session }
+  return { summary: summary && (!session || isExtraRound(summary) || inRound(summary) === 0) ? summary : null }
+}
+
+function isExtraRound(summary: Summary | null) {
+  return summary !== null && isDoneForToday(summary)
 }
 
 function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => void }) {

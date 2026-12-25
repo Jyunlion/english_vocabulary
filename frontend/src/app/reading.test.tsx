@@ -162,6 +162,39 @@ test('a plain word in a pasted article can be kept and practised', async () => {
   await waitFor(() => expect(changesSent()).toContain('PUT /api/saved-words/pen/remembered'))
 })
 
+test('a story left halfway is offered again where it was left', async () => {
+  const titles = [2, 3].map((id) => ({ id, title: `Story ${id}`, translation: '', page: id, extra: true, own: false, finished: false }))
+  const paragraphs = ['One.', 'Two.', 'Three.'].map((text) => ({ text, translation: '', focus: [] }))
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 8 } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: titles } }]
+  replies['GET /api/readings/2'] = [{ status: 200, body: { ...titles[0], paragraphs } }]
+  localStorage.setItem('reading-2', '1')
+  localStorage.setItem('reading-started', '2')
+  open('/')
+  expect(await screen.findByRole('heading', { name: '上次還沒讀完的' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: /Story 2/ }))
+  await screen.findByRole('button', { name: '讀完了' })
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()
+  await userEvent.click(screen.getAllByRole('link', { name: '今天' })[0])
+  await userEvent.click(await screen.findByRole('button', { name: '先不讀這篇' }))
+  expect(screen.getByRole('heading', { name: '用學過的單字讀一篇短文' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Story 3/ })).toBeInTheDocument()
+  expect(localStorage.getItem('reading-started')).toBeNull()
+})
+
+test('questions left halfway are listed on the start page', async () => {
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [{ ...quizStory, finished: true }] } }]
+  replies['GET /api/readings/3'] = [{ status: 200, body: quizStory }]
+  replies['PUT /api/readings/3/finished'] = [{ status: 204 }]
+  open('/readings/3/questions')
+  await screen.findByRole('button', { name: 'Blue' })
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'Blue' }))
+  cleanup()
+  open('/')
+  expect(await screen.findByRole('link', { name: /閱讀測驗做到一半，還剩 1 題/ })).toHaveAttribute('href', '/readings/3/questions')
+})
+
 test('the questions about a story can be answered, left for the text and continued', async () => {
   replies['GET /api/readings/3'] = [{ status: 200, body: quizStory }]
   replies['PUT /api/readings/3/finished'] = [{ status: 204 }]

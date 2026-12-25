@@ -3,7 +3,7 @@ import { ExtraWordsButton } from '@/components/extra-words-button'
 import { Button } from '@/components/ui/button'
 import { minutesFor } from '@/lib/pace'
 import { useEnterToOpen } from '@/lib/shortcuts'
-import { cameBackAfterBreak, canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, inRound, isExtra, reviewsTomorrow, stepsInRound, type Summary } from '@/lib/summary'
+import { cameBackAfterBreak, canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, inRound, reviewsTomorrow, stepsInRound, type Summary } from '@/lib/summary'
 import { PracticeOffer } from './practice-offer'
 
 const askedAgainLater = '學過的單字會在快忘記時再問你，通常隔幾天。'
@@ -46,13 +46,14 @@ export function Assignment({ summary }: { summary: Summary }) {
       </section>
     )
   }
-  if (isExtra(summary)) {
+  if (summary.extraRound) {
+    const hasSeen = summary.toRecall + summary.reviewsInRound > 0
     return (
       <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
         <h1 className="text-3xl leading-snug font-bold sm:text-4xl">今天的份做完了</h1>
-        <p className="mt-3 text-lg">你加了 {summary.newInRound} 個新單字，想學再學，不學也沒關係。</p>
+        <p className="mt-3 text-lg">{hasSeen ? `多學的還剩 ${stepsInRound(summary)} 步，想做再做；不做的話，看過的明天會再問。` : `你加了 ${summary.newInRound} 個新單字，想學再學，不學也沒關係。`}</p>
         <Button asChild variant="outline" className="mt-7 h-14 w-full text-lg sm:w-56">
-          <Link to="/study">學這 {summary.newInRound} 個</Link>
+          <Link to="/study">{hasSeen ? '接著學' : `學這 ${summary.newInRound} 個`}</Link>
         </Button>
       </section>
     )

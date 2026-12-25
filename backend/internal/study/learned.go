@@ -15,7 +15,7 @@ import (
 
 const (
 	recentLearningDays  = 7
-	oftenForgottenTimes = 2
+	oftenForgottenDays  = 2
 	oftenForgottenLimit = 20
 	lookalikePairLimit  = 10
 	nearSynonymLimit    = 10
@@ -77,7 +77,7 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	if err != nil {
 		return Learned{}, err
 	}
-	often, err := s.store.oftenForgotten(ctx, oftenForgottenTimes, oftenForgottenLimit)
+	often, err := s.store.oftenForgotten(ctx, oftenForgottenDays, oftenForgottenLimit)
 	if err != nil {
 		return Learned{}, err
 	}
@@ -245,14 +245,14 @@ func (s *Store) recentlyIntroduced(ctx context.Context, days int) ([]introduced,
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[introduced])
 }
 
-func (s *Store) oftenForgotten(ctx context.Context, times, limit int) ([]forgotten, error) {
+func (s *Store) oftenForgotten(ctx context.Context, days, limit int) ([]forgotten, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT word_id, count(*)
+		SELECT word_id, count(DISTINCT reviewed_on)
 		FROM reviews JOIN cards USING (word_id)
 		WHERE rating = 'forgot' AND stability < $1
-		GROUP BY word_id HAVING count(*) >= $2
-		ORDER BY count(*) DESC, max(reviewed_at) DESC, word_id
-		LIMIT $3`, firmStability, times, limit)
+		GROUP BY word_id HAVING count(DISTINCT reviewed_on) >= $2
+		ORDER BY count(DISTINCT reviewed_on) DESC, max(reviewed_at) DESC, word_id
+		LIMIT $3`, firmStability, days, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list often forgotten words: %w", err)
 	}
