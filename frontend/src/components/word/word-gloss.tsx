@@ -5,6 +5,7 @@ import { dictionaryForm, useGlosses } from '@/lib/glosses'
 import { senseHere, sensesOf, sentenceWith, type Passage } from '@/lib/sense-here'
 import { translateURL } from '@/lib/translate'
 import { LookupPanel } from './lookup-panel'
+import { SplitWord } from './split-word'
 
 const contraction = /[’']/
 
@@ -34,6 +35,7 @@ export function WordGloss({ word, meaning, passage, onClose }: Props) {
         )}
       </div>
       {!contraction.test(word) && <SaveWord key={`save-${word}`} term={dictionaryForm(glosses, word)} focus={word} meaning={here ? `${here}；${otherSenses(meaning, here)}` : meaning} sentence={sentenceWith(passage.text, word)} />}
+      <SplitWord word={word} />
     </LookupPanel>
   )
 }

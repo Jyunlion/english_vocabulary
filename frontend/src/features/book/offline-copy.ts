@@ -11,7 +11,7 @@ import type { Reading, SearchResult, SearchResults, SectionDetail, SectionProgre
 export type OfflineCopy = { words: SearchResult[]; readings: (Reading & { wordIds: number[] })[] }
 
 const path = '/offline-copy'
-const listPaths = ['/sections', '/affixes', '/learned', '/related-terms', '/beyond-words', '/history', '/saved-words', '/exam-results']
+const listPaths = ['/sections', '/affixes', '/learned', '/related-terms', '/beyond-words', '/split-words', '/history', '/saved-words', '/exam-results']
 const mostResults = 30
 const mostSimilar = 5
 const sharedOpening = 3
@@ -29,14 +29,17 @@ export function useOfflineCopy(isReady: boolean) {
 async function keepOfflineCopy() {
   const today = studyDay()
   if ((await copySavedOn(path)) === today) return today
-  await Promise.all(listPaths.map(async (list) => saveCopy(list, await api(list))))
-  await saveCopy(path, await api<OfflineCopy>(path), today)
+  const copy = await api<OfflineCopy>(path)
+  await Promise.all(listPaths.map(async (list) => {
+    if ((await copySavedOn(list)) !== today) await saveCopy(list, await api(list), today)
+  }))
+  await saveCopy(path, copy, today)
   return today
 }
 
 export async function renewOfflineCopy() {
   const copy = await api<OfflineCopy>(path)
-  await saveCopy(path, copy, studyDay()).catch(() => undefined)
+  await saveCopy(path, copy).catch(() => undefined)
   return copy
 }
 
