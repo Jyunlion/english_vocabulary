@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { splitTrailingMarks } from '@/lib/book'
 import { useCloseOnBack } from '@/lib/use-close-on-back'
+import { useCloseOnEscape } from '@/lib/use-close-on-escape'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useWayBack } from '@/lib/use-way-back'
 import { cn } from '@/lib/utils'
@@ -193,20 +194,11 @@ function OptionPanel<T extends Value>({ ref, options, placeOf, answers, blank, o
   const heading = useRef<HTMLHeadingElement>(null)
   const unlessDoubleTap = useDoubleTapGuard(`${blank} ${answers.join()}`)
   useCloseOnBack(onClose)
+  useCloseOnEscape(onClose)
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
   }, [blank])
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return
-      event.preventDefault()
-      onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  })
 
   return (
     <section
