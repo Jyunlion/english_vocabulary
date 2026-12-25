@@ -5,7 +5,7 @@ import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { WordGloss } from '@/components/word/word-gloss'
-import { drawCloze, keptCloze } from '@/features/learned/cloze'
+import { drawCloze, fewestBlanksIn, keptCloze } from '@/features/learned/cloze'
 import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
 import { emptyPlaces } from '@/features/learned/blanks'
 import { keptGaps } from '@/features/learned/gaps'
@@ -267,8 +267,8 @@ function GapsLink({ reading: { id, finished, gaps = [] }, className }: { reading
 }
 
 function ClozeLink({ reading: { id, own, paragraphs } }: { reading: Reading }) {
-  const { data: words } = useReadingWords(String(id), !own)
-  const isPossible = useMemo(() => !own && words !== undefined && drawCloze(paragraphs, words) !== null, [own, paragraphs, words])
+  const { data: words } = useReadingWords(String(id))
+  const isPossible = useMemo(() => words !== undefined && drawCloze(paragraphs, words, [], fewestBlanksIn({ own })) !== null, [own, paragraphs, words])
   if (!isPossible) return null
   const attempt = keptCloze(id)
   const left = attempt ? emptyPlaces(attempt.answers).length : 0
