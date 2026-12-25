@@ -12,6 +12,9 @@ import (
 
 const (
 	wrongChoiceCount    = 3
+	mostAlikeChoices    = 2
+	alikeStart          = 3
+	alikeEnd            = 4
 	commonMeaningLetter = "的地得不有使被人在於或和與是了上下一以為"
 )
 
@@ -22,11 +25,12 @@ type Choice struct {
 
 type candidate struct {
 	book.Explained
+	isUsed     bool
 	isFamiliar bool
 	order      uint32
 }
 
-func wrongChoices(term, seed string, all []book.Explained, isLearned func(wordID int64) bool) []Choice {
+func wrongChoices(term, seed string, all []book.Explained, isLearned func(wordID int64) bool, used map[string]bool) []Choice {
 	related := map[int64]bool{}
 	partOfSpeech := ""
 	for _, explained := range all {
@@ -54,31 +58,56 @@ func wrongChoices(term, seed string, all []book.Explained, isLearned func(wordID
 		if slices.ContainsFunc(meaningLetters(explained.Meaning), func(letter rune) bool { return meaning[letter] }) {
 			continue
 		}
-		candidates = append(candidates, candidate{Explained: explained, isFamiliar: isLearned(explained.WordID), order: orderOf(seed, term, explained.Term)})
+		candidates = append(candidates, candidate{Explained: explained, isUsed: used[strings.ToLower(explained.Term)], isFamiliar: isLearned(explained.WordID), order: orderOf(seed, term, explained.Term)})
 	}
 	slices.SortFunc(candidates, func(a, b candidate) int {
-		if a.isFamiliar != b.isFamiliar {
-			if a.isFamiliar {
-				return -1
-			}
-			return 1
-		}
-		return cmp.Or(cmp.Compare(a.order, b.order), cmp.Compare(a.WordID, b.WordID))
+		return cmp.Or(falseFirst(a.isUsed, b.isUsed), falseFirst(!a.isFamiliar, !b.isFamiliar), cmp.Compare(a.order, b.order), cmp.Compare(a.WordID, b.WordID))
 	})
-	choices := []Choice{}
+	alike := []candidate{}
 	for _, wrong := range candidates {
-		isRepeated := slices.ContainsFunc(choices, func(chosen Choice) bool {
-			return strings.EqualFold(chosen.Term, wrong.Term) || chosen.Meaning == wrong.Meaning
-		})
-		if isRepeated {
-			continue
-		}
-		choices = append(choices, Choice{Term: wrong.Term, Meaning: wrong.Meaning})
-		if len(choices) == wrongChoiceCount {
-			return choices
+		if len(alike) < mostAlikeChoices && !wrong.isUsed && wrong.isFamiliar && looksAlike(wrong.Term, term) && !isRepeated(alike, wrong) {
+			alike = append(alike, wrong)
 		}
 	}
-	return nil
+	chosen := alike
+	for _, wrong := range candidates {
+		if len(chosen) < wrongChoiceCount && !isRepeated(chosen, wrong) {
+			chosen = append(chosen, wrong)
+		}
+	}
+	if len(chosen) < wrongChoiceCount {
+		return nil
+	}
+	choices := []Choice{}
+	for _, wrong := range chosen {
+		used[strings.ToLower(wrong.Term)] = true
+		choices = append(choices, Choice{Term: wrong.Term, Meaning: wrong.Meaning})
+	}
+	return choices
+}
+
+func falseFirst(a, b bool) int {
+	if a == b {
+		return 0
+	}
+	if a {
+		return 1
+	}
+	return -1
+}
+
+func isRepeated(chosen []candidate, wrong candidate) bool {
+	return slices.ContainsFunc(chosen, func(other candidate) bool {
+		return strings.EqualFold(other.Term, wrong.Term) || other.Meaning == wrong.Meaning
+	})
+}
+
+func looksAlike(a, b string) bool {
+	a, b = strings.ToLower(a), strings.ToLower(b)
+	if len(a) < alikeEnd || len(b) < alikeEnd {
+		return false
+	}
+	return a[:alikeStart] == b[:alikeStart] || a[len(a)-alikeEnd:] == b[len(b)-alikeEnd:]
 }
 
 func meaningLetters(meaning string) []rune {

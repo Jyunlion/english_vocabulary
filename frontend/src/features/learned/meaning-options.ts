@@ -26,7 +26,7 @@ export function fillIn({ headword, newSentence, options }: StudiedWord) {
 }
 
 export function withOtherOptions(word: Candidate, pool: Candidate[]): Candidate {
-  if (word.relatedTo) return word
+  if (word.relatedTo) return word.nextOptions ? { ...word, options: word.nextOptions, nextOptions: word.options } : word
   const [renewed] = withMeaningOptions([{ ...word, options: undefined }], pool)
   return renewed.options ? renewed : word
 }

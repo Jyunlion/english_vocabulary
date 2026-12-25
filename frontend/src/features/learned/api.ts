@@ -56,24 +56,29 @@ type WaitingTerms = TermCounts & {
   terms: string[]
   words: StudiedWord[]
   choices?: Record<string, Option[]>
+  nextChoices?: Record<string, Option[]>
 }
 
 export function relatedTermPath(term: string) {
   return `/related-terms/${encodeURIComponent(term)}`
 }
 
-function withOptions(word: StudiedWord, wrong: Option[] | undefined): StudiedWord {
+function withOptions(word: StudiedWord, wrong: Option[] | undefined, nextWrong: Option[] | undefined): StudiedWord {
   if (!wrong) return word
-  const explained = [{ term: word.headword, senses: word.senses }, ...wrong.map(({ term, meaning }) => ({ term, senses: [{ meaning }] }))]
-  return { ...word, options: explained.map(({ term, senses }) => ({ term, meaning: shortMeaning(senses) })) }
+  return { ...word, options: optionsAmong(word, wrong), nextOptions: nextWrong && optionsAmong(word, nextWrong) }
+}
+
+function optionsAmong({ headword, senses }: StudiedWord, wrong: Option[]) {
+  const explained = [{ term: headword, senses }, ...wrong.map(({ term, meaning }) => ({ term, senses: [{ meaning }] }))]
+  return explained.map(({ term, senses }) => ({ term, meaning: shortMeaning(senses) }))
 }
 
 export function useRelatedTerms(enabled = true) {
   return useQuery({
     queryKey: ['related-terms'],
     queryFn: async () => {
-      const { terms, words, choices = {}, ...counts } = await withCopy<WaitingTerms>('/related-terms', { load: () => savedFirst(() => api<WaitingTerms>('/related-terms')) })
-      const related = relatedTermsOf(words).filter(({ headword }) => terms.includes(headword) && !isWaiting(relatedTermPath(headword))).map((term) => withOptions(term, choices[term.headword]))
+      const { terms, words, choices = {}, nextChoices = {}, ...counts } = await withCopy<WaitingTerms>('/related-terms', { load: () => savedFirst(() => api<WaitingTerms>('/related-terms')) })
+      const related = relatedTermsOf(words).filter(({ headword }) => terms.includes(headword) && !isWaiting(relatedTermPath(headword))).map((term) => withOptions(term, choices[term.headword], nextChoices[term.headword]))
       return { ...counts, related }
     },
     enabled,
