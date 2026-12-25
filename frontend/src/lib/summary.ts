@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import { keep, kept } from '@/lib/kept-today'
+import { keep, kept, rememberTimeZone } from '@/lib/kept-today'
 import { savedFirst } from '@/lib/outbox'
 
 export type Summary = {
   date: string
+  timeZone?: string
   reviewsDue: number
   reviewsInRound: number
   roundFinished: boolean
@@ -57,6 +58,7 @@ const storageKey = 'summary'
 
 async function fetchSummary() {
   const summary = await savedFirst(() => api<Summary>('/summary'))
+  if (summary.timeZone) rememberTimeZone(summary.timeZone)
   keep(storageKey, summary)
   return summary
 }
