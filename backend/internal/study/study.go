@@ -532,6 +532,13 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 }
 
 func storyInTurn(word book.Word, learnedThrough, reviewDays int) *book.StorySentence {
+	if episodes := word.EpisodesRead; len(episodes) > 0 {
+		turn, isEpisodeNext := reviewDays/2, reviewDays%2 == 1
+		if isEpisodeNext {
+			return &episodes[turn%len(episodes)]
+		}
+		reviewDays = turn
+	}
 	readable := slices.DeleteFunc(slices.Clone(word.LaterStories), func(story book.StorySentence) bool { return story.Page > learnedThrough })
 	turn := reviewDays % (len(readable) + 1)
 	if turn == 0 {

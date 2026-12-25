@@ -493,7 +493,7 @@ test('Escape closes the explanation of a word before it leaves the round', async
 })
 
 test('a story opened from a card starts at the word and comes back to the open answer', async () => {
-  const story = { readingId: 3, title: 'Two Pens', text: 'Her pens were refillable.', focus: ['refillable'], paragraphTranslation: '她的筆可以補充。' }
+  const story = { readingId: 3, title: 'Two Pens', text: 'Her pens were refillable.', focus: ['refillable'], paragraphTranslation: '她的筆可以補充。', isEpisode: true }
   replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'review', word: { ...word, story, storyIds: [3, 4] }, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
   const paragraphs = [{ text: 'It was a cold day.', translation: '那天很冷。', focus: [] }, { text: story.text, translation: story.paragraphTranslation, focus: story.focus }]
   replies['GET /api/readings/3'] = [{ status: 200, body: { id: 3, title: 'Two Pens', translation: '兩枝筆', page: 5, extra: true, own: false, finished: false, paragraphs } }]
@@ -501,7 +501,7 @@ test('a story opened from a card starts at the word and comes back to the open a
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' ')
   expect(screen.queryByText(/篇短文用到這個單字/)).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole('link', { name: /Two Pens/ }))
+  await userEvent.click(screen.getByRole('link', { name: '讀過的連載小說： Two Pens' }))
   await userEvent.click(await screen.findByRole('link', { name: '回到單字卡' }))
   expect(await screen.findByRole('button', { name: /想起來了/ })).toBeInTheDocument()
   expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()

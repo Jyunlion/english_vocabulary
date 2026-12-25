@@ -57,6 +57,7 @@ type Word struct {
 	Frequency    string          `json:"frequency"`
 	Story        *StorySentence  `json:"story"`
 	LaterStories []StorySentence `json:"-"`
+	EpisodesRead []StorySentence `json:"-"`
 	StoryIDs     []int64         `json:"storyIds,omitempty"`
 	NewSentence  *NewSentence    `json:"newSentence"`
 	Pattern      *Pattern        `json:"pattern"`

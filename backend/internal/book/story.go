@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -23,6 +24,7 @@ type StorySentence struct {
 	Text                 string   `json:"text"`
 	Focus                []string `json:"focus"`
 	ParagraphTranslation string   `json:"paragraphTranslation"`
+	IsEpisode            bool     `json:"isEpisode,omitempty"`
 	Page                 int      `json:"-"`
 	Easy                 bool     `json:"-"`
 }
@@ -35,8 +37,20 @@ func (s *Store) addStorySentences(ctx context.Context, words []Word) error {
 	if err != nil {
 		return err
 	}
+	finished, err := s.finishedEpisodes(ctx)
+	if err != nil {
+		return err
+	}
 	for i, word := range words {
-		found := stories.sentences[strings.ToLower(word.Headword)]
+		var found, episodes []StorySentence
+		for _, sentence := range stories.sentences[strings.ToLower(word.Headword)] {
+			if !sentence.IsEpisode {
+				found = append(found, sentence)
+			} else if slices.Contains(finished, sentence.ReadingID) {
+				episodes = append(episodes, sentence)
+			}
+		}
+		words[i].EpisodesRead = fromOtherReadings(episodes, 0)
 		if len(found) == 0 {
 			continue
 		}
@@ -46,6 +60,18 @@ func (s *Store) addStorySentences(ctx context.Context, words []Word) error {
 		words[i].StoryIDs = readingIDsOf(found)
 	}
 	return nil
+}
+
+func (s *Store) finishedEpisodes(ctx context.Context) ([]int64, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id FROM readings WHERE finished_at IS NOT NULL AND right(translation, $1) = $2`, utf8.RuneCountInString(serialEnding), serialEnding)
+	if err != nil {
+		return nil, fmt.Errorf("list finished episodes: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, fmt.Errorf("read finished episodes: %w", err)
+	}
+	return ids, nil
 }
 
 type storyCache struct {
@@ -84,18 +110,8 @@ func (s *Store) readStories(ctx context.Context) (*markedStories, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read stories: %w", err)
 	}
-	s.stories.version, s.stories.stories = version, &markedStories{sentences: markedSentences(withoutEpisodes(stories)), forms: markedForms(stories)}
+	s.stories.version, s.stories.stories = version, &markedStories{sentences: markedSentences(stories), forms: markedForms(stories)}
 	return s.stories.stories, nil
-}
-
-func withoutEpisodes(stories []Reading) []Reading {
-	var others []Reading
-	for _, story := range stories {
-		if !strings.HasSuffix(story.Translation, serialEnding) {
-			others = append(others, story)
-		}
-	}
-	return others
 }
 
 func markedForms(stories []Reading) map[int64]map[string]bool {
@@ -149,6 +165,7 @@ func markedSentences(stories []Reading) map[string][]StorySentence {
 					Text:                 readableSentence(sentences, at),
 					Focus:                []string{focus},
 					ParagraphTranslation: paragraph.Translation,
+					IsEpisode:            strings.HasSuffix(story.Translation, serialEnding),
 					Page:                 story.Page,
 					Easy:                 strings.HasSuffix(story.Translation, easyEnding),
 				}

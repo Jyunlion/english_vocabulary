@@ -33,7 +33,7 @@ export type Word = {
   track: number
   note: string
   ownSentences?: { readingId: number; title: string; text: string; focus: string[] }[]
-  story: { readingId: number; title: string; text: string; focus: string[]; paragraphTranslation: string } | null
+  story: { readingId: number; title: string; text: string; focus: string[]; paragraphTranslation: string; isEpisode?: boolean } | null
   storyIds?: number[]
   frequency?: 'common' | 'rare' | ''
   newSentence?: Pick<Example, 'text' | 'translation' | 'focus'> | null
