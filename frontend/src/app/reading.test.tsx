@@ -140,9 +140,12 @@ test('the meaning used in the story comes first and is kept that way', async () 
   replies['GET /api/readings/9'] = [{ status: 200, body: story }]
   replies['GET /api/glosses'] = [{ status: 200, body: { glosses: { note: '筆記；鈔票' } } }]
   replies['PUT /api/saved-words/note'] = [{ status: 204 }]
+  const parts = [{ form: 'not', meaning: 'mark', translation: '注意', kind: 'root' }, { form: 'e', meaning: '字尾', kind: 'suffix' }]
+  replies['GET /api/split-words'] = [{ status: 200, body: { words: [{ headword: 'note', parts, origin: '寫下來提醒自己注意的，就是筆記。' }] } }]
   open('/readings/9')
   await userEvent.click(await screen.findByText('note'))
   expect(screen.getByText('鈔票').parentElement).toHaveTextContent('鈔票其他意思：筆記')
+  expect(await screen.findByText('寫下來提醒自己注意的，就是筆記。')).toBeInTheDocument()
   await userEvent.click(await screen.findByRole('button', { name: '加入練習' }))
   await waitFor(() => expect(requests.find(({ key }) => key === 'PUT /api/saved-words/note')?.body).toMatchObject({ meaning: '鈔票；筆記' }))
 })

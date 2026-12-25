@@ -110,6 +110,11 @@ func (h studyHandler) beyondWords(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, words, err)
 }
 
+func (h studyHandler) splitWords(w http.ResponseWriter, r *http.Request) {
+	words, err := study.SplitWords()
+	respond(w, r, map[string]any{"words": words}, err)
+}
+
 func (h studyHandler) term(change func(ctx context.Context, term string) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if err := change(r.Context(), r.PathValue("term")); err != nil {

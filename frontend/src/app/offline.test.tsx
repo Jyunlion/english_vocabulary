@@ -150,6 +150,7 @@ test('texts, their practice and the search work offline without being opened bef
   open('/')
   await screen.findByRole('link', { name: '開始' })
   await vi.waitFor(() => expect([...stored.keys()]).toContain('/copies/offline-copy'))
+  expect(requests.filter(({ key }) => key === 'GET /api/sections')).toHaveLength(1)
   cleanup()
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
   open('/')

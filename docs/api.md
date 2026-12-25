@@ -54,6 +54,7 @@
 | `GET /api/related-terms` | 書裡各種字的個數（`size`，不重複計算）、已經記得和還沒記得的衍生字與同義字個數，以及接下來要練的最多 20 個（`terms`）與所屬的單字；沒有中文意思的不列入 |
 | `PUT`、`DELETE /api/related-terms/{term}` | 記住或取消 |
 | `GET /api/beyond-words` | 書裡沒有、但用到的字首字根都已經學過的字，一次最多 10 個：先給隔 30 天或 120 天該再問的，再依字首字根在書裡的順序。附拆解、一句話、中文和三個錯的意思 |
+| `GET /api/split-words` | 書裡沒有的字怎麼拆：187 個常用字（`study/common_words.json`）加上「猜書外的字」的字，各附拆解和一句說明 |
 | `PUT`、`DELETE /api/beyond-words/{term}/remembered` | 記住或取消一個猜對的字 |
 | `PUT`、`DELETE /api/affixes/{term}/remembered` | 記住或取消一個字首字根 |
 | `GET /api/saved-words` | 讀文章時自己收的字 |
