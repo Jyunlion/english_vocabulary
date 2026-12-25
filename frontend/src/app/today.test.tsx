@@ -249,3 +249,16 @@ test('a reminder can skip the days without time', async () => {
   await userEvent.click(screen.getByRole('link', { name: '加進行事曆' }))
   expect(await screen.findByText(/每週一、二、三、四、五 08:00 手機會自己提醒/)).toBeInTheDocument()
 })
+
+test('newer book content is announced until it is imported or turned down', async () => {
+  replies['GET /api/imports'] = [{ status: 200, body: { glossCount: 1, importedAt: '2026-01-01T00:00:00Z' } }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '單字檔有新內容' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '去匯入' })).toHaveAttribute('href', '/import')
+  await userEvent.click(screen.getByRole('button', { name: '先不用' }))
+  expect(screen.queryByRole('heading', { name: '單字檔有新內容' })).not.toBeInTheDocument()
+  cleanup()
+  open('/')
+  await screen.findByRole('link', { name: '開始' })
+  expect(screen.queryByRole('heading', { name: '單字檔有新內容' })).not.toBeInTheDocument()
+})
