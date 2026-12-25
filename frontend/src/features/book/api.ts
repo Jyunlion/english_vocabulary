@@ -104,7 +104,7 @@ export function useReadingWords(id: string, isWanted = true) {
   })
 }
 
-export function finishPath(id: number) {
+function finishPath(id: number) {
   return `/readings/${id}/finished`
 }
 

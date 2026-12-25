@@ -1,0 +1,37 @@
+import { ChevronRight } from 'lucide-react'
+import { Link } from 'react-router'
+import { fromToday, useReadings, type ReadingTitle } from '@/features/book/api'
+import { startedReading } from '@/features/book/reading-place'
+import { forgottenIn } from '@/features/book/stories'
+
+export function StoryLink({ story, resumes }: { story: ReadingTitle; resumes: boolean }) {
+  return (
+    <Link
+      to={`/readings/${story.id}`}
+      state={{ ...fromToday, resumes }}
+      className="mt-3 flex min-h-11 items-center gap-3 border-y py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+    >
+      <span className="flex-1">
+        <span lang="en" className="block text-lg font-bold">
+          {story.title}
+        </span>
+        {story.translation}
+        {forgottenIn(story) > 0 && <span className="block">裡面有你這兩週忘過的 {forgottenIn(story)} 個單字</span>}
+        {(story.gapCount ?? 0) > 0 && <span className="block text-muted-foreground">有段落填空 {story.gapCount} 格</span>}
+      </span>
+      <ChevronRight aria-hidden className="size-5 shrink-0" />
+    </Link>
+  )
+}
+
+export function UnfinishedStory() {
+  const { data: readings } = useReadings()
+  const story = readings?.find(({ id, finished }) => id === startedReading() && !finished)
+  if (!story) return null
+  return (
+    <section>
+      <h2 className="text-xl font-bold">上次還沒讀完的</h2>
+      <StoryLink story={story} resumes />
+    </section>
+  )
+}

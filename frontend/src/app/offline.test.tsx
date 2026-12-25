@@ -132,11 +132,17 @@ test('texts, their practice and the search work offline without being opened bef
   replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days: [] } }]
   replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [known], readings: [{ ...reading, wordIds: [7] }] } }]
   replies['GET /api/backup?automatic=true'] = [{ status: 200, body: { createdAt: '2026-03-10T01:00:00Z', cards: [] } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [reading] } }]
+  localStorage.setItem('reading-started', '4')
   open('/')
   await screen.findByRole('link', { name: '開始' })
   await vi.waitFor(() => expect([...stored.keys()]).toContain('/copies/offline-copy'))
   cleanup()
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
+  open('/')
+  await screen.findByText(/現在連不上/)
+  expect(await screen.findByRole('link', { name: /A Long Walk/ })).toHaveAttribute('href', '/readings/4')
+  cleanup()
   open('/readings/4')
   await userEvent.click(await screen.findByRole('button', { name: 'refillable' }))
   expect(await screen.findAllByText('可重新裝填的')).not.toHaveLength(0)
