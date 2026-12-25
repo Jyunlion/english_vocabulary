@@ -7,7 +7,7 @@ import { isWaiting, savedFirst } from '@/lib/outbox'
 import { relatedTermsOf } from './related-terms'
 
 export type ForgottenWord = StudiedWord & { times: number }
-export type LookalikeWord = StudiedWord & { looksLike: string }
+type LookalikeWord = StudiedWord & { looksLike: string }
 export type Learned = {
   today: string
   days: { date: string; words: StudiedWord[] }[]

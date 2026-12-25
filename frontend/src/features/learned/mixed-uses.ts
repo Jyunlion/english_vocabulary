@@ -8,7 +8,7 @@ export const mixedUsesKey = 'mixed-uses'
 export const mixedSize = 10
 
 type Kind = { clue: UseClue; words: StudiedWord[] }
-export type Asks = Record<number, UseClue>
+type Asks = Record<number, UseClue>
 export type MixedUses = { words: StudiedWord[]; asks: Asks }
 
 const evenShares = [3, 3, 2, 2]
