@@ -44,6 +44,8 @@ export type Summary = {
   daysToFinish: number
   daysToFinishAtPace: number
   daysToCatchUp?: number
+  targetDate?: string
+  daysPerWeek?: number
   finished?: { date: string; activeDays: number; steadyReviews: number }
 }
 

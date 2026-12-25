@@ -1,6 +1,14 @@
 import { finishDate, type Summary } from '@/lib/summary'
 
 const msPerDay = 86_400_000
+const fewestDaysForPace = 14
+
+export const everyDay = 7
+
+export function recentDaysPerWeek({ activeLately, latelyDays }: Pick<Summary, 'activeLately' | 'latelyDays'>) {
+  if (latelyDays < fewestDaysForPace || activeLately === 0) return null
+  return Math.max(1, Math.round((activeLately / latelyDays) * everyDay))
+}
 
 export type Option = { count: number; days: number; learnedByTarget?: number }
 export type FinishOptions = { newPerDay: Option[]; reviewsPerRound: Option[] }

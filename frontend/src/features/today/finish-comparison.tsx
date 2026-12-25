@@ -6,18 +6,20 @@ import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
 import { finishDate, type Summary } from '@/lib/summary'
-import { keepTargetDate, keptTargetDate } from '@/lib/target-date'
+import { targetDateOf } from '@/lib/target-date'
 import { cn } from '@/lib/utils'
-import { daysUntil, describeTarget, shortDate, type Change, type FinishOptions, type Option } from './finish-target'
+import { daysUntil, describeTarget, everyDay, recentDaysPerWeek, shortDate, type Change, type FinishOptions, type Option } from './finish-target'
+import { useSaveExamPlan } from './use-exam-plan'
 
 const noticeableDays = 21
-const everyDay = 7
-const weeks = [everyDay, 5, 3, 2]
+const weeks = [everyDay, 6, 5, 4, 3, 2, 1]
 
 export function FinishComparison({ summary, onChange }: { summary: Summary; onChange: (change: Change) => void }) {
   const { date, newPerDay, reviewsPerRound } = summary
-  const [daysPerWeek, setDaysPerWeek] = useState(everyDay)
-  const [target, setTarget] = useState(keptTargetDate)
+  const recentDays = recentDaysPerWeek(summary)
+  const [daysPerWeek, setDaysPerWeek] = useState(summary.daysPerWeek ?? recentDays ?? everyDay)
+  const [target, setTarget] = useState(targetDateOf(summary))
+  const save = useSaveExamPlan()
   const upcoming = target > date ? target : ''
   const options = useQuery({
     queryKey: ['summary', 'finish-options', newPerDay, reviewsPerRound, daysPerWeek, upcoming],
@@ -27,7 +29,12 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
 
   function chooseTarget(day: string) {
     setTarget(day)
-    keepTargetDate(day)
+    if (!day || day > date) save.mutate({ targetDate: day })
+  }
+
+  function chooseDays(count: number) {
+    setDaysPerWeek(count)
+    save.mutate({ daysPerWeek: count })
   }
 
   return (
@@ -41,11 +48,12 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
           id="days-per-week"
           className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           value={daysPerWeek}
-          onChange={(event) => setDaysPerWeek(Number(event.target.value))}
+          onChange={(event) => chooseDays(Number(event.target.value))}
         >
           {weeks.map((count) => (
             <option key={count} value={count}>
               {count === everyDay ? '每天來' : `一週來 ${count} 天`}
+              {count === recentDays && '（最近大約這樣）'}
             </option>
           ))}
         </select>
@@ -86,6 +94,11 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
           </>
         )}
       </QueryState>
+      {save.error && (
+        <p role="alert" className="text-destructive">
+          {save.error.message}
+        </p>
+      )}
       <p className="text-muted-foreground">假設來的那幾天都做完一輪。「一輪」是複習排滿時大約要花的時間。</p>
     </div>
   )

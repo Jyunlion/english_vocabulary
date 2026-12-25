@@ -1,14 +1,21 @@
+import type { Summary } from './summary'
+
 const storageKey = 'target-date'
 
-export function keptTargetDate() {
+export type ExamPlan = Pick<Summary, 'date' | 'targetDate'>
+
+export function deviceTargetDate() {
   return localStorage.getItem(storageKey) ?? ''
 }
 
-export function keepTargetDate(day: string) {
-  if (day) localStorage.setItem(storageKey, day)
-  else localStorage.removeItem(storageKey)
+export function forgetDeviceTargetDate() {
+  localStorage.removeItem(storageKey)
 }
 
-export function isPreparingExam(today: string) {
-  return keptTargetDate() > today
+export function targetDateOf({ targetDate }: Pick<Summary, 'targetDate'>) {
+  return targetDate ?? deviceTargetDate()
+}
+
+export function isPreparingExam(plan: ExamPlan) {
+  return targetDateOf(plan) > plan.date
 }

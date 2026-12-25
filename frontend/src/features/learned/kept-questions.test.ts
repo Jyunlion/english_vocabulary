@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import type { Question } from '@/features/book/api'
-import { keepAttempt, keptAttempt, missedQuestions, moveOn, optionsOf, pick, startAttempt, undoPick } from './kept-questions'
+import { keepAttempt, keptAttempt, missedQuestions, moveOn, optionsOf, pick, startAttempt, startedQuestions, undoPick } from './kept-questions'
 
 const questions: Question[] = ['first', 'second'].map((name) => ({
   question: `What is the ${name} one?`,
@@ -41,4 +41,12 @@ test('each reading keeps its own attempt, unless its questions changed in number
   expect(keptAttempt(3, 2)).toEqual(attempt)
   expect(keptAttempt(3, 3)).toBeNull()
   expect(keptAttempt(5, 2)).toBeNull()
+})
+
+test('a second go at finished questions is not listed as unfinished', () => {
+  keepAttempt(3, pick(startAttempt(questions), 0, 'a'))
+  expect(startedQuestions()).toEqual([{ readingId: 3, left: 1 }])
+  keepAttempt(3, pick({ ...startAttempt(questions), isAgain: true }, 0, 'b'))
+  expect(startedQuestions()).toEqual([])
+  expect(keptAttempt(3, 2)?.answers).toHaveLength(1)
 })

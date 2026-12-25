@@ -12,7 +12,7 @@ type Filled = { word: StudiedWord; form: string }
 type Marked = Filled & { paragraph: number; sentence: number }
 type BankWord = { id: number; form: string }
 export type Cloze = { blanks: Marked[]; bank: BankWord[] }
-export type Attempt = { blanks: number[]; bank: number[]; answers: (number | null)[]; answerIds: string[]; checked: boolean; isScheduled?: boolean }
+export type Attempt = { blanks: number[]; bank: number[]; answers: (number | null)[]; answerIds: string[]; checked: boolean; isScheduled?: boolean; isAgain?: boolean }
 type AllAttempts = Record<string, Attempt>
 
 const storageKey = 'word-bank-clozes'
@@ -150,9 +150,9 @@ export function keptCloze(readingId: number): Attempt | null {
 }
 
 export function startedClozes() {
-  return Object.entries(stored()).flatMap(([readingId, { answers, checked }]) => {
+  return Object.entries(stored()).flatMap(([readingId, { answers, checked, isAgain }]) => {
     const left = emptyPlaces(answers).length
-    return !checked && left < answers.length ? [{ readingId: Number(readingId), left }] : []
+    return !isAgain && !checked && left < answers.length ? [{ readingId: Number(readingId), left }] : []
   })
 }
 

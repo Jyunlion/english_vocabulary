@@ -51,10 +51,10 @@ function resumed({ readingId, paragraphs, words, others }: Material): Round | nu
   return cloze && { cloze, attempt }
 }
 
-function started({ readingId, paragraphs, words, others, fewest }: Material): Round | null {
+function started({ readingId, paragraphs, words, others, fewest }: Material, isAgain = false): Round | null {
   const cloze = drawCloze(paragraphs, words, others, fewest)
   if (!cloze) return null
-  const attempt = startAttempt(cloze)
+  const attempt = { ...startAttempt(cloze), isAgain }
   keepCloze(readingId, attempt)
   return { cloze, attempt }
 }
@@ -96,7 +96,7 @@ function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) 
         onUndo={null}
       />
       {attempt.checked ? (
-        <Result cloze={cloze} attempt={attempt} paragraphs={paragraphs} leaveTo={leaveTo} onRepeat={() => setRound(started(material))} onScheduled={() => update({ ...attempt, isScheduled: true })} />
+        <Result cloze={cloze} attempt={attempt} paragraphs={paragraphs} leaveTo={leaveTo} onRepeat={() => setRound(started(material, true))} onScheduled={() => update({ ...attempt, isScheduled: true })} />
       ) : (
         <Answering cloze={cloze} attempt={attempt} paragraphs={paragraphs} onChanged={update} onChecked={check} />
       )}

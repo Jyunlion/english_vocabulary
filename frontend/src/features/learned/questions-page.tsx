@@ -120,7 +120,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isEas
           />
         </BesidePassage>
       ) : (
-        <Result total={total} seconds={isListening ? undefined : attempt.seconds} isEasy={isEasy} missed={missedQuestions(attempt, questions)} leaveTo={leaveTo} onRepeat={() => show(startAttempt(questions))} />
+        <Result total={total} seconds={isListening ? undefined : attempt.seconds} isEasy={isEasy} missed={missedQuestions(attempt, questions)} leaveTo={leaveTo} onRepeat={() => show({ ...startAttempt(questions), isAgain: true })} />
       )}
       {lookupPanel}
     </>

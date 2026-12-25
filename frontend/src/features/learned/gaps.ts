@@ -5,7 +5,7 @@ import type { Piece } from './blank-filling'
 import { emptyPlaces } from './blanks'
 import { shuffled } from './kept-practice'
 
-export type GapAttempt = { options: string[][]; answers: (string | null)[]; answerIds: string[]; checked: boolean; seconds?: number }
+export type GapAttempt = { options: string[][]; answers: (string | null)[]; answerIds: string[]; checked: boolean; seconds?: number; isAgain?: boolean }
 
 const storageKey = 'passage-gaps'
 
@@ -20,9 +20,9 @@ export function keptGaps(readingId: number, gaps: Gap[]): GapAttempt | null {
 }
 
 export function startedGaps() {
-  return Object.entries(stored()).flatMap(([readingId, { answers, checked }]) => {
+  return Object.entries(stored()).flatMap(([readingId, { answers, checked, isAgain }]) => {
     const left = emptyPlaces(answers).length
-    return !checked && left < answers.length ? [{ readingId: Number(readingId), left }] : []
+    return !isAgain && !checked && left < answers.length ? [{ readingId: Number(readingId), left }] : []
   })
 }
 

@@ -28,10 +28,10 @@ export function forgottenIn({ forgottenCount = 0 }: Pick<ReadingTitle, 'forgotte
   return forgottenCount >= fewestForgotten ? forgottenCount : 0
 }
 
-export function suggestedStories(readings: ReadingTitle[], { learnedThroughPage, learnedCount, date }: Pick<Summary, 'learnedThroughPage' | 'learnedCount' | 'date'>) {
+export function suggestedStories(readings: ReadingTitle[], { learnedThroughPage, learnedCount, ...plan }: Pick<Summary, 'learnedThroughPage' | 'learnedCount' | 'date' | 'targetDate'>) {
   const stories = readings.filter(({ extra, finished, page }) => extra && !finished && page <= learnedThroughPage).toSorted((a, b) => forgottenIn(b) - forgottenIn(a) || b.page - a.page || b.id - a.id)
   if (learnedCount < fewestForLongStories) return stories.toSorted((a, b) => Number(isEasy(b)) - Number(isEasy(a)))
-  return isPreparingExam(date) ? stories.toSorted((a, b) => Number(isFromWork(b)) - Number(isFromWork(a))) : stories
+  return isPreparingExam(plan) ? stories.toSorted((a, b) => Number(isFromWork(b)) - Number(isFromWork(a))) : stories
 }
 
 const easyEnding = '（簡單）'

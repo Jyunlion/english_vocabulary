@@ -91,6 +91,8 @@ type Summary struct {
 	LatelyDays         int           `json:"latelyDays"`
 	DaysToFinishAtPace int           `json:"daysToFinishAtPace"`
 	DaysToCatchUp      int           `json:"daysToCatchUp"`
+	TargetDate         string        `json:"targetDate,omitempty"`
+	DaysPerWeek        int           `json:"daysPerWeek,omitempty"`
 	Finished           *Finished     `json:"finished,omitempty"`
 }
 
@@ -411,6 +413,16 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		projected.attendance = float64(summary.ActiveLately) / float64(summary.LatelyDays)
 		summary.DaysToFinishAtPace = projected.daysToFinish()
 	}
+	exam, err := s.store.examPlan(ctx)
+	if err != nil {
+		return Summary{}, err
+	}
+	if exam.targetOn != nil {
+		summary.TargetDate = exam.targetOn.Format(time.DateOnly)
+	}
+	if exam.daysPerWeek != nil {
+		summary.DaysPerWeek = *exam.daysPerWeek
+	}
 	lastBackup, err := s.store.lastBackupOn(ctx)
 	summary.BackupOverdue = backupOverdue(lastBackup, studyDays, p.today)
 	return summary, err
@@ -559,6 +571,14 @@ func (s *Service) MarkKnown(ctx context.Context, wordID int64, reviewID uuid.UUI
 
 func (s *Service) UndoReview(ctx context.Context, wordID int64, reviewID uuid.UUID) error {
 	return s.store.undoReview(ctx, wordID, reviewID)
+}
+
+func (s *Service) SetTarget(ctx context.Context, day *time.Time) error {
+	return s.store.setTarget(ctx, day)
+}
+
+func (s *Service) SetDaysPerWeek(ctx context.Context, count int) error {
+	return s.store.setDaysPerWeek(ctx, count)
 }
 
 func (s *Service) SetReviewsPerRound(ctx context.Context, count int) error {

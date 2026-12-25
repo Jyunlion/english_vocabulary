@@ -74,7 +74,7 @@ export function Assignment({ summary }: { summary: Summary }) {
         </p>
       )}
       {cameBackAfterBreak(summary) && <p className="mt-3">沒來那幾天的複習排在一起，所以比較多。最容易忘的排在前面，先做五分鐘也有用；做完就會慢慢回到平常的量。</p>}
-      {summary.newInRound > 0 && summary.newInRound <= summary.newGoal && summary.introducedToday === 0 && summary.newGoal < summary.newPerDay && (
+      {summary.newInRound > 0 && summary.introducedToday - summary.knownToday + summary.newInRound <= summary.newGoal && summary.newGoal < summary.newPerDay && (
         <p className="mt-3">等著複習的比較多，今天的新單字從 {summary.newPerDay} 個減為 {summary.newGoal} 個。</p>
       )}
       {!started && summary.learnedCount > 0 && summary.reviewsDue + summary.toRecall === 0 && <p className="mt-3">今天沒有要複習的。{askedAgainLater}</p>}
