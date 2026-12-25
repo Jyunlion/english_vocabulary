@@ -1,10 +1,7 @@
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { useOutdatedContent } from '@/lib/content-revision'
 
-export function ContentUpdate() {
-  const { isOutdated, dismiss } = useOutdatedContent()
-  if (!isOutdated) return null
+export function ContentUpdate({ onDismiss }: { onDismiss: () => void }) {
   return (
     <section>
       <h2 className="text-xl font-bold">單字檔有新內容</h2>
@@ -13,7 +10,7 @@ export function ContentUpdate() {
         <Button asChild variant="outline" className="h-12 text-base">
           <Link to="/import">去匯入</Link>
         </Button>
-        <Button variant="ghost" className="h-12 text-base" onClick={dismiss}>
+        <Button variant="ghost" className="h-12 text-base" onClick={onDismiss}>
           先不用
         </Button>
       </div>

@@ -2,11 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { TextSizeSelect } from '@/components/text-size-select'
 import { QueryState } from '@/components/query-state'
+import { Steady } from '@/components/steady'
 import { Button } from '@/components/ui/button'
+import { useReadings } from '@/features/book/api'
 import { useOfflineCopy } from '@/features/book/offline-copy'
 import { fetchSession, keptSession } from '@/features/study/kept-session'
 import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { isUnreachable } from '@/lib/api'
+import { useOutdatedContent } from '@/lib/content-revision'
 import { useDeviceBackup } from '@/lib/device-backup'
 import { useOutbox } from '@/lib/outbox'
 import { finishedToday, inRound, isDoneForToday, keptSummary, useSummary, type Summary } from '@/lib/summary'
@@ -65,6 +68,8 @@ function isExtraRound(summary: Summary | null) {
 }
 
 function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => void }) {
+  const { lastImport, isOutdated, dismiss } = useOutdatedContent()
+  const loading = [useReadings(), lastImport]
   if (summary.wordCount === 0) {
     return (
       <section className="bg-field px-5 py-8 sm:px-8">
@@ -82,13 +87,15 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
       {isFinishDay && <BookProgress summary={summary} />}
       <Assignment summary={summary} />
       {summary.learnedCount === 0 && <TextSizeSelect />}
-      <NextReading summary={summary} />
-      <ContentUpdate />
-      <Attendance summary={summary} />
-      {!isFinishDay && <BookProgress summary={summary} />}
-      {summary.learnedCount > 0 && <HomeScreenHint />}
-      {summary.backupOverdue && <BackupReminder />}
-      <Preferences onSignedOut={onSignedOut} />
+      <Steady until={loading} className="space-y-10">
+        <NextReading summary={summary} />
+        {isOutdated && <ContentUpdate onDismiss={dismiss} />}
+        <Attendance summary={summary} />
+        {!isFinishDay && <BookProgress summary={summary} />}
+        {summary.learnedCount > 0 && <HomeScreenHint />}
+        {summary.backupOverdue && <BackupReminder />}
+        <Preferences onSignedOut={onSignedOut} />
+      </Steady>
     </div>
   )
 }

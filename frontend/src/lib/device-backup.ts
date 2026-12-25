@@ -18,6 +18,10 @@ export function useDeviceBackup(isReady: boolean) {
   })
 }
 
+export function useSavedBackup() {
+  return useQuery({ queryKey: ['device-backup'], queryFn: deviceBackup, networkMode: 'always' })
+}
+
 export async function deviceBackup() {
   if (!('caches' in window)) return null
   const saved = await caches.match(key, { cacheName })

@@ -98,11 +98,11 @@ test('an extra reading is offered once its words are learned, until it is finish
   replies['GET /api/readings'] = [{ status: 200, body: { readings: titles } }, { status: 200, body: { readings: [finished, threePens] } }]
   const paragraphs = [{ text: 'Two refillable pens.', translation: '兩枝筆。', focus: ['refillable'] }]
   replies['GET /api/readings/2'] = [{ status: 200, body: { ...twoPens, paragraphs } }, { status: 200, body: { ...finished, paragraphs } }]
+  replies['GET /api/readings/2/words'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', known: false, dueInDays: 7 }] } }]
   replies['PUT /api/readings/2/finished'] = [{ status: 204 }]
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: /Two Pens/ }))
   await userEvent.click(await screen.findByRole('button', { name: '讀完了' }))
-  replies['GET /api/readings/2/words'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', known: false, dueInDays: 7 }] } }]
   await userEvent.click(await screen.findByRole('link', { name: '練習這篇的單字' }))
   await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()

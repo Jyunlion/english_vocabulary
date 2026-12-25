@@ -3,6 +3,7 @@ import { Square, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
+import { Steady } from '@/components/steady'
 import { Button } from '@/components/ui/button'
 import { WordGloss } from '@/components/word/word-gloss'
 import { drawCloze, fewestBlanksIn, keptCloze } from '@/features/learned/cloze'
@@ -10,7 +11,7 @@ import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
 import { emptyPlaces } from '@/features/learned/blanks'
 import { keptGaps } from '@/features/learned/gaps'
 import { keptAttempt } from '@/features/learned/kept-questions'
-import { meaningOf, noGlosses, useGlosses, type Glosses } from '@/lib/glosses'
+import { meaningOf, noGlosses, useGlosses, useGlossList, type Glosses } from '@/lib/glosses'
 import { useOutbox } from '@/lib/outbox'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 import { translateURL } from '@/lib/translate'
@@ -45,10 +46,17 @@ export function ReadingPage() {
   const { state } = useLocation() as { state: ReadingOrigin | null }
   const back = originOf(state?.from)
   const reading = useReading(readingId)
+  const loading = [useReadingWords(readingId), useGlossList()]
   return (
     <>
       <BackLink to={back.to} label={back.label} />
-      <QueryState query={reading}>{(data) => <Article key={data.id} reading={data} focus={state?.focus} resumes={state?.resumes} />}</QueryState>
+      <QueryState query={reading}>
+        {(data) => (
+          <Steady key={data.id} until={loading}>
+            <Article reading={data} focus={state?.focus} resumes={state?.resumes} />
+          </Steady>
+        )}
+      </QueryState>
     </>
   )
 }
