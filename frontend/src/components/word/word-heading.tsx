@@ -27,7 +27,12 @@ export function WordHeading({ word, player, ref, offersAutoPlay = false }: Props
         <PlayButton player={player} track={word.track} clip={word.audio} label="播放發音" onPlay={offerOnce} />
         <WordFrequency word={word} />
       </div>
-      {isOffering && <AutoPlayToggle />}
+      {isOffering && (
+        <>
+          <p>跟著唸出聲，之後比較容易想起來。</p>
+          <AutoPlayToggle />
+        </>
+      )}
     </div>
   )
 }
