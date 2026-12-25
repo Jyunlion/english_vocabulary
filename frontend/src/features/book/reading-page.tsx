@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Square, Volume2 } from 'lucide-react'
+import { Square, Undo2, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
@@ -13,6 +13,7 @@ import { keptGaps } from '@/features/learned/gaps'
 import { keptAttempt } from '@/features/learned/kept-questions'
 import { meaningOf, noGlosses, useGlosses, useGlossList, type Glosses } from '@/lib/glosses'
 import { useOutbox } from '@/lib/outbox'
+import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 import { translateURL } from '@/lib/translate'
 import { useSummary } from '@/lib/summary'
@@ -197,18 +198,34 @@ function useOwnArticleWords({ id, own }: Reading) {
 function FinishReading({ reading, onLookup, onFinished }: { reading: Reading; onLookup: (text: string) => void; onFinished: () => void }) {
   const { stuck } = useOutbox()
   const markFinished = useMarkFinished()
+  const [canUndo, setCanUndo] = useState(false)
+  const unlessDoubleTap = useDoubleTapGuard(reading.finished)
 
   function finish() {
     onFinished()
+    setCanUndo(true)
     markFinished(reading.id)
+  }
+
+  function undo() {
+    setCanUndo(false)
+    markFinished(reading.id, false)
   }
 
   if (reading.finished) {
     return (
       <div className="mt-10 border-t pt-6">
-        <p role="status" className="text-xl font-bold">
-          讀過了
-        </p>
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <p role="status" className="text-xl font-bold">
+            讀過了
+          </p>
+          {canUndo && (
+            <Button variant="ghost" className="-mr-3 h-11 text-base" onClick={unlessDoubleTap(undo)}>
+              <Undo2 aria-hidden />
+              復原
+            </Button>
+          )}
+        </div>
         {stuck && <p className="mt-2">現在連不上，紀錄先存在這台裝置，連上後會自動儲存。</p>}
         <ForgottenWords readingId={reading.id} title="再看一眼這兩週忘過的：" onLookup={onLookup} withMeanings className="mt-4" />
         <div className="mt-4 flex flex-wrap gap-3">

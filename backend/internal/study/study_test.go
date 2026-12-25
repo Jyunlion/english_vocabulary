@@ -764,7 +764,7 @@ func TestStoriesCountTheWordsForgottenLately(t *testing.T) {
 		for _, reading := range readings {
 			found[reading.Title] = reading.ForgottenCount
 			if reading.Title == "Read" && !reading.Finished {
-				if _, err := store.FinishReading(ctx, reading.ID); err != nil {
+				if _, err := store.FinishReading(ctx, reading.ID, time.Now()); err != nil {
 					t.Fatal(err)
 				}
 			}

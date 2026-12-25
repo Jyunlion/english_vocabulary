@@ -110,10 +110,10 @@ function finishPath(id: number) {
 
 export function useMarkFinished() {
   const queryClient = useQueryClient()
-  return (id: number) => {
-    queryClient.setQueryData<Reading>(['readings', String(id)], (current) => current && { ...current, finished: true })
-    queryClient.setQueryData<ReadingTitle[]>(['readings'], (titles) => titles?.map((title) => (title.id === id ? { ...title, finished: true } : title)))
-    saveLater(finishPath(id), 'PUT', undefined, () => queryClient.invalidateQueries({ queryKey: ['readings'] }))
+  return (id: number, finished = true) => {
+    queryClient.setQueryData<Reading>(['readings', String(id)], (current) => current && { ...current, finished })
+    queryClient.setQueryData<ReadingTitle[]>(['readings'], (titles) => titles?.map((title) => (title.id === id ? { ...title, finished } : title)))
+    saveLater(finishPath(id), finished ? 'PUT' : 'DELETE', undefined, () => queryClient.invalidateQueries({ queryKey: ['readings'] }))
   }
 }
 

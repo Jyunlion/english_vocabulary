@@ -83,7 +83,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
     isHearingFirst && hearing,
     terms.related.length > 0 && {
       name: 'related',
-      lead: `${wasPractised('related') ? '還沒記得的衍生字和同義字還有' : '學過的單字還附了衍生字和同義字'}${hasMoreTerms ? `，有 ${terms.waiting} 個可以練` : ''}。`,
+      lead: `${wasPractised('related') ? '還沒記得的衍生字和同義字還有' : '學過的單字還附了變化出來的字（衍生字）和意思相同的字（同義字）'}${hasMoreTerms ? `，有 ${terms.waiting} 個可以練` : ''}。`,
       action: `${hasMoreTerms ? '先練' : '練這'} ${terms.related.length} 個`,
       to: '/practice/related',
     },

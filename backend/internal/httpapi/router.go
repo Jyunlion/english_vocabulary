@@ -80,6 +80,7 @@ func NewRouter(options Options) http.Handler {
 	private.HandleFunc("GET /api/readings/{id}", contents.reading)
 	private.HandleFunc("DELETE /api/readings/{id}", contents.deleteArticle)
 	private.HandleFunc("PUT /api/readings/{id}/finished", studies.finishReading)
+	private.HandleFunc("DELETE /api/readings/{id}/finished", studies.reopenReading)
 	private.HandleFunc("GET /api/readings/{id}/words", studies.readingWords)
 	private.HandleFunc("GET /api/imports", contents.lastImport)
 	private.HandleFunc("POST /api/imports", contents.importWords)

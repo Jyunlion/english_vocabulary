@@ -48,11 +48,26 @@ func (s *Service) UndoPractice(ctx context.Context, id uuid.UUID) error {
 }
 
 func (s *Service) FinishReading(ctx context.Context, id int64) error {
-	isFirstTime, err := s.book.FinishReading(ctx, id)
+	isFirstTime, err := s.book.FinishReading(ctx, id, s.now())
 	if err != nil || !isFirstTime {
 		return err
 	}
 	return s.store.addActivity(ctx, Activity{ID: uuid.New(), Kind: Reading, DoneOn: s.Today()})
+}
+
+func (s *Service) ReopenReading(ctx context.Context, id int64) error {
+	return pgx.BeginFunc(ctx, s.store.pool, func(tx pgx.Tx) error {
+		finishedAt, err := s.book.ReopenReading(ctx, tx, id)
+		if err != nil || finishedAt == nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			DELETE FROM activities
+			WHERE id = (SELECT id FROM activities WHERE kind = $1 AND done_on = $2 LIMIT 1)`, Reading, studyDay(*finishedAt, s.zone)); err != nil {
+			return fmt.Errorf("remove the activity of reading %d: %w", id, err)
+		}
+		return nil
+	})
 }
 
 func (s *Store) addActivity(ctx context.Context, activity Activity) error {

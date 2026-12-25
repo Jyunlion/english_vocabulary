@@ -29,7 +29,7 @@ export function PracticeOffer({ summary }: { summary: Summary }) {
         </Button>
         {offers.length > 1 && (
           <Button variant="ghost" className="h-12 text-base" onClick={() => pass(offer.name)}>
-            換一個
+            換一種練習
           </Button>
         )}
         {offers.length > 1 && (

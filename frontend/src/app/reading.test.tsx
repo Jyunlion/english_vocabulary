@@ -194,6 +194,26 @@ test('a story left halfway is offered again where it was left', async () => {
   expect(localStorage.getItem('reading-started')).toBeNull()
 })
 
+test('a story marked as read by mistake can be opened again', async () => {
+  replies['GET /api/readings/3'] = [quizStory, { ...quizStory, finished: true }, quizStory].map((body) => ({ status: 200, body }))
+  replies['PUT /api/readings/3/finished'] = [{ status: 204 }]
+  replies['DELETE /api/readings/3/finished'] = [{ status: 204 }]
+  open('/readings/3')
+  await userEvent.click(await screen.findByRole('button', { name: '讀完了' }))
+  expect(screen.getByText('讀過了')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '復原' }))
+  expect(screen.getByText('讀過了')).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '復原' }))
+  expect(screen.getByRole('button', { name: '讀完了' })).toBeInTheDocument()
+  await waitFor(() => expect(changesSent()).toEqual(['PUT /api/readings/3/finished', 'DELETE /api/readings/3/finished']))
+  cleanup()
+  replies['GET /api/readings/3'] = [{ status: 200, body: { ...quizStory, finished: true } }]
+  open('/readings/3')
+  expect(await screen.findByText('讀過了')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '復原' })).not.toBeInTheDocument()
+})
+
 test('questions left halfway are listed on the start page', async () => {
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [{ ...quizStory, finished: true }] } }]
   replies['GET /api/readings/3'] = [{ status: 200, body: quizStory }]
