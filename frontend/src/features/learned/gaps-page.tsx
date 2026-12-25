@@ -82,7 +82,7 @@ function Gaps({ readingId, paragraphs, gaps, isFinished, leaveTo }: GapsProps) {
           right={gaps.map(({ answer }) => answer)}
           chosen={attempt.answers}
           leaveTo={leaveTo}
-          onRepeat={() => update(startGaps(gaps))}
+          onRepeat={() => update({ ...startGaps(gaps), isAgain: true })}
         />
       ) : (
         <BlankFilling

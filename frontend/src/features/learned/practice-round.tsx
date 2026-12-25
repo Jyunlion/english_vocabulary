@@ -166,7 +166,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
         label="練習進度"
         done={total - pending.length + (asksOnlyUse ? askedAgain / 2 : 0)}
         total={total}
-        remaining={current ? (asksOnlyUse ? questionsLeft(pending.length - askedAgain, askedAgain) : `還剩 ${pending.length} 個`) : null}
+        remaining={current ? questionsLeft(pending.length - askedAgain, askedAgain) : null}
         onUndo={clue && (picked || steps.length > 0) ? undo : null}
       />
       {current && !clue && (

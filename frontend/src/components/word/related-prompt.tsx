@@ -42,7 +42,7 @@ export function RelatedDetail({ term, origin, senses }: Props) {
           {origin.headword}
         </p>
         <Senses senses={origin.senses} className="mt-1 mb-4 text-lg" />
-        <WordParts parts={origin.parts} headword={origin.headword} />
+        <OriginParts origin={origin} />
       </div>
     </div>
   )
@@ -58,12 +58,22 @@ export function RelatedOrigin({ term, origin }: Omit<Props, 'senses'>) {
         </strong>
         {shortMeaning(origin.senses)}
       </p>
-      {origin.parts && (
-        <div className="mt-3">
-          <WordParts parts={origin.parts} headword={origin.headword} />
-        </div>
-      )}
+      <OriginParts origin={origin} />
       <ReadAloudButton text={term} label="聽發音" />
+    </div>
+  )
+}
+
+function OriginParts({ origin: { headword, parts } }: { origin: Origin }) {
+  if (!parts?.length) return null
+  return (
+    <div className="mt-3">
+      <p className="mb-2">
+        把{' '}
+        <strong lang="en">{headword}</strong>{' '}
+        拆開來看：
+      </p>
+      <WordParts parts={parts} headword={headword} />
     </div>
   )
 }

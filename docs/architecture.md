@@ -73,7 +73,7 @@ erDiagram
 | `book` | `new_sentences`、`word_patterns`、`word_collocations`、`word_forms`、`near_synonyms`、`mix_ups`、`word_origins`、`glosses`、`word_frequencies` | 練習用的新句子、單字常接的介系詞、常一起用的字、詞性變化題、意思相近的單字、拼法很像的單字怎麼分（同組的 `group_number` 相同）、拆解的意思怎麼變成單字的意思、常用字的簡單意思 |
 | `book` | `last_import` | 只有一列，單字檔上次匯入的時間 |
 | `study` | `cards`、`reviews` | 學習狀態與每次評分 |
-| `study` | `study_settings` | 只有一列，每天個數與備份日期 |
+| `study` | `study_settings` | 只有一列，每天個數、考試日期、打算一週來幾天與備份日期 |
 | `study` | `word_notes`、`word_pairs` | 自己的記法、會搞混的一對單字 |
 | `study` | `remembered_terms` | 記得的衍生字、同義字與字首字根 |
 | `study` | `saved_words` | 讀文章時自己收的字 |

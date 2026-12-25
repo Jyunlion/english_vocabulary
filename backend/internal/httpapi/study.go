@@ -224,39 +224,70 @@ func (h studyHandler) undoReview(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+type settingsChange struct {
+	NewPerDay       *int    `json:"newPerDay"`
+	ReviewsPerRound *int    `json:"reviewsPerRound"`
+	TargetDate      *string `json:"targetDate"`
+	DaysPerWeek     *int    `json:"daysPerWeek"`
+}
+
+func (c settingsChange) count() int {
+	count := 0
+	for _, isSet := range []bool{c.NewPerDay != nil, c.ReviewsPerRound != nil, c.TargetDate != nil, c.DaysPerWeek != nil} {
+		if isSet {
+			count++
+		}
+	}
+	return count
+}
+
 func (h studyHandler) updateSettings(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		NewPerDay       *int `json:"newPerDay"`
-		ReviewsPerRound *int `json:"reviewsPerRound"`
-	}
-	if !readJSON(w, r, &body) {
+	var change settingsChange
+	if !readJSON(w, r, &change) {
 		return
 	}
-	if body.ReviewsPerRound != nil && body.NewPerDay == nil {
-		h.updateReviewsPerRound(w, r, *body.ReviewsPerRound)
+	if change.count() != 1 {
+		writeProblem(w, http.StatusUnprocessableEntity, "一次只能改一項設定。")
 		return
 	}
-	if body.NewPerDay == nil || body.ReviewsPerRound != nil || *body.NewPerDay < 0 || *body.NewPerDay > study.MaxNewPerDay {
-		writeProblem(w, http.StatusUnprocessableEntity, fmt.Sprintf("每天新單字要在 0 到 %d 個之間。", study.MaxNewPerDay))
+	save, problem := h.settingSaver(change)
+	if problem != "" {
+		writeProblem(w, http.StatusUnprocessableEntity, problem)
 		return
 	}
-	if err := h.study.SetNewPerDay(r.Context(), *body.NewPerDay); err != nil {
+	if err := save(r.Context()); err != nil {
 		writeStudyError(w, r, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h studyHandler) updateReviewsPerRound(w http.ResponseWriter, r *http.Request, count int) {
-	if count < study.MinReviewsPerRound || count > study.MaxReviewsPerRound {
-		writeProblem(w, http.StatusUnprocessableEntity, fmt.Sprintf("每輪複習要在 %d 到 %d 個之間。", study.MinReviewsPerRound, study.MaxReviewsPerRound))
-		return
+func (h studyHandler) settingSaver(change settingsChange) (save func(context.Context) error, problem string) {
+	switch {
+	case change.NewPerDay != nil:
+		if *change.NewPerDay < 0 || *change.NewPerDay > study.MaxNewPerDay {
+			return nil, fmt.Sprintf("每天新單字要在 0 到 %d 個之間。", study.MaxNewPerDay)
+		}
+		return func(ctx context.Context) error { return h.study.SetNewPerDay(ctx, *change.NewPerDay) }, ""
+	case change.ReviewsPerRound != nil:
+		if *change.ReviewsPerRound < study.MinReviewsPerRound || *change.ReviewsPerRound > study.MaxReviewsPerRound {
+			return nil, fmt.Sprintf("每輪複習要在 %d 到 %d 個之間。", study.MinReviewsPerRound, study.MaxReviewsPerRound)
+		}
+		return func(ctx context.Context) error { return h.study.SetReviewsPerRound(ctx, *change.ReviewsPerRound) }, ""
+	case change.DaysPerWeek != nil:
+		if *change.DaysPerWeek < 1 || *change.DaysPerWeek > 7 {
+			return nil, "一週的天數要是 1 到 7。"
+		}
+		return func(ctx context.Context) error { return h.study.SetDaysPerWeek(ctx, *change.DaysPerWeek) }, ""
+	case *change.TargetDate == "":
+		return func(ctx context.Context) error { return h.study.SetTarget(ctx, nil) }, ""
+	default:
+		day, err := time.Parse(time.DateOnly, *change.TargetDate)
+		if err != nil {
+			return nil, "日期的格式不正確。"
+		}
+		return func(ctx context.Context) error { return h.study.SetTarget(ctx, &day) }, ""
 	}
-	if err := h.study.SetReviewsPerRound(r.Context(), count); err != nil {
-		writeStudyError(w, r, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h studyHandler) readings(w http.ResponseWriter, r *http.Request) {

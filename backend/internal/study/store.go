@@ -176,6 +176,29 @@ func (s *Store) settings(ctx context.Context) (settings, error) {
 	return saved, nil
 }
 
+func (s *Store) examPlan(ctx context.Context) (examPlan, error) {
+	var saved examPlan
+	err := s.pool.QueryRow(ctx, `SELECT target_on, days_per_week FROM study_settings`).Scan(&saved.targetOn, &saved.daysPerWeek)
+	if err != nil {
+		return examPlan{}, fmt.Errorf("read exam plan: %w", err)
+	}
+	return saved, nil
+}
+
+func (s *Store) setTarget(ctx context.Context, day *time.Time) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET target_on = $1`, day); err != nil {
+		return fmt.Errorf("save target: %w", err)
+	}
+	return nil
+}
+
+func (s *Store) setDaysPerWeek(ctx context.Context, count int) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET days_per_week = $1`, count); err != nil {
+		return fmt.Errorf("save days per week: %w", err)
+	}
+	return nil
+}
+
 func (s *Store) setReviewsPerRound(ctx context.Context, count int) error {
 	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET reviews_per_round = $1`, count); err != nil {
 		return fmt.Errorf("save settings: %w", err)

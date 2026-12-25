@@ -6,10 +6,11 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
-import { keptTargetDate } from '@/lib/target-date'
+import { targetDateOf } from '@/lib/target-date'
 import { describeJourney, describeRecentGains, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, type Summary } from '@/lib/summary'
 import { FinishComparison } from './finish-comparison'
 import { shortDate } from './finish-target'
+import { useShareTargetDate } from './use-exam-plan'
 
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
 const reviewsPerRoundChoices = [20, 30, 40, 50]
@@ -88,10 +89,11 @@ function DailyAmount({ summary }: { summary: Summary }) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['summary'] }),
   })
   const [isOpen, setIsOpen] = useState(false)
+  useShareTargetDate(summary)
   const { newPerDay, reviewsPerRound } = { ...summary, ...(save.isPending ? save.variables : {}) }
   const hasNewWords = summary.notIntroduced > 0
   const newWords = Math.min(newPerDay, summary.notIntroduced)
-  const target = keptTargetDate()
+  const target = targetDateOf(summary)
   return (
     <details className="group/fold mt-5 border-y" onToggle={(event) => setIsOpen(event.currentTarget.open)}>
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">

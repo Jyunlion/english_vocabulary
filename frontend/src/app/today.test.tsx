@@ -1,4 +1,4 @@
-import { fireEvent, cleanup, screen } from '@testing-library/react'
+import { fireEvent, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { answer, keepPractice, startPractice } from '@/features/learned/kept-practice'
@@ -227,6 +227,7 @@ test('a day to aim for shows how many words are learned before it', async () => 
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-10', newPerDay: 10, reviewsPerRound: 40, notIntroduced: 300, daysToFinish: 40 } }]
   replies['GET /api/finish-options?daysPerWeek=7'] = [{ status: 200, body: { newPerDay: [{ count: 10, days: 40 }], reviewsPerRound: [{ count: 40, days: 40 }] } }]
   replies['GET /api/finish-options?daysPerWeek=7&target=2026-04-01'] = [{ status: 200, body }]
+  replies['PUT /api/settings'] = [{ status: 204 }]
   open('/')
   await userEvent.click(await screen.findByText('調整每天的份'))
   fireEvent.change(await screen.findByLabelText('有考試或目標日期'), { target: { value: '2026-04-01' } })
@@ -234,15 +235,44 @@ test('a day to aim for shows how many words are learned before it', async () => 
   expect(screen.getAllByRole('columnheader', { name: '4/1 前學過' })).toHaveLength(2)
   expect(screen.getAllByRole('row', { name: /約 850 個/ })).toHaveLength(2)
   expect(screen.getByText(/^照現在的個數，4\/1 前大約學過 850 個，還差 .*每天新單字改成 20 個就學得完整本。$/)).toBeInTheDocument()
-  replies['PUT /api/settings'] = [{ status: 204 }]
   await userEvent.click(screen.getByRole('button', { name: '每天新單字改成 20 個' }))
-  expect(requests.find(({ key }) => key === 'PUT /api/settings')?.body).toEqual({ newPerDay: 20 })
+  expect(requests.filter(({ key }) => key === 'PUT /api/settings').map(({ body }) => body)).toEqual([{ targetDate: '2026-04-01' }, { newPerDay: 20 }])
   cleanup()
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-10', newPerDay: 10, reviewsPerRound: 40, notIntroduced: 300, daysToFinish: 40, targetDate: '2026-04-01' } }]
   open('/')
   await userEvent.click(await screen.findByText('調整每天的份，看 4/1 前學不學得完'))
   expect(await screen.findByLabelText('有考試或目標日期')).toHaveValue('2026-04-01')
   await userEvent.click(screen.getByRole('button', { name: '清除' }))
   expect(await screen.findByRole('row', { name: /10 個 2026 年 4 月中旬/ })).toBeInTheDocument()
+})
+
+test('the comparison starts from how often someone really came', async () => {
+  const body = { newPerDay: [{ count: 10, days: 70 }], reviewsPerRound: [{ count: 40, days: 70 }] }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, notIntroduced: 300, activeLately: 34, latelyDays: 56 } }]
+  replies['GET /api/finish-options?daysPerWeek=4'] = [{ status: 200, body }]
+  replies['GET /api/finish-options?daysPerWeek=6'] = [{ status: 200, body }]
+  replies['PUT /api/settings'] = [{ status: 204 }]
+  open('/')
+  await userEvent.click(await screen.findByText('調整每天的份'))
+  expect(await screen.findByRole('option', { name: '一週來 4 天（最近大約這樣）' })).toHaveProperty('selected', true)
+  await userEvent.selectOptions(screen.getByLabelText('我打算'), '一週來 6 天')
+  expect(requests.find(({ key }) => key === 'PUT /api/settings')?.body).toEqual({ daysPerWeek: 6 })
+})
+
+test('an exam date kept on one device is shared with the others', async () => {
+  localStorage.setItem('target-date', '2099-03-14')
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, notIntroduced: 300 } }]
+  replies['PUT /api/settings'] = [{ status: 204 }]
+  open('/')
+  expect(await screen.findByText('調整每天的份，看 3/14 前學不學得完')).toBeInTheDocument()
+  await waitFor(() => expect(requests.find(({ key }) => key === 'PUT /api/settings')?.body).toEqual({ targetDate: '2099-03-14' }))
+  await waitFor(() => expect(localStorage.getItem('target-date')).toBeNull())
+})
+
+test('fewer new words than chosen are explained after some were learned', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, toRecall: 0, newInRound: 4, newGoal: 14, newPerDay: 15, introducedToday: 10, knownToday: 0, reviewedToday: 50, extraRound: false, roundFinished: false } }]
+  open('/')
+  expect(await screen.findByText('等著複習的比較多，今天的新單字從 15 個減為 14 個。')).toBeInTheDocument()
 })
 
 test('a reminder can skip the days without time', async () => {

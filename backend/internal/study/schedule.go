@@ -91,6 +91,11 @@ type settings struct {
 	reviewsPerRound int
 }
 
+type examPlan struct {
+	targetOn    *time.Time
+	daysPerWeek *int
+}
+
 func newWordGoal(s settings, backlog, unseen int) int {
 	tooMany := noNewWordsRounds * s.reviewsPerRound
 	if unseen <= lastWords && backlog < tooMany {
