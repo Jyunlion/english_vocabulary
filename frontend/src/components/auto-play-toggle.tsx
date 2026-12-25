@@ -15,7 +15,7 @@ export function AutoPlayToggle() {
           setOn(event.target.checked)
         }}
       />
-      看到答案時自動播放發音
+      新單字和看答案時，自動念發音
     </Label>
   )
 }

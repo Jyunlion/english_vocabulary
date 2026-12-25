@@ -196,7 +196,7 @@ test('the pronunciation plays with the answer once auto play is turned on', asyn
   const spoken = { ...word, audio: { start: 1.5, end: 2.5 } }
   replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: spoken, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
   open('/')
-  await userEvent.click(await screen.findByRole('checkbox', { name: '看到答案時自動播放發音' }))
+  await userEvent.click(await screen.findByRole('checkbox', { name: '新單字和看答案時，自動念發音' }))
   await userEvent.click(screen.getByRole('link', { name: '開始' }))
   await screen.findByRole('heading', { name: 'refillable' })
   expect(play).not.toHaveBeenCalled()
@@ -223,12 +223,12 @@ test('playing a word for the first time offers to play the next ones by itself',
   open('/study')
   await userEvent.click(await screen.findByRole('button', { name: '播放發音' }))
   expect(screen.getByText('跟著唸出聲，之後比較容易想起來。')).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('checkbox', { name: '看到答案時自動播放發音' }))
+  await userEvent.click(screen.getByRole('checkbox', { name: '新單字和看答案時，自動念發音' }))
   expect(localStorage.getItem('auto-play-pronunciation')).toBe('on')
   cleanup()
   open('/study')
   await userEvent.click(await screen.findByRole('button', { name: '播放發音' }))
-  expect(screen.queryByRole('checkbox', { name: '看到答案時自動播放發音' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
   expect(screen.queryByText('跟著唸出聲，之後比較容易想起來。')).not.toBeInTheDocument()
 })
 

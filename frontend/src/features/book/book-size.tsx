@@ -6,7 +6,7 @@ export function BookSize({ wordCount, terms }: { wordCount: number; terms: TermC
   return (
     <details className="group/fold mb-8 border-y">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <span className="flex-1 text-lg group-open/fold:font-bold">書裡的 {counted(headwords + derivatives + synonyms)} 個字怎麼學</span>
+        <span className="flex-1 text-lg group-open/fold:font-bold">主要單字、衍生字和同義字怎麼學</span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
       </summary>
       <dl className="mt-3 mb-5 ml-4 space-y-4">

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { AffixDetail } from '@/components/word/affix-detail'
@@ -21,9 +21,6 @@ import { cn } from '@/lib/utils'
 import { AffixIntroduction } from './affix-introduction'
 import type { QueueItem, Rating } from './session'
 
-const spaceAboveFooter = 40
-const partsSpreadMs = 300
-
 export type Choice = { value: Rating; label: string; shortcut: string; hint?: string | null }
 
 export type Clue = 'word' | 'parts' | 'sentence' | 'new-sentence' | 'sound'
@@ -44,18 +41,10 @@ function exampleWithFocus({ examples }: QueueItem['word']) {
   return examples.find(({ focus }) => focus && focus.length > 0) ?? null
 }
 
-function hiddenBelow(content: HTMLElement | null, footer: HTMLElement | null) {
-  if (!content || !footer) return 0
-  return content.getBoundingClientRect().bottom - footer.getBoundingClientRect().top
-}
-
 export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, onShowWord, onLearned, onKnown, onRated }: CardProps) {
   const { word, section, mode, introduction, learnedOnPage, daysForgotten } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
-  const [meaningFirst, setMeaningFirst] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
-  const meaning = useRef<HTMLUListElement>(null)
-  const footer = useRef<HTMLElement>(null)
   const player = useClipPlayer()
   const newSentence = clue === 'new-sentence' || (withSentence && mode === 'review') ? word.newSentence : null
   const context = withSentence && !revealed ? (newSentence ?? exampleWithFocus(word)) : null
@@ -68,6 +57,8 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
 
   const isIntroduced = (mode === 'learn' || Boolean(learnedOnPage)) && Boolean(introduction)
 
+  const hasOwnDetail = Boolean(word.relatedTo || word.listedAffix || word.isSaved)
+
   const unlessDoubleTap = useDoubleTapGuard(revealed)
 
   const { play } = player
@@ -79,19 +70,6 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
     heading.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
   }, [])
-
-  useLayoutEffect(() => {
-    if (mode === 'learn' && meaning.current?.offsetHeight && hiddenBelow(meaning.current, footer.current) > -spaceAboveFooter) setMeaningFirst(true)
-  }, [mode])
-
-  useEffect(() => {
-    if (!revealed || mode === 'learn') return
-    const timer = window.setTimeout(() => {
-      const hidden = hiddenBelow(meaning.current, footer.current)
-      if (hidden > 0) window.scrollBy(0, hidden + spaceAboveFooter)
-    }, partsSpreadMs)
-    return () => window.clearTimeout(timer)
-  }, [revealed, mode])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -132,7 +110,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           {!hidesHeading && (
             <>
               <WordHeading ref={heading} word={word} player={player} offersAutoPlay />
-              {meaningFirst && <Meaning senses={word.senses} />}
+              {revealed && !hasOwnDetail && <Meaning senses={word.senses} />}
               {revealed && <WordParts parts={word.parts} headword={word.headword} />}
               {context && (
                 <p lang="en" className="text-xl leading-relaxed">
@@ -152,7 +130,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
             ) : word.isSaved ? (
               <SavedDetail word={word} />
             ) : (
-              <WordDetail word={word} player={player} meaningRef={meaning} showsMeaning={!meaningFirst} newSentence={newSentence} daysForgotten={daysForgotten} />
+              <WordDetail word={word} player={player} showsMeaning={false} newSentence={newSentence} daysForgotten={daysForgotten} />
             )}
             {isIntroduced && <p>例句裡看不懂的字，點一下就看得到意思。</p>}
             {isIntroduced && <WordPartsGuide opens="first-time" />}
@@ -169,7 +147,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           </div>
         )}
       </div>
-      <footer ref={footer} className="sticky bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-10 before:bg-linear-to-t before:from-background before:to-transparent px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
+      <footer className="sticky bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-10 before:bg-linear-to-t before:from-background before:to-transparent px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
         {player.failure && (
           <p role="alert" className="mb-3 text-destructive">
             {player.failure}

@@ -1,5 +1,5 @@
 const storageKey = 'seconds-per-step'
-const usualSeconds = 10
+const usualSeconds = 15
 const longestSeconds = 60
 const weightOfNewest = 0.05
 

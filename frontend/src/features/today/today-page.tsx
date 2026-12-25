@@ -10,7 +10,7 @@ import { fetchSession, keptSession } from '@/features/study/kept-session'
 import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { isUnreachable } from '@/lib/api'
 import { useOutdatedContent } from '@/lib/content-revision'
-import { useDeviceBackup } from '@/lib/device-backup'
+import { useDeviceBackup, useLastingStorage } from '@/lib/device-backup'
 import { studyDay } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
 import { finishedToday, inRound, isDoneForToday, keptSummary, useSummary, type Summary } from '@/lib/summary'
@@ -31,6 +31,7 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   useQuery({ queryKey: ['next-round', summary.dataUpdatedAt], queryFn: fetchSession, enabled: hasRound, retry: false, gcTime: 0 })
   useKeptTomorrow(summary)
   useOfflineCopy(summary.isSuccess && summary.data.wordCount > 0)
+  useLastingStorage(summary.isSuccess && summary.data.learnedCount > 0)
   useDeviceBackup(summary.isSuccess && summary.data.learnedCount > 0)
 
   const isOffline = stuck || summary.fetchStatus === 'paused' || isUnreachable(summary.failureReason)

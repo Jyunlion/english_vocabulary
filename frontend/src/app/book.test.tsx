@@ -64,7 +64,7 @@ test('the book explains how all of its words are learned', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', wordCount: 1898, learnedCount: 0, firmCount: 0 }] } }]
   replies['GET /api/related-terms'] = [{ status: 200, body: { ...noRelatedTerms, size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 5 } }]
   open('/book')
-  await userEvent.click(await screen.findByText('書裡的 3,181 個字怎麼學'))
+  await userEvent.click(await screen.findByText('主要單字、衍生字和同義字怎麼學'))
   expect(screen.getByText('主要單字 1,704 個')).toBeInTheDocument()
   expect(screen.getByText(/進度算 1,898 個/)).toBeInTheDocument()
   expect(screen.getByText(/已經記得 5 個/)).toBeInTheDocument()
