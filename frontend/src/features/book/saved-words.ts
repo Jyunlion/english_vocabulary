@@ -65,7 +65,7 @@ export function sentenceWith(text: string, word: string) {
   return sentences(text).find((sentence) => sentence.split(/[^A-Za-z’'-]+/).includes(word)) ?? ''
 }
 
-export function asStudied({ id, term, meaning, sentence, focus }: SavedWord): StudiedWord {
+function asStudied({ id, term, meaning, sentence, focus }: SavedWord): StudiedWord {
   return {
     id: -(firstStudiedId + id),
     headword: term,

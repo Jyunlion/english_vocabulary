@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { fromToday, useReadings } from '@/features/book/api'
+import { useReadings } from '@/features/book/api'
 import { forgetStarted, startedReading } from '@/features/book/reading-place'
-import { afterPassing, forgottenIn, keepPassedStories, nextStory, passedStories, suggestedStories } from '@/features/book/stories'
-import { type Summary } from '@/lib/summary'
+import { afterPassing, keepPassedStories, nextStory, passedStories, suggestedStories } from '@/features/book/stories'
+import type { Summary } from '@/lib/summary'
+import { StoryLink } from './story-link'
 import { TodayPractices } from './today-practices'
 
 export function NextReading({ summary }: { summary: Summary }) {
@@ -41,21 +41,7 @@ export function NextReading({ summary }: { summary: Summary }) {
       {practices}
       <section>
         <h2 className="text-xl font-bold">{started ? '上次還沒讀完的' : '用學過的單字讀一篇短文'}</h2>
-        <Link
-          to={`/readings/${next.id}`}
-          state={{ ...fromToday, resumes: started !== undefined }}
-          className="mt-3 flex min-h-11 items-center gap-3 border-y py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        >
-          <span className="flex-1">
-            <span lang="en" className="block text-lg font-bold">
-              {next.title}
-            </span>
-            {next.translation}
-            {forgottenIn(next) > 0 && <span className="block">裡面有你這兩週忘過的 {forgottenIn(next)} 個單字</span>}
-            {(next.gapCount ?? 0) > 0 && <span className="block text-muted-foreground">有段落填空 {next.gapCount} 格</span>}
-          </span>
-          <ChevronRight aria-hidden className="size-5 shrink-0" />
-        </Link>
+        <StoryLink story={next} resumes={started !== undefined} />
         <div className="mt-2 flex flex-wrap items-center gap-x-4">
           {(started || stories.length > 1) && (
             <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" onClick={pass}>
