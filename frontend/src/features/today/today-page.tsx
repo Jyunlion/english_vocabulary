@@ -11,6 +11,7 @@ import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { isUnreachable } from '@/lib/api'
 import { useOutdatedContent } from '@/lib/content-revision'
 import { useDeviceBackup } from '@/lib/device-backup'
+import { studyDay } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
 import { finishedToday, inRound, isDoneForToday, keptSummary, useSummary, type Summary } from '@/lib/summary'
 import { useReconnect } from '@/lib/use-reconnect'
@@ -35,7 +36,7 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const isOffline = stuck || summary.fetchStatus === 'paused' || isUnreachable(summary.failureReason)
   const session = isOffline ? keptSession() : null
   useReconnect(isOffline, () => void summary.refetch())
-  if (session) return <OfflineRound session={session} waiting={waiting} isExtra={isExtraRound(summary.data ?? keptSummary())} />
+  if (session) return <OfflineRound session={session} waiting={waiting} isExtra={isExtraRound(isToday(summary.data) ? summary.data : keptSummary())} />
   if (summary.isPending || (summary.isError && isUnreachable(summary.error))) {
     const last = lastKnown()
     if (last.round) return <WaitingRound session={last.round} />
@@ -61,6 +62,10 @@ function lastKnown() {
   const summary = keptSummary()
   if (session && session.pending.length > 0 && !isExtraRound(summary)) return { round: session }
   return { summary: summary && (!session || isExtraRound(summary) || inRound(summary) === 0) ? summary : null }
+}
+
+function isToday(summary?: Summary): summary is Summary {
+  return summary?.date === studyDay()
 }
 
 function isExtraRound(summary: Summary | null) {

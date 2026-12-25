@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { lookupText, useMarkFinished, useReading, useReadingWords, type Paragraph, type StudiedWord } from '@/features/book/api'
@@ -62,6 +62,7 @@ function started({ readingId, paragraphs, words, others, fewest }: Material, isA
 function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) {
   const markFinished = useMarkFinished()
   const [round, setRound] = useState(() => resumed(material) ?? started(material))
+  const latest = useRef(round?.attempt)
   if (!round) {
     return (
       <div className="px-5 py-6">
@@ -75,8 +76,17 @@ function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) 
   const left = attempt.checked ? 0 : emptyPlaces(attempt.answers).length
 
   function update(next: Attempt) {
-    setRound({ cloze, attempt: next })
+    show({ cloze, attempt: next })
     keepCloze(readingId, next)
+  }
+
+  function show(next: typeof round) {
+    latest.current = next?.attempt
+    setRound(next)
+  }
+
+  function markScheduled() {
+    if (latest.current === attempt) update({ ...attempt, isScheduled: true })
   }
 
   function check() {
@@ -96,7 +106,7 @@ function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) 
         onUndo={null}
       />
       {attempt.checked ? (
-        <Result cloze={cloze} attempt={attempt} paragraphs={paragraphs} leaveTo={leaveTo} onRepeat={() => setRound(started(material, true))} onScheduled={() => update({ ...attempt, isScheduled: true })} />
+        <Result cloze={cloze} attempt={attempt} paragraphs={paragraphs} leaveTo={leaveTo} onRepeat={() => show(started(material, true))} onScheduled={markScheduled} />
       ) : (
         <Answering cloze={cloze} attempt={attempt} paragraphs={paragraphs} onChanged={update} onChecked={check} />
       )}
