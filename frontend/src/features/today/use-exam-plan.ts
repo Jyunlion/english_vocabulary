@@ -9,6 +9,7 @@ type PlanChange = { targetDate: string } | { daysPerWeek: number }
 export function useSaveExamPlan() {
   const queryClient = useQueryClient()
   return useMutation({
+    scope: { id: 'exam-plan' },
     mutationFn: async (change: PlanChange) => {
       await api('/settings', 'PUT', change)
       if ('targetDate' in change) forgetDeviceTargetDate()

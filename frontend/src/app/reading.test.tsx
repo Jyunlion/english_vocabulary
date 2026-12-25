@@ -1,6 +1,6 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
 import { answer, keepPractice, readingPath, startPractice } from '@/features/learned/kept-practice'
 import { word, summary, replies, requests, changesSent, answersCounted, open, pastDoubleTap, quizStory } from './app-test-kit'
@@ -355,6 +355,31 @@ test('the blanks of a story are filled from a word bank, left, checked once and 
   expect(answersCounted()).toBe(5)
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '再做一次' }))
+  expect(screen.getAllByRole('button', { name: /還沒填$/ })).toHaveLength(5)
+}, 15_000)
+
+test('blanks started again are kept when the words of the last try are scheduled late', async () => {
+  offerCloze()
+  replies['POST /api/reviews'] = [{ status: 204 }]
+  open('/readings/3')
+  await userEvent.click(await screen.findByRole('link', { name: '做文意選填' }))
+  await pastDoubleTap()
+  await userEvent.click(await screen.findByRole('button', { name: '對答案' }))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '直接對答案' }))
+  const answered = globalThis.fetch
+  let release = () => {}
+  const isAnswered = new Promise<void>((resolve) => (release = resolve))
+  vi.stubGlobal('fetch', async (...request: Parameters<typeof fetch>) => {
+    if (String(request[0]).endsWith('/reviews/tomorrow')) await isAnswered
+    return answered(...request)
+  })
+  await userEvent.click(screen.getByRole('button', { name: '明天複習填錯的 5 個' }))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '再做一次' }))
+  release()
+  await waitFor(() => expect(requests.some(({ key }) => key === 'POST /api/reviews/tomorrow')).toBe(true))
+  await pastDoubleTap()
   expect(screen.getAllByRole('button', { name: /還沒填$/ })).toHaveLength(5)
 }, 15_000)
 
