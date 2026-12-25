@@ -7,6 +7,7 @@ import { ProblemReport } from '@/components/problem-report'
 import { Button } from '@/components/ui/button'
 import { renewOfflineCopy } from '@/features/book/offline-copy'
 import { api } from '@/lib/api'
+import { useLastImport } from '@/lib/content-revision'
 import { forgetOldGlosses } from '@/lib/glosses'
 import { useSummary } from '@/lib/summary'
 import { openArchives } from './archives'
@@ -14,7 +15,6 @@ import { ProgressBackup } from './progress-backup'
 import { runUploads, sortFiles, type Upload } from './uploads'
 
 type AudioTrack = { track: number; hash: string }
-type LastImport = { glossCount: number; importedAt: string | null }
 type Failure = { upload: Upload; message: string }
 type Run = { isUpdate: boolean; total: number; finished: number; words: number; readings: number; affixes: number; guides: number; sentences: number; patterns: number; collocations: number; wordForms: number; nearSynonyms: number; mixUps: number; origins: number; glosses: number; frequencies: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
 
@@ -50,7 +50,7 @@ export function ImportPage() {
 
 function ContentImport({ wordCount }: { wordCount: number }) {
   const audio = useQuery({ queryKey: ['audio'], queryFn: () => api<{ tracks: AudioTrack[] }>('/audio') })
-  const { data: last } = useQuery({ queryKey: ['imports'], queryFn: () => api<LastImport>('/imports') })
+  const { data: last } = useLastImport()
   return (
     <section>
       <h2 className="text-xl font-bold">匯入內容</h2>

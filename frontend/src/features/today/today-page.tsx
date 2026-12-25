@@ -14,6 +14,7 @@ import { useReconnect } from '@/lib/use-reconnect'
 import { Assignment } from './assignment'
 import { Attendance } from './attendance'
 import { BookProgress } from './book-progress'
+import { ContentUpdate } from './content-update'
 import { HomeScreenHint } from './home-screen-hint'
 import { NextReading } from './next-reading'
 import { Preferences } from './preferences'
@@ -82,6 +83,7 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
       <Assignment summary={summary} />
       {summary.learnedCount === 0 && <TextSizeSelect />}
       <NextReading summary={summary} />
+      <ContentUpdate />
       <Attendance summary={summary} />
       {!isFinishDay && <BookProgress summary={summary} />}
       {summary.learnedCount > 0 && <HomeScreenHint />}

@@ -122,6 +122,7 @@ beforeEach(() => {
     'DELETE /api/practice-answers': [{ status: 204 }],
     'GET /api/summary': [{ status: 200, body: summary }],
     'GET /api/readings': [{ status: 200, body: { readings: [] } }],
+    'GET /api/imports': [{ status: 200, body: { glossCount: 1, importedAt: '2100-01-01T00:00:00Z' } }],
     'GET /api/glosses': [{ status: 200, body: { glosses: { pen: '筆' } } }],
     'GET /api/saved-words': [{ status: 200, body: { words: [] } }],
     'GET /api/exam-results': [{ status: 200, body: { results: [] } }],
