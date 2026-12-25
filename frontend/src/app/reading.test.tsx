@@ -135,6 +135,18 @@ test('practice after a pasted article asks the learned and the kept words, not t
   expect(asked.toSorted()).toEqual(['pens', 'refillable'])
 })
 
+test('the meaning used in the story comes first and is kept that way', async () => {
+  const story = { id: 9, title: 'Money', translation: '錢', page: 0, extra: true, own: false, finished: false, paragraphs: [{ text: 'He paid with an old note.', translation: '他用一張舊鈔票付錢。', focus: [] }] }
+  replies['GET /api/readings/9'] = [{ status: 200, body: story }]
+  replies['GET /api/glosses'] = [{ status: 200, body: { glosses: { note: '筆記；鈔票' } } }]
+  replies['PUT /api/saved-words/note'] = [{ status: 204 }]
+  open('/readings/9')
+  await userEvent.click(await screen.findByText('note'))
+  expect(screen.getByText('鈔票').parentElement).toHaveTextContent('鈔票其他意思：筆記')
+  await userEvent.click(await screen.findByRole('button', { name: '加入練習' }))
+  await waitFor(() => expect(requests.find(({ key }) => key === 'PUT /api/saved-words/note')?.body).toMatchObject({ meaning: '鈔票；筆記' }))
+})
+
 test('a plain word in a pasted article can be kept and practised', async () => {
   const article = { id: 9, title: 'News', translation: '', page: 0, extra: true, own: true, finished: false, paragraphs: [{ text: 'It was late. My pen is refillable.', translation: '', focus: ['refillable'] }] }
   replies['GET /api/readings/9'] = [{ status: 200, body: article }]
