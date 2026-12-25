@@ -1,14 +1,14 @@
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { KeptDetails } from '@/components/kept-details'
-import { useSummary } from '@/lib/summary'
+import { keptSummary, useSummary } from '@/lib/summary'
 import { savedPlace } from './reading-place'
 import { isEpisode, serialTitle, shownEpisodes, splitByKind } from './stories'
 import { useAffixes, useGuides, useReadings, type ReadingTitle } from './api'
 
 export function ReadingLists() {
   const { data: readings = [] } = useReadings()
-  const { data: summary } = useSummary()
+  const { data: summary = keptSummary() } = useSummary()
   const { data: affixes = [] } = useAffixes()
   const { data: guides = [] } = useGuides()
   const extra = readings.filter((reading) => reading.extra)
@@ -55,7 +55,13 @@ export function ReadingLists() {
       )}
       <ReadingList title="書裡的短文" readings={book} />
       {splitByKind(extra).map(({ title, stories }) => (
-        <ReadingList key={title} title={title} readings={title === serialTitle ? shownEpisodes(stories) : stories} total={stories.length} learnedThroughPage={summary?.learnedThroughPage} />
+        <ReadingList
+          key={title}
+          title={title}
+          readings={title === serialTitle ? shownEpisodes(stories) : stories}
+          total={stories.length}
+          learnedThroughPage={summary?.learnedThroughPage ?? (title === serialTitle ? 0 : undefined)}
+        />
       ))}
       <ReadingList title="我的文章" readings={own} />
       <Link

@@ -344,7 +344,7 @@ function NextStory({ isAfterEpisode = false }: { isAfterEpisode?: boolean }) {
       {isAfterEpisode && <AwaitedEpisode readings={readings} learnedThroughPage={summary.learnedThroughPage} className="mt-6 text-lg" />}
       {next && (
         <p className="mt-6">
-          {isEpisode(next) ? '接著讀下一集：' : '再讀一篇：'}
+          {isAfterEpisode && isEpisode(next) ? '接著讀下一集：' : '再讀一篇：'}
           <Link to={`/readings/${next.id}`} lang="en" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
             {next.title}
           </Link>
