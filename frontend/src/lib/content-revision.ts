@@ -4,8 +4,8 @@ import { api } from '@/lib/api'
 
 export type LastImport = { glossCount: number; importedAt: string | null }
 
-export const contentRevisedAt = '2026-12-25T04:46:00Z'
-export const contentNews = ['單字卡多一句說明，講拆開的部分怎麼變成這個意思', '多 25 篇簡單短文，學到哪裡都有得讀', '更多閱讀測驗、段落填空、介系詞和搭配的題目', '點短文裡的字，看到的意思更完整', '改正書裡 45 句例句的翻譯，或加上說明']
+export const contentRevisedAt = '2026-12-25T05:23:00Z'
+export const contentNews = ['單字卡多一句說明，講拆開的部分怎麼變成這個意思', '多 25 篇簡單短文，學到哪裡都有得讀', '更多閱讀測驗、段落填空、介系詞、搭配和意思相近的題目', '點短文裡的字，看到的意思更完整', '改正書裡 45 句例句的翻譯，或加上說明']
 const storageKey = 'content-revision-seen'
 
 function rememberSeen() {
