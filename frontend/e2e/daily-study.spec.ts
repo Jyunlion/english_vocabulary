@@ -86,6 +86,10 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await page.getByRole('link', { name: '回今天' }).click()
   await expect(page.getByRole('heading', { name: '今天的份做完了' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Five Samples/ })).toBeHidden()
+
+  await page.getByRole('link', { name: '讀第 1 集' }).click()
+  await page.getByRole('button', { name: '讀完了' }).click()
+  await expect(page.getByText('連載小說第 2 集：再學會 4 個單字就能讀。')).toBeVisible()
 })
 
 test('derivatives picked without a connection are remembered afterwards', async ({ page, context }) => {

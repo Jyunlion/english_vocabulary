@@ -44,6 +44,13 @@ const content = {
       extra: true,
       paragraphs: [{ text: 'I kept samplec in a box.', translation: '我把樣本放在盒子裡。', focus: ['samplec'] }],
     },
+    ...[3, 9].map((page, index) => ({
+      title: `The Sample ${index + 1}: A Door`,
+      translation: `樣本 ${index + 1}：一扇門（連載）`,
+      page,
+      extra: true,
+      paragraphs: [{ text: 'The door was open.', translation: '門開著。', focus: [] }],
+    })),
   ],
 }
 

@@ -1,4 +1,4 @@
-import { useState, type Ref } from 'react'
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Highlighted } from '@/components/word/highlighted'
 import { PlayButton } from '@/components/word/play-button'
@@ -15,11 +15,11 @@ import type { Passage } from '@/lib/sense-here'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { useWordNote } from '@/lib/use-word-note'
 
-type Props = { word: Word; player: ClipPlayer; meaningRef?: Ref<HTMLUListElement>; showsMeaning?: boolean; newSentence?: Word['newSentence']; daysForgotten?: number }
+type Props = { word: Word; player: ClipPlayer; showsMeaning?: boolean; newSentence?: Word['newSentence']; daysForgotten?: number }
 
 const hardToKeepDays = 3
 
-export function WordDetail({ word, player, meaningRef, showsMeaning = true, newSentence, daysForgotten = 0 }: Props) {
+export function WordDetail({ word, player, showsMeaning = true, newSentence, daysForgotten = 0 }: Props) {
   const [note, setNote] = useWordNote(word)
   const { pathname } = useLocation()
   const glosses = useGlosses()
@@ -34,7 +34,7 @@ export function WordDetail({ word, player, meaningRef, showsMeaning = true, newS
     <div className="space-y-7">
       {(showsMeaning || word.origin) && (
         <div className="space-y-2">
-          {showsMeaning && <Meaning ref={meaningRef} senses={word.senses} />}
+          {showsMeaning && <Meaning senses={word.senses} />}
           {word.origin && <p className="leading-relaxed">{word.origin}</p>}
         </div>
       )}
@@ -179,9 +179,9 @@ export function WordDetail({ word, player, meaningRef, showsMeaning = true, newS
   )
 }
 
-export function Meaning({ senses, ref }: { senses: Word['senses']; ref?: Ref<HTMLUListElement> }) {
+export function Meaning({ senses }: { senses: Word['senses'] }) {
   return (
-    <ul ref={ref} className="space-y-1 text-xl font-bold">
+    <ul className="space-y-1 text-xl font-bold">
       {senses.map((sense, index) => (
         <li key={index}>
           <PartOfSpeech value={sense.partOfSpeech} />

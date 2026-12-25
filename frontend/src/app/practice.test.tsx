@@ -50,7 +50,7 @@ test('an interrupted day shows what is left without mixing just learned words in
     { status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 6, toRecall: 4, introducedToday: 4, reviewedToday: 3 } },
   ]
   open('/')
-  expect(await screen.findByRole('heading', { name: '學 6 個新單字，回想看過的 4 個' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: '學 6 個新單字，回想上次看過的 4 個' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: '繼續' })).toBeInTheDocument()
 })
 

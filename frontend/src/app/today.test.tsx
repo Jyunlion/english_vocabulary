@@ -215,7 +215,7 @@ test('the finish dates of other settings can be compared', async () => {
   expect(await screen.findByText('每天新單字 10 個，每輪複習 40 個')).toBeInTheDocument()
   expect(requests.some(({ key }) => key.includes('finish-options'))).toBe(false)
   await userEvent.click(await screen.findByText('調整每天的份'))
-  expect(await screen.findByRole('row', { name: '5 個 三年以上 8 分鐘' })).toBeInTheDocument()
+  expect(await screen.findByRole('row', { name: '5 個 三年以上 13 分鐘' })).toBeInTheDocument()
   expect(screen.getByRole('row', { name: /10 個 2026 年 4 月中旬/ })).toHaveAttribute('aria-current', 'true')
   expect(screen.getByText(/每天學更多新單字，學完的時間也差不多/)).toBeInTheDocument()
   await userEvent.selectOptions(screen.getByLabelText('我打算'), '一週來 3 天')

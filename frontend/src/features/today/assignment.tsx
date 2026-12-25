@@ -61,7 +61,7 @@ export function Assignment({ summary }: { summary: Summary }) {
   const parts = [
     summary.reviewsInRound > 0 && `複習 ${summary.reviewsInRound} 個`,
     summary.newInRound > 0 && `學 ${summary.newInRound} 個新單字`,
-    summary.toRecall > 0 && `回想看過的 ${summary.toRecall} 個`,
+    summary.toRecall > 0 && `回想上次看過的 ${summary.toRecall} 個`,
   ]
   return (
     <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
