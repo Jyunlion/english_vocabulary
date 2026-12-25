@@ -262,9 +262,10 @@ type BlankResultProps = {
   leaveTo: string
   onRepeat: () => void
   renderMarked?: (text: string) => ReactNode
+  children?: ReactNode
 }
 
-export function BlankResult({ hint, paragraphs, right, chosen, leaveTo, onRepeat, renderMarked }: BlankResultProps) {
+export function BlankResult({ hint, paragraphs, right, chosen, leaveTo, onRepeat, renderMarked, children }: BlankResultProps) {
   const heading = useTopOfScreen()
   const unlessDoubleTap = useDoubleTapGuard(right.join())
   const total = right.length
@@ -296,6 +297,7 @@ export function BlankResult({ hint, paragraphs, right, chosen, leaveTo, onRepeat
           <Button variant="outline" className={resultButton} onClick={unlessDoubleTap(onRepeat)}>
             再做一次
           </Button>
+          {children}
         </div>
       </div>
     </div>

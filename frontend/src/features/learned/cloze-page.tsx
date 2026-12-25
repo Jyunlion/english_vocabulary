@@ -12,6 +12,7 @@ import { BlankFilling, BlankResult, type Piece } from './blank-filling'
 import { emptyPlaces } from './blanks'
 import { clozeOf, drawCloze, fewestBlanksIn, fill, keepCloze, keptCloze, startAttempt, type Attempt, type Cloze } from './cloze'
 import { useExamWords } from './exam-api'
+import { MissedTomorrow } from './missed-tomorrow'
 import { answerPath, readingPath } from './kept-practice'
 
 const lookupButton = 'min-w-0 max-w-full cursor-pointer rounded-sm text-left whitespace-normal font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
@@ -95,7 +96,7 @@ function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) 
         onUndo={null}
       />
       {attempt.checked ? (
-        <Result cloze={cloze} attempt={attempt} paragraphs={paragraphs} leaveTo={leaveTo} onRepeat={() => setRound(started(material))} />
+        <Result cloze={cloze} attempt={attempt} paragraphs={paragraphs} leaveTo={leaveTo} onRepeat={() => setRound(started(material))} onScheduled={() => update({ ...attempt, isScheduled: true })} />
       ) : (
         <Answering cloze={cloze} attempt={attempt} paragraphs={paragraphs} onChanged={update} onChecked={check} />
       )}
@@ -134,11 +135,12 @@ function Answering({ cloze, attempt, paragraphs, onChanged, onChecked }: Answeri
   )
 }
 
-type ResultProps = { cloze: Cloze; attempt: Attempt; paragraphs: Paragraph[]; leaveTo: string; onRepeat: () => void }
+type ResultProps = { cloze: Cloze; attempt: Attempt; paragraphs: Paragraph[]; leaveTo: string; onRepeat: () => void; onScheduled: () => void }
 
-function Result({ cloze, attempt, paragraphs, leaveTo, onRepeat }: ResultProps) {
+function Result({ cloze, attempt, paragraphs, leaveTo, onRepeat, onScheduled }: ResultProps) {
   const [lookup, setLookup] = useState<string | null>(null)
   const forms = new Map(cloze.bank.map(({ id, form }) => [id, form]))
+  const missedIds = attempt.blanks.filter((id, blank) => attempt.answers[blank] !== id)
   return (
     <div className={cn(lookup && 'pb-[55dvh]')}>
       <BlankResult
@@ -153,7 +155,9 @@ function Result({ cloze, attempt, paragraphs, leaveTo, onRepeat }: ResultProps) 
             {text}
           </button>
         )}
-      />
+      >
+        {missedIds.length > 0 && <MissedTomorrow wordIds={missedIds} isScheduled={attempt.isScheduled === true} onScheduled={onScheduled} />}
+      </BlankResult>
       {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
     </div>
   )
