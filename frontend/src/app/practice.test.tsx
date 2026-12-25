@@ -32,8 +32,9 @@ async function openNearSynonymPractice() {
   const learned = { ...word, nearSynonym, status: 'learning', known: false, dueInDays: 7 }
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], oftenForgotten: [], lookalikes: [], nearSynonyms: [learned], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
   open('/learned')
-  await userEvent.click((await screen.findAllByRole('heading', { name: '意思相近的' }))[0])
-  expect(screen.getByText('和 reusable 相近')).toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('heading', { name: '其他種類的練習' }))
+  await userEvent.click(await screen.findByRole('heading', { name: '意思相近的' }))
+  expect(await screen.findByText('和 reusable 相近')).toBeInTheDocument()
   await userEvent.click(screen.getAllByRole('link', { name: '練習這 1 個' })[0])
   return screen.findByRole('heading', { name: '意思相近，哪一個才對？' })
 }
@@ -76,9 +77,11 @@ test('learned words are listed by day, with the often forgotten ones', async () 
   expect(screen.getByText(/再前 30 天是 80%，進步了 10%/)).toBeInTheDocument()
   expect(screen.getByText(/已經記牢 12 個/)).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '常忘記的' })).toBeInTheDocument()
-  expect(screen.getByText('有 3 天忘過')).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: '容易搞混的' })).toBeInTheDocument()
-  expect(screen.getByText('像 refillable')).toBeInTheDocument()
+  expect(screen.queryByText('有 3 天忘過')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('heading', { name: '常忘記的' }))
+  expect(await screen.findByText('有 3 天忘過')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('heading', { name: '容易搞混的' }))
+  expect(await screen.findByText('像 refillable')).toBeInTheDocument()
 })
 
 test('practicing forgotten words repeats the unsure ones and leaves the reviews alone', async () => {
@@ -497,7 +500,10 @@ test('the questions of all learned words can be practised from one place', async
   const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], lookalikes: [], oftenForgotten: [], forgottenLately: [], sectionsLately: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [], wordForms: [{ ...learned, wordForm }], patterns: [{ ...learned, pattern: wordPattern }] } }]
   open('/learned')
-  await userEvent.click(await screen.findByText('選詞性'))
+  await userEvent.click(await screen.findByRole('heading', { name: '其他種類的練習' }))
+  await userEvent.click(await screen.findByRole('heading', { name: '選詞性' }))
+  await userEvent.click(screen.getByRole('heading', { name: '選介系詞' }))
+  await waitFor(() => expect(screen.getAllByRole('link', { name: '練習這 1 個' })).toHaveLength(3))
   const links = screen.getAllByRole('link', { name: '練習這 1 個' }).map((link) => link.getAttribute('href'))
   expect(links).toEqual(['/practice/word-forms', '/practice/patterns', '/practice/2026-03-09'])
   cleanup()

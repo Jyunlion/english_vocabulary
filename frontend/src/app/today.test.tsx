@@ -72,9 +72,9 @@ test('only the latest practices of the day are listed at first', async () => {
   open('/')
   expect(await screen.findByRole('link', { name: /字首字根/ })).toBeVisible()
   expect(screen.getByRole('link', { name: /選搭配/ })).toBeVisible()
-  expect(screen.getByText('選介系詞')).not.toBeVisible()
+  expect(screen.queryByText('選介系詞')).not.toBeInTheDocument()
   await userEvent.click(screen.getByText('更早的 1 個，不做也沒關係'))
-  expect(screen.getByText('選介系詞')).toBeVisible()
+  expect(await screen.findByText('選介系詞')).toBeVisible()
 })
 
 test('importing again shows what is there now and since when', async () => {

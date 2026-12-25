@@ -52,6 +52,7 @@ private/               書的內容與音檔（git 忽略）
 - 後端：`cmd` → `httpapi` → 領域模組（`auth`、`book`、`study`）。`study` 可以用 `book` 的 Go API，反過來不行。領域模組不可匯入 `httpapi`。
 - 資料表各有負責的模組，見下表，不可寫入別的模組的資料表。目前的例外：`study` 還原備份時會更新 `readings`；讀取時 `study` 會 join `words`、`sections` 與 `readings`，`book` 會 join `word_notes`。
 - 前端：`app` → `features` → `components`、`lib`。`features` 之間會共用彼此的 API hook 與小元件，主要是用到 `book` 和 `learned`；`components/word` 也用到 `book` 的 API。新增共用的東西時優先放 `components` 或 `lib`。
+- 收合的清單用 `components/kept-details.tsx`：裡面的內容第一次打開才畫出來，離開再回來會保留開合。單字多的頁面靠這樣在慢的手機上也不卡。
 
 ## 資料模型
 

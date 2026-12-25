@@ -28,12 +28,17 @@ export function ReadingLists() {
         </Link>
       )}
       {guides.length > 0 && (
-        <KeptDetails name="guides" className="group border-b">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-            <h2 className="flex-1 group-open:font-bold">學習方法與使用說明</h2>
-            <span className="text-muted-foreground">{guides.length} 篇</span>
-            <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
-          </summary>
+        <KeptDetails
+          name="guides"
+          className="group border-b"
+          summary={
+            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+              <h2 className="flex-1 group-open:font-bold">學習方法與使用說明</h2>
+              <span className="text-muted-foreground">{guides.length} 篇</span>
+              <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
+            </summary>
+          }
+        >
           <ul className="mb-4 ml-4 border-t">
             {guides.map(({ id, title }) => (
               <li key={id} className="border-b last:border-b-0">
@@ -74,20 +79,30 @@ function ReadingList({ title, readings, learnedThroughPage = Infinity }: Reading
   const foldsFinished = readings.length > longListSize && finished.length > 0
   const listed = foldsFinished ? readings.filter((reading) => !reading.finished) : readings
   return (
-    <KeptDetails name={title} className="group border-b">
-      <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <h2 className="min-w-[5em] flex-1 group-open:font-bold">{title}</h2>
-        <span className="text-muted-foreground">
-          讀過 {finished.length} / {readings.length} 篇
-        </span>
-        <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
-      </summary>
+    <KeptDetails
+      name={title}
+      className="group border-b"
+      summary={
+        <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <h2 className="min-w-[5em] flex-1 group-open:font-bold">{title}</h2>
+          <span className="text-muted-foreground">
+            讀過 {finished.length} / {readings.length} 篇
+          </span>
+          <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
+        </summary>
+      }
+    >
       {foldsFinished && (
-        <KeptDetails name={`${title} finished`} className="group/finished ml-4 border-t">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-            <span className="flex-1 group-open/finished:font-bold">讀過的 {finished.length} 篇</span>
-            <ChevronDown aria-hidden className="size-5 shrink-0 group-open/finished:rotate-180" />
-          </summary>
+        <KeptDetails
+          name={`${title} finished`}
+          className="group/finished ml-4 border-t"
+          summary={
+            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+              <span className="flex-1 group-open/finished:font-bold">讀過的 {finished.length} 篇</span>
+              <ChevronDown aria-hidden className="size-5 shrink-0 group-open/finished:rotate-180" />
+            </summary>
+          }
+        >
           <ul className="ml-4 border-t">
             {finished.map((reading) => (
               <li key={reading.id} className="border-b last:border-b-0">
