@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import type { StudiedWord } from '@/features/book/api'
 import { allMeanings } from '@/lib/book'
+import { useWayBack } from '@/lib/use-way-back'
 import { useReviewTomorrow } from './api'
 import { readingPath } from './kept-practice'
 import { usePaths, weakestUse } from './use-results'
@@ -11,6 +12,7 @@ import { UseStandings } from './use-standings'
 type FinishedProps = { total: number; missed: StudiedWord[]; noteOf: (word: StudiedWord) => ReactNode; leaveTo: string; asksUse: boolean; clue: string | null; canSchedule: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
 
 export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, clue, canSchedule, isScheduled, onScheduled, onRepeat }: FinishedProps) {
+  const goBack = useWayBack(leaveTo)
   const weakest = asksUse && total > 0 ? weakestUse() : undefined
   const missedInBook = missed.filter(({ isSaved }) => !isSaved)
   const review = useReviewTomorrow(onScheduled)
@@ -66,7 +68,7 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, clue
         </Button>
         {leaveTo !== '/' && (
           <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
-            <Link to={leaveTo}>{leaveTo === '/learned' ? '練別組' : leaveTo === '/calendar' ? '回到學習紀錄' : leaveTo === '/affixes' ? '回到一覽表' : leaveTo === '/exam' ? '回到小考' : leaveTo.startsWith(readingPath('')) ? '回到短文' : '回到這一組'}</Link>
+            <Link to={leaveTo} onClick={goBack}>{leaveTo === '/learned' ? '練別組' : leaveTo === '/calendar' ? '回到學習紀錄' : leaveTo === '/affixes' ? '回到一覽表' : leaveTo === '/exam' ? '回到小考' : leaveTo.startsWith(readingPath('')) ? '回到短文' : '回到這一組'}</Link>
           </Button>
         )}
       </div>

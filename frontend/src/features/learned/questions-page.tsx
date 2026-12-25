@@ -13,6 +13,7 @@ import { saveLater } from '@/lib/outbox'
 import { isProceedKey } from '@/lib/shortcuts'
 import { useStopwatch } from '@/lib/use-stopwatch'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
+import { useWayBack } from '@/lib/use-way-back'
 import { cn } from '@/lib/utils'
 import { createUUID } from '@/lib/uuid'
 import { AnsweredOption } from './choice-card'
@@ -261,6 +262,7 @@ function QuestionCard({ question, order, evidence, isPassageBeside, chosen, isLa
 type ResultProps = { total: number; isEasy: boolean; seconds?: number; missed: Question[]; leaveTo: string; onRepeat: () => void }
 
 function Result({ total, isEasy, seconds, missed, leaveTo, onRepeat }: ResultProps) {
+  const goBack = useWayBack(leaveTo)
   const heading = useRef<HTMLHeadingElement>(null)
   const unlessDoubleTap = useDoubleTapGuard(total)
 
@@ -298,7 +300,7 @@ function Result({ total, isEasy, seconds, missed, leaveTo, onRepeat }: ResultPro
       )}
       <div className="mt-7 flex flex-wrap gap-3">
         <Button asChild className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
-          <Link to={leaveTo}>回到短文</Link>
+          <Link to={leaveTo} onClick={goBack}>回到短文</Link>
         </Button>
         <Button variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" onClick={unlessDoubleTap(onRepeat)}>
           再做一次

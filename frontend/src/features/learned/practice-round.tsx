@@ -223,9 +223,9 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
           missed={words.filter(({ id }) => practice.missed.includes(id))}
           noteOf={(word) => <UseNote word={word} use={usedClue(word, practice)} />}
           leaveTo={leaveTo}
-          asksUse={asksUse}
+          asksUse={asksOnlyUse}
           clue={clue}
-          canSchedule={words.length === 0 || (!areRelatedTerms && !areSaved && !areAffixes && !asksUse)}
+          canSchedule={words.length === 0 || (!areRelatedTerms && !areSaved && !areAffixes && !asksOnlyUse)}
           isScheduled={practice.scheduled ?? false}
           onScheduled={() => markScheduled(chosen)}
           onRepeat={(missed) => show({ ...startPractice(missed, clue), title, asks: practice.asks })}

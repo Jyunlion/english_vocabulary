@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { splitTrailingMarks } from '@/lib/book'
 import { useCloseOnBack } from '@/lib/use-close-on-back'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
+import { useWayBack } from '@/lib/use-way-back'
 import { cn } from '@/lib/utils'
 import { emptyPlaces } from './blanks'
 
@@ -266,6 +267,7 @@ type BlankResultProps = {
 }
 
 export function BlankResult({ hint, paragraphs, right, chosen, leaveTo, onRepeat, renderMarked, children }: BlankResultProps) {
+  const goBack = useWayBack(leaveTo)
   const heading = useTopOfScreen()
   const unlessDoubleTap = useDoubleTapGuard(right.join())
   const total = right.length
@@ -292,7 +294,7 @@ export function BlankResult({ hint, paragraphs, right, chosen, leaveTo, onRepeat
         ))}
         <div className="mt-8 flex flex-wrap gap-3">
           <Button asChild className={resultButton}>
-            <Link to={leaveTo}>回到短文</Link>
+            <Link to={leaveTo} onClick={goBack}>回到短文</Link>
           </Button>
           <Button variant="outline" className={resultButton} onClick={unlessDoubleTap(onRepeat)}>
             再做一次
