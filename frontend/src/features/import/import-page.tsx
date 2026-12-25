@@ -167,6 +167,11 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
           {!uploading && isFirstImport && run.words === 0 && run.audio + run.unchanged > 0 && (
             <p className="mt-3 text-lg font-bold">還缺單字檔，傳完才能開始學。請再選一次單字檔。</p>
           )}
+          {!uploading && run.isUpdate && hasUses(run) && (
+            <p className="mt-3 text-lg">
+              新的練習在<Link to="/learned" state={{ opensKinds: true }} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">其他種類的練習</Link>，用學過的單字出題。
+            </p>
+          )}
           {!uploading && run.words > 0 && (
             <Button asChild className="mt-5 h-14 w-full text-lg sm:w-56">
               <Link to="/">看今天要學什麼</Link>
@@ -207,6 +212,10 @@ function FileList({ items }: { items: string[] }) {
 
 function describeContent(words: number, tracks: number, glosses: number) {
   return [`${words} 個單字`, `${tracks} 個音檔`, glosses > 0 && `${glosses} 個常用字的意思`].filter(Boolean).join('、')
+}
+
+function hasUses({ patterns, collocations, wordForms, nearSynonyms }: Run) {
+  return patterns + collocations + wordForms + nearSynonyms > 0
 }
 
 function describe(run: Run) {
