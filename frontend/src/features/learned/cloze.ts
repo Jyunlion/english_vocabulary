@@ -17,6 +17,7 @@ type AllAttempts = Record<string, Attempt>
 
 const storageKey = 'word-bank-clozes'
 const fewestBlanks = 5
+const fewestInOwnArticle = 3
 const mostBlanks = 8
 const mostPerParagraph = 2
 const extraWords = 2
@@ -41,7 +42,11 @@ function formsIn(paragraphs: Paragraph[]) {
   return paragraphs.flatMap(({ text }) => text.toLowerCase().match(/[a-z]+(?:-[a-z]+)*/g) ?? [])
 }
 
-export function drawCloze(paragraphs: Paragraph[], words: StudiedWord[], others: StudiedWord[] = []): Cloze | null {
+export function fewestBlanksIn({ own }: { own: boolean }) {
+  return own ? fewestInOwnArticle : fewestBlanks
+}
+
+export function drawCloze(paragraphs: Paragraph[], words: StudiedWord[], others: StudiedWord[] = [], fewest = fewestBlanks): Cloze | null {
   const marked = markedWords(paragraphs, words)
   const learned = marked.filter(({ word }) => isLearned(word))
   const mostPossible = Math.min(mostBlanks, learned.length)
@@ -50,7 +55,7 @@ export function drawCloze(paragraphs: Paragraph[], words: StudiedWord[], others:
     const drawn = drawBlanks(learned)
     if (drawn.length > blanks.length) blanks = drawn
   }
-  if (blanks.length < fewestBlanks) return null
+  if (blanks.length < fewest) return null
   const ordered = marked.filter((candidate) => blanks.includes(candidate))
   const extras = extraWordsFor(ordered, paragraphs, others)
   return { blanks: ordered, bank: shuffled([...ordered, ...extras].map(({ word, form }) => ({ id: word.id, form }))) }
