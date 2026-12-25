@@ -9,6 +9,7 @@ import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
 import { allMeanings, type Example, type Option, type Word } from '@/lib/book'
+import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
 import { useChoiceCard } from './use-choice-card'
@@ -24,6 +25,7 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
   const asksTerm = Boolean(sentence || relation)
   const isRight = chosen === word.headword
   const heading = useChoiceCard({ terms: shown.map(({ term }) => term), chosen, onChosen, onNext: () => onAnswered(isRight) })
+  const unlessDoubleTap = useDoubleTapGuard(chosen)
 
   return (
     <>
@@ -68,7 +70,7 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
               {chosen ? (
                 <AnsweredOption term={term} meaning={sentence && term === word.headword ? allMeanings(word.senses) : meaning} isAnswer={term === word.headword} isChosen={term === chosen} />
               ) : (
-                <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 text-left text-lg whitespace-normal" lang={asksTerm ? 'en' : undefined} onClick={() => onChosen(term)}>
+                <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 text-left text-lg whitespace-normal" lang={asksTerm ? 'en' : undefined} onClick={unlessDoubleTap(() => onChosen(term))}>
                   <KeyHint>{index + 1}</KeyHint>
                   {asksTerm ? term : meaning}
                 </Button>
@@ -88,7 +90,7 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
       </div>
       {chosen && (
         <footer className="sticky bottom-0 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
-          <Button className="h-14 w-full text-lg" onClick={() => onAnswered(isRight)}>
+          <Button className="h-14 w-full text-lg" onClick={unlessDoubleTap(() => onAnswered(isRight))}>
             下一個
           </Button>
         </footer>
