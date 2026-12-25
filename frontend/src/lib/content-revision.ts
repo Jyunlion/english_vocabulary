@@ -4,7 +4,7 @@ import { api } from '@/lib/api'
 
 export type LastImport = { glossCount: number; importedAt: string | null }
 
-export const contentRevisedAt = '2026-12-25T03:49:00Z'
+export const contentRevisedAt = '2026-12-25T03:58:00Z'
 export const contentNews = ['單字卡多一句說明，講拆開的部分怎麼變成這個意思', '更多閱讀測驗、段落填空和選搭配的題目', '點短文裡的字，看到的意思更完整', '改正書裡 45 句例句的翻譯，或加上說明']
 const storageKey = 'content-revision-seen'
 

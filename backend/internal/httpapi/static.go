@@ -1,11 +1,15 @@
 package httpapi
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"io/fs"
 	"net/http"
 	"os"
 	"path"
 	"strings"
+	"time"
 )
 
 func staticHandler(dir string) http.Handler {
@@ -18,11 +22,21 @@ func staticHandler(dir string) http.Handler {
 			server.ServeHTTP(w, r)
 			return
 		}
-		w.Header().Set("Cache-Control", "no-cache")
 		if info, err := fs.Stat(files, name); name == "" || err != nil || info.IsDir() {
-			http.ServeFileFS(w, r, files, "index.html")
-			return
+			name = "index.html"
 		}
-		server.ServeHTTP(w, r)
+		serveByContent(w, r, files, name)
 	})
+}
+
+func serveByContent(w http.ResponseWriter, r *http.Request, files fs.FS, name string) {
+	content, err := fs.ReadFile(files, name)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	hash := sha256.Sum256(content)
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("ETag", `W/"`+hex.EncodeToString(hash[:16])+`"`)
+	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(content))
 }
