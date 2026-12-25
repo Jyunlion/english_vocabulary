@@ -249,39 +249,11 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
       {finishedBook && <p className="mt-3 text-lg">接下來不用再學新的，每天打開做完複習就好{finishedBook.dueTomorrow > 0 && `，明天是 ${reviewsTomorrow(finishedBook)} 個`}。{describeLaterReviews(finishedBook)}</p>}
       {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
       {repeated > 0 && <p className="mt-3 text-lg">想起的單字裡，有 {repeated} 個在書裡又出現一次，也算進學過的個數。</p>}
-      {recalledAgain && !finishedBook && <p className="mt-3 text-lg">{recalledAgain}</p>}
-      {overcome && !finishedBook && (
-        <p className="mt-3 text-lg">
-          以前常忘的{' '}
-          <strong lang="en">{overcome.named.join(', ')}</strong>
-          {overcome.others > 0 && ` 和另外 ${overcome.others} 個`}，今天想起來了。
-        </p>
-      )}
-      {week && !overcome && !recalledAgain && !finishedBook && <p className="mt-3 text-lg">{week}</p>}
-      {upToDate && !finishedBook && upToDate.sectionsFinished.length > 0 && (
-        <FinishedSections affixes={upToDate.sectionsFinished} />
-      )}
-      {remaining > 0 && upToDate && !finishedBook && upToDate.reviewsDue > 0 && (
-        <p className="mt-3">{describeBacklog(upToDate)}</p>
-      )}
-      {offersAutoPlay && (
-        <div className="mt-5">
-          <AutoPlayToggle />
-        </div>
-      )}
-      {offersStyle && !offersAutoPlay && upToDate && upToDate.activeDayCount >= daysBeforeVariety && (
-        <div className="mt-5">
-          <p className="mb-2">每天都一樣會膩的話，可以換個問法：</p>
-          <ReviewStyleSelect />
-        </div>
-      )}
-      {canRest && upToDate && <PracticeOffer summary={upToDate} />}
       <div className="mt-7 flex flex-wrap gap-3">
-        {!canRest && nextRound}
         <Button asChild variant={canRest ? 'default' : 'outline'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
           <Link to="/">回到今天</Link>
         </Button>
-        {canRest && nextRound}
+        {nextRound}
         {finishedBook && (
           <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
             <Link to="/learned">看記得多少</Link>
@@ -290,6 +262,35 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
         {upToDate && canLearnMore(upToDate) && (
           <ExtraWordsButton summary={upToDate} onAdded={onNextRound} />
         )}
+      </div>
+      <div className="mt-6">
+        {recalledAgain && !finishedBook && <p className="mt-3 text-lg">{recalledAgain}</p>}
+        {overcome && !finishedBook && (
+          <p className="mt-3 text-lg">
+            以前常忘的{' '}
+            <strong lang="en">{overcome.named.join(', ')}</strong>
+            {overcome.others > 0 && ` 和另外 ${overcome.others} 個`}，今天想起來了。
+          </p>
+        )}
+        {week && !overcome && !recalledAgain && !finishedBook && <p className="mt-3 text-lg">{week}</p>}
+        {upToDate && !finishedBook && upToDate.sectionsFinished.length > 0 && (
+          <FinishedSections affixes={upToDate.sectionsFinished} />
+        )}
+        {remaining > 0 && upToDate && !finishedBook && upToDate.reviewsDue > 0 && (
+          <p className="mt-3">{describeBacklog(upToDate)}</p>
+        )}
+        {offersAutoPlay && (
+          <div className="mt-5">
+            <AutoPlayToggle />
+          </div>
+        )}
+        {offersStyle && !offersAutoPlay && upToDate && upToDate.activeDayCount >= daysBeforeVariety && (
+          <div className="mt-5">
+            <p className="mb-2">每天都一樣會膩的話，可以換個問法：</p>
+            <ReviewStyleSelect />
+          </div>
+        )}
+        {canRest && upToDate && <PracticeOffer summary={upToDate} />}
       </div>
     </section>
   )
