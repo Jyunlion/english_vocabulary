@@ -501,7 +501,7 @@ test('a story opened from a card starts at the word and comes back to the open a
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' ')
   expect(screen.queryByText(/篇短文用到這個單字/)).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole('link', { name: '讀過的連載小說： Two Pens' }))
+  await userEvent.click(screen.getByRole('link', { name: '讀過的連載小說：Two Pens' }))
   await userEvent.click(await screen.findByRole('link', { name: '回到單字卡' }))
   expect(await screen.findByRole('button', { name: /想起來了/ })).toBeInTheDocument()
   expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()
