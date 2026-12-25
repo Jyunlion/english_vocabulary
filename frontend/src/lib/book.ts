@@ -49,6 +49,7 @@ export type Word = {
   examples: Example[]
   relatedTo?: Pick<Word, 'headword' | 'senses'> & Pick<Related, 'relation'> & { example: Marked | null; parts: WordPart[] | null }
   options?: Option[]
+  nextOptions?: Option[]
   isSaved?: true
   listedAffix?: AffixDetail & { sameSpelling: SameSpelling[] }
 }

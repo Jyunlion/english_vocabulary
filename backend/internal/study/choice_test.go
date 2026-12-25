@@ -27,7 +27,7 @@ func TestWrongChoicesDoNotShareAMeaningWithTheAnswer(t *testing.T) {
 	for _, seed := range []string{"2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13"} {
 		terms := []string{}
 		meanings := map[string]bool{}
-		for _, choice := range wrongChoices("Swift", seed, explainedWords(), learned) {
+		for _, choice := range wrongChoices("Swift", seed, explainedWords(), learned, map[string]bool{}) {
 			terms = append(terms, choice.Term)
 			meanings[choice.Meaning] = true
 		}
@@ -43,7 +43,44 @@ func TestWrongChoicesDoNotShareAMeaningWithTheAnswer(t *testing.T) {
 }
 
 func TestThereIsNoChoiceWithoutEnoughWrongAnswers(t *testing.T) {
-	if got := wrongChoices("full of", "2026-03-10", explainedWords(), func(int64) bool { return true }); got != nil {
+	if got := wrongChoices("full of", "2026-03-10", explainedWords(), func(int64) bool { return true }, map[string]bool{}); got != nil {
 		t.Fatalf("got %v", got)
+	}
+}
+
+func TestWrongChoicesLookLikeTheAnswerAndAreNotUsedTwice(t *testing.T) {
+	words := []book.Explained{
+		{WordID: 1, Term: "vacancy", PartOfSpeech: "名", Meaning: "空缺"},
+		{WordID: 2, Term: "infancy", PartOfSpeech: "名", Meaning: "嬰兒期"},
+		{WordID: 3, Term: "piano", PartOfSpeech: "名", Meaning: "鋼琴"},
+		{WordID: 4, Term: "river", PartOfSpeech: "名", Meaning: "河流"},
+		{WordID: 5, Term: "fancy", PartOfSpeech: "名", Meaning: "想像"},
+		{WordID: 6, Term: "occupancy", PartOfSpeech: "名", Meaning: "占用"},
+		{WordID: 7, Term: "window", PartOfSpeech: "名", Meaning: "窗戶"},
+	}
+	used := map[string]bool{}
+	learned := func(id int64) bool { return id != 6 }
+	termsOf := func(choices []Choice) []string {
+		terms := []string{}
+		for _, choice := range choices {
+			terms = append(terms, choice.Term)
+		}
+		return terms
+	}
+	first := termsOf(wrongChoices("vacancy", "2026-03-10", words, learned, used))
+	if len(first) != 3 || !slices.Contains(first, "infancy") || !slices.Contains(first, "fancy") {
+		t.Fatalf("got %v", first)
+	}
+	next := termsOf(wrongChoices("vacancy", "2026-03-10", words, learned, used))
+	for _, term := range next {
+		if slices.Contains(first, term) {
+			t.Fatalf("%s is shown again in %v after %v", term, next, first)
+		}
+	}
+	if len(next) != 3 {
+		t.Fatalf("got %v", next)
+	}
+	if again := wrongChoices("vacancy", "2026-03-10", words, learned, used); len(again) != 3 {
+		t.Fatalf("got %v", again)
 	}
 }

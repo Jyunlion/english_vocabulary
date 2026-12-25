@@ -23,12 +23,13 @@ var daysUntilAskedAgain = []int{30, 120}
 var ErrInvalidTerm = errors.New("term is empty or too long")
 
 type RelatedTerms struct {
-	Size       book.Size           `json:"size"`
-	Remembered int                 `json:"remembered"`
-	Waiting    int                 `json:"waiting"`
-	Terms      []string            `json:"terms"`
-	Words      []WordProgress      `json:"words"`
-	Choices    map[string][]Choice `json:"choices"`
+	Size        book.Size           `json:"size"`
+	Remembered  int                 `json:"remembered"`
+	Waiting     int                 `json:"waiting"`
+	Terms       []string            `json:"terms"`
+	Words       []WordProgress      `json:"words"`
+	Choices     map[string][]Choice `json:"choices"`
+	NextChoices map[string][]Choice `json:"nextChoices"`
 }
 
 type RememberedTerm struct {
@@ -66,7 +67,7 @@ func (s *Service) RelatedTerms(ctx context.Context) (RelatedTerms, error) {
 	if err != nil {
 		return RelatedTerms{}, err
 	}
-	related := RelatedTerms{Size: size, Terms: []string{}, Words: []WordProgress{}, Choices: map[string][]Choice{}}
+	related := RelatedTerms{Size: size, Terms: []string{}, Words: []WordProgress{}, Choices: map[string][]Choice{}, NextChoices: map[string][]Choice{}}
 	again, waiting := []book.RelatedTerm{}, []book.RelatedTerm{}
 	seen := map[string]bool{}
 	for _, term := range byLatestWord(all, cards) {
@@ -94,7 +95,7 @@ func (s *Service) RelatedTerms(ctx context.Context) (RelatedTerms, error) {
 			ids = append(ids, term.WordID)
 		}
 	}
-	if related.Choices, err = s.choices(ctx, related.Terms, cards); err != nil {
+	if related.Choices, related.NextChoices, err = s.choices(ctx, related.Terms, cards); err != nil {
 		return RelatedTerms{}, err
 	}
 	words, err := s.book.Words(ctx, ids)
@@ -111,22 +112,25 @@ func (s *Service) RelatedTerms(ctx context.Context) (RelatedTerms, error) {
 	return related, nil
 }
 
-func (s *Service) choices(ctx context.Context, terms []string, cards map[int64]card) (map[string][]Choice, error) {
-	choices := map[string][]Choice{}
+func (s *Service) choices(ctx context.Context, terms []string, cards map[int64]card) (first, next map[string][]Choice, err error) {
+	first, next = map[string][]Choice{}, map[string][]Choice{}
 	if len(terms) == 0 {
-		return choices, nil
+		return first, next, nil
 	}
 	explained, err := s.book.Explained(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	isLearned := func(wordID int64) bool { return status(cards, wordID) != "new" }
-	for _, term := range terms {
-		if wrong := wrongChoices(term, s.Today().Format(time.DateOnly), explained, isLearned); wrong != nil {
-			choices[term] = wrong
+	used := map[string]bool{}
+	for _, choices := range []map[string][]Choice{first, next} {
+		for _, term := range terms {
+			if wrong := wrongChoices(term, s.Today().Format(time.DateOnly), explained, isLearned, used); wrong != nil {
+				choices[term] = wrong
+			}
 		}
 	}
-	return choices, nil
+	return first, next, nil
 }
 
 func byLatestWord(terms []book.RelatedTerm, cards map[int64]card) []book.RelatedTerm {
