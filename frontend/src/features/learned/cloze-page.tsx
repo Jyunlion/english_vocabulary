@@ -10,13 +10,13 @@ import { saveLater } from '@/lib/outbox'
 import { cn } from '@/lib/utils'
 import { BlankFilling, BlankResult, type Piece } from './blank-filling'
 import { emptyPlaces } from './blanks'
-import { clozeOf, drawCloze, fill, keepCloze, keptCloze, startAttempt, type Attempt, type Cloze } from './cloze'
+import { clozeOf, drawCloze, fewestBlanksIn, fill, keepCloze, keptCloze, startAttempt, type Attempt, type Cloze } from './cloze'
 import { useExamWords } from './exam-api'
 import { answerPath, readingPath } from './kept-practice'
 
 const lookupButton = 'min-w-0 max-w-full cursor-pointer rounded-sm text-left whitespace-normal font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
-type Material = { readingId: number; isFinished: boolean; paragraphs: Paragraph[]; words: StudiedWord[]; others: StudiedWord[] }
+type Material = { readingId: number; isFinished: boolean; paragraphs: Paragraph[]; words: StudiedWord[]; others: StudiedWord[]; fewest: number }
 type Round = { cloze: Cloze; attempt: Attempt }
 
 export function ClozePage() {
@@ -25,9 +25,9 @@ export function ClozePage() {
   const words = useReadingWords(readingId)
   const others = useExamWords()
   const leaveTo = readingPath(readingId)
-  const { id, own, finished = false, paragraphs = [] } = reading.data ?? {}
+  const { id, own = false, finished = false, paragraphs = [] } = reading.data ?? {}
   const isReady = id !== undefined && words.data && !others.isPending
-  const material = { readingId: id ?? 0, isFinished: finished, paragraphs, words: own ? [] : (words.data ?? []), others: others.data ?? [] }
+  const material = { readingId: id ?? 0, isFinished: finished, paragraphs, words: words.data ?? [], others: others.data ?? [], fewest: fewestBlanksIn({ own }) }
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       {isReady ? (
@@ -50,8 +50,8 @@ function resumed({ readingId, paragraphs, words, others }: Material): Round | nu
   return cloze && { cloze, attempt }
 }
 
-function started({ readingId, paragraphs, words, others }: Material): Round | null {
-  const cloze = drawCloze(paragraphs, words, others)
+function started({ readingId, paragraphs, words, others, fewest }: Material): Round | null {
+  const cloze = drawCloze(paragraphs, words, others, fewest)
   if (!cloze) return null
   const attempt = startAttempt(cloze)
   keepCloze(readingId, attempt)
@@ -65,7 +65,7 @@ function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) 
     return (
       <div className="px-5 py-6">
         <LeaveLink to={leaveTo} />
-        <p className="mt-6 text-lg">這篇裡學過的單字還湊不出 5 格。再多學幾個就可以做。</p>
+        <p className="mt-6 text-lg">這篇裡學過的單字還湊不出 {material.fewest} 格。再多學幾個就可以做。</p>
       </div>
     )
   }

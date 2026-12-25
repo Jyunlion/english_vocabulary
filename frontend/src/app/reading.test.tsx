@@ -364,7 +364,7 @@ test('a passage is offered before reading, filled blank by blank, left, and expl
   expect(screen.getAllByRole('button', { name: /還沒填$/ })).toHaveLength(2)
 }, 15_000)
 
-test('the word bank is not offered for own articles or when too few words are learned', async () => {
+test('the word bank is offered once enough words are learned, sooner in an own article', async () => {
   offerCloze()
   replies['GET /api/readings/3/words'] = [{ status: 200, body: { words: clozeWords.map((item, index) => (index === 0 ? { ...item, status: 'new' } : item)) } }]
   open('/readings/3')
@@ -378,9 +378,11 @@ test('the word bank is not offered for own articles or when too few words are le
   cleanup()
   offerCloze()
   replies['GET /api/readings/3'] = [{ status: 200, body: { ...clozeStory, own: true } }]
+  replies['GET /api/readings/3/words'] = [{ status: 200, body: { words: clozeWords.map((item, index) => (index < 2 ? { ...item, status: 'new' } : item)) } }]
   open('/readings/3')
-  expect(await screen.findByText('這篇有 5 個你學過的單字。')).toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: /文意選填/ })).not.toBeInTheDocument()
+  expect(await screen.findByText(/這篇有 3 個你學過的單字/)).toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('link', { name: '做文意選填' }))
+  expect(await screen.findByText('還剩 3 格')).toBeInTheDocument()
 })
 
 test('an article that was not saved is still there after leaving the page', async () => {
