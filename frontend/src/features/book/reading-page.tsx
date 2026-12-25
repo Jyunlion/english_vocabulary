@@ -22,6 +22,7 @@ import { fromLearned, fromQuestions, fromStudy, fromToday, useMarkFinished, useR
 import { rememberStarted, savedPlace, savePlace } from './reading-place'
 import { ForgottenWords } from './forgotten-words'
 import { nextStory, passedStories, suggestedStories } from './stories'
+import { savedIn, useSavedWords, waitingWords } from './saved-words'
 import { LookupText } from './lookup-text'
 import { WordLookup } from './word-lookup'
 
@@ -56,7 +57,6 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
   const { id, title, translation, page, extra, own, finished, paragraphs } = reading
   const glosses = useGlosses()
   const { learnedCount, notLearned } = useOwnArticleWords(reading)
-  const hasBookWords = paragraphs.some(({ focus }) => focus && focus.length > 0)
   const hasGlosses = glosses !== noGlosses
   const origin = own ? '' : extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`
   const [lookup, setLookup] = useState<string | null>(null)
@@ -103,7 +103,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
         {title}
       </h1>
       {translation && <p className="mt-2 text-lg">{translation}</p>}
-      <p className="mt-2 text-muted-foreground">{hasBookWords ? `${origin}點有底線的單字看意思，再展開有完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && (own ? '其他的字也可以點，常用的字會有簡單的意思。' : '其他的字也可以點，看簡單的意思。')}</p>
+      <p className="mt-2 text-muted-foreground">{hasBookWords(reading) ? `${origin}點有底線的單字看意思，再展開有完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && (own ? '其他的字也可以點，常用的字會有簡單的意思。' : '其他的字也可以點，看簡單的意思。')}</p>
       {learnedCount > 0 && <p className="mt-2 text-lg">這篇有 {learnedCount} 個你學過的單字{notLearned.size > 0 && '，虛線的還沒學到'}。</p>}
       <ForgottenWords readingId={id} title="這兩週忘過的：" onLookup={lookUp} className="mt-4" />
       {canReadAloud && (
@@ -171,6 +171,10 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
   )
 }
 
+function hasBookWords({ paragraphs }: Reading) {
+  return paragraphs.some(({ focus }) => focus && focus.length > 0)
+}
+
 function headwordsOf(words: StudiedWord[]) {
   return new Set(words.map(({ headword }) => headword.toLowerCase()))
 }
@@ -193,8 +197,6 @@ function FinishReading({ reading, onLookup, onFinished }: { reading: Reading; on
   }
 
   if (reading.finished) {
-    const practice = readingPath(reading.id)
-    const left = practiceLeft(practice)
     return (
       <div className="mt-10 border-t pt-6">
         <p role="status" className="text-xl font-bold">
@@ -203,9 +205,7 @@ function FinishReading({ reading, onLookup, onFinished }: { reading: Reading; on
         {stuck && <p className="mt-2">現在連不上，紀錄先存在這台裝置，連上後會自動儲存。</p>}
         <ForgottenWords readingId={reading.id} title="再看一眼這兩週忘過的：" onLookup={onLookup} withMeanings className="mt-4" />
         <div className="mt-4 flex flex-wrap gap-3">
-          <Button asChild className="h-12 text-base">
-            <Link to={`${practice}/practice`}>{left > 0 ? `接著練習，還剩 ${left} 個` : '練習這篇的單字'}</Link>
-          </Button>
+          <WordPracticeLink reading={reading} />
           <QuestionsLink reading={reading} />
           <GapsLink reading={reading} />
           <ClozeLink reading={reading} />
@@ -238,6 +238,19 @@ function WayBack({ reading, isPartWay }: { reading: Reading; isPartWay: boolean 
         {isFromCard ? <Link to="/study">回到單字卡</Link> : <Link to={`${readingPath(reading.id)}/questions`}>回到題目</Link>}
       </Button>
     </div>
+  )
+}
+
+function WordPracticeLink({ reading }: { reading: Reading }) {
+  const { data: saved } = useSavedWords()
+  const practice = readingPath(reading.id)
+  const left = practiceLeft(practice)
+  const hasWords = hasBookWords(reading) || waitingWords(savedIn(reading, saved)).length > 0
+  if (!hasWords) return null
+  return (
+    <Button asChild className="h-12 text-base">
+      <Link to={`${practice}/practice`}>{left > 0 ? `接著練習，還剩 ${left} 個` : '練習這篇的單字'}</Link>
+    </Button>
   )
 }
 

@@ -96,7 +96,7 @@ test('an extra reading is offered once its words are learned, until it is finish
   const finished = { ...twoPens, finished: true }
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 8 } }]
   replies['GET /api/readings'] = [{ status: 200, body: { readings: titles } }, { status: 200, body: { readings: [finished, threePens] } }]
-  const paragraphs = [{ text: 'Two pens.', translation: '兩枝筆。', focus: [] }]
+  const paragraphs = [{ text: 'Two refillable pens.', translation: '兩枝筆。', focus: ['refillable'] }]
   replies['GET /api/readings/2'] = [{ status: 200, body: { ...twoPens, paragraphs } }, { status: 200, body: { ...finished, paragraphs } }]
   replies['PUT /api/readings/2/finished'] = [{ status: 204 }]
   open('/')
@@ -493,4 +493,12 @@ test('going back finds the list as it was left', async () => {
   await userEvent.click(back)
   await screen.findByRole('heading', { name: '延伸短文' })
   expect(list()).toHaveAttribute('open')
+})
+
+test('an article without words from the book offers no word practice', async () => {
+  replies['GET /api/readings/9'] = [{ status: 200, body: { id: 9, title: 'Note', translation: '', page: 0, extra: true, own: true, finished: true, paragraphs: [{ text: 'It was late.', translation: '', focus: [] }] } }]
+  replies['GET /api/readings/9/words'] = [{ status: 200, body: { words: [] } }]
+  open('/readings/9')
+  expect(await screen.findByText('讀過了')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: '練習這篇的單字' })).not.toBeInTheDocument()
 })
