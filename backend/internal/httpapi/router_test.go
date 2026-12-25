@@ -383,6 +383,26 @@ func TestStaticFallsBackToApp(t *testing.T) {
 	c.expect(http.StatusNotFound, "GET", "/assets/missing.js", "")
 }
 
+func TestPageFollowsARollbackToAnOlderVersion(t *testing.T) {
+	c := newClient(t)
+	page := filepath.Join(c.staticDir, "index.html")
+	opened := c.expect(http.StatusOK, "GET", "/", "").Header()
+	revalidate := []string{"If-None-Match", opened.Get("ETag"), "If-Modified-Since", opened.Get("Last-Modified")}
+	if response := c.do("GET", "/", "", revalidate...); response.Code != http.StatusNotModified {
+		t.Fatalf("unchanged page: got %d", response.Code)
+	}
+	if err := os.WriteFile(page, []byte("<title>older</title>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	lastYear := time.Now().AddDate(-1, 0, 0)
+	if err := os.Chtimes(page, lastYear, lastYear); err != nil {
+		t.Fatal(err)
+	}
+	if response := c.do("GET", "/", "", revalidate...); !strings.Contains(response.Body.String(), "older") {
+		t.Fatalf("got %d %q", response.Code, response.Body)
+	}
+}
+
 func TestPagesOnlyLoadContentFromThisSite(t *testing.T) {
 	policy := newClient(t).do("GET", "/", "").Header().Get("Content-Security-Policy")
 	if !strings.HasPrefix(policy, "default-src 'self';") || !strings.Contains(policy, "frame-ancestors 'none'") {
