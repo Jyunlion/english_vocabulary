@@ -11,6 +11,7 @@ import { canMixUses, mixedSize, mixedUsesKey, weakestInMix } from '@/features/le
 import { missedUseCount } from '@/features/learned/missed-uses'
 import { useSyncedUses } from '@/features/learned/synced-uses'
 import { standingsByUse, usePaths } from '@/features/learned/use-results'
+import { isAutoPlayOn } from '@/lib/auto-play'
 import { keep, kept } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
 import type { Summary } from '@/lib/summary'
@@ -52,13 +53,15 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
     patterns.length > 0 && { clue: 'preposition', name: 'patterns', lead: '學過的單字後面要接哪個介系詞？', action: `選介系詞 ${patterns.length} 題`, to: usePaths.preposition },
     collocations.length > 0 && { clue: 'collocation', name: 'collocations', lead: '學過的單字常和哪個字一起用？', action: `選搭配 ${collocations.length} 題`, to: usePaths.collocation },
     nearSynonyms.length > 0 && { clue: 'near-synonym', name: 'near-synonyms', lead: '中文意思很像的單字，句子裡該用哪一個？', action: `選單字 ${nearSynonyms.length} 題`, to: usePaths['near-synonym'] },
-    listening > 0 && { clue: 'heard-sentence', name: 'listening', lead: '方便開聲音的話，聽一句例句，選出聽到的單字。', action: `聽 ${listening} 句`, to: usePaths['heard-sentence'] },
-  ].filter((use) => use !== false).filter(({ name }) => learnedCount >= fewestForUses || name === listeningKey)
+  ].filter((use) => use !== false).filter(() => learnedCount >= fewestForUses)
+  const hearing = listening > 0 && { clue: 'heard-sentence', name: listeningKey, lead: '方便開聲音的話，聽一句例句，選出聽到的單字。', action: `聽 ${listening} 句`, to: usePaths['heard-sentence'] }
+  const isHearingWeakest = hearing && weakest?.clue === hearing.clue
+  const isHearingFirst = hearing && !isHearingWeakest && isAutoPlayOn()
 
   const canMix = learnedCount >= fewestForUses && learned.data !== undefined && canMixUses(learned.data)
   const weakestMixed = learned.data && canMix ? weakestInMix(learned.data) : undefined
   const isMixFirst = weakestMixed !== undefined && weakestMixed.clue === weakest?.clue
-  const weakestUse = isMixFirst ? undefined : uses.find(({ clue }) => clue === weakest?.clue)
+  const weakestUse = isMixFirst ? undefined : (isHearingWeakest ? hearing : uses.find(({ clue }) => clue === weakest?.clue))
   const mixed = canMix && {
     name: mixedUsesKey,
     lead: `詞性、介系詞、搭配、意思相近的混著考${weakestMixed ? `，「${weakestMixed.name}」最近錯得多，會多出幾題` : ''}。`,
@@ -73,10 +76,11 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
     isMixFirst && mixed,
     weakest !== undefined && weakestUse !== undefined && { ...weakestUse, lead: `「${weakest.name}」最近錯得最多，${weakest.total} 題第一次就對 ${weakest.right} 題。` },
     savedCount > 0 && { name: 'saved', lead: wasPractised('saved') ? '讀文章時收的單字，還沒記得的還有。' : '讀文章時收的單字還沒練。', action: `練這 ${savedCount} 個`, to: '/practice/saved' },
-    forgottenCount > 0 && { name: 'forgotten', lead: '有些單字忘過兩次以上。', action: `練常忘的 ${forgottenCount} 個`, to: '/practice/forgotten' },
+    forgottenCount > 0 && { name: 'forgotten', lead: '有些單字在兩天以上忘過。', action: `練常忘的 ${forgottenCount} 個`, to: '/practice/forgotten' },
     isExamOffered && !hasStartedExam && { name: 'exam', lead: '想知道還記得多少？', action: `小考 ${examSize} 題`, to: '/exam' },
     !isMixFirst && mixed,
     ...weakestFirst(uses.filter((use) => use !== weakestUse)),
+    isHearingFirst && hearing,
     terms.related.length > 0 && {
       name: 'related',
       lead: `${wasPractised('related') ? '還沒記得的衍生字和同義字還有' : '學過的單字還附了衍生字和同義字'}${hasMoreTerms ? `，有 ${terms.waiting} 個可以練` : ''}。`,
@@ -84,6 +88,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, date }: Summar
       to: '/practice/related',
     },
     affixCount > 0 && { name: 'affixes', lead: wasPractised('affixes') ? '還沒記得的字首字根還有。' : '考考自己學過的字首字根。', action: `練 ${affixCount} 個`, to: '/practice/affixes' },
+    !isHearingWeakest && !isHearingFirst && hearing,
   ]
   const done = doneToday().filter((name) => sameWhenRepeated.includes(name))
   return offers.filter((offer) => offer !== false).filter(({ name }) => name === 'exam' || (practiceLeft(name) === 0 && !done.includes(name)))

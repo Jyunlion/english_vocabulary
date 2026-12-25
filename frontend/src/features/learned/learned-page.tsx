@@ -60,10 +60,10 @@ export function LearnedPage() {
                     count={oftenForgotten.length}
                     practice="forgotten"
                     hasSound={canListen(oftenForgotten)}
-                    hint="總共忘過兩次以上，還沒記牢的。"
+                    hint="在兩天以上忘過，還沒記牢的。"
                   >
                     {oftenForgotten.map((word) => (
-                      <WordItem key={word.id} word={word} note={`忘過 ${word.times} 次`} player={player} />
+                      <WordItem key={word.id} word={word} note={`有 ${word.times} 天忘過`} player={player} />
                     ))}
                   </Fold>
                 )}

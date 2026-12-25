@@ -56,6 +56,7 @@ type Summary struct {
 	ReviewsDue         int           `json:"reviewsDue"`
 	ReviewsInRound     int           `json:"reviewsInRound"`
 	RoundFinished      bool          `json:"roundFinished"`
+	ExtraRound         bool          `json:"extraRound"`
 	NewInRound         int           `json:"newInRound"`
 	RepeatsInRound     int           `json:"repeatsInRound"`
 	ToRecall           int           `json:"toRecall"`
@@ -255,6 +256,11 @@ func (p plan) reviewsFinished() bool {
 	return p.counts.reviewsDone > 0 && p.counts.reviewsDone%p.settings.reviewsPerRound == 0
 }
 
+func (p plan) isExtraRound() bool {
+	metGoal := p.counts.introduced-p.counts.known+p.counts.carriedOver >= p.newGoal
+	return p.extra > 0 && metGoal && len(p.newWords)+len(p.toRecall)+p.reviewsInRound() > 0
+}
+
 func (p plan) reviewsExpected() int {
 	if p.reviewsFinished() {
 		return 0
@@ -328,6 +334,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		ReviewsDue:       len(p.reviews),
 		ReviewsInRound:   p.reviewsInRound(),
 		RoundFinished:    p.reviewsFinished() && len(p.newWords)+len(p.toRecall) == 0,
+		ExtraRound:       p.isExtraRound(),
 		NewInRound:       len(p.newWords),
 		RepeatsInRound:   repeats,
 		ToRecall:         len(p.toRecall),
@@ -382,7 +389,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	if summary.RecalledAgain, err = s.store.recalledAgainOn(ctx, p.today); err != nil {
 		return Summary{}, err
 	}
-	often, err := s.store.oftenForgotten(ctx, oftenForgottenTimes, oftenForgottenLimit)
+	often, err := s.store.oftenForgotten(ctx, oftenForgottenDays, oftenForgottenLimit)
 	if err != nil {
 		return Summary{}, err
 	}

@@ -118,10 +118,18 @@ test('an expired session returns to sign in', async () => {
 })
 
 test('extra words left for later do not undo a finished day', async () => {
-  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 5, introducedToday: 10, reviewedToday: 10 } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 5, extraRound: true, introducedToday: 10, reviewedToday: 10 } }]
   open('/')
   expect(await screen.findByRole('heading', { name: '今天的份做完了' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: '學這 5 個' })).toBeInTheDocument()
+})
+
+test('extra words left halfway do not undo a finished day either', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 2, toRecall: 3, extraRound: true, introducedToday: 13, reviewedToday: 10 } }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '今天的份做完了' })).toBeInTheDocument()
+  expect(screen.getByText('多學的還剩 7 步，想做再做；不做的話，看過的明天會再問。')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '接著學' })).toHaveAttribute('href', '/study')
 })
 
 test('ratings that lead to the same day are not both offered', async () => {

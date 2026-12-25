@@ -38,13 +38,21 @@ func TestLearnedWordsAreListedByDayStartingFromTheLatest(t *testing.T) {
 	}
 }
 
-func TestOnlyWordsForgottenMoreThanOnceAndNotYetFirmAreOftenForgotten(t *testing.T) {
+func TestOnlyWordsForgottenOnTwoDaysAndNotYetFirmAreOftenForgotten(t *testing.T) {
 	f := newFixture(t, 4)
 	items := f.queue()
-	for i, times := range []int{1, 2, 3, 3} {
+	for i := range items {
 		f.introduce(items[i].Word.ID)
-		for range times {
-			f.review(items[i].Word.ID, study.Forgot)
+	}
+	for day := range 3 {
+		for i, days := range []int{1, 2, 3, 3} {
+			if day < days {
+				f.review(items[i].Word.ID, study.Forgot)
+				f.review(items[i].Word.ID, study.Forgot)
+			}
+		}
+		if day < 2 {
+			f.now = f.now.AddDate(0, 0, 1)
 		}
 	}
 	if _, err := f.pool.Exec(context.Background(), `UPDATE cards SET stability = 30 WHERE word_id = $1`, items[3].Word.ID); err != nil {
