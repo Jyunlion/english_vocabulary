@@ -243,7 +243,7 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
   const results = [learned > 0 && `學了 ${learned} 個新單字`, recalled > 0 && `想起 ${recalled} 個單字`, known > 0 && `${learned + recalled > 0 ? '另外' : '有'} ${known} 個早就會了`].filter(Boolean)
   const canRest = remaining === 0 || upToDate?.roundFinished === true
   const nextRound = remaining > 0 && (
-    <Button variant={canRest ? 'outline' : 'default'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" onClick={onNextRound}>
+    <Button variant={canRest ? 'outline' : 'default'} className="h-auto min-h-14 w-full px-8 py-3 text-lg whitespace-normal sm:w-auto" onClick={onNextRound}>
       再做一輪
     </Button>
   )
@@ -255,12 +255,12 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
       {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
       {repeated > 0 && <p className="mt-3 text-lg">想起的單字裡，有 {repeated} 個在書裡又出現一次，也算進學過的個數。</p>}
       <div className="mt-7 flex flex-wrap gap-3">
-        <Button asChild variant={canRest ? 'default' : 'outline'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
+        <Button asChild variant={canRest ? 'default' : 'outline'} className="h-auto min-h-14 w-full px-8 py-3 text-lg whitespace-normal sm:w-auto">
           <Link to="/">回到今天</Link>
         </Button>
         {nextRound}
         {finishedBook && (
-          <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
+          <Button asChild variant="outline" className="h-auto min-h-14 w-full px-8 py-3 text-lg whitespace-normal sm:w-auto">
             <Link to="/learned">看記得多少</Link>
           </Button>
         )}
