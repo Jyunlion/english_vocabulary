@@ -13,7 +13,7 @@ import { api } from '@/lib/api'
 import { recordStep } from '@/lib/pace'
 import { hasChosenReviewStyle, isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle } from '@/lib/review-style'
 import { useReturnAfterLongAway } from '@/lib/use-return'
-import { canLearnMore, describeBacklog, describeFirstWeek, describeJourney, describeLaterReviews, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, looksBackToday, overcomeWords, reviewsTomorrow, useSummary, wordsLeft } from '@/lib/summary'
+import { canLearnMore, describeBacklog, describeFirstWeek, describeJourney, describeLaterReviews, describeMissed, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, looksBackToday, overcomeWords, reviewsTomorrow, useSummary, wordsLeft } from '@/lib/summary'
 import { PracticeOffer } from '@/features/today/practice-offer'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
@@ -229,7 +229,7 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
   const upToDate = waiting === 0 && summary.isSuccess && summary.fetchStatus === 'idle' ? summary.data : null
   const isOffline = stuck || summary.isError || summary.fetchStatus === 'paused'
   const firstWeek = upToDate && looksBackToday(upToDate) && describeFirstWeek(upToDate.firstWeek)
-  const recovered = upToDate?.recoveredToday ?? 0
+  const missed = upToDate && describeMissed(upToDate)
   const week = upToDate && describeWeek(upToDate)
   const recalledAgain = upToDate && describeRecalledAgain(upToDate)
   const overcome = upToDate && overcomeWords(upToDate)
@@ -270,7 +270,7 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
       </div>
       <div className="mt-6">
         {left > 0 && <p className="mt-3 text-lg">整本書還剩 {left} 個單字。</p>}
-        {recovered > 0 && !finishedBook && <p className="mt-3 text-lg">今天有 {recovered} 個先忘了，再問一次才想起來。</p>}
+        {missed && !finishedBook && <p className="mt-3 text-lg">{missed}</p>}
         {recalledAgain && !finishedBook && <p className="mt-3 text-lg">{recalledAgain}</p>}
         {overcome && !finishedBook && (
           <p className="mt-3 text-lg">

@@ -25,7 +25,7 @@ test('a large backlog explains the round size', async () => {
 test('today shows what was gained in the last week', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, weekLearned: 12, weekFirm: 4 } }]
   open('/')
-  expect(await screen.findByText('最近 7 天新學 12 個，記牢 4 個，預計隔三個星期還想得起來。')).toBeInTheDocument()
+  expect(await screen.findByText('最近 7 天新學 12 個，新記牢 4 個，預計隔三個星期還想得起來。')).toBeInTheDocument()
 })
 
 test('a growing backlog explains why there are fewer new words', async () => {

@@ -40,6 +40,7 @@ export type Summary = {
   recalledAgain?: { asked: number; recalled: number }
   firstWeek?: FirstWeek
   recoveredToday?: number
+  stillOutToday?: number
   forgottenCount: number
   activeLately: number
   latelyDays: number
@@ -96,7 +97,7 @@ export function describeJourney({ startedOn, activeDayCount, wordCount, firmCoun
 }
 
 function describeGains(days: number, learned: number, firm: number) {
-  const gains = [learned > 0 && `新學 ${learned} 個`, firm > 0 && `記牢 ${firm} 個${learned > 0 && firm > learned ? '（包含更早學的）' : ''}，預計隔三個星期還想得起來`].filter(Boolean)
+  const gains = [learned > 0 && `新學 ${learned} 個`, firm > 0 && `新記牢 ${firm} 個${learned > 0 && firm > learned ? '（包含更早學的）' : ''}，預計隔三個星期還想得起來`].filter(Boolean)
   return gains.length > 0 ? `最近 ${days} 天${gains.join('，')}。` : null
 }
 
@@ -125,6 +126,13 @@ export function describeRecalledAgain({ recalledAgain }: Summary) {
   if (!recalledAgain || recalledAgain.recalled === 0) return null
   const { asked, recalled } = recalledAgain
   return `今天問到上次複習時忘了的 ${asked} 個，${recalled === asked ? '都想起來了' : `想起 ${recalled} 個`}。`
+}
+
+export function describeMissed({ recoveredToday = 0, stillOutToday = 0 }: Summary) {
+  const recovered = recoveredToday > 0 && `今天有 ${recoveredToday} 個先忘了，再問一次才想起來`
+  const stillOut = stillOutToday > 0 && `${recovered ? '另外 ' : '今天有 '}${stillOutToday} 個一直沒想起來，明天會先問`
+  const missed = [recovered, stillOut].filter(Boolean)
+  return missed.length > 0 ? `${missed.join('；')}。` : null
 }
 
 export type FirstWeek = { learned: number; reviewed: number; remembered: number }
@@ -186,6 +194,7 @@ export function canLearnMore(summary: Summary) {
 }
 
 const farthestProjectedDay = 1095
+const daysPerYear = 365
 const nearlyAsPlanned = 0.9
 const noticeablyLater = 1.15
 
@@ -194,9 +203,9 @@ export function finishEstimate({ date, newPerDay, daysToFinish, notIntroduced }:
   return finishText(date, daysToFinish)
 }
 
-export function finishAtRecentPace({ date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace }: Summary) {
+export function finishAtRecentPace({ newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace }: Summary) {
   if (newPerDay === 0 || notIntroduced === 0 || daysToFinish >= daysToFinishAtPace * nearlyAsPlanned || daysToFinishAtPace >= farthestProjectedDay) return null
-  return finishText(date, daysToFinishAtPace)
+  return `大約還要 ${roughTime(daysToFinishAtPace)}才會學完`
 }
 
 export function isSlowedByReviews({ newPerDay, daysToFinish, notIntroduced }: Summary) {
@@ -206,6 +215,12 @@ export function isSlowedByReviews({ newPerDay, daysToFinish, notIntroduced }: Su
 export function cameBackAfterBreak({ days, reviewsDue, reviewsInRound, reviewedToday, introducedToday }: Summary) {
   const yesterday = days.at(-2)
   return reviewsInRound > 0 && reviewsDue === reviewsInRound && reviewedToday + introducedToday === 0 && yesterday?.active === false
+}
+
+function roughTime(days: number) {
+  if (days < daysPerYear) return roughly(days)
+  const halfYears = Math.round((days / daysPerYear) * 2)
+  return halfYears % 2 === 0 ? `${halfYears / 2} 年` : `${Math.floor(halfYears / 2)} 年半`
 }
 
 function finishText(date: string, daysLater: number) {

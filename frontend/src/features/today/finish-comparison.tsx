@@ -81,14 +81,14 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
         {(data) => (
           <>
             {upcoming && <TargetVerdict {...describeTarget(data, summary, upcoming)} day={shortDate(upcoming)} onChange={onChange} />}
-            <Comparison title="每天新單字" options={data.newPerDay} chosen={newPerDay} date={date} target={upcoming} minutes={(count) => minutesFor(reviewsPerRound + count * 2)} />
+            <Comparison title="每天新單字" daysPerWeek={daysPerWeek} options={data.newPerDay} chosen={newPerDay} date={date} target={upcoming} minutes={(count) => minutesFor(reviewsPerRound + count * 2)} />
             {addingWordsHardlyHelps(data.newPerDay, newPerDay) ? (
               <p>每天學更多新單字，學完的時間也差不多，因為複習變多時，新單字會先減少。想早點學完，可以調多每輪複習。</p>
             ) : (
               largestAreAlike(data.newPerDay) && <p>個數調到很多時，學完的時間就差不多，因為複習變多時，新單字會先減少。</p>
             )}
             {newPerDay > 0 && (
-              <Comparison title="每輪複習" options={data.reviewsPerRound} chosen={reviewsPerRound} date={date} target={upcoming} minutes={(count) => minutesFor(count + newPerDay * 2)} />
+              <Comparison title="每輪複習" daysPerWeek={daysPerWeek} options={data.reviewsPerRound} chosen={reviewsPerRound} date={date} target={upcoming} minutes={(count) => minutesFor(count + newPerDay * 2)} />
             )}
             {newPerDay > 0 && largestAreAlike(data.reviewsPerRound) && <p>每輪複習調到很多時，學完的時間就差不多，因為每天到期的已經做得完。</p>}
           </>
@@ -141,15 +141,15 @@ function learnedBefore(count: number, isFinished: boolean) {
   return isFinished ? '整本學完' : `約 ${count} 個`
 }
 
-type ComparisonProps = { title: string; options: Option[]; chosen: number; date: string; target: string; minutes: (count: number) => number }
+type ComparisonProps = { title: string; daysPerWeek: number; options: Option[]; chosen: number; date: string; target: string; minutes: (count: number) => number }
 
-function Comparison({ title, options, chosen, date, target, minutes }: ComparisonProps) {
+function Comparison({ title, daysPerWeek, options, chosen, date, target, minutes }: ComparisonProps) {
   return (
     <table className="w-full">
       <thead>
         <tr className="border-b text-left">
           <th className="py-2 font-bold">{title}</th>
-          <th className="py-2 font-bold">{target ? `${shortDate(target)} 前學過` : '學完'}</th>
+          <th className="py-2 font-bold">{target ? `${shortDate(target)} 前學過` : '學完'}{daysPerWeek < everyDay && <span className="font-normal">（一週來 {daysPerWeek} 天）</span>}</th>
           <th className="py-2 text-right font-bold">一輪</th>
         </tr>
       </thead>

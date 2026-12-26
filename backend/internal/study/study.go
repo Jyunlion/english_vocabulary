@@ -88,6 +88,7 @@ type Summary struct {
 	RecalledAgain      RecalledAgain `json:"recalledAgain"`
 	FirstWeek          *FirstWeek    `json:"firstWeek,omitempty"`
 	RecoveredToday     int           `json:"recoveredToday"`
+	StillOutToday      int           `json:"stillOutToday"`
 	ForgottenCount     int           `json:"forgottenCount"`
 	DaysToFinish       int           `json:"daysToFinish"`
 	ActiveLately       int           `json:"activeLately"`
@@ -334,6 +335,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	var projected projection
 	var exam examPlan
 	var lastBackup *time.Time
+	var missed missedToday
 	err = concurrent.Run(ctx,
 		concurrent.Into(&studyDays, s.store.studyDays),
 		concurrent.Into(&activityDays, s.store.activityDays),
@@ -345,7 +347,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		concurrent.IntoWith(&summary.Overcame, s.store.overcameOn, p.today),
 		concurrent.IntoWith(&summary.RecalledAgain, s.store.recalledAgainOn, p.today),
 		concurrent.IntoWith(&summary.FirstWeek, s.store.firstWeek, p.today),
-		concurrent.IntoWith(&summary.RecoveredToday, s.store.recoveredOn, p.today),
+		concurrent.IntoWith(&missed, s.store.missedOn, p.today),
 		concurrent.Into(&often, func(ctx context.Context) ([]forgotten, error) {
 			return s.store.oftenForgotten(ctx, oftenForgottenDays, oftenForgottenLimit)
 		}),
@@ -378,6 +380,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	summary.WeekLearned, summary.WeekFirm = week.learned, week.firm
 	summary.MonthLearned, summary.MonthFirm = month.learned, month.firm
 	summary.ForgottenCount = len(often)
+	summary.RecoveredToday, summary.StillOutToday = missed.recovered, missed.stillOut
 	expected := projected.forecast()
 	summary.DaysToFinish, summary.DaysToCatchUp = expected.daysToFinish, expected.daysToCatchUp
 	if summary.WordCount > 0 && summary.LearnedCount == summary.WordCount {
