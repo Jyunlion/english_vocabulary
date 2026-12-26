@@ -297,6 +297,20 @@ test('an import that stopped halfway is not taken for a finished one', async () 
   expect(screen.getByRole('link', { name: '再傳一次' })).toHaveAttribute('href', '/import')
 })
 
+test('coming to import new content puts the import above the backup', async () => {
+  const sections = () => screen.getAllByRole('heading', { level: 2 }).map(({ textContent }) => textContent)
+  replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
+  replies['GET /api/imports'] = [{ status: 200, body: { glossCount: 1, importedAt: '2026-01-01T00:00:00Z' } }]
+  open('/')
+  await userEvent.click(await screen.findByRole('link', { name: '去匯入' }))
+  await screen.findByRole('button', { name: '選擇檔案' })
+  expect(sections().slice(0, 2)).toEqual(['匯入內容', '備份學習進度'])
+  cleanup()
+  open('/import')
+  await screen.findByRole('button', { name: '選擇檔案' })
+  expect(sections().slice(0, 2)).toEqual(['備份學習進度', '匯入內容'])
+})
+
 test('newer book content is announced until it is imported or turned down', async () => {
   replies['GET /api/imports'] = [{ status: 200, body: { glossCount: 1, importedAt: '2026-01-01T00:00:00Z' } }]
   open('/')
