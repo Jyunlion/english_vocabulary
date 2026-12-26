@@ -29,6 +29,7 @@ test('the finish at the recent pace is told when it is slower than planned', () 
 test('more reviews per round are suggested when they save at least a month', () => {
   const slow = { ...base, reviewsPerRound: 40, daysToFinishAtPace: 553, daysSavedByReviews: 101 }
   expect(describeMoreReviews(slow)).toBe('每輪複習改成 50 個的話，大約早 3 個半月學完。')
+  expect(describeMoreReviews({ ...slow, activeLately: 20, unfinishedLately: 8 })).toBeNull()
   expect(describeMoreReviews({ ...slow, daysSavedByReviews: 29 })).toBeNull()
   expect(describeMoreReviews({ ...slow, daysSavedByReviews: 50 })).toBeNull()
   expect(describeMoreReviews({ ...slow, daysSavedByReviews: undefined })).toBeNull()
@@ -55,6 +56,7 @@ test('a backlog says when it will be gone, and how to get there sooner', () => {
   expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45 })).toBe('其他的之後會輪到，不用一次補完；每天做一輪的話，大約 1 個半月補完，想快一點可以把每輪複習調多。')
   expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45, reviewsPerRound: 50 })).toContain('1 個半月補完。')
   expect(describeCatchingUp({ ...backlog, daysToCatchUp: 1095 })).toContain('會一直有，想快一點可以把每輪複習調多。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 1095, activeLately: 20, unfinishedLately: 8 })).toContain('會一直有。')
 })
 
 test('the words left are told from halfway on', () => {

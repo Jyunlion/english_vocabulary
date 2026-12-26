@@ -184,10 +184,16 @@ const longBacklogDays = 21
 const fewDays = 10
 const mostReviewsPerRound = 50
 
-export function describeCatchingUp({ daysToCatchUp, reviewsPerRound, finished }: Summary) {
+const oftenUnfinished = 0.25
+
+function canDoMoreReviews({ reviewsPerRound, activeLately = 0, unfinishedLately = 0 }: Summary) {
+  return reviewsPerRound < mostReviewsPerRound && unfinishedLately <= activeLately * oftenUnfinished
+}
+
+export function describeCatchingUp(summary: Summary) {
+  const { daysToCatchUp, finished } = summary
   if (daysToCatchUp === undefined) return '其他的之後幾天會輪到，不用一次補完。'
-  const canDoMore = reviewsPerRound < mostReviewsPerRound
-  const advice = canDoMore ? '，想快一點可以把每輪複習調多' : ''
+  const advice = canDoMoreReviews(summary) ? '，想快一點可以把每輪複習調多' : ''
   if (daysToCatchUp >= farthestProjectedDay) return `其他的之後會輪到；照現在的個數，等著複習的會一直有${advice}。`
   if (finished && daysToCatchUp > 0 && daysToCatchUp <= fewDays) return `其他的之後會輪到，不用一次補完，每天做一輪，大約 ${daysToCatchUp} 天後就不會再積著。`
   if (daysToCatchUp <= fewDays) return '其他的之後會輪到，不用一次補完，每天做一輪就跟得上。'
@@ -230,7 +236,9 @@ export function describeRecentDays({ activeLately, latelyDays, unfinishedLately 
 const fewestDaysSaved = 30
 const fewestShareSaved = 0.1
 
-export function describeMoreReviews({ daysToFinishAtPace, daysSavedByReviews = 0, reviewsPerRound }: Summary) {
+export function describeMoreReviews(summary: Summary) {
+  const { daysToFinishAtPace, daysSavedByReviews = 0, reviewsPerRound } = summary
+  if (!canDoMoreReviews(summary)) return null
   if (daysSavedByReviews < fewestDaysSaved || daysSavedByReviews < daysToFinishAtPace * fewestShareSaved) return null
   return `每輪複習改成 ${reviewsPerRound + 10} 個的話，大約早 ${roughly(daysSavedByReviews)}學完。`
 }
