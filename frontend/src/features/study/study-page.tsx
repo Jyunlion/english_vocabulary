@@ -8,7 +8,7 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { preloadAudio } from '@/lib/audio-cache'
 import { hasChosenAutoPlay, isAutoPlayOn } from '@/lib/auto-play'
-import { saveLater, useOutbox } from '@/lib/outbox'
+import { saveLater, useOutbox, waitingText } from '@/lib/outbox'
 import { api } from '@/lib/api'
 import { recordStep } from '@/lib/pace'
 import { hasChosenReviewStyle, isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle } from '@/lib/review-style'
@@ -173,7 +173,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
       />
       {outbox.stuck && (
         <p role="status" className="px-5 pb-3 sm:px-8">
-          現在連不上網站，{outbox.waiting} 筆紀錄先存在這台裝置，連上後會自動儲存。你可以繼續學。
+          {waitingText(outbox)}你可以繼續學。
         </p>
       )}
       {lastStep?.replacedBy !== undefined && (

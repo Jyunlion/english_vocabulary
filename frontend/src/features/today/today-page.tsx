@@ -27,7 +27,7 @@ import { WaitingRound, OfflineRound } from './waiting-round'
 
 export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const summary = useSummary()
-  const { waiting, stuck } = useOutbox()
+  const { stuck } = useOutbox()
   const hasRound = summary.isSuccess && inRound(summary.data) > 0
   useQuery({ queryKey: ['next-round', summary.dataUpdatedAt], queryFn: fetchSession, enabled: hasRound, retry: false, gcTime: 0 })
   useKeptTomorrow(summary)
@@ -38,7 +38,7 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const isOffline = stuck || summary.fetchStatus === 'paused' || isUnreachable(summary.failureReason)
   const session = isOffline ? keptSession() : null
   useReconnect(isOffline, () => void summary.refetch())
-  if (session) return <OfflineRound session={session} waiting={waiting} isExtra={isExtraRound(isToday(summary.data) ? summary.data : keptSummary())} />
+  if (session) return <OfflineRound session={session} isExtra={isExtraRound(isToday(summary.data) ? summary.data : keptSummary())} />
   const last = summary.isPending || (summary.isError && isUnreachable(summary.error)) ? lastKnown() : null
   if (last?.round) return <WaitingRound session={last.round} />
   const shown = last ? last.summary : summary.isError ? null : summary.data

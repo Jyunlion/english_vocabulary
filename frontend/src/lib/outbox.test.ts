@@ -1,5 +1,6 @@
+import { renderHook } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { savedFirst, saveLater, sendWaiting } from './outbox'
+import { savedFirst, saveLater, sendWaiting, useOutbox, waitingText } from './outbox'
 
 let statuses: number[]
 let sent: string[]
@@ -66,4 +67,19 @@ test('a refusal that did not come from this site keeps the record', async () => 
   expect(localStorage.getItem('unsaved-study')).toContain('/words/1/reviews/a')
   await sendWaiting()
   expect(localStorage.getItem('unsaved-study')).toBe('[]')
+})
+
+test('a full device says the records are lost if the site is closed, until they are sent', async () => {
+  const { result } = renderHook(useOutbox)
+  statuses = [503]
+  const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('full', 'QuotaExceededError')
+  })
+  saveLater('/words/1/card', 'PUT')
+  await sendWaiting()
+  await vi.waitFor(() => expect(result.current).toEqual({ waiting: 1, stuck: true, isStorageFull: true }))
+  expect(waitingText(result.current)).toBe('現在連不上網站，這台裝置的空間又滿了，1 筆紀錄存不下來。連上以前，請先不要關掉這個網站。')
+  setItem.mockRestore()
+  await sendWaiting()
+  await vi.waitFor(() => expect(result.current).toEqual({ waiting: 0, stuck: false, isStorageFull: false }))
 })
