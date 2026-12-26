@@ -69,7 +69,15 @@ func (r ImportReading) validate() error {
 	return validateGaps(r.Gaps, r.Paragraphs)
 }
 
-func importReading(ctx context.Context, tx pgx.Tx, reading ImportReading) error {
+func importReadings(ctx context.Context, tx pgx.Tx, readings []ImportReading) error {
+	batch := &pgx.Batch{}
+	for _, reading := range readings {
+		queueReading(batch, reading)
+	}
+	return tx.SendBatch(ctx, batch).Close()
+}
+
+func queueReading(batch *pgx.Batch, reading ImportReading) {
 	questions := reading.Questions
 	if questions == nil {
 		questions = []Question{}
@@ -78,16 +86,13 @@ func importReading(ctx context.Context, tx pgx.Tx, reading ImportReading) error 
 	if gaps == nil {
 		gaps = []Gap{}
 	}
-	_, err := tx.Exec(ctx, `
+	named("reading", reading.Title, batch.Queue(`
 		DELETE FROM reading_answers USING readings
 		WHERE readings.id = reading_id AND title = $1 AND NOT is_own
 		  AND CASE kind WHEN 'passage-gap' THEN gaps -> (place - 1) IS DISTINCT FROM $3::jsonb -> (place - 1)
 		      ELSE questions -> (place - 1) IS DISTINCT FROM $2::jsonb -> (place - 1) END`,
-		reading.Title, questions, gaps)
-	if err != nil {
-		return err
-	}
-	_, err = tx.Exec(ctx, `
+		reading.Title, questions, gaps))
+	named("reading", reading.Title, batch.Queue(`
 		INSERT INTO readings (title, translation, page, is_extra, paragraphs, questions, gaps)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		ON CONFLICT (title) DO UPDATE
@@ -95,8 +100,7 @@ func importReading(ctx context.Context, tx pgx.Tx, reading ImportReading) error 
 		    is_extra = excluded.is_extra, paragraphs = excluded.paragraphs,
 		    questions = excluded.questions, gaps = excluded.gaps
 		WHERE NOT readings.is_own`,
-		reading.Title, reading.Translation, reading.Page, reading.Extra, reading.Paragraphs, questions, gaps)
-	return err
+		reading.Title, reading.Translation, reading.Page, reading.Extra, reading.Paragraphs, questions, gaps))
 }
 
 const (
