@@ -77,6 +77,11 @@
 | 508 | 維運與品質 | 效能 | 同樣的延遲下，匯入整包單字檔和還原備份不能久到手機中斷。驗收：都在一分鐘內 | 高 | 低 | 完成 | [PR 235](https://github.com/Jyunlion/english_vocabulary/pull/235) 匯入約 34 秒，[PR 236](https://github.com/Jyunlion/english_vocabulary/pull/236) 還原約 2 秒（原本 50 秒） |
 | 509 | 手機與上線 | 測試 | 上線那天手機裡還是舊版、做到一半、還有沒送出的紀錄，換到新版都要接得上。驗收：換版前後斷線與連線兩種順序都不少紀錄 | 高 | 低 | 完成 | 不用改，兩種順序都接得上 |
 | 510 | 維運與品質 | 測試 | 每天用掉的免費額度不會讓網站停掉。驗收：估出資料庫每月流量與伺服器記憶體 | 中 | 低 | 不用改 | 每天約 50 MB、每月約 1.5 GB（上限 5 GB）；記憶體最高約 64 MB（上限 512 MB） |
+| 511 | 手機與上線 | 效能 | 身為用舊手機的人，我不要按了沒反應。驗收：處理速度降到六分之一時，沒有畫面凍住超過半秒 | 中 | 低 | 完成 | [PR 237](https://github.com/Jyunlion/english_vocabulary/pull/237)，打開小考從 2.8 秒縮短到 0.3 秒，其他頁面和操作不用改 |
+| 512 | 學習體驗 | 錯誤 | 網路慢時按播放，看得出正在下載，再按一次不會取消；平常會聽發音的人，打開單字就先下載好 | 高 | 低 | 完成 | [PR 238](https://github.com/Jyunlion/english_vocabulary/pull/238) |
+| 513 | 維運與品質 | 錯誤 | 主機或資料庫停擺時（額度用完、試用到期、短暫故障）照樣能學，紀錄不會丟。驗收：三種停擺各評 3 個單字，恢復後都進資料庫 | 高 | 低 | 完成 | [PR 239](https://github.com/Jyunlion/english_vocabulary/pull/239) |
+| 514 | 維運與品質 | 測試 | 學完兩年半、4 萬 8 千次複習後一樣快；跨年、停 20 天和 90 天再回來，日期與推算都正確 | 中 | 低 | 完成 | 每頁資料 0.8 秒內；[PR 240](https://github.com/Jyunlion/english_vocabulary/pull/240) 補上舊日期的年份 |
+| 515 | 學習體驗 | 測試 | 第 62 輪模擬使用者測試：只有零碎時間、一天打開好幾次的家長，學到第三週。驗收：阻擋的問題都修好 | 高 | 中 | 完成 | [第 62 輪](user-feedback.md)，[PR 241](https://github.com/Jyunlion/english_vocabulary/pull/241) |
 
 ### 評估後不做的
 再想到同樣的點子時，先看當時的理由。
@@ -120,6 +125,7 @@
 | 2026-12-25 | 考試日期和一週來幾天存到伺服器；沒選過時用最近實際來的天數推算 | 換裝置就不見；預設每天來太樂觀。做到一半的練習仍留在那台裝置，要同步得多存很多狀態 | [PR 213](https://github.com/Jyunlion/english_vocabulary/pull/213) |
 | 2026-12-25 | 加入連載小說，每學 25 個單字多一集；還沒輪到的集數只寫還差幾個單字，不能先打開 | 測試裡的人說最想要的是固定兩三天一集；先讀完就沒有回來的理由，也會遇到還沒學的單字 | [PR 219](https://github.com/Jyunlion/english_vocabulary/pull/219)、[PR 220](https://github.com/Jyunlion/english_vocabulary/pull/220) |
 | 2026-12-25 | 中文意思固定放在單字正下方、拆字的上面 | 位置會變時每張都要重新找，字放大時還會被按鈕蓋住；先看拆解沒有比較好記（#95） | [PR 224](https://github.com/Jyunlion/english_vocabulary/pull/224) |
+| 2026-12-26 | 「記牢了」改成下次複習排到 21 天以後就算，比原本寬 | 和評分按鈕寫的天數用同一個標準；原本寫著 27 天後再考卻不算記牢，讓人覺得努力沒有被算進去 | [PR 241](https://github.com/Jyunlion/english_vocabulary/pull/241) |
 
 ## 循環紀錄
 | 日期 | 範圍 | 結果 |
@@ -128,7 +134,7 @@
 | 2026-12-23 | 第二次自主開發：#170 到 #239，PR 105 到 139 | 2026-12-23 上線（[PR 141](https://github.com/Jyunlion/english_vocabulary/pull/141)） |
 | 2026-12-24 起 | 第三次自主開發：#240 起，PR 144 起 | 2026-12-25 上線（[PR 193](https://github.com/Jyunlion/english_vocabulary/pull/193)） |
 | 2026-12-25 | 第四次自主開發：#402 到 #490，PR 194 到 224 | 第 51 到 72 批完成，還沒上線 |
-| 2026-12-26 起 | 第五次自主開發：#491 起，PR 225 起 | 進行中，第 80 批完成 |
+| 2026-12-26 起 | 第五次自主開發：#491 起，PR 225 起 | 進行中，第 82 批完成 |
 
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
