@@ -1,4 +1,5 @@
 const weekdays = ['日', '一', '二', '三', '四', '五', '六']
+const daysWithoutYear = 300
 const dayMs = 24 * 60 * 60 * 1000
 
 export function dayLabel(date: string, today: string) {
@@ -7,5 +8,6 @@ export function dayLabel(date: string, today: string) {
   if (daysAgo === 0) return '今天'
   if (daysAgo === 1) return '昨天'
   if (daysAgo === -1) return '明天'
-  return `${day.getUTCMonth() + 1} 月 ${day.getUTCDate()} 日（${weekdays[day.getUTCDay()]}）`
+  const year = daysAgo > daysWithoutYear ? `${day.getUTCFullYear()} 年 ` : ''
+  return `${year}${day.getUTCMonth() + 1} 月 ${day.getUTCDate()} 日（${weekdays[day.getUTCDay()]}）`
 }
