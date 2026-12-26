@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cameBackAfterBreak, describeCatchingUp, describeBacklog, describeLaterReviews, describeRecalledAgain, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, reviewsTomorrow, type Summary } from './summary'
+import { cameBackAfterBreak, describeCatchingUp, describeBacklog, describeLaterReviews, describeRecalledAgain, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, reviewsTomorrow, type Summary, wordsLeft } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -40,9 +40,14 @@ test('a backlog says when it will be gone, and how to get there sooner', () => {
   const backlog = { ...base, reviewsPerRound: 40 }
   expect(describeCatchingUp(backlog)).toBe('其他的之後幾天會輪到，不用一次補完。')
   for (const daysToCatchUp of [0, 3, 5]) expect(describeCatchingUp({ ...backlog, daysToCatchUp })).toBe('其他的之後會輪到，不用一次補完，每天做一輪就跟得上。')
-  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45 })).toBe('其他的之後會輪到，不用一次補完；每天做一輪的話，大約 2027 年 2 月上旬補完，想快一點可以把每輪複習調多。')
-  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45, reviewsPerRound: 50 })).toContain('上旬補完。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45 })).toBe('其他的之後會輪到，不用一次補完；每天做一輪的話，大約 2 個月補完，想快一點可以把每輪複習調多。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45, reviewsPerRound: 50 })).toContain('2 個月補完。')
   expect(describeCatchingUp({ ...backlog, daysToCatchUp: 1095 })).toContain('會一直有，想快一點可以把每輪複習調多。')
+})
+
+test('the words left are told from halfway on', () => {
+  expect(wordsLeft({ ...base, wordCount: 1898, learnedCount: 948 })).toBe(0)
+  expect(wordsLeft({ ...base, wordCount: 1898, learnedCount: 1430 })).toBe(468)
 })
 
 test('gains are told over a month once there is one', () => {

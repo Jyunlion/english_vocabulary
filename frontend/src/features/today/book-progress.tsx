@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
 import { targetDateOf } from '@/lib/target-date'
-import { describeJourney, describeRecentGains, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, type Summary } from '@/lib/summary'
+import { describeJourney, describeRecentGains, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, wordsLeft, type Summary } from '@/lib/summary'
 import { FinishComparison } from './finish-comparison'
 import { shortDate } from './finish-target'
 import { useShareTargetDate } from './use-exam-plan'
@@ -36,7 +36,7 @@ export function BookProgress({ summary }: { summary: Summary }) {
   return (
     <section>
       <h2 className="text-xl font-bold">
-        學過 {summary.learnedCount} 個，書裡共 {summary.wordCount} 個
+        學過 {summary.learnedCount} 個，{wordsLeft(summary) > 0 ? `還剩 ${wordsLeft(summary)} 個` : `書裡共 ${summary.wordCount} 個`}
       </h2>
       <progress className="book-progress mt-3" aria-label="全書進度" max={summary.wordCount} value={summary.learnedCount} />
       {gains && <p className="mt-3">{gains}</p>}

@@ -59,9 +59,10 @@ test('only the latest steps are kept', () => {
 })
 
 test('progress continues after an interruption', () => {
-  const resumed = startSession({ date: '2026-03-05', items: [item(3, 'learn'), item(1, 'review')], learnedToday: 2, recalledToday: 1, spare: [], knownToday: 0 })
+  const resumed = startSession({ date: '2026-03-05', items: [item(3, 'learn'), item(1, 'review')], learnedToday: 2, repeatedToday: 1, recalledToday: 1, spare: [], knownToday: 0 })
   expect(stepsLeft(resumed)).toBe(3)
   expect(progress(resumed)).toBe(0.5)
+  expect(resumed.repeated).toBe(1)
 })
 
 test('each rating tells when the word returns', () => {
@@ -70,6 +71,8 @@ test('each rating tells when the word returns', () => {
   expect(returnsIn('recalled', later)).toBe('59 天後')
   expect(returnsIn('easy', later)).toBe('約 3 個月後')
   expect(returnsIn('recalled', { recalled: 1, easy: 4 })).toBe('明天再來')
+  const alike = { recalled: 82, easy: 95 }
+  expect([returnsIn('recalled', alike), returnsIn('easy', alike)]).toEqual(['82 天後', '95 天後'])
 })
 
 test('a forgotten repeated word comes back as a plain review', () => {
