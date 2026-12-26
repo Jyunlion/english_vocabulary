@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { type Summary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
+import { ReminderLink } from './daily-reminder'
 
 const weekdays = ['日', '一', '二', '三', '四', '五', '六']
 
@@ -27,9 +28,12 @@ export function Attendance({ summary }: { summary: Summary }) {
         ))}
       </ol>
       {summary.activeDayCount > 0 && (
-        <Button asChild variant="ghost" className="mt-1 -ml-4 h-11 text-base text-muted-foreground">
-          <Link to="/calendar">看每個月的紀錄</Link>
-        </Button>
+        <div className="mt-1 -ml-4 flex flex-wrap">
+          <Button asChild variant="ghost" className="h-11 text-base text-muted-foreground">
+            <Link to="/calendar">看每個月的紀錄</Link>
+          </Button>
+          <ReminderLink />
+        </div>
       )}
     </section>
   )

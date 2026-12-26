@@ -141,11 +141,11 @@ test('the serial goes on with the next episode, then tells how many words are le
   await userEvent.click(screen.getByRole('link', { name: /The Lamp 1/ }))
   await userEvent.click(await screen.findByRole('button', { name: '讀完了' }))
   await userEvent.click(await screen.findByRole('link', { name: 'The Lamp 2' }))
-  expect(screen.queryByText(/再學會/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/再學/)).not.toBeInTheDocument()
   await screen.findByRole('heading', { name: 'The Lamp 2' })
   await pastDoubleTap()
   await userEvent.click(await screen.findByRole('button', { name: '讀完了' }))
-  expect(await screen.findByText('連載小說第 3 集：再學會 7 個單字就能讀。')).toBeInTheDocument()
+  expect(await screen.findByText('連載小說第 3 集：再學 7 個單字就能讀。')).toBeInTheDocument()
   expect(await screen.findByRole('link', { name: '忘了前面的事，再看第 1 集' })).toHaveAttribute('href', '/readings/10')
 })
 
@@ -157,7 +157,7 @@ test('the book lists the serial only as far as the next episode, which waits for
   await userEvent.click(await screen.findByRole('heading', { name: '連載小說' }))
   expect(screen.getByText('讀過 1 / 3 篇')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /The Lamp 1/ })).toBeInTheDocument()
-  expect(screen.getByText('再學會 14 個單字就能讀')).toBeInTheDocument()
+  expect(screen.getByText('再學 14 個單字就能讀')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /The Lamp 2/ })).not.toBeInTheDocument()
   expect(screen.queryByText(/The Lamp 3/)).not.toBeInTheDocument()
   expect(screen.getByText('後面還有 1 集，讀完一集才列出下一集。')).toBeInTheDocument()
@@ -205,9 +205,9 @@ test('the words left before an episode are counted again once the round is saved
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [read, episode] } }, { status: 200, body: { readings: [read, { ...episode, wordsLeft: 9 }] } }]
   replies['PUT /api/reviews'] = [{ status: 204 }]
   open('/')
-  await screen.findByText(/再學會 14 個/)
+  await screen.findByText(/再學 14 個/)
   act(() => saveLater('/reviews/1', 'PUT', {}))
-  expect(await screen.findByText(/再學會 9 個/)).toBeInTheDocument()
+  expect(await screen.findByText(/再學 9 個/)).toBeInTheDocument()
 })
 
 test('without a summary the next episode stays closed', async () => {
@@ -216,7 +216,7 @@ test('without a summary the next episode stays closed', async () => {
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [episode] } }]
   open('/book')
   await userEvent.click(await screen.findByRole('heading', { name: '連載小說' }))
-  expect(screen.getByText('再學會 14 個單字就能讀')).toBeInTheDocument()
+  expect(screen.getByText('再學 14 個單字就能讀')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /The Lamp 2/ })).not.toBeInTheDocument()
 })
 

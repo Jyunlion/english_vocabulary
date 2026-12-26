@@ -90,6 +90,17 @@
   padding-left: 0.75rem;
 }
 
+.word-parts:has(> :nth-child(4)) > .word-part + .word-part {
+  margin-left: 0.375rem;
+  padding-left: 0.375rem;
+}
+
+@container (max-width: 20rem) {
+  .word-parts:has(> :nth-child(4)) .word-part-meaning {
+    font-size: 0.875rem;
+  }
+}
+
 .word-parts .word-part {
   animation: part-out 280ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }

@@ -9,12 +9,18 @@ const glosses = {
   fridge: '冰箱',
   refrigerator: '冰箱',
   ice: '冰',
+  inflation: '通貨膨脹',
 }
 
 test('common words are found by their Chinese meaning, the closest first', () => {
   expect(commonWordsMeaning(glosses, '醫生')).toEqual(['doctor', 'surgeon'])
   expect(commonWordsMeaning(glosses, ' 冰箱 ')).toEqual(['fridge', 'refrigerator'])
   expect(commonWordsMeaning(glosses, '醫院')).toEqual([])
+})
+
+test('a shortened Chinese name finds the word for the full one', () => {
+  expect(commonWordsMeaning(glosses, '通膨')).toEqual(['inflation'])
+  expect(commonWordsMeaning(glosses, '通冰')).toEqual([])
 })
 
 test('changed forms and single characters are left out', () => {

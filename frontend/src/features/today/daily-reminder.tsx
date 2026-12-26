@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { isApplePhone } from '@/lib/home-screen'
 
+export const preferencesId = 'preferences'
+const timeInputId = 'reminder-time'
 const usualTime = '08:00'
 const timeKey = 'reminder-time'
 const daysKey = 'reminder-days'
@@ -42,6 +44,24 @@ function describe({ time, days }: Reminder) {
   return `每週${week.flatMap(({ name, code }) => (days.includes(code) ? [name] : [])).join('、')} ${time}`
 }
 
+export function ReminderLink() {
+  const [isSet] = useState(() => rememberedReminder() !== null)
+  if (isSet) return null
+  return (
+    <Button variant="ghost" className="h-11 text-base text-muted-foreground" onClick={showReminder}>
+      每天提醒我
+    </Button>
+  )
+}
+
+function showReminder() {
+  const preferences = document.getElementById(preferencesId)
+  if (preferences instanceof HTMLDetailsElement) preferences.open = true
+  const time = document.getElementById(timeInputId)
+  time?.scrollIntoView({ block: 'center' })
+  time?.focus({ preventScroll: true })
+}
+
 export function DailyReminder() {
   const [previous] = useState(rememberedReminder)
   const [time, setTime] = useState(previous?.time ?? usualTime)
@@ -57,11 +77,11 @@ export function DailyReminder() {
   return (
     <div className="mb-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Label htmlFor="reminder-time" className="text-base font-normal">
+        <Label htmlFor={timeInputId} className="text-base font-normal">
           提醒我
         </Label>
         <input
-          id="reminder-time"
+          id={timeInputId}
           type="time"
           required
           className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
