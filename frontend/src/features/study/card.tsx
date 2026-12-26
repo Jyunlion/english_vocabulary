@@ -109,6 +109,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           {asksParts && (word.relatedTo ? <RelatedPrompt term={word.headword} origin={word.relatedTo} senses={word.senses} /> : <PartsPrompt word={word} />)}
           {!hidesHeading && (
             <>
+              {mode === 'learn' && <p className="mb-1 font-bold sideways:mb-0">新單字</p>}
               <WordHeading ref={heading} word={word} player={player} offersAutoPlay />
               {revealed && !hasOwnDetail && <Meaning senses={word.senses} />}
               {revealed && <WordParts parts={word.parts} headword={word.headword} />}

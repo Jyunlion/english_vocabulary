@@ -128,6 +128,7 @@ test('undoing a rating brings the word back with its answer and saves a new rati
   await userEvent.keyboard(' 3')
   await userEvent.click(await screen.findByRole('button', { name: '復原上一次評分' }))
   expect(await screen.findByText('可重新裝填的')).toBeInTheDocument()
+  expect(screen.queryByText('新單字')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '復原上一次評分' })).not.toBeInTheDocument()
   await userEvent.keyboard('2')
   expect(await screen.findByText('今天想起 1 個單字。')).toBeInTheDocument()
@@ -375,6 +376,7 @@ test('the previous new word can be seen again', async () => {
   replies['PUT /api/words/7/card'] = [{ status: 204 }]
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
+  expect(screen.getByText('新單字')).toBeInTheDocument()
   await userEvent.keyboard(' ')
   await screen.findByRole('heading', { name: 'replay' })
   await userEvent.click(screen.getByRole('button', { name: '回到上一個單字' }))
