@@ -4,10 +4,11 @@ import { startedReading } from '@/features/book/reading-place'
 import { useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { affixRound } from '@/features/learned/affix-practice'
 import { useBeyondWords } from '@/features/learned/beyond-words'
-import { useLearned, useRelatedTerms } from '@/features/learned/api'
+import { chosenWords, useLearned, useRelatedTerms } from '@/features/learned/api'
+import { canListen } from '@/features/learned/clips'
 import { examSize, isExamDue, keptExam } from '@/features/learned/exam'
 import { useExamResults } from '@/features/learned/exam-api'
-import { doneToday, practiceLeft, wasPractised } from '@/features/learned/kept-practice'
+import { doneToday, listeningPath, practiceLeft, wasPractised } from '@/features/learned/kept-practice'
 import { listeningCount, listeningKey } from '@/features/learned/listening-words'
 import { canMixUses, mixedSize, mixedUsesKey, weakestInMix } from '@/features/learned/mixed-uses'
 import { missedUseCount } from '@/features/learned/missed-uses'
@@ -23,7 +24,9 @@ export type Offer = { name: string; lead: string; action: string; to: string }
 const storageKey = 'passed-offers'
 const fewestForUses = 30
 const fewestBeyond = 3
-const sameWhenRepeated = ['forgotten', 'word-forms', 'patterns', 'collocations', 'near-synonyms', listeningKey, mixedUsesKey, 'beyond']
+const playlistPath = listeningPath('recent')
+const daysBetweenPlaylists = 3
+const sameWhenRepeated = [playlistPath, 'forgotten', 'word-forms', 'patterns', 'collocations', 'near-synonyms', listeningKey, mixedUsesKey, 'beyond']
 
 export function usePracticeOffers({ forgottenCount, learnedCount, learnedThroughPage, date }: Summary): Offer[] | null {
   const { waiting } = useOutbox()
@@ -75,6 +78,15 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     to: '/practice/mixed-uses',
   }
 
+  const recent = learned.data ? chosenWords(learned.data, 'recent') : []
+  const playing = isAutoPlayOn() && canListen(recent) && {
+    name: playlistPath,
+    lead: '想休息一下，也可以用聽的：最近學的單字和例句，一個接一個自動念。',
+    action: `連續播放 ${recent.length} 個`,
+    to: playlistPath,
+  }
+  const isPlayingFirst = Number(date.slice(-2)) % daysBetweenPlaylists === 0
+
   const guessing = guessable.length >= fewestBeyond && {
     name: 'beyond',
     lead: `書裡沒有的字，用學過的字首字根猜得出意思嗎？${guessed > 0 ? `已經猜對 ${guessed} 個。` : ''}`,
@@ -88,6 +100,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     missedUses > 0 && { name: 'missed-uses', lead: '上次選詞性、介系詞、搭配、相近的單字或聽句子時答錯的，再考一次。', action: `再考這 ${missedUses} 個`, to: '/practice/missed-uses' },
     passage !== undefined && { name: 'missed-passage', lead: `前幾天做「${passage.title}」的${passage.kind}錯了 ${passage.missed} ${passage.unit}，再做一次看看。`, action: `再做一次${passage.kind}`, to: `/readings/${passage.id}/${passage.path}` },
     guessed === 0 && guessing,
+    isPlayingFirst && playing,
     isMixFirst && mixed,
     weakest !== undefined && weakestUse !== undefined && { ...weakestUse, lead: `「${weakest.name}」最近錯得最多，${weakest.total} 題第一次就對 ${weakest.right} 題。` },
     savedCount > 0 && { name: 'saved', lead: wasPractised('saved') ? '讀文章時收的單字，還沒記得的還有。' : '讀文章時收的單字還沒練。', action: `練這 ${savedCount} 個`, to: '/practice/saved' },
@@ -97,6 +110,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     !isMixFirst && mixed,
     ...weakestFirst(uses.filter((use) => use !== weakestUse)),
     isHearingFirst && hearing,
+    !isPlayingFirst && playing,
     terms.related.length > 0 && {
       name: 'related',
       lead: `${wasPractised('related') ? '還沒記得的衍生字和同義字還有' : '學過的單字還附了變化出來的字（衍生字）和意思相同的字（同義字）'}${hasMoreTerms ? `，有 ${terms.waiting} 個可以練` : ''}。`,

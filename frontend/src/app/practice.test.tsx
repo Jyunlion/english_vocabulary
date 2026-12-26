@@ -2,6 +2,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { section, word, summary, noRelatedTerms, replies, requests, changesSent, answersCounted, open, pastDoubleTap } from './app-test-kit'
+import { listeningPath, markDone } from '@/features/learned/kept-practice'
 import { keep } from '@/lib/kept-today'
 
 const wordPattern = { phrase: 'refillable at', meaning: '可以在……補充', text: 'The bottle is refillable at the station.', translation: '這個瓶子可以在車站補充。', focus: ['at'], wrong: ['into', 'among', 'over'], again: { text: 'The jug is refillable at home.', translation: '水壺可以在家補充。', focus: ['at'] } }
@@ -723,6 +724,24 @@ test('all recently learned words can be played in one go', async () => {
   open('/learned')
   await userEvent.click(await screen.findByRole('link', { name: '連續播放最近學的 2 個' }))
   expect(await screen.findByText('第 1 個，共 2 個')).toBeInTheDocument()
+})
+
+test('those who listen are offered the recent words as a playlist, and come back to today', async () => {
+  localStorage.setItem('auto-play-pronunciation', 'on')
+  const audible = { ...word, audio: { start: 0, end: 1 }, status: 'learning', known: false, dueInDays: 7 }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 12, forgottenCount: 6, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [audible] }], oftenForgotten: [], lookalikes: [] } }]
+  open('/')
+  await userEvent.click(await screen.findByRole('button', { name: '換一種練習' }))
+  await userEvent.click(screen.getByRole('link', { name: '連續播放 1 個' }))
+  expect(await screen.findByText('第 1 個，共 1 個')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: '離開，進度已保留' }))
+  expect(await screen.findByRole('heading', { name: '還有時間的話' })).toBeInTheDocument()
+  cleanup()
+  markDone(listeningPath('recent'))
+  open('/')
+  await waitFor(() => expect(screen.getByRole('link', { name: '練常忘的 6 個' })).toBeVisible())
+  expect(screen.queryByRole('button', { name: '換一種練習' })).not.toBeInTheDocument()
 })
 
 const doneToday = { ...summary, learnedCount: 30, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 }

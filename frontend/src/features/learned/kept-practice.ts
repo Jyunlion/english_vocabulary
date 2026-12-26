@@ -25,6 +25,10 @@ export function sectionPath(id: number | string) {
   return `/book/${id}`
 }
 
+export function listeningPath(words: string) {
+  return `/listen/${words}`
+}
+
 export function relatedTermsPath(id: number | string) {
   return `${sectionPath(id)}/related`
 }

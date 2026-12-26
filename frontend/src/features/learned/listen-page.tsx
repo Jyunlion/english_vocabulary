@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
-import { learnedWords, useSection } from '@/features/book/api'
+import { fromToday, learnedWords, useSection } from '@/features/book/api'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { preloadAudio } from '@/lib/audio-cache'
@@ -11,11 +11,12 @@ import { allMeanings, type Word } from '@/lib/book'
 import { keep, kept } from '@/lib/kept-today'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { chosenWords, useLearned } from './api'
-import { sectionPath } from './kept-practice'
 import { clipsOf } from './clips'
+import { listeningPath, markDone, sectionPath } from './kept-practice'
 
 const preloadedWords = 3
 const storageKey = 'listening'
+const wayBack: Record<string, string> = { '/': '回到今天', '/learned': '回到學過的單字' }
 
 type Place = { chosen: string; wordId: number | null }
 
@@ -26,14 +27,16 @@ function keptPosition(chosen: string, words: Word[]) {
 
 export function ListenPage() {
   const { words: chosen = '' } = useParams()
+  const { state } = useLocation() as { state: Partial<typeof fromToday> | null }
   const learned = useLearned()
+  const leaveTo = state?.from === fromToday.from ? '/' : '/learned'
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       {learned.isSuccess ? (
-        <Playlist chosen={chosen} words={chosenWords(learned.data, chosen)} />
+        <Playlist chosen={chosen} words={chosenWords(learned.data, chosen)} leaveTo={leaveTo} />
       ) : (
         <div className="px-5 py-6">
-          <LeaveLink to="/learned" />
+          <LeaveLink to={leaveTo} />
           <div className="mt-6">
             <QueryState query={learned}>{() => null}</QueryState>
           </div>
@@ -63,7 +66,7 @@ export function SectionListenPage() {
   )
 }
 
-function Playlist({ chosen, words, leaveTo = '/learned' }: { chosen: string; words: Word[]; leaveTo?: string }) {
+function Playlist({ chosen, words, leaveTo }: { chosen: string; words: Word[]; leaveTo: string }) {
   const audible = useMemo(() => words.filter(({ audio }) => audio), [words])
   const [position, setPosition] = useState(() => keptPosition(chosen, audible))
   const { playAll, stop, playing, failure } = useClipPlayer()
@@ -85,8 +88,9 @@ function Playlist({ chosen, words, leaveTo = '/learned' }: { chosen: string; wor
       const word = audible.at(index)
       setPosition(index)
       if (word) void playAll(word.track, clipsOf(word), () => playOn(index + 1))
+      else markDone(listeningPath(chosen))
     },
-    [audible, playAll],
+    [audible, chosen, playAll],
   )
 
   const move = useCallback(
@@ -149,7 +153,7 @@ function Playlist({ chosen, words, leaveTo = '/learned' }: { chosen: string; wor
               </Button>
             )}
             <Button asChild variant="outline" className="h-14 px-8 text-lg">
-              <Link to={leaveTo}>{leaveTo === '/learned' ? '回到學過的單字' : '回到這一組'}</Link>
+              <Link to={leaveTo}>{wayBack[leaveTo] ?? '回到這一組'}</Link>
             </Button>
           </div>
         </section>
