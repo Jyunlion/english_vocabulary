@@ -4,7 +4,7 @@ import { TextSizeSelect } from '@/components/text-size-select'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
 import { Button } from '@/components/ui/button'
-import { useKeptReadings, useReadings } from '@/features/book/api'
+import { useReadings } from '@/features/book/api'
 import { useOfflineCopy } from '@/features/book/offline-copy'
 import { fetchSession, keptSession } from '@/features/study/kept-session'
 import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
@@ -26,7 +26,6 @@ import { Preferences } from './preferences'
 import { WaitingRound, OfflineRound } from './waiting-round'
 
 export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
-  useKeptReadings()
   const summary = useSummary()
   const { waiting, stuck } = useOutbox()
   const hasRound = summary.isSuccess && inRound(summary.data) > 0

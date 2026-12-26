@@ -47,7 +47,7 @@ export function ReadingPage() {
   const { state } = useLocation() as { state: ReadingOrigin | null }
   const back = originOf(state?.from)
   const reading = useReading(readingId)
-  const loading = [useReadingWords(readingId), useGlossList()]
+  const loading = [useReadingWords(readingId), useGlossList(), useReadings()]
   return (
     <>
       <BackLink to={back.to} label={back.label} />
