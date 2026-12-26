@@ -104,6 +104,12 @@
 | 535 | 學習體驗 | 測試 | 第 64 輪模擬使用者測試：用上線版學三天的工程師，換到新版、重新匯入，再學三天 | 高 | 中 | 完成 | [第 64 輪](user-feedback.md)，沒有阻擋的問題，修正在 [PR 250](https://github.com/Jyunlion/english_vocabulary/pull/250) |
 | 536 | 手機與上線 | 錯誤 | 身為在手機上匯入的人，傳到一半斷掉時要告訴我還沒傳完。驗收：真的瀏覽器中途關掉，重開看得到，重傳後消失 | 高 | 低 | 完成 | [PR 250](https://github.com/Jyunlion/english_vocabulary/pull/250)；整包要傳約 30 秒，螢幕也不會自動關 |
 | 537 | 維運與品質 | 測試 | 上線前把 PR 244 以後的改動再看一次 | 高 | 低 | 完成 | 沒有找到問題 |
+| 538 | 維運與品質 | 效能 | 身為在手機上匯入的人，我想少等一點。驗收：資料庫延遲 50 毫秒時，整包匯入少於 20 秒 | 中 | 低 | 完成 | [PR 251](https://github.com/Jyunlion/english_vocabulary/pull/251)，32 秒變 17 秒 |
+| 539 | 手機與上線 | 改善 | 點「去匯入」進來，匯入要在最上面，不用先滑過備份 | 中 | 低 | 完成 | [PR 252](https://github.com/Jyunlion/english_vocabulary/pull/252) |
+| 540 | 手機與上線 | 改善 | 做完的畫面按鈕對齊，另外兩個練習連結放在同一行 | 低 | 低 | 完成 | [PR 253](https://github.com/Jyunlion/english_vocabulary/pull/253) |
+| 541 | 手機與上線 | 錯誤 | 打開已經不存在的短文時，不要叫我一直再試。驗收：給「回今天」 | 低 | 低 | 完成 | [PR 254](https://github.com/Jyunlion/english_vocabulary/pull/254) |
+| 542 | 書的內容 | 校對 | 附錄字首字根表和原書一樣。驗收：抽 24 列對照 | 中 | 低 | 不用改 | 全部相同 |
+| 543 | 手機與上線 | 測試 | 15 個頁面的手機淺色、電腦深色畫面攤開來看 | 中 | 低 | 完成 | 找到的兩處就是 #540、#541 |
 
 ### 評估後不做的
 再想到同樣的點子時，先看當時的理由。
@@ -156,7 +162,7 @@
 | 2026-12-23 | 第二次自主開發：#170 到 #239，PR 105 到 139 | 2026-12-23 上線（[PR 141](https://github.com/Jyunlion/english_vocabulary/pull/141)） |
 | 2026-12-24 起 | 第三次自主開發：#240 起，PR 144 起 | 2026-12-25 上線（[PR 193](https://github.com/Jyunlion/english_vocabulary/pull/193)） |
 | 2026-12-25 | 第四次自主開發：#402 到 #490，PR 194 到 224 | 第 51 到 72 批完成，還沒上線 |
-| 2026-12-26 起 | 第五次自主開發：#491 起，PR 225 起 | 進行中，第 89 批完成 |
+| 2026-12-26 起 | 第五次自主開發：#491 起，PR 225 起 | 進行中，第 90 批完成 |
 
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
