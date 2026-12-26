@@ -12,6 +12,11 @@ export function startSession({ items, learnedToday, repeatedToday = 0, recalledT
   return { pending: items, learned: learnedToday, recalled: recalledToday, spare, known: knownToday, repeated: repeatedToday }
 }
 
+export function continueFrom(session: Session, left: QueueItem | undefined): Session {
+  const current = session.pending.find(({ word, mode }) => word.id === left?.word.id && mode === left.mode)
+  return current ? { ...session, pending: [current, ...session.pending.filter((item) => item !== current)] } : session
+}
+
 export function afterLearning(session: Session): Session {
   const [current, ...rest] = session.pending
   return {

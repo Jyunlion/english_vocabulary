@@ -25,6 +25,10 @@ export function startedQuestions() {
   })
 }
 
+export function isAnswering(readingId: number) {
+  return startedQuestions().some((quiz) => quiz.readingId === readingId)
+}
+
 export function keepAttempt(readingId: number, attempt: Attempt) {
   keep(storageKey, { ...stored(), [readingId]: attempt })
 }

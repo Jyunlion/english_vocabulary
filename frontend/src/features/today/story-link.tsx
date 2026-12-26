@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { fromToday, useReadings, type ReadingTitle } from '@/features/book/api'
 import { startedReading } from '@/features/book/reading-place'
 import { forgottenIn } from '@/features/book/stories'
+import { isAnswering } from '@/features/learned/kept-questions'
 
 export function StoryLink({ story, resumes }: { story: ReadingTitle; resumes: boolean }) {
   return (
@@ -26,7 +27,7 @@ export function StoryLink({ story, resumes }: { story: ReadingTitle; resumes: bo
 
 export function UnfinishedStory() {
   const { data: readings } = useReadings()
-  const story = readings?.find(({ id, finished }) => id === startedReading() && !finished)
+  const story = readings?.find(({ id, finished }) => id === startedReading() && !finished && !isAnswering(id))
   if (!story) return null
   return (
     <section>

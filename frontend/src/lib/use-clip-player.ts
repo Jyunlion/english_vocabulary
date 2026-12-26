@@ -8,7 +8,7 @@ import { cutClip, joinClips, silence, type Recording } from '@/lib/recording'
 const pauseSeconds = 1.2
 const longestUnlockMs = 400
 const longestStartMs = 2000
-const unreachableText = '現在連不上，這段發音還沒存在這台裝置。連上後再按一次就能聽。'
+const unreachableText = '現在連不上網站，這段發音還沒存在這台裝置。連上後再按一次就能聽。'
 const brokenText = '這段發音播不出來，請再按一次。'
 const silentText = '這段發音沒有聲音，請再按一次。從主畫面打開而一直沒有聲音時，改用瀏覽器打開就能聽。'
 
