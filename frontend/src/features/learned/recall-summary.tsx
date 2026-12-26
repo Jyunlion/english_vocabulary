@@ -1,13 +1,15 @@
 import { ChevronDown } from 'lucide-react'
+import { describeFirstWeek } from '@/lib/summary'
 import type { Learned } from './api'
 import { dayLabel } from './day-label'
 
 const enoughReviews = 20
 const lowShare = 0.8
 
-type RecallShareProps = Pick<Learned, 'recall' | 'recallBefore' | 'firmCount'>
+type RecallShareProps = Pick<Learned, 'recall' | 'recallBefore' | 'firmCount' | 'firstWeek'>
 
-export function RecallShare({ recall, recallBefore, firmCount }: RecallShareProps) {
+export function RecallShare({ recall, recallBefore, firmCount, firstWeek }: RecallShareProps) {
+  const lookBack = describeFirstWeek(firstWeek)
   if (recall.reviewed < enoughReviews) return null
   return (
     <section className="mb-8 bg-field px-5 py-6 sm:px-8">
@@ -16,7 +18,8 @@ export function RecallShare({ recall, recallBefore, firmCount }: RecallShareProp
         複習 {recall.reviewed} 次，第一次就想起來 {recall.remembered} 次。{recallBefore.reviewed >= enoughReviews && compared(percent(recall), percent(recallBefore))}
         {recall.remembered / recall.reviewed < lowShare && '忘掉的會自動多複習幾次。'}
       </p>
-      {firmCount > 0 && <p className="mt-2">已經記牢 {firmCount} 個，預計隔三個星期還想得起來。</p>}
+      {lookBack && <p className="mt-2">{lookBack}</p>}
+      <p className="mt-2">{firmCount > 0 ? `已經記牢 ${firmCount} 個，預計隔三個星期還想得起來。` : '還沒有「記牢了」的單字：要預計隔三個星期還想得起來才算，多複習幾次就會有。'}</p>
     </section>
   )
 }

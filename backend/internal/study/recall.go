@@ -12,9 +12,6 @@ const (
 	recallDays   = 30
 	upcomingDays = 7
 
-	firstLookBack   = 8
-	lookBackEvery   = 7
-	lastLookBack    = 43
 	fewestToCompare = 10
 )
 
@@ -74,27 +71,48 @@ func (s *Store) lastFirstRecall(ctx context.Context) (time.Time, error) {
 	return day, nil
 }
 
-func looksBackToday(activeDays int) bool {
-	return activeDays >= firstLookBack && activeDays <= lastLookBack && (activeDays-firstLookBack)%lookBackEvery == 0
+type FirstWeek struct {
+	Learned    int `json:"learned"`
+	Reviewed   int `json:"reviewed"`
+	Remembered int `json:"remembered"`
 }
 
-func (s *Store) firstWeekRecall(ctx context.Context) (*Recall, error) {
-	var recall Recall
+func (s *Store) firstWeek(ctx context.Context, today time.Time) (*FirstWeek, error) {
+	var week FirstWeek
 	err := s.pool.QueryRow(ctx, `
-		WITH latest AS (
+		WITH started AS (
+			SELECT min(introduced_on) AS day FROM cards
+		), learned AS (
+			SELECT word_id FROM cards, started
+			WHERE introduced_on < day + 7 AND day + 7 <= $1 AND last_reviewed_on IS NOT NULL AND NOT already_known
+		), latest AS (
 			SELECT DISTINCT ON (word_id) rating
-			FROM reviews JOIN cards USING (word_id)
-			WHERE introduced_on < (SELECT min(introduced_on) FROM cards) + 7 AND prior_last_reviewed_on < reviewed_on
+			FROM reviews JOIN learned USING (word_id)
+			WHERE prior_last_reviewed_on < reviewed_on
 			ORDER BY word_id, reviewed_on DESC, reviewed_at
 		)
-		SELECT count(*), count(*) FILTER (WHERE rating <> 'forgot') FROM latest`).Scan(&recall.Reviewed, &recall.Remembered)
+		SELECT (SELECT count(*) FROM learned), count(*), count(*) FILTER (WHERE rating <> 'forgot') FROM latest`, today).
+		Scan(&week.Learned, &week.Reviewed, &week.Remembered)
 	if err != nil {
 		return nil, fmt.Errorf("count remembered words of the first week: %w", err)
 	}
-	if recall.Reviewed < fewestToCompare {
+	if week.Reviewed < fewestToCompare {
 		return nil, nil
 	}
-	return &recall, nil
+	return &week, nil
+}
+
+func (s *Store) recoveredOn(ctx context.Context, day time.Time) (int, error) {
+	var count int
+	err := s.pool.QueryRow(ctx, `
+		SELECT count(*) FROM (
+			SELECT word_id FROM reviews WHERE reviewed_on = $1 GROUP BY word_id
+			HAVING bool_or(rating = 'forgot') AND (array_agg(rating ORDER BY reviewed_at DESC))[1] <> 'forgot'
+		) recovered`, day).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count words recalled after a miss: %w", err)
+	}
+	return count, nil
 }
 
 type RecalledAgain struct {

@@ -179,7 +179,7 @@ func TestWordsMissedLastTimeAreCountedWhenAskedAgain(t *testing.T) {
 	}
 }
 
-func TestTheFirstWeekIsLookedBackOnEverySeventhDayOfStudy(t *testing.T) {
+func TestTheFirstWeekIsCountedOnceItIsOver(t *testing.T) {
 	f := newFixture(t, 40)
 	var firstWeek []int64
 	for day := range 7 {
@@ -196,19 +196,26 @@ func TestTheFirstWeekIsLookedBackOnEverySeventhDayOfStudy(t *testing.T) {
 		f.now = f.now.AddDate(0, 0, 1)
 	}
 	f.now = f.now.AddDate(0, 0, 20)
-	for i, id := range firstWeek {
+	for i, id := range firstWeek[:12] {
 		if i < 3 {
 			f.review(id, study.Forgot)
 		}
 		f.review(id, study.Recalled)
 	}
-	if got := f.summary().FirstWeek; got == nil || *got != (study.Recall{Reviewed: 14, Remembered: 11}) {
-		t.Fatalf("got %+v on the eighth day of study", got)
+	summary := f.summary()
+	want := study.FirstWeek{Learned: 14, Reviewed: 12, Remembered: 9}
+	if summary.FirstWeek == nil || *summary.FirstWeek != want {
+		t.Fatalf("got %+v", summary.FirstWeek)
 	}
-	f.now = f.now.AddDate(0, 0, 30)
-	f.review(firstWeek[0], study.Recalled)
-	if got := f.summary().FirstWeek; got != nil {
-		t.Fatalf("got %+v on the ninth day of study", got)
+	if summary.RecoveredToday != 3 {
+		t.Fatalf("got %d recalled after a miss", summary.RecoveredToday)
+	}
+	learned, err := f.service.Learned(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if learned.FirstWeek == nil || *learned.FirstWeek != want {
+		t.Fatalf("got %+v", learned.FirstWeek)
 	}
 }
 

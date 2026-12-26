@@ -1,6 +1,6 @@
 import { useIsFetching } from '@tanstack/react-query'
 import { useAffixes, useReadings } from '@/features/book/api'
-import { episodeOf, missedPassage, nextEpisode } from '@/features/book/stories'
+import { episodeOf, missedPassage, nextEpisode, nextFromWork } from '@/features/book/stories'
 import { startedReading } from '@/features/book/reading-place'
 import { useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { affixRound } from '@/features/learned/affix-practice'
@@ -19,6 +19,7 @@ import { isAutoPlayOn } from '@/lib/auto-play'
 import { keep, kept } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
 import type { Summary } from '@/lib/summary'
+import { isPreparingExam } from '@/lib/target-date'
 import type { Loading } from '@/lib/use-settled'
 
 export type Offer = { name: string; lead: string; action: string; to: string }
@@ -37,7 +38,7 @@ export function useOffersLoading(): Loading {
   return { isPending: loadingCount > 0, fetchStatus: loadingCount > 0 ? 'fetching' : 'idle' }
 }
 
-export function usePracticeOffers({ forgottenCount, learnedCount, learnedThroughPage, date }: Summary): Offer[] | null {
+export function usePracticeOffers({ forgottenCount, learnedCount, learnedThroughPage, date, targetDate }: Summary): Offer[] | null {
   const { waiting } = useOutbox()
   const canTakeExam = learnedCount >= examSize
   const saved = useSavedWords()
@@ -56,6 +57,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
   const missedUses = missedUseCount()
   const passage = missedPassage(readings.data ?? [], date)
   const episode = nextEpisode(readings.data ?? [])
+  const letter = nextFromWork(readings.data ?? [], learnedThroughPage)
   const { wordForms = [], patterns = [], collocations = [], nearSynonyms = [] } = learned.data ?? {}
   const terms = related.data ?? { related: [], waiting: 0 }
   const hasMoreTerms = terms.waiting > terms.related.length
@@ -103,11 +105,20 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     to: '/practice/beyond',
   }
 
+  const isLetterFirst = isPreparingExam({ date, targetDate })
+  const working = letter !== undefined && letter.id !== startedReading() && {
+    name: 'work-reading',
+    lead: `英文考試常考的信件、公告和對話：「${letter.translation}」${(letter.gapCount ?? 0) > 0 ? `，讀完可以做段落填空 ${letter.gapCount} 格` : ''}。`,
+    action: '讀這一篇',
+    to: `/readings/${letter.id}`,
+  }
+
   const offers = [
     episode !== undefined && episode.page <= learnedThroughPage && episode.id !== startedReading() && { name: 'episode', lead: `連載小說第 ${episodeOf(episode)} 集可以讀了。`, action: `讀第 ${episodeOf(episode)} 集`, to: `/readings/${episode.id}` },
     hasStartedExam && { name: 'exam', lead: '小考還沒交卷。', action: '接著考', to: '/exam' },
     missedUses > 0 && { name: 'missed-uses', lead: '上次選詞性、介系詞、搭配、相近的單字或聽句子時答錯的，再考一次。', action: `再考這 ${missedUses} 個`, to: '/practice/missed-uses' },
     passage !== undefined && { name: 'missed-passage', lead: `前幾天做「${passage.title}」的${passage.kind}錯了 ${passage.missed} ${passage.unit}，再做一次看看。`, action: `再做一次${passage.kind}`, to: `/readings/${passage.id}/${passage.path}` },
+    isLetterFirst && working,
     guessed === 0 && guessing,
     isPlayingFirst && playing,
     isMixFirst && mixed,
@@ -117,6 +128,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     isExamOffered && !hasStartedExam && { name: 'exam', lead: '想知道還記得多少？', action: `小考 ${examSize} 題`, to: '/exam' },
     guessed > 0 && guessing,
     !isMixFirst && mixed,
+    !isLetterFirst && working,
     ...weakestFirst(uses.filter((use) => use !== weakestUse)),
     isHearingFirst && hearing,
     !isPlayingFirst && playing,

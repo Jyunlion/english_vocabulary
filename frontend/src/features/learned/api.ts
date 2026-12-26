@@ -4,6 +4,7 @@ import { api } from '@/lib/api'
 import { shortMeaning, type Option } from '@/lib/book'
 import { withCopy } from '@/lib/copies'
 import { isWaiting, savedFirst } from '@/lib/outbox'
+import type { FirstWeek } from '@/lib/summary'
 import { relatedTermsOf } from './related-terms'
 
 export type ForgottenWord = StudiedWord & { times: number }
@@ -23,6 +24,7 @@ export type Learned = {
   recall: { reviewed: number; remembered: number }
   recallBefore: { reviewed: number; remembered: number }
   firmCount: number
+  firstWeek?: FirstWeek
   upcoming: { date: string; count: number }[]
 }
 

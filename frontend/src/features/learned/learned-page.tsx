@@ -34,7 +34,7 @@ export function LearnedPage() {
       <BackLink to="/" label="今天" />
       <h1 className="mb-6 text-3xl font-bold">學過的單字</h1>
       <QueryState query={learned}>
-        {({ today, days, oftenForgotten, forgottenLately = [], forgottenLatelyCount, lookalikes, nearSynonyms = [], patterns = [], collocations = [], wordForms = [], recall, recallBefore, firmCount, upcoming }) =>
+        {({ today, days, oftenForgotten, forgottenLately = [], forgottenLatelyCount, lookalikes, nearSynonyms = [], patterns = [], collocations = [], wordForms = [], recall, recallBefore, firmCount, firstWeek, upcoming }) =>
           days.length === 0 ? (
             <>
               <p className="mb-6">還沒有學過的單字。</p>
@@ -42,7 +42,7 @@ export function LearnedPage() {
             </>
           ) : (
             <>
-              <RecallShare recall={recall} recallBefore={recallBefore} firmCount={firmCount} />
+              <RecallShare recall={recall} recallBefore={recallBefore} firmCount={firmCount} firstWeek={firstWeek} />
               {summary && summary.learnedCount >= examSize && (
                 <Button asChild variant="outline" className="mr-3 mb-8 h-auto min-h-12 py-2 text-base whitespace-normal">
                   <Link to="/exam">{isExamStarted ? '接著小考' : `小考 ${examSize} 題`}</Link>
