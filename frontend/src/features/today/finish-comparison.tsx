@@ -80,7 +80,7 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
       <QueryState query={options}>
         {(data) => (
           <>
-            {upcoming && <TargetVerdict {...describeTarget(data, summary, upcoming)} day={shortDate(upcoming)} onChange={onChange} />}
+            {upcoming && <TargetVerdict {...describeTarget(data, summary, upcoming)} day={shortDate(upcoming)} minutesAfter={(change) => minutesFor((change.reviewsPerRound ?? reviewsPerRound) + (change.newPerDay ?? newPerDay) * 2)} minutesNow={minutesFor(reviewsPerRound + newPerDay * 2)} onChange={onChange} />}
             <Comparison title="每天新單字" daysPerWeek={daysPerWeek} options={data.newPerDay} chosen={newPerDay} date={date} target={upcoming} minutes={(count) => minutesFor(reviewsPerRound + count * 2)} />
             {addingWordsHardlyHelps(data.newPerDay, newPerDay) ? (
               <p>每天學更多新單字，學完的時間也差不多，因為複習變多時，新單字會先減少。想早點學完，可以調多每輪複習。</p>
@@ -104,16 +104,21 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
   )
 }
 
-type TargetVerdictProps = ReturnType<typeof describeTarget> & { day: string; onChange: (change: Change) => void }
+type TargetVerdictProps = ReturnType<typeof describeTarget> & { day: string; minutesAfter: (change: Change) => number; minutesNow: number; onChange: (change: Change) => void }
 
-function TargetVerdict({ text, change, day, onChange }: TargetVerdictProps) {
+function TargetVerdict({ text, change, day, minutesAfter, minutesNow, onChange }: TargetVerdictProps) {
   return (
     <div>
       <p className="text-lg">{text}</p>
       {change && (
-        <Button className="mt-3 h-auto min-h-12 max-w-full py-2 text-base whitespace-normal" onClick={() => onChange(change)}>
-          {describeChange(change)}
-        </Button>
+        <>
+          <Button className="mt-3 h-auto min-h-12 max-w-full py-2 text-base whitespace-normal" onClick={() => onChange(change)}>
+            {describeChange(change)}
+          </Button>
+          <p className="mt-3">
+            改了以後，複習排滿時一輪大約 {minutesAfter(change)} 分鐘，現在是 {minutesNow} 分鐘。
+          </p>
+        </>
       )}
       <p className="mt-3">有些單字會排到 {day} 以後才再問，是因為預計到那時大多還想得起來。</p>
     </div>

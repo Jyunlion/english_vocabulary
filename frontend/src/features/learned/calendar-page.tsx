@@ -14,6 +14,7 @@ import { dayLabel } from './day-label'
 import { practiceLeft } from './kept-practice'
 import { describeForgottenLately, useLearned, type Learned } from './api'
 import { RecallShare } from './recall-summary'
+import { UseStandings } from './use-standings'
 import { daysOf, monthOf, monthTitle, neighborMonth } from './months'
 
 type StudiedDay = { date: string; learned: number; reviewed: number; practiced?: number; read?: number }
@@ -39,6 +40,7 @@ export function CalendarPage() {
           <>
             <div className="mt-10 empty:hidden">
               <RecallShare {...learned.data} />
+              <UseStandings />
             </div>
             <LastSevenDays learned={learned.data} />
           </>

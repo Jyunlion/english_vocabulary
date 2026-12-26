@@ -162,6 +162,14 @@ test('ratings that lead to the same day are not both offered', async () => {
   expect(screen.queryByRole('button', { name: /很熟/ })).not.toBeInTheDocument()
 })
 
+test('the records also tell how the exam-like questions went', async () => {
+  localStorage.setItem('use-results', JSON.stringify({ 'word-form': [true, false, true, true] }))
+  replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', learned: 2, reviewed: 0 }] } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [], sectionsLately: [], forgottenLately: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
+  open('/calendar')
+  expect(await screen.findByRole('link', { name: /詞性：4 題對 3 題/ })).toHaveAttribute('href', '/practice/word-forms')
+})
+
 test('the calendar tells what was learned on a day', async () => {
   const days = [
     { date: '2026-02-27', learned: 4, reviewed: 0 },
@@ -254,6 +262,7 @@ test('a day to aim for shows how many words are learned before it', async () => 
   expect(screen.getAllByRole('columnheader', { name: '4/1 前學過' })).toHaveLength(2)
   expect(screen.getAllByRole('row', { name: /約 850 個/ })).toHaveLength(2)
   expect(screen.getByText(/^照現在的個數，4\/1 前大約學過 850 個，還差 .*每天新單字改成 20 個，就學得完整本。$/)).toBeInTheDocument()
+  expect(screen.getByText('改了以後，複習排滿時一輪大約 20 分鐘，現在是 15 分鐘。')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '每天新單字改成 20 個' }))
   expect(requests.filter(({ key }) => key === 'PUT /api/settings').map(({ body }) => body)).toEqual([{ targetDate: '2026-04-01' }, { newPerDay: 20 }])
   cleanup()
