@@ -111,7 +111,8 @@
 | 路由 | 用途與規則 |
 |------|-----------|
 | `POST /api/imports` | 匯入一個單字檔，上限 10 MB |
-| `GET /api/imports` | 上次匯入的時間與常用字的個數，匯入頁用來判斷要不要重新匯入 |
+| `POST /api/imports/finished` | 選的單字檔全部傳完後呼叫一次，記下匯入完成的時間 |
+| `GET /api/imports` | 上次匯入完成的時間、常用字的個數，以及 `unfinished`：有檔案傳上來之後還沒收到完成，代表傳到一半就停了 |
 | `GET /api/audio` | 已有的音檔與雜湊，用來略過沒變動的上傳 |
 | `GET`、`PUT /api/audio/{track}` | 讀取或儲存一個音檔，只收 MP3，上限 8 MB |
 | `GET`、`PUT /api/backup` | 下載學習進度，或用備份取代全部進度 |

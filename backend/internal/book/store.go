@@ -70,8 +70,8 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 		if err := importFrequencies(ctx, tx, file.Frequencies); err != nil {
 			return fmt.Errorf("frequencies: %w", err)
 		}
-		if err := recordImport(ctx, tx); err != nil {
-			return fmt.Errorf("record import: %w", err)
+		if err := recordChange(ctx, tx); err != nil {
+			return fmt.Errorf("record change: %w", err)
 		}
 		return nil
 	})

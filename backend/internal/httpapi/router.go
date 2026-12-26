@@ -89,6 +89,7 @@ func NewRouter(options Options) http.Handler {
 	private.HandleFunc("GET /api/readings/{id}/words", studies.readingWords)
 	private.HandleFunc("GET /api/imports", contents.lastImport)
 	private.HandleFunc("POST /api/imports", contents.importWords)
+	private.HandleFunc("POST /api/imports/finished", contents.finishImport)
 	private.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeProblem(w, http.StatusNotFound, "找不到這個功能。")
 	})

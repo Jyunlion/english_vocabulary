@@ -2,15 +2,20 @@ import { useEffect, useRef, type MouseEvent } from 'react'
 
 const doubleTapMs = 400
 
+let tappedAt = -Infinity
+document.addEventListener('click', () => (tappedAt = performance.now()), { capture: true })
+
 export function useDoubleTap(shown: unknown) {
-  const shownAt = useRef(0)
+  const guardedUntil = useRef(-Infinity)
   useEffect(() => {
-    shownAt.current = performance.now()
+    const shownAt = performance.now()
+    const followsTap = shownAt - tappedAt < doubleTapMs
+    guardedUntil.current = followsTap ? shownAt + doubleTapMs : -Infinity
   }, [shown])
 
   return (event: MouseEvent) => {
     const usedPointer = event.detail > 0
-    return usedPointer && performance.now() - shownAt.current < doubleTapMs
+    return usedPointer && performance.now() < guardedUntil.current
   }
 }
 
