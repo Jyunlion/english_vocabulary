@@ -104,7 +104,7 @@ function DailyAmount({ summary }: { summary: Summary }) {
     <details className="group/fold mt-5 border-y" onToggle={(event) => setIsOpen(event.currentTarget.open)}>
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
         <span className="flex-1">
-          <span className="block group-open/fold:font-bold">{hasNewWords && target > summary.date ? `調整每天的份，看 ${shortDate(target)} 前學不學得完` : '調整每天的份'}</span>
+          <span className="block group-open/fold:font-bold">{hasNewWords && target > summary.date ? `調整每天的份，看 ${shortDate(target, summary.date)} 前學不學得完` : '調整每天的份'}</span>
           <span className="block text-muted-foreground group-open/fold:hidden">
             {hasNewWords && `每天新單字 ${newPerDay} 個，`}每輪複習 {reviewsPerRound} 個{smaller && '。想輕鬆一點，可以調少'}
           </span>

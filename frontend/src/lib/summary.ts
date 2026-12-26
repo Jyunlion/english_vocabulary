@@ -224,7 +224,8 @@ export function finishEstimate({ date, newPerDay, daysToFinish, notIntroduced }:
 }
 
 export function finishAtRecentPace({ date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace, activeLately, latelyDays, unfinishedLately }: Summary) {
-  if (newPerDay === 0 || notIntroduced === 0 || daysToFinish >= daysToFinishAtPace * nearlyAsPlanned || daysToFinishAtPace >= farthestProjectedDay) return null
+  if (newPerDay === 0 || notIntroduced === 0 || daysToFinishAtPace >= farthestProjectedDay) return null
+  if (Math.min(daysToFinish, daysToFinishAtPace) >= Math.max(daysToFinish, daysToFinishAtPace) * nearlyAsPlanned) return null
   return `${describeRecentDays({ activeLately, latelyDays, unfinishedLately })}大約${roughFinish(date, daysToFinishAtPace)}學完。`
 }
 
