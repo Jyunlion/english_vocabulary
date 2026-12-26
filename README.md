@@ -21,7 +21,7 @@ docker compose up -d --build
 
 要用同一個 Wi-Fi 下的手機開，在 `.env` 加上 `BIND_ADDRESS=0.0.0.0`，再執行一次 `docker compose up -d`。
 
-在手機瀏覽器選「加入主畫面」，之後就能像 App 一樣打開。
+在手機瀏覽器選「加入主畫面」，之後就能像 App 一樣打開。iPhone 需要 iOS 16.4 以上。
 
 重新匯入同一份檔案會更新內容，學習進度會保留。「匯入與備份」可以下載學習進度，之後用同一個畫面還原。單字、音檔和進度都存在 Docker volume `db-data`，備份：
 
