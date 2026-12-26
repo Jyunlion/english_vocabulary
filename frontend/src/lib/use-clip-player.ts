@@ -19,6 +19,7 @@ let latest: symbol | null = null
 export function useClipPlayer() {
   const mine = useRef<symbol | null>(null)
   const [playing, setPlaying] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
   const stop = useCallback(() => {
@@ -28,6 +29,7 @@ export function useClipPlayer() {
     }
     mine.current = null
     setPlaying(null)
+    setLoading(false)
   }, [])
 
   useEffect(() => stop, [stop])
@@ -41,6 +43,7 @@ export function useClipPlayer() {
       latest = playback
       const replaced = () => mine.current !== playback || latest !== playback
       setPlaying(key)
+      setLoading(true)
       if (startedByUser) {
         markListening()
         unlock(currentElement())
@@ -49,6 +52,7 @@ export function useClipPlayer() {
         const recording = await loadRecording(track)
         await unlocking
         if (replaced()) return
+        setLoading(false)
         const sound = cut(recording)
         const finish = () => {
           if (replaced()) return
@@ -83,7 +87,7 @@ export function useClipPlayer() {
     [start],
   )
 
-  return { play, playAll, stop, playing, failure }
+  return { play, playAll, stop, playing, loading, failure }
 }
 
 export type ClipPlayer = ReturnType<typeof useClipPlayer>

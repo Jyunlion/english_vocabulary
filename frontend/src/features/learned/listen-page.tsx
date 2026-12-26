@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
+import { LoadingIcon } from '@/components/loading-icon'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { fromToday, learnedWords, useSection } from '@/features/book/api'
@@ -69,7 +70,7 @@ export function SectionListenPage() {
 function Playlist({ chosen, words, leaveTo }: { chosen: string; words: Word[]; leaveTo: string }) {
   const audible = useMemo(() => words.filter(({ audio }) => audio), [words])
   const [position, setPosition] = useState(() => keptPosition(chosen, audible))
-  const { playAll, stop, playing, failure } = useClipPlayer()
+  const { playAll, stop, playing, loading, failure } = useClipPlayer()
   const current = audible.at(position)
 
   const currentId = current?.id ?? null
@@ -128,7 +129,7 @@ function Playlist({ chosen, words, leaveTo }: { chosen: string; words: Word[]; l
                 <SkipBack className="size-6" />
               </Button>
               <Button className="h-14 min-w-0 flex-1 px-2 text-lg" onClick={() => (playing ? stop() : playFrom(position))}>
-                {playing ? <Pause className="size-6" /> : <Play className="size-6" />}
+                {loading ? <LoadingIcon icon={Pause} className="size-6" /> : playing ? <Pause className="size-6" /> : <Play className="size-6" />}
                 {playing ? '暫停' : '播放'}
               </Button>
               <Button

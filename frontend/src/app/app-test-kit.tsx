@@ -140,9 +140,10 @@ beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn())
   vi.spyOn(Math, 'random').mockReturnValue(0)
   Element.prototype.scrollIntoView = vi.fn()
-  vi.stubGlobal('fetch', async (url: string, init: RequestInit = { method: 'GET' }) => {
-    const key = `${init.method} ${url.replace(/(reviews|known|practice-answers|use-answers|reading-answers|exam-results)\/.+/, '$1')}`
-    requests.push({ key: `${init.method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+    const method = init.method ?? 'GET'
+    const key = `${method} ${url.replace(/(reviews|known|practice-answers|use-answers|reading-answers|exam-results)\/.+/, '$1')}`
+    requests.push({ key: `${method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
     const queue = replies[key] ?? (/^GET .+\/readings\/\d+\/words$/.test(key) ? noWords : undefined)
     if (!queue) throw new Error(`unexpected request ${key}`)
     const reply = queue.length > 1 ? queue.shift()! : queue[0]
