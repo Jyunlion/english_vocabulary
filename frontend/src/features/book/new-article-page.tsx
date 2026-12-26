@@ -105,7 +105,7 @@ export function NewArticlePage() {
         </Button>
         {add.error && (
           <p role="alert" className="text-destructive">
-            {isUnreachable(add.error) ? '現在連不上網站，還沒存到網站。內容幫你留在這台裝置，連上後再按一次。' : add.error.message}
+            {isUnreachable(add.error) ? '現在連不上網站，文章還沒存上去。內容幫你留在這台裝置，連上後再按一次。' : add.error.message}
           </p>
         )}
       </form>

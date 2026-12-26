@@ -4,7 +4,7 @@ import { studyDay } from '@/lib/kept-today'
 import { createUUID } from '@/lib/uuid'
 
 type Entry = { id: string; path: string; method: 'PUT' | 'DELETE'; body?: unknown; day?: string }
-type State = { waiting: number; stuck: boolean }
+type State = { waiting: number; stuck: boolean; isStorageFull: boolean }
 
 const storageKey = 'unsaved-study'
 const retryDelaysMs = [2000, 5000, 15_000, 30_000]
@@ -12,7 +12,7 @@ const requestTimeoutMs = 15_000
 const retryableStatuses = [0, 401, 408, 429]
 
 let unstored: Entry[] | null = null
-let state: State = { waiting: read().length, stuck: false }
+let state: State = { waiting: read().length, stuck: false, isStorageFull: false }
 let sending: Promise<void> | null = null
 let retryTimer: number | undefined
 let failures = 0
@@ -40,6 +40,11 @@ export function waitingCount() {
 
 export function waitingUnder(path: string) {
   return read().filter((entry) => entry.path.startsWith(`${path}/`))
+}
+
+export function waitingText({ waiting, isStorageFull }: Pick<State, 'waiting' | 'isStorageFull'>) {
+  if (isStorageFull) return `現在連不上網站，這台裝置的空間又滿了，${waiting} 筆紀錄存不下來。連上以前，請先不要關掉這個網站。`
+  return `現在連不上網站，${waiting} 筆紀錄先存在這台裝置，連上後會自動儲存。`
 }
 
 export function sendWaiting(): Promise<void> {
@@ -84,7 +89,7 @@ function scheduleRetry() {
   const delay = retryDelaysMs[Math.min(failures, retryDelaysMs.length - 1)]
   failures += 1
   retryTimer = window.setTimeout(() => void sendWaiting(), delay)
-  update({ waiting: read().length, stuck: true })
+  update({ ...state, waiting: read().length, stuck: true })
 }
 
 function remove(id: string) {
@@ -92,7 +97,7 @@ function remove(id: string) {
   savedCallbacks.delete(id)
   const rest = read().filter((entry) => entry.id !== id)
   write(rest)
-  update({ waiting: rest.length, stuck: false })
+  update({ ...state, waiting: rest.length, stuck: false })
 }
 
 function withTimeout<T>(request: Promise<T>) {
@@ -118,11 +123,11 @@ function write(entries: Entry[]) {
   } catch {
     unstored = entries
   }
-  update({ ...state, waiting: entries.length })
+  update({ ...state, waiting: entries.length, isStorageFull: unstored !== null })
 }
 
 function update(next: State) {
-  if (next.waiting === state.waiting && next.stuck === state.stuck) return
+  if (next.waiting === state.waiting && next.stuck === state.stuck && next.isStorageFull === state.isStorageFull) return
   state = next
   subscribers.forEach((notify) => notify())
 }
