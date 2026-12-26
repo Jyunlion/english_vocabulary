@@ -45,7 +45,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
 
   await page.getByRole('link', { name: '開始' }).click()
   await page.getByRole('button', { name: '播放發音' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-heard', /^0\.5/)
+  await expect(page.locator('html')).toHaveAttribute('data-heard', /^0\.75/)
   await learn(page, 5)
   await recall(page, 5)
   await expect(page.getByRole('heading', { name: '今天的份做完了' })).toBeVisible()
