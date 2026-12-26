@@ -121,6 +121,6 @@ test('after the last word the backlog says how soon it is gone and how light it 
 test('the recent days say how many were left unfinished', () => {
   const recent = { activeLately: 17, latelyDays: 23 } as Summary
   expect(describeRecentDays(recent)).toBe('到昨天為止的 23 天來了 17 天')
-  expect(describeRecentDays({ ...recent, unfinishedLately: 9 })).toBe('到昨天為止的 23 天來了 17 天，其中有 9 天沒做完')
-  expect(describeRecentDays({ ...recent, activeLately: 23, unfinishedLately: 9 })).toBe('到昨天為止的 23 天，有 9 天沒做完')
+  expect(describeRecentDays({ ...recent, unfinishedLately: 9 })).toBe('到昨天為止的 23 天來了 17 天，其中有 9 天只做一部分')
+  expect(describeRecentDays({ ...recent, activeLately: 23, unfinishedLately: 9 })).toBe('到昨天為止的 23 天，有 9 天只做一部分')
 })
