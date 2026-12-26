@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { section, word, noRelatedTerms, replies, requests, open } from './app-test-kit'
 
 test('searching replaces the section list and waits for typing to pause', async () => {
@@ -37,6 +37,17 @@ test('searching for a common word outside the book shows what it means', async (
   expect(screen.queryByText('refillable')).not.toBeInTheDocument()
   await userEvent.click(await screen.findByRole('button', { name: '加入練習' }))
   await waitFor(() => expect(requests.find(({ key }) => key === 'PUT /api/saved-words/lamp')?.body).toEqual({ meaning: '燈', sentence: '', focus: '' }))
+})
+
+test('a misspelt common word leads to the right spelling', async () => {
+  vi.mocked(Math.random).mockReturnValue(0.5)
+  replies['GET /api/glosses'] = [{ status: 200, body: { glosses: { friend: '朋友', lamp: '燈' } } }]
+  replies['GET /api/words?q=freind'] = [{ status: 200, body: { words: [], similar: false } }]
+  replies['GET /api/words?q=friend'] = [{ status: 200, body: { words: [], similar: false } }]
+  open('/book?q=freind')
+  await userEvent.click(await screen.findByRole('link', { name: /^friend ?朋友/ }))
+  expect(await screen.findByText('「friend」不是這本書的單字，一般的意思是：朋友')).toBeInTheDocument()
+  expect(screen.getByRole('searchbox', { name: '搜尋單字' })).toHaveValue('friend')
 })
 
 test('coming back to the book keeps the search', async () => {

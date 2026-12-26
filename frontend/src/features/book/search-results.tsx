@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
@@ -8,6 +8,7 @@ import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { dictionaryForm, meaningOf, useGlosses } from '@/lib/glosses'
 import { chineseCharacters } from '@/lib/similar-meanings'
+import { closestSpellings } from '@/lib/typos'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { searchQuery, useAffixes, useReadings, useSections } from './api'
 import { groupKey, groupLink, matchingGroups, matchingSections } from './groups'
@@ -28,12 +29,15 @@ export function SearchResults({ text }: { text: string }) {
   const asksAboutParts = ['字首', '字根', '字尾'].includes(settled.trim())
   const glosses = useGlosses()
   const plainMeaning = meaningOf(glosses, settled.trim())
+  const closest = useMemo(() => closestSpellings(Object.keys(glosses), settled), [glosses, settled])
   const results = useQuery(searchQuery(settled))
   return (
     <QueryState query={results}>
       {({ words: found, similar }) => {
         const isCommonWord = plainMeaning !== null && (similar || found.length === 0)
         const words = isCommonWord ? [] : found
+        const isMisspelt = !isCommonWord && (similar || found.length === 0)
+        const suggested = isMisspelt ? closest.filter((spelling) => !found.some(({ headword }) => headword.toLowerCase() === spelling)) : []
         return (
           <>
             {asksAboutParts && <WordPartsGuide opens="always" />}
@@ -63,8 +67,9 @@ export function SearchResults({ text }: { text: string }) {
             )}
             <p role="status">
               {isCommonWord && `「${settled.trim()}」不是這本書的單字，一般的意思是：${plainMeaning}`}
-              {!asksAboutParts && !isCommonWord && words.length === 0 && sections.length + groups.length + stories.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或換個意思找。`}
-              {similar && !isCommonWord && `找不到「${settled}」，${chineseCharacters(settled).size > 0 ? '意思' : '拼法'}接近的有：`}
+              {suggested.length > 0 && `找不到「${settled}」，拼法接近的常用字：`}
+              {!asksAboutParts && !isCommonWord && suggested.length === 0 && words.length === 0 && sections.length + groups.length + stories.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或換個意思找。`}
+              {similar && !isCommonWord && suggested.length === 0 && `找不到「${settled}」，${chineseCharacters(settled).size > 0 ? '意思' : '拼法'}接近的有：`}
               {!similar && words.length > 0 && words.length < maxResults && `找到 ${words.length} 個單字。`}
               {!similar && words.some(({ headword }, index) => words.findIndex((word) => word.headword === headword) < index) && '同一個單字在書裡不只出現一次時，每一處都列出來。'}
               {words.length >= maxResults && `先列出 ${maxResults} 個，多打幾個字可以縮小範圍。`}
@@ -73,6 +78,26 @@ export function SearchResults({ text }: { text: string }) {
               <>
                 <ReadAloudButton key={settled} text={settled.trim()} label="聽這個字" />
                 <SaveWord key={`save-${settled}`} term={dictionaryForm(glosses, settled.trim())} focus="" meaning={plainMeaning} sentence="" />
+              </>
+            )}
+            {suggested.length > 0 && (
+              <>
+                <ul className="mt-4 mb-8 border-t">
+                  {suggested.map((spelling) => (
+                    <li key={spelling} className="border-b">
+                      <Link to={`/book?q=${encodeURIComponent(spelling)}`} className="flex min-h-14 items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                        <span className="flex-1">
+                          <span lang="en" className="block text-lg font-bold">
+                            {spelling}
+                          </span>
+                          {glosses[spelling]}
+                        </span>
+                        <ChevronRight aria-hidden className="size-5 shrink-0" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {words.length > 0 && <p>這本書裡拼法接近的單字：</p>}
               </>
             )}
             {words.length > 0 && (
