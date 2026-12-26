@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
 import { useAffixes, useReadings } from '@/features/book/api'
 import { episodeOf, exercisesIn, missedPassage, nextEpisode, nextFromWork } from '@/features/book/stories'
@@ -25,6 +26,8 @@ import type { Loading } from '@/lib/use-settled'
 export type Offer = { name: string; lead: string; action: string; to: string }
 
 const storageKey = 'passed-offers'
+const passListeners = new Set<() => void>()
+export const episodeOffer = 'episode'
 const fewestForUses = 30
 const fewestBeyond = 3
 const playlistPath = listeningPath('recent')
@@ -120,7 +123,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
   }
 
   const offers = [
-    episode !== undefined && episode.page <= learnedThroughPage && episode.id !== startedReading() && { name: 'episode', lead: `連載小說第 ${episodeOf(episode)} 集可以讀了。`, action: `讀第 ${episodeOf(episode)} 集`, to: `/readings/${episode.id}` },
+    episode !== undefined && episode.page <= learnedThroughPage && episode.id !== startedReading() && { name: episodeOffer, lead: `連載小說第 ${episodeOf(episode)} 集可以讀了。`, action: `讀第 ${episodeOf(episode)} 集`, to: `/readings/${episode.id}` },
     isLetterFirst && isLetterDay && working,
     isGuessingFirst && guessing,
     hasStartedExam && { name: 'exam', lead: '小考還沒交卷。', action: '接著考', to: '/exam' },
@@ -168,10 +171,21 @@ export function afterPassingOffer(offers: Offer[], passed: string[], name: strin
   return offers.every((offer) => later.includes(offer.name)) ? [] : later
 }
 
-export function passedOffers() {
+function passedOffers() {
   return kept<string[]>(storageKey) ?? []
 }
 
 export function keepPassedOffers(names: string[]) {
   keep(storageKey, names)
+  for (const update of passListeners) update()
+}
+
+function onPass(update: () => void) {
+  passListeners.add(update)
+  return () => passListeners.delete(update)
+}
+
+export function usePassedOffers() {
+  useSyncExternalStore(onPass, () => localStorage.getItem(storageKey))
+  return passedOffers()
 }
