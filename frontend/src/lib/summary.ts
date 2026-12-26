@@ -212,6 +212,7 @@ export function canLearnMore(summary: Summary) {
   return (inRound(summary) === 0 || summary.roundFinished) && !summary.extraWordsPaused && summary.notIntroduced > 0
 }
 
+export const everyDay = 7
 const farthestProjectedDay = 1095
 const daysPerYear = 365
 const nearlyAsPlanned = 0.9
@@ -222,15 +223,14 @@ export function finishEstimate({ date, newPerDay, daysToFinish, notIntroduced }:
   return finishText(date, daysToFinish)
 }
 
-export function finishAtRecentPace({ newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace }: Summary) {
+export function finishAtRecentPace({ date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace, activeLately, latelyDays, unfinishedLately }: Summary) {
   if (newPerDay === 0 || notIntroduced === 0 || daysToFinish >= daysToFinishAtPace * nearlyAsPlanned || daysToFinishAtPace >= farthestProjectedDay) return null
-  return `大約還要 ${roughTime(daysToFinishAtPace)}才會學完`
+  return `${describeRecentDays({ activeLately, latelyDays, unfinishedLately })}大約${roughFinish(date, daysToFinishAtPace)}學完。`
 }
 
-export function describeRecentDays({ activeLately, latelyDays, unfinishedLately = 0 }: Summary) {
-  const unfinished = unfinishedLately > 0 && `有 ${unfinishedLately} 天只做一部分`
-  if (activeLately === latelyDays) return [`到昨天為止的 ${latelyDays} 天`, unfinished].filter(Boolean).join('，')
-  return [`到昨天為止的 ${latelyDays} 天來了 ${activeLately} 天`, unfinished && `其中${unfinished}`].filter(Boolean).join('，')
+function describeRecentDays({ activeLately, latelyDays, unfinishedLately = 0 }: Pick<Summary, 'activeLately' | 'latelyDays' | 'unfinishedLately'>) {
+  if (activeLately === latelyDays) return '照最近做的份量，'
+  return `到昨天為止的 ${latelyDays} 天來了 ${activeLately} 天，${unfinishedLately > 0 ? '照這樣的天數和份量，' : '照這樣'}`
 }
 
 const fewestDaysSaved = 30
@@ -243,19 +243,31 @@ export function describeMoreReviews(summary: Summary) {
   return `每輪複習改成 ${reviewsPerRound + 10} 個的話，大約早 ${roughly(daysSavedByReviews)}學完。`
 }
 
-export function isSlowedByReviews({ newPerDay, daysToFinish, notIntroduced }: Summary) {
-  return newPerDay > 0 && daysToFinish > (notIntroduced / newPerDay) * noticeablyLater
+export function describePlan({ daysPerWeek = everyDay }: Pick<Summary, 'daysPerWeek'>) {
+  return daysPerWeek < everyDay ? `一週來 ${daysPerWeek} 天、都做完` : '每天都做完'
 }
 
-export function cameBackAfterBreak({ days, reviewsDue, reviewsInRound, reviewedToday, introducedToday }: Summary) {
-  const yesterday = days.at(-2)
-  return reviewsInRound > 0 && reviewsDue === reviewsInRound && reviewedToday + introducedToday === 0 && yesterday?.active === false
+export function isSlowedByReviews({ newPerDay, daysToFinish, notIntroduced, daysPerWeek = everyDay }: Summary) {
+  return newPerDay > 0 && (daysToFinish * daysPerWeek) / everyDay > (notIntroduced / newPerDay) * noticeablyLater
 }
 
-function roughTime(days: number) {
-  if (days < daysPerYear) return roughly(days)
-  const halfYears = Math.round((days / daysPerYear) * 2)
-  return halfYears % 2 === 0 ? `${halfYears / 2} 年` : `${Math.floor(halfYears / 2)} 年半`
+export function describeReturn({ days, reviewsDue, reviewsInRound, reviewedToday, introducedToday }: Summary) {
+  if (reviewsInRound === 0 || reviewsDue !== reviewsInRound || reviewedToday + introducedToday > 0 || days.at(-2)?.active !== false) return null
+  return `${days.at(-3)?.active ? '昨天' : '沒來那幾天'}的複習都排在今天，做完就跟上了。最容易忘的排在前面，先做五分鐘也有用。`
+}
+
+function roughFinish(date: string, daysLater: number) {
+  if (daysLater <= mostDaysByHalfMonth) return `還要 ${roughly(daysLater)}`
+  const finish = dayAfter(date, daysLater)
+  const [year, month] = [finish.getUTCFullYear(), finish.getUTCMonth() + 1]
+  if (daysLater < daysPerYear) return ` ${year} 年 ${month} 月前後`
+  return ` ${year} 年${month <= 4 ? '初' : month <= 8 ? '中' : '底'}`
+}
+
+function dayAfter(date: string, days: number) {
+  const day = new Date(`${date}T00:00:00Z`)
+  day.setUTCDate(day.getUTCDate() + days)
+  return day
 }
 
 function finishText(date: string, daysLater: number) {
@@ -267,8 +279,7 @@ export function finishDate(date: string, daysLater: number) {
 }
 
 function partOfMonth(date: string, daysLater: number) {
-  const finish = new Date(`${date}T00:00:00Z`)
-  finish.setUTCDate(finish.getUTCDate() + daysLater)
+  const finish = dayAfter(date, daysLater)
   const day = finish.getUTCDate()
   const third = day <= 10 ? '上旬' : day <= 20 ? '中旬' : '下旬'
   return `${finish.getUTCFullYear()} 年 ${finish.getUTCMonth() + 1} 月${third}`

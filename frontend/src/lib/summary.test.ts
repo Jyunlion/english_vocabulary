@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cameBackAfterBreak, describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeMissed, describeMoreReviews, describeRecalledAgain, describeRecentDays, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, looksBackToday, reviewsTomorrow, type Summary, wordsLeft } from './summary'
+import { describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeMissed, describeMoreReviews, describePlan, describeRecalledAgain, describeRecentGains, describeReturn, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, looksBackToday, reviewsTomorrow, type Summary, wordsLeft } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -14,13 +14,15 @@ test('there is no finish estimate without new words', () => {
   expect(finishEstimate({ ...base, notIntroduced: 0 })).toBeNull()
 })
 
-test('the finish at the recent pace is told when it is slower than planned', () => {
-  const slower = { ...base, daysToFinishAtPace: 45 }
-  expect(finishAtRecentPace(slower)).toBe('大約還要 1 個半月才會學完')
-  for (const daysToFinishAtPace of [73, 76]) expect(finishAtRecentPace({ ...slower, daysToFinishAtPace })).toBe('大約還要 2 個半月才會學完')
-  expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 255 })).toBe('大約還要 9 個月才會學完')
-  expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 619 })).toBe('大約還要 1 年半才會學完')
-  expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 775 })).toBe('大約還要 2 年才會學完')
+test('the finish at the recent pace is told when it is later than planned', () => {
+  const slower = { ...base, daysToFinishAtPace: 45, activeLately: 17, latelyDays: 23 }
+  expect(finishAtRecentPace(slower)).toBe('到昨天為止的 23 天來了 17 天，照這樣大約還要 1 個半月學完。')
+  expect(finishAtRecentPace({ ...slower, unfinishedLately: 9 })).toBe('到昨天為止的 23 天來了 17 天，照這樣的天數和份量，大約還要 1 個半月學完。')
+  const everyDay = { ...slower, activeLately: 23, unfinishedLately: 9 }
+  for (const daysToFinishAtPace of [73, 76]) expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace })).toBe('照最近做的份量，大約還要 2 個半月學完。')
+  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 255 })).toBe('照最近做的份量，大約 2027 年 9 月前後學完。')
+  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 480 })).toBe('照最近做的份量，大約 2028 年初學完。')
+  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 619 })).toBe('照最近做的份量，大約 2028 年底學完。')
   expect(finishAtRecentPace({ ...slower, daysToFinish: 42 })).toBeNull()
   expect(finishAtRecentPace({ ...slower, newPerDay: 0 })).toBeNull()
   expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 1095 })).toBeNull()
@@ -43,10 +45,11 @@ test('a finish well after the plain count is explained', () => {
 
 test('the first round after a missed day explains why it is longer', () => {
   const missed = { ...base, reviewsDue: 25, reviewsInRound: 25, reviewedToday: 0, introducedToday: 0, days: [{ date: '2026-12-21', active: false }, { date: '2026-12-22', active: false }] }
-  expect(cameBackAfterBreak(missed)).toBe(true)
-  expect(cameBackAfterBreak({ ...missed, reviewedToday: 1 })).toBe(false)
-  expect(cameBackAfterBreak({ ...missed, days: [{ date: '2026-12-21', active: true }, missed.days[1]] })).toBe(false)
-  expect(cameBackAfterBreak({ ...missed, reviewsDue: 40 })).toBe(false)
+  expect(describeReturn(missed)).toMatch(/^沒來那幾天的複習/)
+  expect(describeReturn({ ...missed, days: [{ date: '2026-12-20', active: true }, ...missed.days] })).toMatch(/^昨天的複習/)
+  expect(describeReturn({ ...missed, reviewedToday: 1 })).toBeNull()
+  expect(describeReturn({ ...missed, days: [{ date: '2026-12-21', active: true }, missed.days[1]] })).toBeNull()
+  expect(describeReturn({ ...missed, reviewsDue: 40 })).toBeNull()
 })
 
 test('a backlog says when it will be gone, and how to get there sooner', () => {
@@ -120,9 +123,9 @@ test('after the last word the backlog says how soon it is gone and how light it 
   expect(reviewsTomorrow({ ...finished, dueTomorrow: 7 })).toBe(7)
 })
 
-test('the recent days say how many were left unfinished', () => {
-  const recent = { activeLately: 17, latelyDays: 23 } as Summary
-  expect(describeRecentDays(recent)).toBe('到昨天為止的 23 天來了 17 天')
-  expect(describeRecentDays({ ...recent, unfinishedLately: 9 })).toBe('到昨天為止的 23 天來了 17 天，其中有 9 天只做一部分')
-  expect(describeRecentDays({ ...recent, activeLately: 23, unfinishedLately: 9 })).toBe('到昨天為止的 23 天，有 9 天只做一部分')
+test('days off that were planned are not mistaken for slowing reviews', () => {
+  expect(isSlowedByReviews({ ...base, daysToFinish: 17 })).toBe(true)
+  expect(isSlowedByReviews({ ...base, daysToFinish: 17, daysPerWeek: 4 })).toBe(false)
+  expect(describePlan({})).toBe('每天都做完')
+  expect(describePlan({ daysPerWeek: 4 })).toBe('一週來 4 天、都做完')
 })

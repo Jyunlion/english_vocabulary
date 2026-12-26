@@ -412,21 +412,28 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 			return Summary{}, err
 		}
 	}
+	if exam.daysPerWeek != nil {
+		summary.DaysPerWeek = *exam.daysPerWeek
+		if summary.DaysPerWeek < daysInWeek {
+			projected.attendance = float64(summary.DaysPerWeek) / daysInWeek
+			summary.DaysToFinish = projected.daysToFinish()
+		}
+	}
 	summary.DaysToFinishAtPace = summary.DaysToFinish
 	summary.ActiveLately, summary.LatelyDays = recentAttendance(studyDays, p.today)
 	projected.effort = p.recentEffort(recalls, known, studyDays, amountsChangedOn)
 	summary.UnfinishedLately = projected.effort.unfinishedDays
 	hasSkipped := summary.ActiveLately < summary.LatelyDays || summary.UnfinishedLately > 0
-	if summary.LatelyDays >= enoughPaceDays && summary.ActiveLately > 0 && hasSkipped && summary.DaysToFinish < farthestProjectedDay {
+	if summary.LatelyDays >= enoughPaceDays && summary.ActiveLately > 0 && expected.daysToFinish < farthestProjectedDay {
 		projected.attendance = float64(summary.ActiveLately) / float64(summary.LatelyDays)
-		summary.DaysToFinishAtPace = projected.daysToFinish()
+		summary.DaysToFinishAtPace = expected.daysToFinish
+		if hasSkipped {
+			summary.DaysToFinishAtPace = projected.daysToFinish()
+		}
 	}
 	summary.DaysSavedByReviews = projected.daysSavedByReviews(summary.DaysToFinishAtPace)
 	if exam.targetOn != nil {
 		summary.TargetDate = exam.targetOn.Format(time.DateOnly)
-	}
-	if exam.daysPerWeek != nil {
-		summary.DaysPerWeek = *exam.daysPerWeek
 	}
 	summary.BackupOverdue = backupOverdue(lastBackup, studyDays, p.today)
 	return summary, nil
