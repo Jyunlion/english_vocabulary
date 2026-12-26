@@ -24,8 +24,8 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
 
   return (
     <>
-      <div className="flex-1">
-        <section className="bg-field px-5 py-8 sm:px-8">
+      <div className="flex-1 sideways:grid sideways:grid-cols-2 sideways:content-start">
+        <section className="min-w-0 bg-field px-5 py-8 sideways:py-4 sm:px-8">
           <h1 ref={heading} tabIndex={-1} className="text-xl leading-snug font-bold outline-none">
             <span lang="en" className="block text-4xl break-words">
               {word.headword}
@@ -46,7 +46,7 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
             </div>
           )}
         </section>
-        <ul className="grid gap-3 px-5 py-6 sm:px-8">
+        <ul className="grid content-start gap-3 px-5 py-6 sideways:grid-cols-[minmax(0,1fr)] sideways:gap-2 sideways:py-3 sm:px-8">
           {shown.map((meaning, index) => (
             <li key={meaning}>
               {chosen ? (
@@ -56,7 +56,7 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
                   {meaning === chosen && !isRight && <X aria-label="你選的" className="size-6 shrink-0 text-destructive" />}
                 </div>
               ) : (
-                <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 text-left text-lg whitespace-normal" onClick={unlessDoubleTap(() => onChosen(meaning))}>
+                <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 sideways:min-h-12 sideways:py-2 text-left text-lg whitespace-normal" onClick={unlessDoubleTap(() => onChosen(meaning))}>
                   <KeyHint>{index + 1}</KeyHint>
                   {meaning}
                 </Button>
@@ -65,7 +65,7 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
           ))}
         </ul>
         {chosen && (
-          <div className="space-y-5 px-5 pb-7 sm:px-8">
+          <div className="col-span-full space-y-5 px-5 pb-7 sideways:pt-4 sm:px-8">
             <p role="status" className="text-xl font-bold">
               {isRight ? '猜對了' : '沒猜對，等一下再問一次'}
             </p>

@@ -160,8 +160,8 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
 
   return (
     <>
-      <div className="flex-1">
-        <section className={cn('bg-field px-5 sm:px-8', sentence ? 'py-5' : 'py-8')}>
+      <div className="flex-1 sideways:grid sideways:grid-cols-2 sideways:content-start">
+        <section className={cn('min-w-0 bg-field px-5 sideways:py-4 sm:px-8', sentence ? 'py-5' : 'py-8')}>
           {sentence && (
             <div className="mb-2">
               <BlankedSentence example={sentence} />
@@ -181,13 +181,13 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
             )}
           </h1>
         </section>
-        <div role="radiogroup" aria-labelledby="question" className={cn('grid grid-cols-[minmax(0,1fr)] px-5 sm:px-8', sentence ? 'gap-2 py-4' : 'gap-3 py-6')}>
+        <div role="radiogroup" aria-labelledby="question" className={cn('grid grid-cols-[minmax(0,1fr)] content-start px-5 sideways:gap-2 sideways:py-3 sm:px-8', sentence ? 'gap-2 py-4' : 'gap-3 py-6')}>
           {options.map(({ term, meaning }, index) => (
             <label
               key={term}
               className={cn(
                 'flex cursor-pointer items-center gap-4 rounded-md border px-5 text-lg hover:bg-muted has-checked:border-foreground has-checked:bg-muted has-checked:font-bold has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50',
-                sentence ? 'min-h-12 py-2' : 'min-h-14 py-3',
+                sentence ? 'min-h-12 py-2' : 'min-h-14 py-3 sideways:min-h-12 sideways:py-2',
               )}
               onClick={(event) => {
                 if (isDoubleTap(event)) event.preventDefault()
