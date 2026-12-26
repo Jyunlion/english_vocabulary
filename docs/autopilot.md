@@ -46,9 +46,10 @@
 | 566 | 學習體驗 | 測試 | 平日 25 步、週末做完的人，從第一天走到第 24 天，每天早晚的個數、預告和建議要前後一致 | 中 | 低 | 完成 | 個數都一致；常常做不完還建議多複習，已改，[PR 268](https://github.com/Jyunlion/english_vocabulary/pull/268) |
 | 567 | 維運與品質 | 文件 | 需求清單和試用紀錄只留最近的，讀得完。驗收：不採納的理由都還查得到 | 低 | 低 | 完成 | 直接改在 develop |
 | 568 | 學習體驗 | 測試 | 第 67 輪模擬使用者測試：輪班的人，每次五分鐘，連用三天、休一天再回來 | 高 | 低 | 完成 | 紀錄沒有少，採納 8 項 |
-| 569 | 學習體驗 | 改善 | 身為一週只來幾天的人，首頁和比較表的學完日期要一樣，休一天不要從 1 重算 | 高 | 低 | 進行中 | [PR 269](https://github.com/Jyunlion/english_vocabulary/pull/269) |
-| 570 | 學習體驗 | 改善 | 身為每次只有五分鐘的人，測驗錯題到期時不用先做完當天的份就看得到 | 中 | 低 | 進行中 | [PR 270](https://github.com/Jyunlion/english_vocabulary/pull/270) |
-| 571 | 學習體驗 | 功能 | 身為工作上碰到生字的人，我想用中文查到書以外的常用字 | 中 | 低 | 進行中 | [PR 271](https://github.com/Jyunlion/english_vocabulary/pull/271) |
+| 569 | 學習體驗 | 改善 | 身為一週只來幾天的人，首頁和比較表的學完日期要一樣，休一天不要從 1 重算 | 高 | 低 | 完成 | [PR 269](https://github.com/Jyunlion/english_vocabulary/pull/269) |
+| 570 | 學習體驗 | 改善 | 身為每次只有五分鐘的人，測驗錯題到期時不用先做完當天的份就看得到 | 中 | 低 | 完成 | [PR 270](https://github.com/Jyunlion/english_vocabulary/pull/270) |
+| 571 | 學習體驗 | 功能 | 身為工作上碰到生字的人，我想用中文查到書以外的常用字 | 中 | 低 | 完成 | [PR 271](https://github.com/Jyunlion/english_vocabulary/pull/271) |
+| 572 | 學習體驗 | 改善 | 身為要考試的人，一年後的考試日期要寫出年份；來得比打算多時，也想看照現在的步調什麼時候學完 | 中 | 低 | 完成 | [PR 272](https://github.com/Jyunlion/english_vocabulary/pull/272) |
 
 ### 評估後不做的
 再想到同樣的點子時，先看當時的理由。
@@ -103,7 +104,7 @@
 | 2026-12-23 | 第二次自主開發：#170 到 #239，PR 105 到 139 | 2026-12-23 上線（[PR 141](https://github.com/Jyunlion/english_vocabulary/pull/141)） |
 | 2026-12-24 起 | 第三次自主開發：#240 起，PR 144 起 | 2026-12-25 上線（[PR 193](https://github.com/Jyunlion/english_vocabulary/pull/193)） |
 | 2026-12-25 | 第四次自主開發：#402 到 #490，PR 194 到 224 | 第 51 到 72 批完成，還沒上線 |
-| 2026-12-26 起 | 第五次自主開發：#491 起，PR 225 起 | 進行中，第 99 批等合併 |
+| 2026-12-26 起 | 第五次自主開發：#491 起，PR 225 起 | 進行中，第 99 批完成 |
 
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
