@@ -20,9 +20,11 @@ import { runUploads, sortFiles, type Upload } from './uploads'
 
 type AudioTrack = { track: number; hash: string }
 type Failure = { upload: Upload; message: string }
-type Run = { isUpdate: boolean; total: number; finished: number; words: number; readings: number; affixes: number; guides: number; sentences: number; patterns: number; collocations: number; wordForms: number; nearSynonyms: number; mixUps: number; origins: number; glosses: number; frequencies: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
+type Run = { ending: 'waiting' | 'recorded' | 'unrecorded'; isUpdate: boolean; total: number; finished: number; words: number; readings: number; affixes: number; guides: number; sentences: number; patterns: number; collocations: number; wordForms: number; nearSynonyms: number; mixUps: number; origins: number; glosses: number; frequencies: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
 
 const maxListedFiles = 20
+const recordAttempts = 3
+const recordAgainAfterMs = 2000
 const importDay = new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 export function ImportPage() {
@@ -90,7 +92,7 @@ function Uploader({ tracks, isFirstImport, isUnfinished }: UploaderProps) {
   const leaving = useRef(new AbortController())
   const [run, setRun] = useState<Run | null>(null)
   const [opening, setOpening] = useState(false)
-  const uploading = run !== null && run.finished < run.total
+  const uploading = run?.ending === 'waiting'
   useScreenAwake(opening || uploading)
 
   useEffect(() => {
@@ -107,7 +109,7 @@ function Uploader({ tracks, isFirstImport, isUnfinished }: UploaderProps) {
   }, [uploading])
 
   async function start(uploads: Upload[], ignored: string[] = []) {
-    setRun({ isUpdate: !isFirstImport, total: uploads.length, finished: 0, words: 0, readings: 0, affixes: 0, guides: 0, sentences: 0, patterns: 0, collocations: 0, wordForms: 0, nearSynonyms: 0, mixUps: 0, origins: 0, glosses: 0, frequencies: 0, audio: 0, unchanged: 0, failures: [], ignored })
+    setRun({ ending: 'waiting', isUpdate: !isFirstImport, total: uploads.length, finished: 0, words: 0, readings: 0, affixes: 0, guides: 0, sentences: 0, patterns: 0, collocations: 0, wordForms: 0, nearSynonyms: 0, mixUps: 0, origins: 0, glosses: 0, frequencies: 0, audio: 0, unchanged: 0, failures: [], ignored })
     const savedHashes = new Map(tracks.map(({ track, hash }) => [track, hash]))
     const { signal } = leaving.current
     const hasWords = uploads.some(({ kind }) => kind !== 'audio')
@@ -138,8 +140,9 @@ function Uploader({ tracks, isFirstImport, isUnfinished }: UploaderProps) {
         return next
       })
     })
-    if (hasWords && !hasFailed && !signal.aborted) await api('/imports/finished', 'POST').catch(() => undefined)
+    const isRecorded = !hasWords || hasFailed || signal.aborted || (await recordFinished())
     if (hasWords) await forgetOldGlosses()
+    setRun((previous) => previous && { ...previous, ending: isRecorded ? 'recorded' : 'unrecorded' })
     for (const key of ['summary', 'sections', 'readings', 'affixes', 'guides', 'audio', 'imports', 'glosses']) void queryClient.invalidateQueries({ queryKey: [key] })
     if (hasWords) void renewOfflineCopy().catch(() => undefined)
   }
@@ -182,6 +185,7 @@ function Uploader({ tracks, isFirstImport, isUnfinished }: UploaderProps) {
           <p role="status" className="mt-3">
             {uploading ? `已處理 ${run.finished} 個，共 ${run.total} 個。請先不要離開這個畫面。` : describe(run)}
           </p>
+          {run.ending === 'unrecorded' && <p role="alert" className="mt-3 text-lg font-bold">最後一步沒有連上網路。請再選一次同一個檔案。</p>}
           {!uploading && run.isUpdate && run.words > 0 && <p className="mt-3 text-lg font-bold">學習紀錄和設定都沒有變。</p>}
           {!uploading && isFirstImport && run.words === 0 && run.audio + run.unchanged > 0 && (
             <p className="mt-3 text-lg font-bold">還缺單字檔，傳完才能開始學。請再選一次單字檔。</p>
@@ -222,6 +226,19 @@ function Uploader({ tracks, isFirstImport, isUnfinished }: UploaderProps) {
       )}
     </>
   )
+}
+
+async function recordFinished() {
+  for (let attempt = 1; attempt <= recordAttempts; attempt += 1) {
+    if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, recordAgainAfterMs))
+    try {
+      await api('/imports/finished', 'POST')
+      return true
+    } catch {
+      continue
+    }
+  }
+  return false
 }
 
 function FileList({ items }: { items: string[] }) {

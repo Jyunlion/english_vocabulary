@@ -1,6 +1,6 @@
 import { fireEvent, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
+import { expect, onTestFinished, test, vi } from 'vitest'
 import { answer, keepPractice, startPractice } from '@/features/learned/kept-practice'
 import { section, word, summary, replies, requests, open } from './app-test-kit'
 
@@ -97,6 +97,21 @@ test('importing again shows what is there now and since when', async () => {
   expect(screen.getByText('學習紀錄和設定都沒有變。')).toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent('傳好了：1 個單字、5 個練習用的句子和題目、單字的說明、8 個常用字的意思。')
   expect(screen.getByRole('heading', { name: '最近的單字檔加了什麼' })).toBeInTheDocument()
+})
+
+test('an import counts as done only after the server has written it down', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  onTestFinished(() => void vi.useRealTimers())
+  replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
+  replies['POST /api/imports/finished'] = [{ status: 503, body: { detail: '暫時沒有回應。' } }]
+  replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 1, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 0, patternCount: 0, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, mixUpCount: 0, originCount: 0, glossCount: 0 } }]
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  open('/import')
+  await user.upload(await screen.findByLabelText('單字檔和音檔'), new File(['{}'], 'words.json', { type: 'application/json' }))
+  expect(await screen.findByText(/已處理 1 個，共 1 個。請先不要離開/)).toBeInTheDocument()
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(await screen.findByRole('alert')).toHaveTextContent('請再選一次同一個檔案')
+  expect(requests.filter(({ key }) => key === 'POST /api/imports/finished')).toHaveLength(3)
 })
 
 test('restoring a backup asks first, then replaces the progress', async () => {
