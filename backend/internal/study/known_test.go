@@ -13,10 +13,15 @@ import (
 func (f *fixture) markKnown(id int64) uuid.UUID {
 	f.t.Helper()
 	reviewID := uuid.New()
+	f.markKnownAs(id, reviewID)
+	return reviewID
+}
+
+func (f *fixture) markKnownAs(id int64, reviewID uuid.UUID) {
+	f.t.Helper()
 	if err := f.service.MarkKnown(context.Background(), id, reviewID); err != nil {
 		f.t.Fatal(err)
 	}
-	return reviewID
 }
 
 func (f *fixture) standing(headword string) study.WordProgress {

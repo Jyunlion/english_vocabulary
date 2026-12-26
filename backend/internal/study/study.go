@@ -244,6 +244,16 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 	if remaining <= 0 {
 		return p, nil
 	}
+	p.chooseNewWords(remaining)
+	repeated, err := s.store.repeatedOnOtherPages(ctx, p.newWords)
+	if err != nil {
+		return p, err
+	}
+	p.reviews = slices.DeleteFunc(p.reviews, func(id int64) bool { return repeated[id] > 0 })
+	return p, nil
+}
+
+func (p *plan) chooseNewWords(remaining int) {
 	unlearned := 0
 	for _, section := range p.sections {
 		for _, id := range section.WordIDs {
@@ -251,7 +261,7 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 				continue
 			}
 			if unlearned == 2*remaining {
-				return p, nil
+				return
 			}
 			if unlearned < remaining {
 				p.newWords = append(p.newWords, id)
@@ -261,7 +271,6 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 			unlearned++
 		}
 	}
-	return p, nil
 }
 
 func (p plan) reviewsFinished() bool {
