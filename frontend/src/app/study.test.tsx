@@ -79,7 +79,7 @@ test('the first new word of a prefix introduces the prefix', async () => {
   replies['GET /api/queue'] = [{ status: 200, body: { items, learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
   replies['PUT /api/words/7/card'] = [{ status: 204 }]
   open('/study')
-  expect(await screen.findByText('從這裡開始學新的字首，共 4 個單字')).toBeInTheDocument()
+  expect(await screen.findByText('開始學新的字首，共 4 個單字')).toBeInTheDocument()
   expect(screen.getByText('再，重新')).toBeInTheDocument()
   await userEvent.keyboard(' ')
   expect(await screen.findByRole('heading', { name: 'refit' })).toBeInTheDocument()
