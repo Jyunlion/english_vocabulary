@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cameBackAfterBreak, describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeRecalledAgain, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, looksBackToday, reviewsTomorrow, type Summary, wordsLeft } from './summary'
+import { cameBackAfterBreak, describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeMissed, describeRecalledAgain, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, looksBackToday, reviewsTomorrow, type Summary, wordsLeft } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -16,7 +16,9 @@ test('there is no finish estimate without new words', () => {
 
 test('the finish at the recent pace is told when it is slower than planned', () => {
   const slower = { ...base, daysToFinishAtPace: 45 }
-  expect(finishAtRecentPace(slower)).toBe('大約 2027 年 2 月上旬學完')
+  expect(finishAtRecentPace(slower)).toBe('大約還要 2 個月才會學完')
+  expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 619 })).toBe('大約還要 1 年半才會學完')
+  expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 775 })).toBe('大約還要 2 年才會學完')
   expect(finishAtRecentPace({ ...slower, daysToFinish: 42 })).toBeNull()
   expect(finishAtRecentPace({ ...slower, newPerDay: 0 })).toBeNull()
   expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 1095 })).toBeNull()
@@ -52,9 +54,9 @@ test('the words left are told from halfway on', () => {
 
 test('gains are told over a month once there is one', () => {
   const gains = { ...base, date: '2026-12-22', weekLearned: 12, weekFirm: 4, monthLearned: 90, monthFirm: 60 }
-  expect(describeRecentGains({ ...gains, startedOn: '2026-12-01' })).toContain('最近 7 天新學 12 個，記牢 4 個')
-  expect(describeRecentGains({ ...gains, startedOn: '2026-10-01' })).toContain('最近 30 天新學 90 個，記牢 60 個')
-  expect(describeRecentGains({ ...gains, startedOn: '2026-10-01', monthFirm: 120 })).toContain('記牢 120 個（包含更早學的）')
+  expect(describeRecentGains({ ...gains, startedOn: '2026-12-01' })).toContain('最近 7 天新學 12 個，新記牢 4 個')
+  expect(describeRecentGains({ ...gains, startedOn: '2026-10-01' })).toContain('最近 30 天新學 90 個，新記牢 60 個')
+  expect(describeRecentGains({ ...gains, startedOn: '2026-10-01', monthFirm: 120 })).toContain('新記牢 120 個（包含更早學的）')
   expect(describeRecentGains({ ...gains, startedOn: '2026-12-01', learnedCount: 12, weekFirm: 0 })).toBeNull()
 })
 
@@ -69,6 +71,13 @@ test('the end of a round tells how many words missed last time came back', () =>
   expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 5 } })).toBe('今天問到上次複習時忘了的 5 個，都想起來了。')
   expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 0 } })).toBeNull()
   expect(describeRecalledAgain(base)).toBeNull()
+})
+
+test('words missed today are told apart by whether they came back', () => {
+  expect(describeMissed({ ...base, recoveredToday: 3 })).toBe('今天有 3 個先忘了，再問一次才想起來。')
+  expect(describeMissed({ ...base, recoveredToday: 3, stillOutToday: 2 })).toBe('今天有 3 個先忘了，再問一次才想起來；另外 2 個一直沒想起來，明天會先問。')
+  expect(describeMissed({ ...base, stillOutToday: 2 })).toBe('今天有 2 個一直沒想起來，明天會先問。')
+  expect(describeMissed(base)).toBeNull()
 })
 
 test('the first week is mentioned only when at least half of it is still known', () => {

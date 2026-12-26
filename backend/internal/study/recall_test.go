@@ -202,13 +202,15 @@ func TestTheFirstWeekIsCountedOnceItIsOver(t *testing.T) {
 		}
 		f.review(id, study.Recalled)
 	}
+	f.review(firstWeek[12], study.Forgot)
+	f.review(firstWeek[12], study.Forgot)
 	summary := f.summary()
-	want := study.FirstWeek{Learned: 14, Reviewed: 12, Remembered: 9}
+	want := study.FirstWeek{Learned: 14, Reviewed: 13, Remembered: 9}
 	if summary.FirstWeek == nil || *summary.FirstWeek != want {
 		t.Fatalf("got %+v", summary.FirstWeek)
 	}
-	if summary.RecoveredToday != 3 {
-		t.Fatalf("got %d recalled after a miss", summary.RecoveredToday)
+	if summary.RecoveredToday != 3 || summary.StillOutToday != 1 {
+		t.Fatalf("got %d recalled after a miss, %d still out", summary.RecoveredToday, summary.StillOutToday)
 	}
 	learned, err := f.service.Learned(context.Background())
 	if err != nil {
