@@ -3,6 +3,7 @@ package study_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -118,5 +119,23 @@ func TestABackupRemembersKnownWords(t *testing.T) {
 	}
 	if got := f.standing(word.Headword); !got.Known {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestAWordFarAheadCanBeLearnedToday(t *testing.T) {
+	f := newFixture(t, 40)
+	chosen := f.standing("word030")
+	if chosen.DueInDays != nil {
+		t.Fatalf("got %+v before it is introduced", chosen)
+	}
+	f.introduce(chosen.ID)
+	if got := f.standing("word030"); got.Status != "new" || got.DueInDays == nil || *got.DueInDays != 0 {
+		t.Fatalf("got %+v", got)
+	}
+	if summary := f.summary(); summary.NewInRound != 9 || summary.ToRecall != 1 {
+		t.Fatalf("got %d new words and %d to recall, want the chosen word to take one place", summary.NewInRound, summary.ToRecall)
+	}
+	if !slices.ContainsFunc(f.queue(), func(item study.QueueItem) bool { return item.Word.ID == chosen.ID && item.Mode == "review" }) {
+		t.Fatal("the chosen word is not asked today")
 	}
 }
