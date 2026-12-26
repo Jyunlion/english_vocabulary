@@ -8,7 +8,9 @@ import { afterPassingOffer, firstNotPassed, keepPassedOffers, passedOffers, useP
 export function PracticeOffer({ summary }: { summary: Summary }) {
   const offers = usePracticeOffers(summary)
   const [passed, setPassed] = useState(passedOffers)
-  const offer = offers && firstNotPassed(offers, passed)
+
+  if (!offers) return <div className="mt-7 min-h-48" />
+  const offer = firstNotPassed(offers, passed)
   if (!offer) return null
 
   function pass(name: string) {

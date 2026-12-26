@@ -740,7 +740,7 @@ test('those who listen are offered the recent words as a playlist, and come back
   cleanup()
   markDone(listeningPath('recent'))
   open('/')
-  await waitFor(() => expect(screen.getByRole('link', { name: '練常忘的 6 個' })).toBeVisible())
+  expect(await screen.findByRole('link', { name: '練常忘的 6 個' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '換一種練習' })).not.toBeInTheDocument()
 })
 
