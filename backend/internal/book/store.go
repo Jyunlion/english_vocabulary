@@ -30,10 +30,8 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 				return fmt.Errorf("section %q: %w", section.Affix, err)
 			}
 		}
-		for _, reading := range file.Readings {
-			if err := importReading(ctx, tx, reading); err != nil {
-				return fmt.Errorf("reading %q: %w", reading.Title, err)
-			}
+		if err := importReadings(ctx, tx, file.Readings); err != nil {
+			return err
 		}
 		if err := importAffixes(ctx, tx, file.Affixes); err != nil {
 			return fmt.Errorf("affixes: %w", err)
@@ -96,17 +94,18 @@ func importSection(ctx context.Context, tx pgx.Tx, ordinal int, section ImportSe
 		return err
 	}
 	headwords := make([]string, 0, len(section.Words))
+	batch := &pgx.Batch{}
 	for wordOrdinal, word := range section.Words {
 		headwords = append(headwords, word.Headword)
-		_, err := tx.Exec(ctx, `
+		named("word", word.Headword, batch.Queue(`
 			INSERT INTO words (section_id, ordinal, headword, page, track, detail)
 			VALUES ($1, $2, $3, $4, $5, $6)
 			ON CONFLICT (section_id, headword) DO UPDATE
 			SET ordinal = excluded.ordinal, page = excluded.page, track = excluded.track, detail = excluded.detail`,
-			sectionID, wordOrdinal, word.Headword, word.Page, word.Track, word.Detail)
-		if err != nil {
-			return fmt.Errorf("word %q: %w", word.Headword, err)
-		}
+			sectionID, wordOrdinal, word.Headword, word.Page, word.Track, word.Detail))
+	}
+	if err := tx.SendBatch(ctx, batch).Close(); err != nil {
+		return err
 	}
 	_, err = tx.Exec(ctx, `DELETE FROM words WHERE section_id = $1 AND headword <> ALL ($2)`, sectionID, headwords)
 	var pgErr *pgconn.PgError
@@ -114,6 +113,15 @@ func importSection(ctx context.Context, tx pgx.Tx, ordinal int, section ImportSe
 		return ErrWordInUse
 	}
 	return err
+}
+
+func named(kind, name string, query *pgx.QueuedQuery) {
+	query.Fn = func(results pgx.BatchResults) error {
+		if _, err := results.Exec(); err != nil {
+			return fmt.Errorf("%s %q: %w", kind, name, err)
+		}
+		return nil
+	}
 }
 
 func (s *Store) Sections(ctx context.Context) ([]Section, error) {
