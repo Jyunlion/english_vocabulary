@@ -3,15 +3,17 @@ import { savedFirst, saveLater, sendWaiting } from './outbox'
 
 let statuses: number[]
 let sent: string[]
+let contentType: string
 
 beforeEach(async () => {
   localStorage.clear()
   sent = []
   statuses = []
+  contentType = 'application/problem+json; charset=utf-8'
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     sent.push(`${init.method} ${url}`)
     const status = statuses.shift() ?? 204
-    return new Response(status === 204 ? null : '{}', { status })
+    return new Response(status === 204 ? null : '{}', { status, headers: { 'Content-Type': contentType } })
   })
 })
 
@@ -51,6 +53,17 @@ test('a record the server refuses is dropped, but signing out keeps it', async (
   await sendWaiting()
   expect(localStorage.getItem('unsaved-study')).toContain('/words/2/reviews/b')
   expect(localStorage.getItem('unsaved-study')).not.toContain('/words/1/reviews/a')
+  await sendWaiting()
+  expect(localStorage.getItem('unsaved-study')).toBe('[]')
+})
+
+test('a refusal that did not come from this site keeps the record', async () => {
+  statuses = [404, 403]
+  contentType = 'text/html; charset=UTF-8'
+  saveLater('/words/1/reviews/a', 'PUT')
+  await sendWaiting()
+  await sendWaiting()
+  expect(localStorage.getItem('unsaved-study')).toContain('/words/1/reviews/a')
   await sendWaiting()
   expect(localStorage.getItem('unsaved-study')).toBe('[]')
 })

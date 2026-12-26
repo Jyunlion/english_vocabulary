@@ -200,7 +200,7 @@ test('the words left before an episode are counted again once the round is saved
 
 test('without a summary the next episode stays closed', async () => {
   const episode = { id: 2, title: 'The Lamp 2', translation: '燈 2：門（連載）', page: 5, extra: true, own: false, finished: false, wordsLeft: 14 }
-  replies['GET /api/summary'] = [{ status: 503 }]
+  replies['GET /api/summary'] = [{ status: 503, body: {} }]
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [episode] } }]
   open('/book')
   await userEvent.click(await screen.findByRole('heading', { name: '連載小說' }))

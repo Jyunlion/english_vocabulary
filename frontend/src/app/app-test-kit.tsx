@@ -147,7 +147,7 @@ beforeEach(() => {
     const queue = replies[key] ?? (/^GET .+\/readings\/\d+\/words$/.test(key) ? noWords : undefined)
     if (!queue) throw new Error(`unexpected request ${key}`)
     const reply = queue.length > 1 ? queue.shift()! : queue[0]
-    return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), { status: reply.status })
+    return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), { status: reply.status, headers: { 'Content-Type': reply.status < 400 ? 'application/json' : 'application/problem+json' } })
   })
 })
 
