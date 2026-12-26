@@ -16,7 +16,7 @@ import { describeForgottenLately, useRelatedTerms, useLearned } from './api'
 import { useBeyondWords } from './beyond-words'
 import { affixRound, waitingAffixes } from './affix-practice'
 import { dayLabel } from './day-label'
-import { practiceLeft } from './kept-practice'
+import { listeningPath, practiceLeft } from './kept-practice'
 import { canListen } from './clips'
 import { examSize, keptExam } from './exam'
 import { listeningCount, listeningKey } from './listening-words'
@@ -50,7 +50,7 @@ export function LearnedPage() {
               )}
               {days.length > 1 && canListen(days.flatMap(({ words }) => words)) && (
                 <Button asChild variant="outline" className="mb-8 h-auto min-h-12 py-2 text-base whitespace-normal">
-                  <Link to="/listen/recent">連續播放最近學的 {days.reduce((sum, { words }) => sum + words.length, 0)} 個</Link>
+                  <Link to={listeningPath('recent')}>連續播放最近學的 {days.reduce((sum, { words }) => sum + words.length, 0)} 個</Link>
                 </Button>
               )}
               {oftenForgotten.length + forgottenLately.length + lookalikes.length + nearSynonyms.length + patterns.length + collocations.length + wordForms.length > 0 && <h2 className="mb-3 text-xl font-bold">想多練一點</h2>}
@@ -286,7 +286,7 @@ function Fold({ title, count, practiceCount = count, startsOpen = false, practic
         )}
         {hasSound && (
           <Button asChild variant="outline" className="h-12 text-base">
-            <Link to={`/listen/${practice}`}>連續播放</Link>
+            <Link to={listeningPath(practice)}>連續播放</Link>
           </Button>
         )}
       </div>
