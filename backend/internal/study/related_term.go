@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
 const (
@@ -51,23 +52,20 @@ func validTerm(term string) bool {
 }
 
 func (s *Service) RelatedTerms(ctx context.Context) (RelatedTerms, error) {
-	size, err := s.book.Size(ctx)
+	related := RelatedTerms{Terms: []string{}, Words: []WordProgress{}, Choices: map[string][]Choice{}, NextChoices: map[string][]Choice{}}
+	var all []book.RelatedTerm
+	var remembered map[string]RememberedTerm
+	var standings standings
+	err := concurrent.Run(ctx,
+		concurrent.Into(&related.Size, s.book.Size),
+		concurrent.Into(&all, s.book.RelatedTerms),
+		concurrent.Into(&remembered, s.store.rememberedTerms),
+		concurrent.Into(&standings, s.standings),
+	)
 	if err != nil {
 		return RelatedTerms{}, err
 	}
-	all, err := s.book.RelatedTerms(ctx)
-	if err != nil {
-		return RelatedTerms{}, err
-	}
-	remembered, err := s.store.rememberedTerms(ctx)
-	if err != nil {
-		return RelatedTerms{}, err
-	}
-	cards, err := s.store.cards(ctx)
-	if err != nil {
-		return RelatedTerms{}, err
-	}
-	related := RelatedTerms{Size: size, Terms: []string{}, Words: []WordProgress{}, Choices: map[string][]Choice{}, NextChoices: map[string][]Choice{}}
+	cards := standings.cards
 	again, waiting := []book.RelatedTerm{}, []book.RelatedTerm{}
 	seen := map[string]bool{}
 	for _, term := range byLatestWord(all, cards) {
@@ -95,14 +93,14 @@ func (s *Service) RelatedTerms(ctx context.Context) (RelatedTerms, error) {
 			ids = append(ids, term.WordID)
 		}
 	}
-	if related.Choices, related.NextChoices, err = s.choices(ctx, related.Terms, cards); err != nil {
-		return RelatedTerms{}, err
-	}
-	words, err := s.book.Words(ctx, ids)
-	if err != nil {
-		return RelatedTerms{}, err
-	}
-	standings, err := s.standings(ctx)
+	var words []book.Word
+	err = concurrent.Run(ctx,
+		func(ctx context.Context) (err error) {
+			related.Choices, related.NextChoices, err = s.choices(ctx, related.Terms, cards)
+			return err
+		},
+		concurrent.IntoWith(&words, s.book.Words, ids),
+	)
 	if err != nil {
 		return RelatedTerms{}, err
 	}
