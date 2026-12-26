@@ -98,6 +98,10 @@
   animation: appear 0s 300ms backwards;
 }
 
+.still-opening {
+  animation: appear 0s 5s backwards;
+}
+
 @keyframes part-out {
   from {
     margin-left: 0;
