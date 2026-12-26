@@ -35,7 +35,7 @@ export function drawQuestions(words: StudiedWord[], askedBefore: number[] = []):
   let fillIns = 0
   for (const word of drawn) {
     if (questions.length === examSize) break
-    const asked = [learned, words].map((pool) => withMeaningOptions([word], pool)[0]).find(({ options }) => options)
+    const asked = withOptionsAmong(word, learned) ?? withOptionsAmong(word, words)
     if (!asked?.options) continue
     const sentence = fillIns < mostFillIns ? (fillIn(asked) ?? null) : null
     if (sentence) fillIns += 1
@@ -43,6 +43,11 @@ export function drawQuestions(words: StudiedWord[], askedBefore: number[] = []):
     questions.push({ wordId: word.id, headword: word.headword, meaning, sentence, options: shuffled(asked.options) })
   }
   return shuffled(questions)
+}
+
+function withOptionsAmong(word: StudiedWord, pool: StudiedWord[]) {
+  const [asked] = withMeaningOptions([word], pool)
+  return asked.options ? asked : null
 }
 
 export function startExam(questions: Question[], learnedCount?: number): Exam {

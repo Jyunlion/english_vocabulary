@@ -38,15 +38,16 @@ function wrongOptionsFor(word: Candidate, pool: Candidate[]): Option[] {
   const resembling = new Set(candidates.filter((candidate) => hasSameKind(candidate) && resembles(candidate.headword, word.headword)).slice(0, mostResembling))
   const ranked = candidates.toSorted((a, b) => rank(a) - rank(b))
   const sameTerm = [word, ...pool.filter(({ headword }) => isSameTerm(headword, word.headword))]
-  const wrong = ranked.filter((candidate) => {
+  const isWrong = remembering((candidate: Candidate) => {
     if (word.listedAffix && candidate.listedAffix) return candidate.headword !== word.headword && !meansAlike(word.listedAffix, candidate.listedAffix)
     const isAlsoRight = lookalikes.has(candidate.headword) ? saysTheSame : sharesMeaning
     return !isAlsoRight(optionOf(candidate).meaning, sameTerm)
   })
   const chosen: Candidate[] = []
   for (const allowsAlike of [false, true]) {
-    for (const candidate of wrong) {
+    for (const candidate of ranked) {
       if (chosen.length === wrongOptions) break
+      if (!isWrong(candidate)) continue
       const { term, meaning } = optionOf(candidate)
       const isRepeated = chosen.some((other) => isSameTerm(other.headword, term) || optionOf(other).meaning === meaning)
       if (!isRepeated && (allowsAlike || !sharesMeaning(meaning, chosen))) chosen.push(candidate)
@@ -63,6 +64,15 @@ function wrongOptionsFor(word: Candidate, pool: Candidate[]): Option[] {
     if (resembling.has(candidate)) return 1
     if (hasSameKind(candidate)) return 2
     return candidate.senses.some(({ partOfSpeech }) => partsOfSpeech.has(partOfSpeech)) ? 3 : 4
+  }
+}
+
+function remembering<Item>(check: (item: Item) => boolean) {
+  const checked = new Map<Item, boolean>()
+  return (item: Item) => {
+    const result = checked.get(item) ?? check(item)
+    checked.set(item, result)
+    return result
   }
 }
 
