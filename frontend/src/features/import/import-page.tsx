@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
 import { ContentNews } from '@/components/content-news'
@@ -29,6 +29,7 @@ export function ImportPage() {
   const summary = useSummary()
   const audio = useQuery({ queryKey: ['audio'], queryFn: () => api<{ tracks: AudioTrack[] }>('/audio') })
   const lastImport = useLastImport()
+  const { state } = useLocation()
   const loading = [summary, audio, lastImport, useSavedBackup()]
   return (
     <>
@@ -43,7 +44,7 @@ export function ImportPage() {
             {({ wordCount, learnedCount }) => {
               const backup = <ProgressBackup key={`backup ${lastImport.data?.importedAt}`} learnedCount={learnedCount} />
               const content = <ContentImport key="content" wordCount={wordCount} audio={audio} last={lastImport.data} />
-              return learnedCount > 0 ? [backup, content] : [content, backup]
+              return learnedCount > 0 && !state?.isImporting ? [backup, content] : [content, backup]
             }}
           </QueryState>
           <section>
