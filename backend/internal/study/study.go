@@ -128,6 +128,7 @@ type Queue struct {
 	Items         []QueueItem `json:"items"`
 	Spare         []QueueItem `json:"spare"`
 	LearnedToday  int         `json:"learnedToday"`
+	RepeatedToday int         `json:"repeatedToday"`
 	RecalledToday int         `json:"recalledToday"`
 	KnownToday    int         `json:"knownToday"`
 }
@@ -173,18 +174,19 @@ type OfflineCopy struct {
 }
 
 type plan struct {
-	today    time.Time
-	reviews  []int64
-	newWords []int64
-	spare    []int64
-	toRecall []int64
-	paused   bool
-	newGoal  int
-	settings settings
-	extra    int
-	counts   dayCounts
-	sections []book.Section
-	cards    map[int64]card
+	today     time.Time
+	reviews   []int64
+	newWords  []int64
+	spare     []int64
+	toRecall  []int64
+	missedNew []int64
+	paused    bool
+	newGoal   int
+	settings  settings
+	extra     int
+	counts    dayCounts
+	sections  []book.Section
+	cards     map[int64]card
 }
 
 func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
@@ -209,10 +211,18 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 	if err != nil {
 		return p, err
 	}
+	asked, err := s.store.askedForReview(ctx, p.today)
+	if err != nil {
+		return p, err
+	}
 	for _, id := range due {
-		if p.cards[id].LastReviewedOn == nil {
+		last := p.cards[id].LastReviewedOn
+		switch {
+		case last == nil:
 			p.toRecall = append(p.toRecall, id)
-		} else {
+		case last.Equal(p.today) && asked[id] == 0:
+			p.missedNew = append(p.missedNew, id)
+		default:
 			p.reviews = append(p.reviews, id)
 		}
 	}
@@ -258,6 +268,10 @@ func (p plan) reviewsFinished() bool {
 	return p.counts.reviewsDone > 0 && p.counts.reviewsDone%p.settings.reviewsPerRound == 0
 }
 
+func (p plan) roundFinished() bool {
+	return p.reviewsFinished() && len(p.newWords)+len(p.toRecall)+len(p.missedNew) == 0
+}
+
 func (p plan) isExtraRound() bool {
 	metGoal := p.counts.introduced-p.counts.known+p.counts.carriedOver >= p.newGoal
 	return p.extra > 0 && metGoal && len(p.newWords)+len(p.toRecall)+p.reviewsInRound() > 0
@@ -265,13 +279,17 @@ func (p plan) isExtraRound() bool {
 
 func (p plan) reviewsExpected() int {
 	if p.reviewsFinished() {
-		return 0
+		return len(p.missedNew)
 	}
 	return p.reviewsInRound()
 }
 
 func (p plan) reviewsInRound() int {
-	if p.reviewsFinished() && len(p.newWords)+len(p.toRecall) > 0 {
+	return p.dueInRound() + len(p.missedNew)
+}
+
+func (p plan) dueInRound() int {
+	if p.reviewsFinished() && !p.roundFinished() {
 		return 0
 	}
 	return min(len(p.reviews), p.settings.reviewsPerRound-p.counts.reviewsDone%p.settings.reviewsPerRound)
@@ -297,9 +315,9 @@ func (p plan) roundReviews() []int64 {
 			waiting = append(waiting, id)
 		}
 	}
-	size := p.reviewsInRound()
+	size := p.dueInRound()
 	missed = missed[:min(len(missed), size)]
-	return append(spreadSections(waiting[:min(len(waiting), size-len(missed))], p.sections), missed...)
+	return slices.Concat(spreadSections(waiting[:min(len(waiting), size-len(missed))], p.sections), missed, p.missedNew)
 }
 
 func (s *Service) Summary(ctx context.Context) (Summary, error) {
@@ -333,9 +351,9 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	summary := Summary{
 		Date:             p.today.Format(time.DateOnly),
 		TimeZone:         s.zone.String(),
-		ReviewsDue:       len(p.reviews),
+		ReviewsDue:       len(p.reviews) + len(p.missedNew),
 		ReviewsInRound:   p.reviewsInRound(),
-		RoundFinished:    p.reviewsFinished() && len(p.newWords)+len(p.toRecall) == 0,
+		RoundFinished:    p.roundFinished(),
 		ExtraRound:       p.isExtraRound(),
 		NewInRound:       len(p.newWords),
 		RepeatsInRound:   repeats,
@@ -528,7 +546,7 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 		}
 		items = append(items, item)
 	}
-	return Queue{Date: p.today.Format(time.DateOnly), Items: items[:inRound], Spare: items[inRound:], LearnedToday: p.counts.introduced - p.counts.repeats - p.counts.known, RecalledToday: p.counts.recalled - p.counts.known, KnownToday: p.counts.known}, nil
+	return Queue{Date: p.today.Format(time.DateOnly), Items: items[:inRound], Spare: items[inRound:], LearnedToday: p.counts.introduced - p.counts.repeats - p.counts.known, RepeatedToday: p.counts.repeats, RecalledToday: p.counts.recalled - p.counts.known, KnownToday: p.counts.known}, nil
 }
 
 func storyInTurn(word book.Word, learnedThrough, reviewDays int) *book.StorySentence {

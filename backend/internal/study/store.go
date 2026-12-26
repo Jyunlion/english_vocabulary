@@ -97,6 +97,13 @@ func (s *Store) missesOn(ctx context.Context, day time.Time) (map[int64]int, err
 		SELECT word_id, count(*) FROM reviews WHERE reviewed_on = $1 AND rating = $2 GROUP BY word_id`, day, Forgot)
 }
 
+func (s *Store) askedForReview(ctx context.Context, day time.Time) (map[int64]int, error) {
+	return s.countByWord(ctx, `
+		SELECT reviews.word_id, count(*) FROM reviews JOIN cards ON cards.word_id = reviews.word_id
+		WHERE reviewed_on = $1 AND prior_last_reviewed_on < $1 AND introduced_on < $1
+		GROUP BY reviews.word_id`, day)
+}
+
 func (s *Store) daysForgotten(ctx context.Context, wordIDs []int64) (map[int64]int, error) {
 	return s.countByWord(ctx, `
 		SELECT word_id, count(DISTINCT reviewed_on) FROM reviews
@@ -143,7 +150,8 @@ func (s *Store) countsOn(ctx context.Context, day time.Time) (dayCounts, error) 
 	err := s.pool.QueryRow(ctx, `
 		SELECT (SELECT count(*) FROM cards WHERE introduced_on = $1),
 		       (SELECT count(DISTINCT word_id) FROM reviews WHERE reviewed_on = $1),
-		       (SELECT count(*) FROM cards WHERE last_reviewed_on = $1 AND due_on > $1 AND EXISTS (
+		       (SELECT count(DISTINCT lower(headword)) FROM cards JOIN words ON words.id = word_id
+		        WHERE last_reviewed_on = $1 AND due_on > $1 AND EXISTS (
 		           SELECT 1 FROM reviews WHERE reviews.word_id = cards.word_id AND reviewed_on = $1)),
 		       `+countCarriedOver+`,
 		       (SELECT count(*) FROM cards WHERE last_reviewed_on = $1 AND due_on > $1 AND introduced_on < $1 AND EXISTS (
