@@ -7,6 +7,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -47,6 +48,20 @@ func newFixture(t *testing.T, words int) *fixture {
 func (f *fixture) queue() []study.QueueItem {
 	f.t.Helper()
 	return f.fullQueue().Items
+}
+
+func (f *fixture) queuedReviews() []study.QueueItem {
+	f.t.Helper()
+	return slices.DeleteFunc(f.queue(), func(item study.QueueItem) bool { return item.Mode != "review" })
+}
+
+func (f *fixture) queuedModes() string {
+	f.t.Helper()
+	var modes strings.Builder
+	for _, item := range f.queue() {
+		modes.WriteString(item.Mode[:1])
+	}
+	return modes.String()
 }
 
 func (f *fixture) fullQueue() study.Queue {
@@ -315,8 +330,7 @@ func TestLeavingInTheMiddleOfARoundDoesNotRefillIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	items := f.queue()
-	for i, item := range items[:12] {
+	for i, item := range f.queuedReviews()[:12] {
 		if i < 2 {
 			f.review(item.Word.ID, study.Forgot)
 		} else {
@@ -333,6 +347,28 @@ func TestLeavingInTheMiddleOfARoundDoesNotRefillIt(t *testing.T) {
 	}
 	if got := f.summary(); got.ReviewsInRound != 0 || got.ReviewsDue != 5 {
 		t.Fatalf("reviews finished: got %+v", got)
+	}
+}
+
+func TestNewWordsComeBetweenReviewsSoAShortDayStillHasSome(t *testing.T) {
+	f := newFixture(t, 50)
+	_, err := f.pool.Exec(context.Background(), `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-02-10', 3, 5, '2026-02-01' FROM words WHERE ordinal < 25`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ten := strings.Repeat("r", 10)
+	if got := f.queuedModes(); got != ten+"lll"+ten+"lll"+"rrrrr"+"llll" {
+		t.Fatalf("got %s", got)
+	}
+	items := f.queue()
+	for _, item := range items[:10] {
+		f.review(item.Word.ID, study.Recalled)
+	}
+	f.introduce(items[10].Word.ID)
+	if got := f.queuedModes(); got != "ll"+ten+"lll"+"rrrrr"+"llll"+"r" {
+		t.Fatalf("after leaving in the middle: got %s", got)
 	}
 }
 
@@ -559,7 +595,7 @@ func TestNewWordsShrinkWithTheBacklogTheDayStartedWith(t *testing.T) {
 	if summary := f.summary(); summary.NewGoal != 5 || summary.NewInRound != 5 || summary.ExtraWordsPaused {
 		t.Fatalf("got %+v", summary)
 	}
-	for _, item := range f.queue()[:30] {
+	for _, item := range f.queuedReviews()[:30] {
 		f.review(item.Word.ID, study.Recalled)
 	}
 	items := f.queue()

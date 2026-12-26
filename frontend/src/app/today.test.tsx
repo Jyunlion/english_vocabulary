@@ -32,12 +32,14 @@ test('a growing backlog explains why there are fewer new words', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, newPerDay: 10, reviewsDue: 90, reviewsInRound: 30, newInRound: 5, newGoal: 5 } }]
   open('/')
   expect(await screen.findByText('等著複習的比較多，今天的新單字從 10 個減為 5 個。')).toBeInTheDocument()
+  expect(screen.getByText('新單字穿插在複習之間，先看一遍，最後再回想一遍。')).toBeInTheDocument()
 })
 
 test('reviews beyond the finished round wait until the new words are done', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 7, reviewsInRound: 0, newInRound: 8, reviewedToday: 30 } }]
   open('/')
   expect(await screen.findByRole('heading', { name: '學 8 個新單字' })).toBeInTheDocument()
+  expect(screen.getByText('新單字先看一遍，最後再回想一遍。')).toBeInTheDocument()
   expect(screen.getByText('複習今天做滿一輪了。其他的之後幾天會輪到，不用一次補完。')).toBeInTheDocument()
 })
 

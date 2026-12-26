@@ -27,6 +27,8 @@ const (
 	searchLimit            = 30
 	MaxExtraWords          = 30
 	forgottenForStories    = 200
+	reviewsBetweenNewWords = 10
+	newWordsAtATime        = 3
 )
 
 var (
@@ -322,6 +324,20 @@ func (p plan) roundReviews() []int64 {
 	return slices.Concat(spreadSections(waiting[:min(len(waiting), size-len(missed))], p.sections), missed, p.missedNew)
 }
 
+func (p plan) withNewWordsBetween(reviews []int64) []int64 {
+	order := make([]int64, 0, len(reviews)+len(p.newWords))
+	waiting := p.newWords
+	introduced := p.counts.introduced - p.counts.known
+	for i, id := range reviews {
+		expected := (p.counts.reviewsDone + i) / reviewsBetweenNewWords * newWordsAtATime
+		count := min(max(expected-introduced, 0), len(waiting))
+		order = append(append(order, waiting[:count]...), id)
+		waiting = waiting[count:]
+		introduced += count
+	}
+	return append(order, waiting...)
+}
+
 func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	p, err := s.plan(ctx, s.Today())
 	if err != nil {
@@ -482,9 +498,9 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 	if err != nil {
 		return Queue{}, err
 	}
-	reviews := p.roundReviews()
 	seenEarlier, seenToday := p.recallsByDay()
-	ids := slices.Concat(spreadSections(seenEarlier, p.sections), reviews, p.newWords, seenToday)
+	reviews := slices.Concat(spreadSections(seenEarlier, p.sections), p.roundReviews())
+	ids := slices.Concat(p.withNewWordsBetween(reviews), seenToday)
 	inRound := len(ids)
 	ids = append(ids, p.spare...)
 	var words []book.Word
