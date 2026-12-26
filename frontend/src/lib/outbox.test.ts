@@ -25,6 +25,25 @@ test('records are sent one at a time in the order they were made', async () => {
   expect(sent).toEqual(['PUT /api/words/1/card', 'PUT /api/words/1/card', 'PUT /api/words/1/reviews/a', 'DELETE /api/words/1/reviews/a'])
 })
 
+test('a record sent on a later day tells which day it was made', async () => {
+  vi.useFakeTimers({ now: new Date(2026, 2, 5, 22), toFake: ['Date'] })
+  const days: (string | null)[] = []
+  let isOffline = true
+  vi.stubGlobal('fetch', async (_: string, init: RequestInit) => {
+    if (isOffline) throw new TypeError('offline')
+    days.push(new Headers(init.headers).get('Study-Day'))
+    return new Response(null, { status: 204 })
+  })
+  saveLater('/words/1/card', 'PUT')
+  await sendWaiting()
+  vi.setSystemTime(new Date(2026, 2, 6, 8))
+  isOffline = false
+  saveLater('/words/2/card', 'PUT')
+  await sendWaiting()
+  expect(days).toEqual(['2026-03-05', null])
+  vi.useRealTimers()
+})
+
 test('a record the server refuses is dropped, but signing out keeps it', async () => {
   statuses = [409, 401]
   saveLater('/words/1/reviews/a', 'PUT')

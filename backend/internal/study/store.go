@@ -308,6 +308,7 @@ func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, ra
 			reviewed = current
 			return nil
 		}
+		today = current.earliestReviewOn(today)
 		if current.DueOn.After(today) && !repeats {
 			return ErrNotDue
 		}

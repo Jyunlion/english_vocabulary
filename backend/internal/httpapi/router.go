@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/klauspost/compress/gzhttp"
 
@@ -98,7 +99,7 @@ func NewRouter(options Options) http.Handler {
 	})
 	mux.HandleFunc("POST /api/session", sessions.signIn)
 	mux.HandleFunc("DELETE /api/session", sessions.signOut)
-	mux.Handle("/api/", sessions.require(private))
+	mux.Handle("/api/", sessions.require(onStudyDay(private)))
 	if options.StaticDir != "" {
 		mux.Handle("/", staticHandler(options.StaticDir))
 	}
@@ -107,6 +108,15 @@ func NewRouter(options Options) http.Handler {
 
 const contentSecurityPolicy = "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self' blob:; " +
 	"worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+
+func onStudyDay(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if day, err := time.Parse(time.DateOnly, r.Header.Get("Study-Day")); err == nil {
+			r = r.WithContext(study.OnDay(r.Context(), day))
+		}
+		next.ServeHTTP(w, r)
+	})
+}
 
 func secureHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

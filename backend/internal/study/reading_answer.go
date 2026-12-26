@@ -53,7 +53,7 @@ func (s *Service) RecordReadingAnswer(ctx context.Context, id uuid.UUID, answer 
 			ON CONFLICT (reading_id, kind, place) DO UPDATE
 			SET redone_on = excluded.answered_on, redone_right = excluded.is_right, redone_id = excluded.id
 			WHERE NOT reading_answers.is_right AND reading_answers.answered_on < excluded.answered_on`,
-			id, answer.ReadingID, answer.Kind, answer.Place, answer.IsRight, s.Today(), s.now())
+			id, answer.ReadingID, answer.Kind, answer.Place, answer.IsRight, s.dayOf(ctx), s.momentOf(ctx))
 		return err
 	})
 	if err != nil {

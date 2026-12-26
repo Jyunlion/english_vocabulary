@@ -15,13 +15,13 @@ export function isUnreachable(error: unknown) {
 
 export const signedOutEvent = 'signed-out'
 
-export async function api<T = void>(path: string, method = 'GET', body?: unknown): Promise<T> {
+export async function api<T = void>(path: string, method = 'GET', body?: unknown, day?: string): Promise<T> {
   const isFile = body instanceof Blob
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined || isFile ? undefined : { 'Content-Type': 'application/json' },
+      headers: { ...(body !== undefined && !isFile && { 'Content-Type': 'application/json' }), ...(day && { 'Study-Day': day }) },
       body: body === undefined || isFile ? body : JSON.stringify(body),
     })
   } catch {
