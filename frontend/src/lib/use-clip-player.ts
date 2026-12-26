@@ -7,8 +7,10 @@ import { cutClip, joinClips, silence, type Recording } from '@/lib/recording'
 
 const pauseSeconds = 1.2
 const longestUnlockMs = 400
+const longestStartMs = 2000
 const unreachableText = '現在連不上，這段發音還沒存在這台裝置。連上後再按一次就能聽。'
 const brokenText = '這段發音播不出來，請再按一次。'
+const silentText = '這段發音沒有聲音，請再按一次。從主畫面打開而一直沒有聲音時，改用瀏覽器打開就能聽。'
 
 let sharedElement: HTMLAudioElement | null = null
 let unlocking: Promise<void> | null = null
@@ -37,25 +39,29 @@ export function useClipPlayer() {
       const playback = Symbol(track)
       mine.current = playback
       latest = playback
-      sharedElement ??= new Audio()
-      const element = sharedElement
       const replaced = () => mine.current !== playback || latest !== playback
       setPlaying(key)
       if (startedByUser) {
         markListening()
-        unlock(element)
+        unlock(currentElement())
       }
       try {
         const recording = await loadRecording(track)
         await unlocking
         if (replaced()) return
-        setSource(element, cut(recording))
-        element.onended = () => {
+        const sound = cut(recording)
+        const finish = () => {
           if (replaced()) return
           stop()
           onEnded?.()
         }
-        await element.play()
+        if ((await playFrom(currentElement(), sound, finish)) || replaced()) return
+        dropElement()
+        if ((await playFrom(currentElement(), sound, finish)) || replaced()) return
+        dropElement()
+        stop()
+        recordProblem('發音沒有聲音', '播放器沒有往前走')
+        if (startedByUser) setFailure(silentText)
       } catch (error) {
         if (replaced()) return
         stop()
@@ -84,6 +90,26 @@ export type ClipPlayer = ReturnType<typeof useClipPlayer>
 
 export function clipKey(track: number, clip: Clip) {
   return `${track}:${clip.start}`
+}
+
+function currentElement() {
+  sharedElement ??= new Audio()
+  return sharedElement
+}
+
+function dropElement() {
+  sharedElement?.pause()
+  if (sharedElement) sharedElement.onended = null
+  sharedElement = null
+  unlocking = null
+}
+
+async function playFrom(element: HTMLAudioElement, sound: Blob, onEnded: () => void) {
+  setSource(element, sound)
+  element.onended = onEnded
+  const deadline = new Promise<void>((resolve) => setTimeout(resolve, longestStartMs))
+  await Promise.race([element.play().then(() => deadline), deadline])
+  return element.paused || element.currentTime > 0
 }
 
 function unlock(element: HTMLAudioElement) {
