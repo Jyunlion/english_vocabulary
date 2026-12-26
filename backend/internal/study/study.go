@@ -95,6 +95,7 @@ type Summary struct {
 	DaysToFinish       int           `json:"daysToFinish"`
 	ActiveLately       int           `json:"activeLately"`
 	LatelyDays         int           `json:"latelyDays"`
+	UnfinishedLately   int           `json:"unfinishedLately"`
 	DaysToFinishAtPace int           `json:"daysToFinishAtPace"`
 	DaysSavedByReviews int           `json:"daysSavedByReviews"`
 	DaysToCatchUp      int           `json:"daysToCatchUp"`
@@ -353,7 +354,13 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	var exam examPlan
 	var lastBackup *time.Time
 	var missed missedToday
+	var recalls []dailyRecall
+	var known map[int64]bool
+	var amountsChangedOn *time.Time
 	err = concurrent.Run(ctx,
+		concurrent.Into(&amountsChangedOn, s.store.amountsChangedOn),
+		concurrent.IntoWith(&recalls, s.store.dailyRecalls, p.today.AddDate(0, 0, -paceDays)),
+		concurrent.Into(&known, s.store.knownWordIDs),
 		concurrent.Into(&studyDays, s.store.studyDays),
 		concurrent.Into(&activityDays, s.store.activityDays),
 		concurrent.Into(&before, s.store.learnedBefore),
@@ -407,7 +414,10 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	}
 	summary.DaysToFinishAtPace = summary.DaysToFinish
 	summary.ActiveLately, summary.LatelyDays = recentAttendance(studyDays, p.today)
-	if summary.LatelyDays >= enoughPaceDays && summary.ActiveLately > 0 && summary.ActiveLately < summary.LatelyDays && summary.DaysToFinish < farthestProjectedDay {
+	projected.effort = p.recentEffort(recalls, known, studyDays, amountsChangedOn)
+	summary.UnfinishedLately = projected.effort.unfinishedDays
+	hasSkipped := summary.ActiveLately < summary.LatelyDays || summary.UnfinishedLately > 0
+	if summary.LatelyDays >= enoughPaceDays && summary.ActiveLately > 0 && hasSkipped && summary.DaysToFinish < farthestProjectedDay {
 		projected.attendance = float64(summary.ActiveLately) / float64(summary.LatelyDays)
 		summary.DaysToFinishAtPace = projected.daysToFinish()
 	}
@@ -608,11 +618,11 @@ func (s *Service) SetDaysPerWeek(ctx context.Context, count int) error {
 }
 
 func (s *Service) SetReviewsPerRound(ctx context.Context, count int) error {
-	return s.store.setReviewsPerRound(ctx, count)
+	return s.store.setReviewsPerRound(ctx, count, s.Today())
 }
 
 func (s *Service) SetNewPerDay(ctx context.Context, count int) error {
-	return s.store.setNewPerDay(ctx, count)
+	return s.store.setNewPerDay(ctx, count, s.Today())
 }
 
 func (s *Service) AddExtraWords(ctx context.Context, count int) error {

@@ -65,6 +65,6 @@ export function describeTimeLeft({ date, newPerDay, notIntroduced, daysToFinish,
   if (notIntroduced === 0) return `${left}，整本都學過了，把複習做完就好。`
   if (newPerDay === 0) return `${left}。`
   if (daysToFinishAtPace < days) return `${left}，照這樣學得完整本。`
-  if (daysToFinish < days) return `${left}，每天都來就學得完整本。`
+  if (daysToFinish < days) return `${left}，每天都做完就學得完整本。`
   return `${left}，照現在的個數學不完整本。打開下面，看那天以前學得到幾個、怎麼調。`
 }
