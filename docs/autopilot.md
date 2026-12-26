@@ -116,6 +116,10 @@
 | 547 | 學習體驗 | 功能 | 身為要考試的人，我想知道還有幾天、照這樣學不學得完、怎麼調才學得完 | 高 | 中 | 完成 | [PR 256](https://github.com/Jyunlion/english_vocabulary/pull/256) |
 | 548 | 學習體驗 | 功能 | 身為拼不準的人，常用字拼錯一個字母也要找得到 | 中 | 低 | 完成 | [PR 257](https://github.com/Jyunlion/english_vocabulary/pull/257) |
 | 549 | 學習體驗 | 功能 | 身為在文章裡碰到還沒輪到的單字的人，我想今天就學它 | 中 | 低 | 完成 | [PR 258](https://github.com/Jyunlion/english_vocabulary/pull/258) |
+| 551 | 學習體驗 | 改善 | 身為要考試的人，我想在「學習紀錄」看到各種題目答對幾題；調高個數前先知道要多花幾分鐘 | 中 | 低 | 完成 | [PR 259](https://github.com/Jyunlion/english_vocabulary/pull/259) |
+| 552 | 手機與上線 | 測試 | 從上線版換到 PR 258，先換資料庫、舊程式照跑，再換新程式、重新匯入。驗收：備份檔逐字相同 | 高 | 低 | 不用改 | 除了匯出時間都相同 |
+| 553 | 維運與品質 | 維護 | 找出沒有用到的程式碼 | 低 | 低 | 不用改 | 前後端都沒有沒用到的檔案與函式 |
+| 554 | 學習體驗 | 改善 | 離考試太近、怎麼調都學不完的人，說明不能前後矛盾 | 低 | 低 | 完成 | [PR 260](https://github.com/Jyunlion/english_vocabulary/pull/260) |
 
 ### 評估後不做的
 再想到同樣的點子時，先看當時的理由。
@@ -169,7 +173,7 @@
 | 2026-12-23 | 第二次自主開發：#170 到 #239，PR 105 到 139 | 2026-12-23 上線（[PR 141](https://github.com/Jyunlion/english_vocabulary/pull/141)） |
 | 2026-12-24 起 | 第三次自主開發：#240 起，PR 144 起 | 2026-12-25 上線（[PR 193](https://github.com/Jyunlion/english_vocabulary/pull/193)） |
 | 2026-12-25 | 第四次自主開發：#402 到 #490，PR 194 到 224 | 第 51 到 72 批完成，還沒上線 |
-| 2026-12-26 起 | 第五次自主開發：#491 起，PR 225 起 | 進行中，第 92 批完成 |
+| 2026-12-26 起 | 第五次自主開發：#491 起，PR 225 起 | 進行中，第 93 批完成 |
 
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
