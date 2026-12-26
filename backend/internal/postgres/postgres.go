@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -13,7 +14,9 @@ import (
 )
 
 const (
-	pingTimeout     = 2 * time.Second
+	pingTimeout     = time.Second
+	freshlyUsed     = time.Second
+	staleAfter      = 4 * time.Minute
 	connectTimeout  = 10 * time.Second
 	connectAttempts = 3
 	betweenAttempts = time.Second
@@ -27,6 +30,7 @@ func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	}
 	config.MaxConns = max(config.MaxConns, mostConns)
 	config.PingTimeout = pingTimeout
+	config.ShouldPing = (&liveness{}).shouldPing
 	config.ConnConfig.ConnectTimeout = connectTimeout
 	pool, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {
@@ -37,6 +41,28 @@ func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("reach database: %w", err)
 	}
 	return pool, nil
+}
+
+type liveness struct {
+	lastSilence atomic.Int64
+}
+
+func (l *liveness) shouldPing(ctx context.Context, idle pgxpool.ShouldPingParams) bool {
+	if idle.IdleDuration <= freshlyUsed {
+		return false
+	}
+	lastUsed := time.Now().Add(-idle.IdleDuration)
+	if idle.IdleDuration > staleAfter || lastUsed.UnixNano() < l.lastSilence.Load() {
+		_ = idle.Conn.PgConn().Conn().Close()
+		return true
+	}
+	pingCtx, cancel := context.WithTimeout(ctx, pingTimeout)
+	defer cancel()
+	if err := idle.Conn.Ping(pingCtx); err != nil {
+		l.lastSilence.Store(time.Now().UnixNano())
+		return true
+	}
+	return false
 }
 
 func reach(ctx context.Context, pool *pgxpool.Pool) error {
