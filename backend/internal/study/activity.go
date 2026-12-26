@@ -27,7 +27,7 @@ func (a Activity) valid() bool {
 }
 
 func (s *Service) RecordPractice(ctx context.Context, id uuid.UUID) error {
-	return s.store.addActivity(ctx, Activity{ID: id, Kind: Practice, DoneOn: s.Today()})
+	return s.store.addActivity(ctx, Activity{ID: id, Kind: Practice, DoneOn: s.dayOf(ctx)})
 }
 
 func (s *Service) UndoPractice(ctx context.Context, id uuid.UUID) error {
@@ -48,11 +48,11 @@ func (s *Service) UndoPractice(ctx context.Context, id uuid.UUID) error {
 }
 
 func (s *Service) FinishReading(ctx context.Context, id int64) error {
-	isFirstTime, err := s.book.FinishReading(ctx, id, s.now())
+	isFirstTime, err := s.book.FinishReading(ctx, id, s.momentOf(ctx))
 	if err != nil || !isFirstTime {
 		return err
 	}
-	return s.store.addActivity(ctx, Activity{ID: uuid.New(), Kind: Reading, DoneOn: s.Today()})
+	return s.store.addActivity(ctx, Activity{ID: uuid.New(), Kind: Reading, DoneOn: s.dayOf(ctx)})
 }
 
 func (s *Service) ReopenReading(ctx context.Context, id int64) error {

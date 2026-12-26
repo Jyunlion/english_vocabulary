@@ -239,6 +239,27 @@ func TestPracticeAnswersCanBeSentTwiceAndUndone(t *testing.T) {
 	c.expect(http.StatusBadRequest, "PUT", "/api/practice-answers/first", "")
 }
 
+func TestARecordSentLateCountsOnItsOwnDay(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	earlier := time.Now().AddDate(0, 0, -2).Format(time.DateOnly)
+	for i, day := range []string{earlier, "yesterday"} {
+		path := fmt.Sprintf("/api/practice-answers/0191f8a4-0000-7000-8000-00000000000%d", i)
+		if response := c.do("PUT", path, "", "Study-Day", day); response.Code != http.StatusNoContent {
+			t.Fatalf("got %d %s", response.Code, response.Body)
+		}
+	}
+	var history struct {
+		Days []struct{ Date string }
+	}
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/history", "").Body.Bytes(), &history); err != nil {
+		t.Fatal(err)
+	}
+	if len(history.Days) != 2 || !slices.ContainsFunc(history.Days, func(day struct{ Date string }) bool { return day.Date == earlier }) {
+		t.Fatalf("got %+v", history)
+	}
+}
+
 func TestUseAnswersAreRecordedAndListed(t *testing.T) {
 	c := newClient(t)
 	path := "/api/use-answers/0191f8a4-0000-7000-8000-000000000002"

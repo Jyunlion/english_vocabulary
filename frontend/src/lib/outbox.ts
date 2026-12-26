@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { api, ApiError } from '@/lib/api'
+import { studyDay } from '@/lib/kept-today'
 import { createUUID } from '@/lib/uuid'
 
-type Entry = { id: string; path: string; method: 'PUT' | 'DELETE'; body?: unknown }
+type Entry = { id: string; path: string; method: 'PUT' | 'DELETE'; body?: unknown; day?: string }
 type State = { waiting: number; stuck: boolean }
 
 const storageKey = 'unsaved-study'
@@ -19,7 +20,7 @@ const subscribers = new Set<() => void>()
 const savedCallbacks = new Map<string, (response: never) => void>()
 
 export function saveLater<T>(path: string, method: Entry['method'], body?: unknown, onSaved?: (response: T) => void) {
-  const entry: Entry = { id: createUUID(), path, method, body }
+  const entry: Entry = { id: createUUID(), path, method, body, day: studyDay() }
   if (onSaved) savedCallbacks.set(entry.id, onSaved)
   write([...read(), entry])
   if (!state.stuck) void sendWaiting()
@@ -63,7 +64,7 @@ export function useOutbox() {
 async function sendAll() {
   for (let [entry] = read(); entry; [entry] = read()) {
     try {
-      const response = await withTimeout(api(entry.path, entry.method, entry.body))
+      const response = await withTimeout(api(entry.path, entry.method, entry.body, entry.day === studyDay() ? undefined : entry.day))
       savedCallbacks.get(entry.id)?.(response as never)
     } catch (error) {
       if (!(error instanceof ApiError) || shouldRetry(error.status)) {

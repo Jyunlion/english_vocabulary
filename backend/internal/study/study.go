@@ -582,11 +582,11 @@ func (s *Service) Today() time.Time {
 }
 
 func (s *Service) Introduce(ctx context.Context, wordID int64) error {
-	return s.store.introduce(ctx, wordID, studyDay(s.now(), s.zone))
+	return s.store.introduce(ctx, wordID, s.dayOf(ctx))
 }
 
 func (s *Service) Review(ctx context.Context, wordID int64, reviewID uuid.UUID, rating Rating) (Reviewed, error) {
-	today := s.Today()
+	today := s.dayOf(ctx)
 	reviewed, err := s.store.review(ctx, wordID, reviewID, rating, false, today)
 	if err != nil {
 		return Reviewed{}, err
@@ -595,7 +595,7 @@ func (s *Service) Review(ctx context.Context, wordID int64, reviewID uuid.UUID, 
 }
 
 func (s *Service) MarkKnown(ctx context.Context, wordID int64, reviewID uuid.UUID) error {
-	today := s.Today()
+	today := s.dayOf(ctx)
 	if err := s.store.introduce(ctx, wordID, today); err != nil {
 		return err
 	}

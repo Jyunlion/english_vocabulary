@@ -38,7 +38,7 @@ func (r ExamResult) valid() bool {
 }
 
 func (s *Service) SaveExamResult(ctx context.Context, id uuid.UUID, correct, total int) error {
-	result := ExamResult{ID: id, TakenOn: s.Today(), SubmittedAt: s.now(), Correct: correct, Total: total}
+	result := ExamResult{ID: id, TakenOn: s.dayOf(ctx), SubmittedAt: s.momentOf(ctx), Correct: correct, Total: total}
 	if !result.valid() {
 		return ErrInvalidExamResult
 	}
