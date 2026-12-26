@@ -299,6 +299,18 @@ test('an exam date kept on one device is shared with the others', async () => {
   await waitFor(() => expect(localStorage.getItem('target-date')).toBeNull())
 })
 
+test('someone who mostly does part of a round is offered a smaller one', async () => {
+  const hurried = { ...summary, newPerDay: 10, reviewsPerRound: 40, notIntroduced: 900, daysToFinish: 100, daysToFinishAtPace: 300, activeLately: 20, latelyDays: 20, unfinishedLately: 18 }
+  replies['GET /api/summary'] = [{ status: 200, body: hurried }, { status: 200, body: { ...hurried, newPerDay: 5, reviewsPerRound: 20, unfinishedLately: 0 } }]
+  replies['PUT /api/settings'] = [{ status: 204 }]
+  open('/')
+  await userEvent.click(await screen.findByText(/最近多半只做一部分，可以調少/))
+  expect(screen.getByText(/每天新單字改成 5 個、每輪複習改成 20 個的話，一輪大約 \d+ 分鐘/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '改成這樣' }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: '改成這樣' })).not.toBeInTheDocument())
+  expect(requests.filter(({ key }) => key === 'PUT /api/settings').map(({ body }) => body)).toEqual([{ reviewsPerRound: 20 }, { newPerDay: 5 }])
+})
+
 test('fewer new words than chosen are explained after some were learned', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, toRecall: 0, newInRound: 4, newGoal: 14, newPerDay: 15, introducedToday: 10, knownToday: 0, reviewedToday: 50, extraRound: false, roundFinished: false } }]
   open('/')
