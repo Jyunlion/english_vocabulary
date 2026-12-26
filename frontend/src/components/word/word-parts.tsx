@@ -16,7 +16,7 @@ export function WordParts({ parts, headword }: { parts: WordPart[] | null; headw
       <ol className="word-parts flex flex-wrap gap-y-4" aria-label="構詞">
         {parts.map((part, index) => (
           <li key={index} className={cn('word-part border-current', partColor[part.kind])}>
-            <span className="block text-2xl leading-tight font-bold sm:text-3xl">{part.form}</span>
+            <span className="word-part-form block text-2xl leading-tight font-bold sm:text-3xl">{part.form}</span>
             <span className="word-part-meaning mt-1 block text-base text-foreground">{part.meaning}</span>
             {part.translation && <span className="word-part-meaning block text-base text-foreground">{part.translation}</span>}
           </li>
