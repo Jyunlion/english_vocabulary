@@ -50,6 +50,18 @@ test('a misspelt common word leads to the right spelling', async () => {
   expect(screen.getByRole('searchbox', { name: '搜尋單字' })).toHaveValue('friend')
 })
 
+test('a common word outside the book is found by its Chinese meaning', async () => {
+  vi.mocked(Math.random).mockReturnValue(0.5)
+  const query = encodeURIComponent('冰箱')
+  replies['GET /api/glosses'] = [{ status: 200, body: { glosses: { fridge: '冰箱', lamp: '燈' } } }]
+  replies[`GET /api/words?q=${query}`] = [{ status: 200, body: { words: [], similar: false } }]
+  replies['GET /api/words?q=fridge'] = [{ status: 200, body: { words: [], similar: false } }]
+  open(`/book?q=${query}`)
+  expect(await screen.findByText('這本書沒有「冰箱」，意思裡有的常用字：')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: /^fridge ?冰箱/ }))
+  expect(await screen.findByText('「fridge」不是這本書的單字，一般的意思是：冰箱')).toBeInTheDocument()
+})
+
 test('coming back to the book keeps the search', async () => {
   replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', known: false, dueInDays: 7, affix: 're-' }] } }]
   open('/book?q=refill')
