@@ -304,7 +304,7 @@ test('someone who mostly does part of a round is offered a smaller one', async (
   replies['GET /api/summary'] = [{ status: 200, body: hurried }, { status: 200, body: { ...hurried, newPerDay: 5, reviewsPerRound: 20, unfinishedLately: 0 } }]
   replies['PUT /api/settings'] = [{ status: 204 }]
   open('/')
-  await userEvent.click(await screen.findByText(/最近多半只做一部分，可以調少/))
+  await userEvent.click(await screen.findByText(/想輕鬆一點，可以調少/))
   expect(screen.getByText(/每天新單字改成 5 個、每輪複習改成 20 個的話，一輪大約 \d+ 分鐘/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '改成這樣' }))
   await waitFor(() => expect(screen.queryByRole('button', { name: '改成這樣' })).not.toBeInTheDocument())

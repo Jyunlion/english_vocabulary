@@ -1,9 +1,7 @@
-import { finishDate, type Summary } from '@/lib/summary'
+import { describePlan, everyDay, finishDate, type Summary } from '@/lib/summary'
 
 const msPerDay = 86_400_000
 const fewestDaysForPace = 14
-
-export const everyDay = 7
 
 export function recentDaysPerWeek({ activeLately, latelyDays }: Pick<Summary, 'activeLately' | 'latelyDays'>) {
   if (latelyDays < fewestDaysForPace || activeLately === 0) return null
@@ -71,13 +69,13 @@ export function daysUntil(date: string, target: string) {
   return (Date.parse(target) - Date.parse(date)) / msPerDay
 }
 
-export function describeTimeLeft({ date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace }: Summary, target: string) {
+export function describeTimeLeft({ date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace, daysPerWeek = everyDay }: Summary, target: string) {
   if (target <= date) return null
   const days = daysUntil(date, target)
   const left = `離 ${shortDate(target)} 還有 ${days} 天`
   if (notIntroduced === 0) return `${left}，整本都學過了，把複習做完就好。`
   if (newPerDay === 0) return `${left}。`
   if (daysToFinishAtPace < days) return `${left}，照這樣學得完整本。`
-  if (daysToFinish < days) return `${left}，每天都做完就學得完整本。`
-  return `${left}，照現在的個數學不完整本。打開下面，看那天以前學得到幾個、怎麼調。`
+  if (daysToFinish < days) return `${left}，${describePlan({ daysPerWeek })}就學得完整本。`
+  return `${left}，${daysPerWeek < everyDay ? `一週來 ${daysPerWeek} 天，` : ''}照現在的個數學不完整本。打開下面，看那天以前學得到幾個、怎麼調。`
 }

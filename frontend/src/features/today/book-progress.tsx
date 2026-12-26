@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
 import { targetDateOf } from '@/lib/target-date'
-import { describeJourney, describeMoreReviews, describeRecentDays, describeRecentGains, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, wordsLeft, type Summary } from '@/lib/summary'
+import { describeJourney, describeMoreReviews, describePlan, describeRecentGains, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, wordsLeft, type Summary } from '@/lib/summary'
 import { FinishComparison } from './finish-comparison'
 import { describeChange, describeTimeLeft, shortDate, smallerRound, type Change } from './finish-target'
 import { useShareTargetDate } from './use-exam-plan'
@@ -43,8 +43,8 @@ export function BookProgress({ summary }: { summary: Summary }) {
       {summary.newPerDay === 0 && summary.notIntroduced > 0 && <p className="mt-3">每天新單字是 0 個，現在只複習，不學新的。</p>}
       {finish && (
         <p className="mt-3">
-          {recent && `${describeRecentDays(summary)}，照這樣${recent}。`}
-          每天都做完一輪的話，{finish}。{isSlowedByReviews(summary) && `日期已經算進複習累積時新單字會先變少。`}
+          {recent}
+          {describePlan(summary)}一輪的話，{finish}。{isSlowedByReviews(summary) && `日期已經算進複習累積時新單字會先變少。`}
           {describeMoreReviews(summary)}
         </p>
       )}
@@ -106,7 +106,7 @@ function DailyAmount({ summary }: { summary: Summary }) {
         <span className="flex-1">
           <span className="block group-open/fold:font-bold">{hasNewWords && target > summary.date ? `調整每天的份，看 ${shortDate(target)} 前學不學得完` : '調整每天的份'}</span>
           <span className="block text-muted-foreground group-open/fold:hidden">
-            {hasNewWords && `每天新單字 ${newPerDay} 個，`}每輪複習 {reviewsPerRound} 個{smaller && '。最近多半只做一部分，可以調少'}
+            {hasNewWords && `每天新單字 ${newPerDay} 個，`}每輪複習 {reviewsPerRound} 個{smaller && '。想輕鬆一點，可以調少'}
           </span>
         </span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
@@ -115,7 +115,7 @@ function DailyAmount({ summary }: { summary: Summary }) {
         {smaller && (
           <div className="mb-6">
             <p>
-              最近多半只做一部分。{describeChange(smaller)}的話，一輪大約 {minutesFor((smaller.reviewsPerRound ?? reviewsPerRound) + (smaller.newPerDay ?? newPerDay) * 2)} 分鐘，比較容易做完；照最近做的份量，學完整本的時間差不多。
+              {describeChange(smaller)}的話，一輪大約 {minutesFor((smaller.reviewsPerRound ?? reviewsPerRound) + (smaller.newPerDay ?? newPerDay) * 2)} 分鐘，比較容易做完；照最近做的份量，學完整本的時間差不多。
             </p>
             <Button variant="outline" className="mt-3 h-12 text-base" disabled={save.isPending} onClick={() => save.mutate(smaller)}>
               改成這樣

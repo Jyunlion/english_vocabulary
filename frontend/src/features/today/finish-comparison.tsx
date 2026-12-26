@@ -5,10 +5,10 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
-import { finishDate, type Summary } from '@/lib/summary'
+import { everyDay, finishDate, type Summary } from '@/lib/summary'
 import { targetDateOf } from '@/lib/target-date'
 import { cn } from '@/lib/utils'
-import { daysUntil, describeChange, describeTarget, everyDay, recentDaysPerWeek, shortDate, type Change, type FinishOptions, type Option } from './finish-target'
+import { daysUntil, describeChange, describeTarget, recentDaysPerWeek, shortDate, type Change, type FinishOptions, type Option } from './finish-target'
 import { useSaveExamPlan } from './use-exam-plan'
 
 const noticeableDays = 21

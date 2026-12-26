@@ -3,7 +3,7 @@ import { ExtraWordsButton } from '@/components/extra-words-button'
 import { Button } from '@/components/ui/button'
 import { minutesFor } from '@/lib/pace'
 import { useEnterToOpen } from '@/lib/shortcuts'
-import { cameBackAfterBreak, canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, inRound, reviewsTomorrow, stepsInRound, type Summary } from '@/lib/summary'
+import { canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, describeReturn, inRound, reviewsTomorrow, stepsInRound, type Summary } from '@/lib/summary'
 import { PracticeOffer } from './practice-offer'
 
 const reviewsBetweenNewWords = 10
@@ -12,6 +12,7 @@ const askedAgainLater = '學過的單字會在快忘記時再問你，通常隔�
 export function Assignment({ summary }: { summary: Summary }) {
   const navigate = useNavigate()
   const total = inRound(summary)
+  const comeback = describeReturn(summary)
   const started = summary.introducedToday + summary.reviewedToday > 0
   const recalledToday = summary.reviewedToday - summary.knownToday
   if (total === 0) {
@@ -74,7 +75,7 @@ export function Assignment({ summary }: { summary: Summary }) {
           {describeCatchingUp(summary)}
         </p>
       )}
-      {cameBackAfterBreak(summary) && <p className="mt-3">沒來那幾天的複習都排在今天，做完就跟上了。最容易忘的排在前面，先做五分鐘也有用。</p>}
+      {comeback && <p className="mt-3">{comeback}</p>}
       {summary.newInRound > 0 && summary.introducedToday - summary.knownToday + summary.newInRound <= summary.newGoal && summary.newGoal < summary.newPerDay && (
         <p className="mt-3">等著複習的比較多，今天的新單字從 {summary.newPerDay} 個減為 {summary.newGoal} 個。</p>
       )}

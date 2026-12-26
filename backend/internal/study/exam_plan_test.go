@@ -43,3 +43,29 @@ func TestExamPlanIsKeptAndRestored(t *testing.T) {
 		t.Fatalf("a backup without a plan changed it to %q, %d", summary.TargetDate, summary.DaysPerWeek)
 	}
 }
+
+func TestTheExpectedFinishFollowsThePlannedDaysPerWeek(t *testing.T) {
+	f := newFixture(t, 400)
+	ctx := context.Background()
+	everyDay := f.summary().DaysToFinish
+	if err := f.service.SetDaysPerWeek(ctx, 4); err != nil {
+		t.Fatal(err)
+	}
+	planned := f.summary()
+	if planned.DaysToFinish <= everyDay*3/2 || planned.DaysToFinishAtPace != planned.DaysToFinish {
+		t.Fatalf("four days a week: %d and %d days, every day: %d", planned.DaysToFinish, planned.DaysToFinishAtPace, everyDay)
+	}
+	options, err := f.service.FinishOptions(ctx, 4, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, option := range options.NewPerDay {
+		if option.Count == planned.NewPerDay && option.Days != planned.DaysToFinish {
+			t.Fatalf("the comparison says %d days, the summary %d", option.Days, planned.DaysToFinish)
+		}
+	}
+	f.studyFor(16, 1000)
+	if got := f.summary(); got.DaysToFinishAtPace >= got.DaysToFinish {
+		t.Fatalf("coming every day: %d days at that pace, %d as planned", got.DaysToFinishAtPace, got.DaysToFinish)
+	}
+}

@@ -35,6 +35,8 @@ test('the days left say whether the book can be finished', () => {
   expect(describeTimeLeft(plan, target)).toBe('離 4/1 還有 22 天，照這樣學得完整本。')
   expect(describeTimeLeft({ ...plan, daysToFinishAtPace: 22 }, target)).toBe('離 4/1 還有 22 天，每天都做完就學得完整本。')
   expect(describeTimeLeft({ ...plan, daysToFinish: 22, daysToFinishAtPace: 30 }, target)).toContain('照現在的個數學不完整本')
+  expect(describeTimeLeft({ ...plan, daysToFinishAtPace: 22, daysPerWeek: 4 }, target)).toBe('離 4/1 還有 22 天，一週來 4 天、都做完就學得完整本。')
+  expect(describeTimeLeft({ ...plan, daysToFinish: 22, daysToFinishAtPace: 30, daysPerWeek: 4 }, target)).toContain('一週來 4 天，照現在的個數學不完整本')
   expect(describeTimeLeft({ ...plan, notIntroduced: 0 }, target)).toContain('整本都學過了')
   expect(describeTimeLeft({ ...plan, newPerDay: 0 }, target)).toBe('離 4/1 還有 22 天。')
   expect(describeTimeLeft(plan, '')).toBeNull()

@@ -25,6 +25,7 @@ const (
 	mostReviewsPerRound  = 50
 	noticeablyLater      = 1.15
 	stepsPerNewWord      = 2
+	daysInWeek           = 7
 )
 
 var (
@@ -74,7 +75,7 @@ func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int, target tim
 	if err != nil {
 		return FinishOptions{}, err
 	}
-	current.attendance = float64(daysPerWeek) / 7
+	current.attendance = float64(daysPerWeek) / daysInWeek
 	if !target.IsZero() {
 		current.target = daysBetween(p.today, target)
 	}
