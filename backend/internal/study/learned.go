@@ -272,7 +272,7 @@ func (s *Store) sectionsLearnedSince(ctx context.Context, since time.Time) ([]Le
 	rows, err := s.pool.Query(ctx, `
 		SELECT sections.id, affix, count(*)
 		FROM cards JOIN words ON words.id = word_id JOIN sections ON sections.id = section_id
-		WHERE introduced_on >= $1 AND part <> $2 AND NOT already_known
+		WHERE introduced_on >= $1 AND part <> $2 AND NOT already_known AND last_reviewed_on IS NOT NULL
 		GROUP BY sections.id ORDER BY part, start_page, sections.ordinal`, since, book.AlphabeticalPart)
 	if err != nil {
 		return nil, fmt.Errorf("list recently learned sections: %w", err)

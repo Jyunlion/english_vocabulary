@@ -58,7 +58,7 @@ func (s *Store) gainsSince(ctx context.Context, since time.Time) (gains, error) 
 			SELECT DISTINCT ON (word_id) word_id, coalesce(prior_stability, 0) AS stability_before
 			FROM reviews WHERE reviewed_on >= $1 ORDER BY word_id, reviewed_at
 		)
-		SELECT count(*) FILTER (WHERE introduced_on >= $1 AND last_reviewed_on IS NOT NULL),
+		SELECT count(*) FILTER (WHERE introduced_on >= $1 AND last_reviewed_on IS NOT NULL AND NOT already_known),
 		       count(*) FILTER (WHERE stability >= $2 AND stability_before < $2)
 		FROM cards LEFT JOIN first_reviews USING (word_id)`, since, firmStability).Scan(&gained.learned, &gained.firm)
 	if err != nil {
