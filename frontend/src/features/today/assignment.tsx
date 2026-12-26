@@ -6,6 +6,7 @@ import { useEnterToOpen } from '@/lib/shortcuts'
 import { cameBackAfterBreak, canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, inRound, reviewsTomorrow, stepsInRound, type Summary } from '@/lib/summary'
 import { PracticeOffer } from './practice-offer'
 
+const reviewsBetweenNewWords = 10
 const askedAgainLater = '學過的單字會在快忘記時再問你，通常隔幾天。'
 
 export function Assignment({ summary }: { summary: Summary }) {
@@ -73,13 +74,13 @@ export function Assignment({ summary }: { summary: Summary }) {
           {describeCatchingUp(summary)}
         </p>
       )}
-      {cameBackAfterBreak(summary) && <p className="mt-3">沒來那幾天的複習排在一起，所以比較多。最容易忘的排在前面，先做五分鐘也有用；做完就會慢慢回到平常的量。</p>}
+      {cameBackAfterBreak(summary) && <p className="mt-3">沒來那幾天的複習都排在今天，做完就跟上了。最容易忘的排在前面，先做五分鐘也有用。</p>}
       {summary.newInRound > 0 && summary.introducedToday - summary.knownToday + summary.newInRound <= summary.newGoal && summary.newGoal < summary.newPerDay && (
         <p className="mt-3">等著複習的比較多，今天的新單字從 {summary.newPerDay} 個減為 {summary.newGoal} 個。</p>
       )}
       {!started && summary.learnedCount > 0 && summary.reviewsDue + summary.toRecall === 0 && <p className="mt-3">今天沒有要複習的。{askedAgainLater}</p>}
       {recalledToday > 0 && <p className="mt-3">今天已經回想 {recalledToday} 個。</p>}
-      {summary.newInRound > 0 && <p className="mt-3">新單字先看一遍，最後再回想一遍。</p>}
+      {summary.newInRound > 0 && <p className="mt-3">新單字{summary.reviewsInRound > reviewsBetweenNewWords && '穿插在複習之間，'}先看一遍，最後再回想一遍。</p>}
       <StartButton>{started ? '繼續' : '開始'}</StartButton>
     </section>
   )
