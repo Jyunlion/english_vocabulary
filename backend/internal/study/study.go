@@ -807,8 +807,8 @@ func (s *Service) standings(ctx context.Context) (standings, error) {
 func (s standings) of(word book.Word) WordProgress {
 	word.MixUps = mixUpsMet(word, s.cards)
 	progress := WordProgress{Word: word, Status: status(s.cards, word.ID), Known: s.known[word.ID]}
-	if progress.Status != "new" {
-		days := max(0, daysBetween(s.today, s.cards[word.ID].DueOn))
+	if card, isIntroduced := s.cards[word.ID]; isIntroduced {
+		days := max(0, daysBetween(s.today, card.DueOn))
 		progress.DueInDays = &days
 	}
 	return progress

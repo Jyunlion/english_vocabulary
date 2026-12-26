@@ -92,6 +92,18 @@ test('a word in the book can be marked as known and questioned again', async () 
   expect(requests.find(({ key }) => key === 'POST /api/reviews/tomorrow')?.body).toEqual({ wordIds: [7] })
 })
 
+test('a word that has not come up yet can be learned today', async () => {
+  const found = (dueInDays: number | null) => ({ status: 200, body: { words: [{ ...word, id: 8, affix: 're-', status: 'new', known: false, dueInDays }], similar: false } })
+  replies['GET /api/words?q=refill'] = [found(null), found(0)]
+  replies['PUT /api/words/8/card'] = [{ status: 204 }]
+  open('/book?q=refill')
+  await userEvent.click(await screen.findByText('refillable', { selector: 'summary span' }))
+  await userEvent.click(await screen.findByRole('button', { name: '今天就學' }))
+  expect(await screen.findByText('今天會考你這個單字。')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '今天就學' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '早就會了，不用學' })).toBeInTheDocument()
+})
+
 test('a group names the other groups of the same root', async () => {
   const progress = { ...section, wordCount: 5, learnedCount: 2, firmCount: 0 }
   replies['GET /api/sections/1'] = [{ status: 200, body: { ...section, id: 1, words: [{ ...word, status: 'learning', known: false, dueInDays: 7 }] } }]
