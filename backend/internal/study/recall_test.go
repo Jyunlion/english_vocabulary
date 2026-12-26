@@ -179,6 +179,39 @@ func TestWordsMissedLastTimeAreCountedWhenAskedAgain(t *testing.T) {
 	}
 }
 
+func TestTheFirstWeekIsLookedBackOnEverySeventhDayOfStudy(t *testing.T) {
+	f := newFixture(t, 40)
+	var firstWeek []int64
+	for day := range 7 {
+		for _, item := range f.queue() {
+			if item.Mode != "learn" || len(firstWeek) == 2*(day+1) {
+				continue
+			}
+			f.learn(item.Word.ID)
+			firstWeek = append(firstWeek, item.Word.ID)
+		}
+		if got := f.summary().FirstWeek; got != nil {
+			t.Fatalf("got %+v on day %d", got, day+1)
+		}
+		f.now = f.now.AddDate(0, 0, 1)
+	}
+	f.now = f.now.AddDate(0, 0, 20)
+	for i, id := range firstWeek {
+		if i < 3 {
+			f.review(id, study.Forgot)
+		}
+		f.review(id, study.Recalled)
+	}
+	if got := f.summary().FirstWeek; got == nil || *got != (study.Recall{Reviewed: 14, Remembered: 11}) {
+		t.Fatalf("got %+v on the eighth day of study", got)
+	}
+	f.now = f.now.AddDate(0, 0, 30)
+	f.review(firstWeek[0], study.Recalled)
+	if got := f.summary().FirstWeek; got != nil {
+		t.Fatalf("got %+v on the ninth day of study", got)
+	}
+}
+
 func TestTheDayTheBookWasFinishedIsKept(t *testing.T) {
 	f := newFixture(t, 2)
 	items := f.queue()

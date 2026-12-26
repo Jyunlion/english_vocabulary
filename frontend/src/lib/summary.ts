@@ -38,6 +38,7 @@ export type Summary = {
   monthFirm?: number
   overcame?: { headword: string; times: number }[]
   recalledAgain?: { asked: number; recalled: number }
+  firstWeek?: { reviewed: number; remembered: number }
   forgottenCount: number
   activeLately: number
   latelyDays: number
@@ -123,6 +124,12 @@ export function describeRecalledAgain({ recalledAgain }: Summary) {
   if (!recalledAgain || recalledAgain.recalled === 0) return null
   const { asked, recalled } = recalledAgain
   return `今天問到上次複習時忘了的 ${asked} 個，${recalled === asked ? '都想起來了' : `想起 ${recalled} 個`}。`
+}
+
+export function describeFirstWeek({ firstWeek }: Summary) {
+  if (!firstWeek || firstWeek.remembered * 2 < firstWeek.reviewed) return null
+  const { reviewed, remembered } = firstWeek
+  return `第一週學的單字，最近一次再問到時，${reviewed} 個裡有 ${remembered} 個還想得起來。`
 }
 
 export function describeBacklog(summary: Summary) {

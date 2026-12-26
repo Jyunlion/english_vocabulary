@@ -11,6 +11,11 @@ import (
 const (
 	recallDays   = 30
 	upcomingDays = 7
+
+	firstLookBack   = 8
+	lookBackEvery   = 7
+	lastLookBack    = 43
+	fewestToCompare = 10
 )
 
 type Recall struct {
@@ -67,6 +72,29 @@ func (s *Store) lastFirstRecall(ctx context.Context) (time.Time, error) {
 		return time.Time{}, fmt.Errorf("find the day the book was finished: %w", err)
 	}
 	return day, nil
+}
+
+func looksBackToday(activeDays int) bool {
+	return activeDays >= firstLookBack && activeDays <= lastLookBack && (activeDays-firstLookBack)%lookBackEvery == 0
+}
+
+func (s *Store) firstWeekRecall(ctx context.Context) (*Recall, error) {
+	var recall Recall
+	err := s.pool.QueryRow(ctx, `
+		WITH latest AS (
+			SELECT DISTINCT ON (word_id) rating
+			FROM reviews JOIN cards USING (word_id)
+			WHERE introduced_on < (SELECT min(introduced_on) FROM cards) + 7 AND prior_last_reviewed_on < reviewed_on
+			ORDER BY word_id, reviewed_on DESC, reviewed_at
+		)
+		SELECT count(*), count(*) FILTER (WHERE rating <> 'forgot') FROM latest`).Scan(&recall.Reviewed, &recall.Remembered)
+	if err != nil {
+		return nil, fmt.Errorf("count remembered words of the first week: %w", err)
+	}
+	if recall.Reviewed < fewestToCompare {
+		return nil, nil
+	}
+	return &recall, nil
 }
 
 type RecalledAgain struct {

@@ -13,7 +13,7 @@ import { api } from '@/lib/api'
 import { recordStep } from '@/lib/pace'
 import { hasChosenReviewStyle, isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle } from '@/lib/review-style'
 import { useReturnAfterLongAway } from '@/lib/use-return'
-import { canLearnMore, describeBacklog, describeJourney, describeLaterReviews, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, overcomeWords, reviewsTomorrow, useSummary, wordsLeft } from '@/lib/summary'
+import { canLearnMore, describeBacklog, describeFirstWeek, describeJourney, describeLaterReviews, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, overcomeWords, reviewsTomorrow, useSummary, wordsLeft } from '@/lib/summary'
 import { PracticeOffer } from '@/features/today/practice-offer'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
@@ -228,6 +228,7 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
 
   const upToDate = waiting === 0 && summary.isSuccess && summary.fetchStatus === 'idle' ? summary.data : null
   const isOffline = stuck || summary.isError || summary.fetchStatus === 'paused'
+  const firstWeek = upToDate && describeFirstWeek(upToDate)
   const week = upToDate && describeWeek(upToDate)
   const recalledAgain = upToDate && describeRecalledAgain(upToDate)
   const overcome = upToDate && overcomeWords(upToDate)
@@ -276,7 +277,8 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
             {overcome.others > 0 && ` 和另外 ${overcome.others} 個`}，今天想起來了。
           </p>
         )}
-        {week && !overcome && !recalledAgain && !finishedBook && <p className="mt-3 text-lg">{week}</p>}
+        {firstWeek && !finishedBook && <p className="mt-3 text-lg">{firstWeek}</p>}
+        {week && !firstWeek && !overcome && !recalledAgain && !finishedBook && <p className="mt-3 text-lg">{week}</p>}
         {upToDate && !finishedBook && upToDate.sectionsFinished.length > 0 && (
           <FinishedSections affixes={upToDate.sectionsFinished} />
         )}
