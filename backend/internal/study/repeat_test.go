@@ -2,6 +2,7 @@ package study_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/google/uuid"
@@ -11,16 +12,21 @@ import (
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
 
-func newRepeatFixture(t *testing.T) (f *fixture, first, second study.QueueItem) {
-	t.Helper()
-	f = newFixture(t, 1)
-	file := booktest.File("word000")
+func (f *fixture) repeatFirstWord(headwords ...string) {
+	f.t.Helper()
+	file := booktest.File(headwords...)
 	again := booktest.File("Word000").Sections[0]
 	again.Affix, again.Words[0].Page = "again-", 40
 	file.Sections = append(file.Sections, again)
 	if err := book.NewStore(f.pool).Import(context.Background(), file); err != nil {
-		t.Fatal(err)
+		f.t.Fatal(err)
 	}
+}
+
+func newRepeatFixture(t *testing.T) (f *fixture, first, second study.QueueItem) {
+	t.Helper()
+	f = newFixture(t, 1)
+	f.repeatFirstWord("word000")
 	if err := f.service.SetNewPerDay(context.Background(), 1); err != nil {
 		t.Fatal(err)
 	}
@@ -57,11 +63,54 @@ func TestARepeatedWordContinuesFromItsEarlierReviews(t *testing.T) {
 func TestARepeatedWordCountsOnceInTheDay(t *testing.T) {
 	f, _, second := newRepeatFixture(t)
 	f.review(second.Word.ID, study.Recalled)
-	if queue := f.fullQueue(); len(queue.Items) != 0 || queue.LearnedToday != 0 || queue.RecalledToday != 1 {
+	if queue := f.fullQueue(); len(queue.Items) != 0 || queue.LearnedToday != 0 || queue.RepeatedToday != 1 || queue.RecalledToday != 1 {
 		t.Fatalf("got %+v", queue)
 	}
 	if summary := f.summary(); summary.IntroducedToday != 1 || summary.LearnedCount != 2 {
 		t.Fatalf("got %+v", summary)
+	}
+}
+
+func TestAForgottenRepeatedWordDoesNotTakeThePlaceOfAReview(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 1)
+	names := make([]string, 12)
+	for i := range names {
+		names[i] = fmt.Sprintf("word%03d", i)
+	}
+	f.repeatFirstWord(names...)
+	_, err := f.pool.Exec(ctx, `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', CASE WHEN headword = 'word000' THEN date '2026-05-01' ELSE '2026-02-10' END, 3, 5, '2026-02-01' FROM words WHERE headword <> 'Word000'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.SetReviewsPerRound(ctx, 10); err != nil {
+		t.Fatal(err)
+	}
+	var missed []int64
+	for _, item := range f.queue() {
+		if item.LearnedOnPage > 0 || len(missed) == 0 {
+			f.review(item.Word.ID, study.Forgot)
+			missed = append(missed, item.Word.ID)
+		} else {
+			f.review(item.Word.ID, study.Recalled)
+		}
+	}
+	left := f.queue()
+	if len(missed) != 2 || len(left) != 2 || left[0].Word.ID != missed[0] || left[1].Word.Headword != "word000" {
+		t.Fatalf("missed %v, left %+v", missed, left)
+	}
+	f.review(left[0].Word.ID, study.Recalled)
+	if got := f.summary(); got.RoundFinished || got.ReviewsInRound != 1 {
+		t.Fatalf("one word is still waiting: %+v", got)
+	}
+	f.review(left[1].Word.ID, study.Recalled)
+	if got := f.summary(); !got.RoundFinished {
+		t.Fatalf("the round is not finished: %+v", got)
+	}
+	if queue := f.fullQueue(); queue.RecalledToday != 11 || queue.RepeatedToday != 1 {
+		t.Fatalf("recalled %d, repeated %d", queue.RecalledToday, queue.RepeatedToday)
 	}
 }
 
