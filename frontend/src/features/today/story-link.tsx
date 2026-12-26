@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { fromToday, useReadings, type ReadingTitle } from '@/features/book/api'
 import { startedReading } from '@/features/book/reading-place'
-import { forgottenIn } from '@/features/book/stories'
+import { exercisesIn, forgottenIn } from '@/features/book/stories'
 import { isAnswering } from '@/features/learned/kept-questions'
 
 export function StoryLink({ story, resumes }: { story: ReadingTitle; resumes: boolean }) {
@@ -18,7 +18,7 @@ export function StoryLink({ story, resumes }: { story: ReadingTitle; resumes: bo
         </span>
         {story.translation}
         {forgottenIn(story) > 0 && <span className="block">裡面有你這兩週忘過的 {forgottenIn(story)} 個單字</span>}
-        {(story.gapCount ?? 0) > 0 && <span className="block text-muted-foreground">有段落填空 {story.gapCount} 格</span>}
+        {exercisesIn(story) && <span className="block text-muted-foreground">有{exercisesIn(story)}</span>}
       </span>
       <ChevronRight aria-hidden className="size-5 shrink-0" />
     </Link>

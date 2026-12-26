@@ -253,7 +253,7 @@ test('a day to aim for shows how many words are learned before it', async () => 
   expect(await screen.findByRole('row', { name: /^20 個 整本學完/ })).toBeInTheDocument()
   expect(screen.getAllByRole('columnheader', { name: '4/1 前學過' })).toHaveLength(2)
   expect(screen.getAllByRole('row', { name: /約 850 個/ })).toHaveLength(2)
-  expect(screen.getByText(/^照現在的個數，4\/1 前大約學過 850 個，還差 .*每天新單字改成 20 個就學得完整本。$/)).toBeInTheDocument()
+  expect(screen.getByText(/^照現在的個數，4\/1 前大約學過 850 個，還差 .*每天新單字改成 20 個，就學得完整本。$/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '每天新單字改成 20 個' }))
   expect(requests.filter(({ key }) => key === 'PUT /api/settings').map(({ body }) => body)).toEqual([{ targetDate: '2026-04-01' }, { newPerDay: 20 }])
   cleanup()

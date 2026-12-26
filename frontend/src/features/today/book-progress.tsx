@@ -9,7 +9,7 @@ import { minutesFor } from '@/lib/pace'
 import { targetDateOf } from '@/lib/target-date'
 import { describeJourney, describeMoreReviews, describeRecentGains, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, wordsLeft, type Summary } from '@/lib/summary'
 import { FinishComparison } from './finish-comparison'
-import { shortDate } from './finish-target'
+import { describeTimeLeft, shortDate, type Change } from './finish-target'
 import { useShareTargetDate } from './use-exam-plan'
 
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
@@ -19,6 +19,7 @@ export function BookProgress({ summary }: { summary: Summary }) {
   const finish = finishEstimate(summary)
   const gains = describeRecentGains(summary)
   const recent = finishAtRecentPace(summary)
+  const timeLeft = describeTimeLeft(summary, targetDateOf(summary))
   if (hasFinishedBook(summary)) {
     return (
       <section className="bg-field px-5 py-8 sm:px-8">
@@ -47,6 +48,7 @@ export function BookProgress({ summary }: { summary: Summary }) {
           {describeMoreReviews(summary)}
         </p>
       )}
+      {timeLeft && <p className="mt-3 font-bold">{timeLeft}</p>}
       <DailyAmount summary={summary} />
       {summary.notIntroduced < summary.wordCount && (
         <Button asChild variant="outline" className="mt-4 h-12 text-base">
@@ -85,7 +87,10 @@ function CountSelect({ id, label, value, choices, onChange }: CountSelectProps) 
 function DailyAmount({ summary }: { summary: Summary }) {
   const queryClient = useQueryClient()
   const save = useMutation({
-    mutationFn: (setting: { newPerDay: number } | { reviewsPerRound: number }) => api('/settings', 'PUT', setting),
+    mutationFn: async ({ newPerDay, reviewsPerRound }: Change) => {
+      if (reviewsPerRound !== undefined) await api('/settings', 'PUT', { reviewsPerRound })
+      if (newPerDay !== undefined) await api('/settings', 'PUT', { newPerDay })
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['summary'] }),
   })
   const [isOpen, setIsOpen] = useState(false)

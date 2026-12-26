@@ -193,8 +193,12 @@ export function describeCatchingUp({ daysToCatchUp, reviewsPerRound, finished }:
   return `其他的之後會輪到，不用一次補完；每天做一輪的話，大約 ${roughly(daysToCatchUp)}補完${daysToCatchUp >= longBacklogDays ? advice : ''}。`
 }
 
+const mostDaysByHalfMonth = 180
+
 function roughly(days: number) {
-  return days < 45 ? `${Math.round(days / 7)} 個星期` : `${Math.round(days / 30)} 個月`
+  if (days < 45) return `${Math.round(days / 7)} 個星期`
+  const halfMonths = Math.round(days / 15)
+  return halfMonths % 2 === 0 || days > mostDaysByHalfMonth ? `${Math.round(days / 30)} 個月` : `${Math.floor(halfMonths / 2)} 個半月`
 }
 
 export function canLearnMore(summary: Summary) {

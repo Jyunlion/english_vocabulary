@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { KeptDetails } from '@/components/kept-details'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { savedPlace } from './reading-place'
-import { isEpisode, serialTitle, shownEpisodes, splitByKind } from './stories'
+import { exercisesIn, isEpisode, serialTitle, shownEpisodes, splitByKind } from './stories'
 import { useAffixes, useGuides, useReadings, type ReadingTitle } from './api'
 
 export function ReadingLists() {
@@ -54,10 +54,11 @@ export function ReadingLists() {
         </KeptDetails>
       )}
       <ReadingList title="書裡的短文" readings={book} />
-      {splitByKind(extra).map(({ title, stories }) => (
+      {splitByKind(extra).map(({ title, note, stories }) => (
         <ReadingList
           key={title}
           title={title}
+          note={note}
           readings={title === serialTitle ? shownEpisodes(stories) : stories}
           total={stories.length}
           learnedThroughPage={summary?.learnedThroughPage ?? (title === serialTitle ? 0 : undefined)}
@@ -77,9 +78,9 @@ export function ReadingLists() {
 
 const longListSize = 10
 
-type ReadingListProps = { title: string; readings: ReadingTitle[]; total?: number; learnedThroughPage?: number }
+type ReadingListProps = { title: string; note?: string; readings: ReadingTitle[]; total?: number; learnedThroughPage?: number }
 
-function ReadingList({ title, readings, total = readings.length, learnedThroughPage = Infinity }: ReadingListProps) {
+function ReadingList({ title, note, readings, total = readings.length, learnedThroughPage = Infinity }: ReadingListProps) {
   if (readings.length === 0) return null
   const finished = readings.filter((reading) => reading.finished)
   const foldsFinished = readings.length > longListSize && finished.length > 0
@@ -90,7 +91,10 @@ function ReadingList({ title, readings, total = readings.length, learnedThroughP
       className="group border-b"
       summary={
         <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-          <h2 className="min-w-[5em] flex-1 group-open:font-bold">{title}</h2>
+          <div className="min-w-[5em] flex-1 py-2">
+            <h2 className="group-open:font-bold">{title}</h2>
+            {note && <p className="text-muted-foreground">{note}</p>}
+          </div>
           <span className="text-muted-foreground">
             讀過 {finished.length} / {total} 篇
           </span>
@@ -131,7 +135,8 @@ function ReadingList({ title, readings, total = readings.length, learnedThroughP
 }
 
 export function ReadingLink({ reading, learnedThroughPage = Infinity }: { reading: ReadingTitle; learnedThroughPage?: number }) {
-  const { id, title, translation, page, finished, gapCount = 0, gapsRight = null, wordsLeft = 0 } = reading
+  const { id, title, translation, page, finished, gapsRight = null, wordsLeft = 0 } = reading
+  const exercises = exercisesIn(reading)
   if (isEpisode(reading) && !finished && page > learnedThroughPage) {
     return (
       <div className="py-4">
@@ -150,7 +155,7 @@ export function ReadingLink({ reading, learnedThroughPage = Infinity }: { readin
       </span>
       {translation}
       {finished && <span className="block text-muted-foreground">讀過了</span>}
-      {gapCount > 0 && <span className="block text-muted-foreground">{gapsRight === null ? `有段落填空 ${gapCount} 格` : `段落填空 ${gapCount} 格，第一次對 ${gapsRight} 格`}</span>}
+      {exercises && <span className="block text-muted-foreground">{gapsRight === null ? `有${exercises}` : `${exercises}，第一次對 ${gapsRight} 格`}</span>}
       {!finished && savedPlace(id) > 0 && <span className="block text-muted-foreground">讀到一半</span>}
       {!finished && learnedThroughPage < Infinity && page <= learnedThroughPage && <span className="block font-bold">單字都學過了，現在就能讀</span>}
       {!finished && page > learnedThroughPage && (

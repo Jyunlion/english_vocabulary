@@ -86,9 +86,13 @@ export function splitByKind(stories: ReadingTitle[]) {
   return [
     { title: serialTitle, stories: stories.filter(isEpisode).toSorted((a, b) => episodeOf(a) - episodeOf(b)) },
     { title: '簡單的短文', stories: stories.filter(isEasy) },
-    { title: '信件、公告與對話', stories: stories.filter(isFromWork) },
+    { title: '信件、公告與對話', note: '英文考試常考', stories: stories.filter(isFromWork) },
     { title: '延伸短文', stories: stories.filter((story) => !isEasy(story) && !isFromWork(story) && !isEpisode(story)) },
   ]
+}
+
+export function exercisesIn({ questionCount = 0, gapCount = 0 }: Pick<ReadingTitle, 'questionCount' | 'gapCount'>) {
+  return [questionCount > 0 && `閱讀測驗 ${questionCount} 題`, gapCount > 0 && `段落填空 ${gapCount} 格`].filter(Boolean).join('、')
 }
 
 const fewestShared = 2

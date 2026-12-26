@@ -714,6 +714,20 @@ test('learned words with sound can be stepped through on the listening page', as
   expect(await screen.findByRole('heading', { name: 'remake' })).toBeInTheDocument()
 })
 
+test('before an exam, letters and notices lead every other day', async () => {
+  const letter = { id: 4, title: 'Lift Repairs', translation: '電梯維修（公告）', page: 1, extra: true, own: false, finished: false, questionCount: 4, gapCount: 3 }
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [letter] } }]
+  const done = { ...summary, targetDate: '2099-06-01', learnedThroughPage: 5, learnedCount: 12, forgottenCount: 6, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 }
+  localStorage.setItem('missed-uses', JSON.stringify([{ wordId: 7, clue: 'preposition', on: '2026-03-01' }]))
+  replies['GET /api/summary'] = [{ status: 200, body: { ...done, date: '2026-03-12' } }]
+  open('/')
+  expect(await screen.findByText(/電梯維修（公告）」，讀完可以做閱讀測驗 4 題、段落填空 3 格。/)).toBeInTheDocument()
+  cleanup()
+  replies['GET /api/summary'] = [{ status: 200, body: { ...done, date: '2026-03-11' } }]
+  open('/')
+  expect(await screen.findByRole('link', { name: '再考這 1 個' })).toBeInTheDocument()
+})
+
 test('all recently learned words can be played in one go', async () => {
   const audible = { ...word, audio: { start: 0, end: 1 }, status: 'learning', known: false, dueInDays: 7 }
   const days = [
