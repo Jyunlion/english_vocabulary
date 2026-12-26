@@ -16,7 +16,9 @@ test('there is no finish estimate without new words', () => {
 
 test('the finish at the recent pace is told when it is slower than planned', () => {
   const slower = { ...base, daysToFinishAtPace: 45 }
-  expect(finishAtRecentPace(slower)).toBe('大約還要 2 個月才會學完')
+  expect(finishAtRecentPace(slower)).toBe('大約還要 1 個半月才會學完')
+  for (const daysToFinishAtPace of [73, 76]) expect(finishAtRecentPace({ ...slower, daysToFinishAtPace })).toBe('大約還要 2 個半月才會學完')
+  expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 255 })).toBe('大約還要 9 個月才會學完')
   expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 619 })).toBe('大約還要 1 年半才會學完')
   expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 775 })).toBe('大約還要 2 年才會學完')
   expect(finishAtRecentPace({ ...slower, daysToFinish: 42 })).toBeNull()
@@ -26,7 +28,7 @@ test('the finish at the recent pace is told when it is slower than planned', () 
 
 test('more reviews per round are suggested when they save at least a month', () => {
   const slow = { ...base, reviewsPerRound: 40, daysToFinishAtPace: 553, daysSavedByReviews: 101 }
-  expect(describeMoreReviews(slow)).toBe('每輪複習改成 50 個的話，大約早 3 個月學完。')
+  expect(describeMoreReviews(slow)).toBe('每輪複習改成 50 個的話，大約早 3 個半月學完。')
   expect(describeMoreReviews({ ...slow, daysSavedByReviews: 29 })).toBeNull()
   expect(describeMoreReviews({ ...slow, daysSavedByReviews: 50 })).toBeNull()
   expect(describeMoreReviews({ ...slow, daysSavedByReviews: undefined })).toBeNull()
@@ -50,8 +52,8 @@ test('a backlog says when it will be gone, and how to get there sooner', () => {
   const backlog = { ...base, reviewsPerRound: 40 }
   expect(describeCatchingUp(backlog)).toBe('其他的之後幾天會輪到，不用一次補完。')
   for (const daysToCatchUp of [0, 3, 5]) expect(describeCatchingUp({ ...backlog, daysToCatchUp })).toBe('其他的之後會輪到，不用一次補完，每天做一輪就跟得上。')
-  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45 })).toBe('其他的之後會輪到，不用一次補完；每天做一輪的話，大約 2 個月補完，想快一點可以把每輪複習調多。')
-  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45, reviewsPerRound: 50 })).toContain('2 個月補完。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45 })).toBe('其他的之後會輪到，不用一次補完；每天做一輪的話，大約 1 個半月補完，想快一點可以把每輪複習調多。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45, reviewsPerRound: 50 })).toContain('1 個半月補完。')
   expect(describeCatchingUp({ ...backlog, daysToCatchUp: 1095 })).toContain('會一直有，想快一點可以把每輪複習調多。')
 })
 

@@ -8,7 +8,7 @@ import { minutesFor } from '@/lib/pace'
 import { finishDate, type Summary } from '@/lib/summary'
 import { targetDateOf } from '@/lib/target-date'
 import { cn } from '@/lib/utils'
-import { daysUntil, describeTarget, everyDay, recentDaysPerWeek, shortDate, type Change, type FinishOptions, type Option } from './finish-target'
+import { daysUntil, describeChange, describeTarget, everyDay, recentDaysPerWeek, shortDate, type Change, type FinishOptions, type Option } from './finish-target'
 import { useSaveExamPlan } from './use-exam-plan'
 
 const noticeableDays = 21
@@ -111,8 +111,8 @@ function TargetVerdict({ text, change, day, onChange }: TargetVerdictProps) {
     <div>
       <p className="text-lg">{text}</p>
       {change && (
-        <Button className="mt-3 h-12 text-base" onClick={() => onChange(change)}>
-          {'newPerDay' in change ? `每天新單字改成 ${change.newPerDay} 個` : `每輪複習改成 ${change.reviewsPerRound} 個`}
+        <Button className="mt-3 h-auto min-h-12 max-w-full py-2 text-base whitespace-normal" onClick={() => onChange(change)}>
+          {describeChange(change)}
         </Button>
       )}
       <p className="mt-3">有些單字會排到 {day} 以後才再問，是因為預計到那時大多還想得起來。</p>

@@ -24,6 +24,12 @@ const (
 	moreReviews          = 10
 	mostReviewsPerRound  = 50
 	noticeablyLater      = 1.15
+	stepsPerNewWord      = 2
+)
+
+var (
+	newPerDayOptions       = []int{5, 10, 15, 20, 30}
+	reviewsPerRoundOptions = []int{20, 30, 40, 50}
 )
 
 type projection struct {
@@ -49,6 +55,13 @@ type FinishOption struct {
 type FinishOptions struct {
 	NewPerDay       []FinishOption `json:"newPerDay"`
 	ReviewsPerRound []FinishOption `json:"reviewsPerRound"`
+	Both            *FinishPair    `json:"both,omitempty"`
+}
+
+type FinishPair struct {
+	NewPerDay       int `json:"newPerDay"`
+	ReviewsPerRound int `json:"reviewsPerRound"`
+	Days            int `json:"days"`
 }
 
 func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int, target time.Time) (FinishOptions, error) {
@@ -69,17 +82,49 @@ func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int, target tim
 		words += len(section.WordIDs)
 	}
 	options := FinishOptions{}
-	for _, count := range []int{5, 10, 15, 20, 30} {
+	for _, count := range newPerDayOptions {
 		other := current
 		other.settings.newPerDay = count
 		options.NewPerDay = append(options.NewPerDay, other.option(count, words))
 	}
-	for _, count := range []int{20, 30, 40, 50} {
+	for _, count := range reviewsPerRoundOptions {
 		other := current
 		other.settings.reviewsPerRound = count
 		options.ReviewsPerRound = append(options.ReviewsPerRound, other.option(count, words))
 	}
+	finishesInTime := func(option FinishOption) bool { return option.Days > 0 && option.Days < current.target }
+	if current.target > 0 && !slices.ContainsFunc(slices.Concat(options.NewPerDay, options.ReviewsPerRound), finishesInTime) {
+		options.Both = current.smallestPairInTime()
+	}
 	return options, nil
+}
+
+func (p projection) smallestPairInTime() *FinishPair {
+	var pairs []FinishPair
+	for _, words := range newPerDayOptions {
+		for _, reviews := range reviewsPerRoundOptions {
+			if words > p.settings.newPerDay && reviews > p.settings.reviewsPerRound {
+				pairs = append(pairs, FinishPair{NewPerDay: words, ReviewsPerRound: reviews})
+			}
+		}
+	}
+	slices.SortStableFunc(pairs, func(a, b FinishPair) int { return cmp.Compare(a.steps(), b.steps()) })
+	var last *FinishPair
+	for _, pair := range pairs {
+		p.settings.newPerDay, p.settings.reviewsPerRound = pair.NewPerDay, pair.ReviewsPerRound
+		if pair.Days = p.daysToFinish(); pair.Days == 0 {
+			return nil
+		}
+		last = &pair
+		if pair.Days < p.target {
+			break
+		}
+	}
+	return last
+}
+
+func (p FinishPair) steps() int {
+	return p.ReviewsPerRound + p.NewPerDay*stepsPerNewWord
 }
 
 func (p projection) option(count, words int) FinishOption {
