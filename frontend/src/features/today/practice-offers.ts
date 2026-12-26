@@ -1,3 +1,4 @@
+import { useIsFetching } from '@tanstack/react-query'
 import { useAffixes, useReadings } from '@/features/book/api'
 import { episodeOf, missedPassage, nextEpisode } from '@/features/book/stories'
 import { startedReading } from '@/features/book/reading-place'
@@ -18,6 +19,7 @@ import { isAutoPlayOn } from '@/lib/auto-play'
 import { keep, kept } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
 import type { Summary } from '@/lib/summary'
+import type { Loading } from '@/lib/use-settled'
 
 export type Offer = { name: string; lead: string; action: string; to: string }
 
@@ -27,6 +29,13 @@ const fewestBeyond = 3
 const playlistPath = listeningPath('recent')
 const daysBetweenPlaylists = 3
 const sameWhenRepeated = [playlistPath, 'forgotten', 'word-forms', 'patterns', 'collocations', 'near-synonyms', listeningKey, mixedUsesKey, 'beyond']
+
+const offerSources = ['saved-words', 'related-terms', 'beyond-words', 'affixes', 'learned', 'exam-results', 'use-answers', 'readings']
+
+export function useOffersLoading(): Loading {
+  const loadingCount = useIsFetching({ predicate: ({ queryKey, state }) => state.status === 'pending' && offerSources.includes(String(queryKey[0])) })
+  return { isPending: loadingCount > 0, fetchStatus: loadingCount > 0 ? 'fetching' : 'idle' }
+}
 
 export function usePracticeOffers({ forgottenCount, learnedCount, learnedThroughPage, date }: Summary): Offer[] | null {
   const { waiting } = useOutbox()

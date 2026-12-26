@@ -4,7 +4,7 @@ import { TextSizeSelect } from '@/components/text-size-select'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
 import { Button } from '@/components/ui/button'
-import { useReadings } from '@/features/book/api'
+import { useKeptReadings, useReadings } from '@/features/book/api'
 import { useOfflineCopy } from '@/features/book/offline-copy'
 import { fetchSession, keptSession } from '@/features/study/kept-session'
 import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
@@ -21,10 +21,12 @@ import { BookProgress } from './book-progress'
 import { ContentUpdate } from './content-update'
 import { HomeScreenHint } from './home-screen-hint'
 import { NextReading } from './next-reading'
+import { useOffersLoading } from './practice-offers'
 import { Preferences } from './preferences'
 import { WaitingRound, OfflineRound } from './waiting-round'
 
 export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
+  useKeptReadings()
   const summary = useSummary()
   const { waiting, stuck } = useOutbox()
   const hasRound = summary.isSuccess && inRound(summary.data) > 0
@@ -38,22 +40,14 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const session = isOffline ? keptSession() : null
   useReconnect(isOffline, () => void summary.refetch())
   if (session) return <OfflineRound session={session} waiting={waiting} isExtra={isExtraRound(isToday(summary.data) ? summary.data : keptSummary())} />
-  if (summary.isPending || (summary.isError && isUnreachable(summary.error))) {
-    const last = lastKnown()
-    if (last.round) return <WaitingRound session={last.round} />
-    if (last.summary) {
-      return (
-        <>
-          {isOffline && <p role="status" className="mb-5">現在連不上，先顯示上次連線時的內容。</p>}
-          <Today summary={last.summary} onSignedOut={onSignedOut} />
-        </>
-      )
-    }
-  }
+  const last = summary.isPending || (summary.isError && isUnreachable(summary.error)) ? lastKnown() : null
+  if (last?.round) return <WaitingRound session={last.round} />
+  const shown = last ? last.summary : summary.isError ? null : summary.data
   return (
     <>
-      <QueryState query={summary}>{(data) => <Today summary={data} onSignedOut={onSignedOut} />}</QueryState>
-      {summary.isError && <p className="mt-4">學過的紀錄都還在，也可以先到「全書」看單字、讀短文。</p>}
+      {last && shown && isOffline && <p role="status" className="mb-5">現在連不上，先顯示上次連線時的內容。</p>}
+      {shown ? <Today summary={shown} onSignedOut={onSignedOut} /> : <QueryState query={summary}>{() => null}</QueryState>}
+      {summary.isError && !(last && shown) && <p className="mt-4">學過的紀錄都還在，也可以先到「全書」看單字、讀短文。</p>}
     </>
   )
 }
@@ -75,7 +69,7 @@ function isExtraRound(summary: Summary | null) {
 
 function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => void }) {
   const { lastImport, isOutdated, dismiss } = useOutdatedContent()
-  const loading = [useReadings(), lastImport]
+  const loading = [useReadings(), lastImport, useOffersLoading()]
   if (summary.wordCount === 0) {
     return (
       <section className="bg-field px-5 py-8 sm:px-8">

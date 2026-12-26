@@ -1,6 +1,7 @@
+import { useEffect } from 'react'
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import { withCopy, withFallback } from '@/lib/copies'
+import { savedCopy, withCopy, withFallback } from '@/lib/copies'
 import { isWaiting, savedFirst, saveLater } from '@/lib/outbox'
 import { offlineReading, offlineReadingWords, offlineSearch, offlineSection } from './offline-copy'
 import type { AffixDetail, Related, Section, Word } from '@/lib/book'
@@ -84,6 +85,18 @@ export function useReadings(isWanted = true) {
     queryFn: async () => (await withCopy<{ readings: ReadingTitle[] }>('/readings')).readings.map(withWaitingFinish),
     networkMode: 'always',
   })
+}
+
+export function useKeptReadings() {
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    const isLoaded = () => queryClient.getQueryData(['readings']) !== undefined
+    if (isLoaded()) return
+    void savedCopy<{ readings: ReadingTitle[] }>('/readings').then(
+      (copy) => copy && !isLoaded() && queryClient.setQueryData(['readings'], copy.readings.map(withWaitingFinish), { updatedAt: 0 }),
+      () => undefined,
+    )
+  }, [queryClient])
 }
 
 export function useReading(id: string) {
