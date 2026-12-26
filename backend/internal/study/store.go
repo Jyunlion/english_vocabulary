@@ -99,9 +99,19 @@ func (s *Store) missesOn(ctx context.Context, day time.Time) (map[int64]int, err
 
 func (s *Store) askedForReview(ctx context.Context, day time.Time) (map[int64]int, error) {
 	return s.countByWord(ctx, `
-		SELECT reviews.word_id, count(*) FROM reviews JOIN cards ON cards.word_id = reviews.word_id
+		SELECT same.id, count(*) FROM reviews
+		JOIN cards ON cards.word_id = reviews.word_id
+		JOIN words word ON word.id = reviews.word_id
+		JOIN words same ON lower(same.headword) = lower(word.headword)
 		WHERE reviewed_on = $1 AND prior_last_reviewed_on < $1 AND introduced_on < $1
-		GROUP BY reviews.word_id`, day)
+		GROUP BY same.id`, day)
+}
+
+func (s *Store) repeatedOnOtherPages(ctx context.Context, wordIDs []int64) (map[int64]int, error) {
+	return s.countByWord(ctx, `
+		SELECT same.id, count(*) FROM words word
+		JOIN words same ON lower(same.headword) = lower(word.headword) AND same.id <> word.id
+		WHERE word.id = ANY($1) GROUP BY same.id`, wordIDs)
 }
 
 func (s *Store) daysForgotten(ctx context.Context, wordIDs []int64) (map[int64]int, error) {
@@ -150,15 +160,15 @@ func (s *Store) countsOn(ctx context.Context, day time.Time) (dayCounts, error) 
 	err := s.pool.QueryRow(ctx, `
 		SELECT (SELECT count(*) FROM cards WHERE introduced_on = $1),
 		       (SELECT count(DISTINCT word_id) FROM reviews WHERE reviewed_on = $1),
-		       (SELECT count(DISTINCT lower(headword)) FROM cards JOIN words ON words.id = word_id
-		        WHERE last_reviewed_on = $1 AND due_on > $1 AND EXISTS (
-		           SELECT 1 FROM reviews WHERE reviews.word_id = cards.word_id AND reviewed_on = $1)),
+		       (SELECT count(*) FROM (
+		           SELECT DISTINCT ON (word_id) rating FROM reviews
+		           WHERE reviewed_on = $1 ORDER BY word_id, reviewed_at DESC) latest WHERE rating <> $2),
 		       `+countCarriedOver+`,
 		       (SELECT count(*) FROM cards WHERE last_reviewed_on = $1 AND due_on > $1 AND introduced_on < $1 AND EXISTS (
 		           SELECT 1 FROM reviews
 		           WHERE reviews.word_id = cards.word_id AND reviewed_on = $1 AND prior_last_reviewed_on < $1)),
 		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND `+bornFromReview+`),
-		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND already_known)`, day,
+		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND already_known)`, day, Forgot,
 	).Scan(&counts.introduced, &counts.reviewed, &counts.recalled, &counts.carriedOver, &counts.reviewsDone, &counts.repeats, &counts.known)
 	if err != nil {
 		return counts, fmt.Errorf("count day: %w", err)
