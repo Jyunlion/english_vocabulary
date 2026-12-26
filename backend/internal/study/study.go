@@ -94,6 +94,7 @@ type Summary struct {
 	ActiveLately       int           `json:"activeLately"`
 	LatelyDays         int           `json:"latelyDays"`
 	DaysToFinishAtPace int           `json:"daysToFinishAtPace"`
+	DaysSavedByReviews int           `json:"daysSavedByReviews"`
 	DaysToCatchUp      int           `json:"daysToCatchUp"`
 	TargetDate         string        `json:"targetDate,omitempty"`
 	DaysPerWeek        int           `json:"daysPerWeek,omitempty"`
@@ -394,6 +395,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		projected.attendance = float64(summary.ActiveLately) / float64(summary.LatelyDays)
 		summary.DaysToFinishAtPace = projected.daysToFinish()
 	}
+	summary.DaysSavedByReviews = projected.daysSavedByReviews(summary.DaysToFinishAtPace)
 	if exam.targetOn != nil {
 		summary.TargetDate = exam.targetOn.Format(time.DateOnly)
 	}

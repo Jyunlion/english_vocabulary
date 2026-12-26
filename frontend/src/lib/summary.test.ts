@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cameBackAfterBreak, describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeMissed, describeRecalledAgain, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, looksBackToday, reviewsTomorrow, type Summary, wordsLeft } from './summary'
+import { cameBackAfterBreak, describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeMissed, describeMoreReviews, describeRecalledAgain, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, looksBackToday, reviewsTomorrow, type Summary, wordsLeft } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -22,6 +22,14 @@ test('the finish at the recent pace is told when it is slower than planned', () 
   expect(finishAtRecentPace({ ...slower, daysToFinish: 42 })).toBeNull()
   expect(finishAtRecentPace({ ...slower, newPerDay: 0 })).toBeNull()
   expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 1095 })).toBeNull()
+})
+
+test('more reviews per round are suggested when they save at least a month', () => {
+  const slow = { ...base, reviewsPerRound: 40, daysToFinishAtPace: 553, daysSavedByReviews: 101 }
+  expect(describeMoreReviews(slow)).toBe('每輪複習改成 50 個的話，大約早 3 個月學完。')
+  expect(describeMoreReviews({ ...slow, daysSavedByReviews: 29 })).toBeNull()
+  expect(describeMoreReviews({ ...slow, daysSavedByReviews: 50 })).toBeNull()
+  expect(describeMoreReviews({ ...slow, daysSavedByReviews: undefined })).toBeNull()
 })
 
 test('a finish well after the plain count is explained', () => {

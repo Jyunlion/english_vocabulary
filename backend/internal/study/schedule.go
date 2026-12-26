@@ -22,10 +22,12 @@ const (
 	missesPerDay     = 3
 )
 
+var memoryModel = fsrs.DefaultParam()
+
 var firmStability = stabilityFor(firmIntervalDays)
 
 func stabilityFor(intervalDays float64) float64 {
-	params := fsrs.DefaultParam()
+	params := memoryModel
 	first := params.NextState(nil, desiredRetention, 0, fsrs.Good)
 	return (intervalDays - 0.5) * first.Memory.Stability / first.Interval
 }
@@ -71,7 +73,7 @@ func (c card) nextReview(today time.Time) NextReview {
 }
 
 func (c card) after(rating Rating, today time.Time) card {
-	params := fsrs.DefaultParam()
+	params := memoryModel
 	var memory *fsrs.MemoryState
 	var elapsed uint64
 	var promised int

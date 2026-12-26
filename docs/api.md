@@ -21,7 +21,7 @@
 
 | 路由 | 用途與規則 |
 |------|-----------|
-| `GET /api/summary` | 「今天」需要的個數、連續天數與進度。`learnedThroughPage` 是「這一頁以前的單字都學過」的最大頁碼，前端用它決定哪一篇延伸短文可以讀。`finished` 只在整本書學完後才有：學完那天、到那天為止來學了幾天、推算第 61 到 90 天平均每天複習幾個。`recalledAgain` 是今天問到、上次複習時忘記的單字：`asked` 幾個，其中第一次作答就想起來的 `recalled` 幾個。`firstWeek` 在開始滿 7 天後才有：第一週學了 `learned` 個，隔天以後再問過的 `reviewed` 幾個，最近一次第一次作答就想起來的 `remembered` 幾個（再問過不到 10 個時不給），`GET /api/learned` 也有。`recoveredToday` 是今天忘過、後來才想起來的個數，`stillOutToday` 是今天到最後都沒想起來的個數。距離上次下載備份（沒有的話從第一天算起）滿 30 天時，`backupOverdue` 為 true |
+| `GET /api/summary` | 「今天」需要的個數、連續天數與進度。`learnedThroughPage` 是「這一頁以前的單字都學過」的最大頁碼，前端用它決定哪一篇延伸短文可以讀。`finished` 只在整本書學完後才有：學完那天、到那天為止來學了幾天、推算第 61 到 90 天平均每天複習幾個。`recalledAgain` 是今天問到、上次複習時忘記的單字：`asked` 幾個，其中第一次作答就想起來的 `recalled` 幾個。`firstWeek` 在開始滿 7 天後才有：第一週學了 `learned` 個，隔天以後再問過的 `reviewed` 幾個，最近一次第一次作答就想起來的 `remembered` 幾個（再問過不到 10 個時不給），`GET /api/learned` 也有。`recoveredToday` 是今天忘過、後來才想起來的個數，`stillOutToday` 是今天到最後都沒想起來的個數。`daysSavedByReviews` 是每輪複習多 10 個時，照最近步調大約早幾天學完；沒有被複習拖慢、已經是 50 個或要三年以上時是 0。距離上次下載備份（沒有的話從第一天算起）滿 30 天時，`backupOverdue` 為 true |
 | `GET /api/queue` | 這一輪的單字，依序為複習、新單字、待回想。每個項目帶 `next`，是接下來評「想起來了」或「很熟」時幾天後再複習，用和實際排程相同的函式計算。`spare` 是備用的新單字，按「早就會了」時前端直接拿來補，沒有網路也能補。`daysForgotten` 是隔天以後複習時，有幾天沒想起來 |
 | `GET /api/queue/tomorrow` | 用同一個函式算出明天的清單（`date` 是那一天），讓瀏覽器先存起來；隔天連得上時仍以 `GET /api/queue` 為準 |
 | `PUT /api/words/{id}/card` | 標記看過新單字 |

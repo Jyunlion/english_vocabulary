@@ -7,14 +7,13 @@ import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
 import { targetDateOf } from '@/lib/target-date'
-import { describeJourney, describeRecentGains, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, wordsLeft, type Summary } from '@/lib/summary'
+import { describeJourney, describeMoreReviews, describeRecentGains, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, wordsLeft, type Summary } from '@/lib/summary'
 import { FinishComparison } from './finish-comparison'
 import { shortDate } from './finish-target'
 import { useShareTargetDate } from './use-exam-plan'
 
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
 const reviewsPerRoundChoices = [20, 30, 40, 50]
-const mostReviewsPerRound = Math.max(...reviewsPerRoundChoices)
 
 export function BookProgress({ summary }: { summary: Summary }) {
   const finish = finishEstimate(summary)
@@ -44,7 +43,8 @@ export function BookProgress({ summary }: { summary: Summary }) {
       {finish && (
         <p className="mt-3">
           {recent && `到昨天為止的 ${summary.latelyDays} 天來了 ${summary.activeLately} 天，照這樣${recent}。`}
-          每天都做完一輪的話，{finish}。{isSlowedByReviews(summary) && `日期已經算進複習累積時新單字會先變少${summary.reviewsPerRound < mostReviewsPerRound ? '；想早點學完，可以把每輪複習調多' : ''}。`}
+          每天都做完一輪的話，{finish}。{isSlowedByReviews(summary) && `日期已經算進複習累積時新單字會先變少。`}
+          {describeMoreReviews(summary)}
         </p>
       )}
       <DailyAmount summary={summary} />
