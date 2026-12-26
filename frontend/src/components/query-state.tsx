@@ -1,11 +1,13 @@
-import type { ReactNode } from 'react'
-import type { UseQueryResult } from '@tanstack/react-query'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useQueryClient, type Query, type UseQueryResult } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { ApiError, isUnreachable } from '@/lib/api'
 import { forgetRounds } from '@/lib/kept-today'
 import { useReconnect } from '@/lib/use-reconnect'
 
 type Props<T> = { query: UseQueryResult<T, Error>; children: (data: T) => ReactNode }
+
+const slowAfterMs = 8000
 
 export function QueryState<T>({ query, children }: Props<T>) {
   const unreachable = query.isError && isUnreachable(query.error)
@@ -26,6 +28,7 @@ export function QueryState<T>({ query, children }: Props<T>) {
         <span className="sr-only">載入中</span>
         <div className="h-40 bg-field" />
         <div className="h-6 w-1/2 bg-muted" />
+        <SlowNotice />
       </div>
     )
   }
@@ -41,4 +44,33 @@ export function QueryState<T>({ query, children }: Props<T>) {
     )
   }
   return children(query.data)
+}
+
+function SlowNotice() {
+  const queryClient = useQueryClient()
+  const [attempt, setAttempt] = useState(0)
+  const [isSlow, setSlow] = useState(false)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), slowAfterMs)
+    return () => clearTimeout(timer)
+  }, [attempt])
+
+  async function loadAgain() {
+    setSlow(false)
+    setAttempt(attempt + 1)
+    const hanging = { type: 'active', predicate: ({ state }: Query) => state.status === 'pending' } as const
+    await queryClient.cancelQueries(hanging)
+    await queryClient.refetchQueries(hanging)
+  }
+
+  if (!isSlow) return null
+  return (
+    <div className="space-y-4">
+      <p>等得比平常久，網路可能不穩。</p>
+      <Button variant="outline" size="lg" className="h-12" onClick={() => void loadAgain()}>
+        重新載入
+      </Button>
+    </div>
+  )
 }
