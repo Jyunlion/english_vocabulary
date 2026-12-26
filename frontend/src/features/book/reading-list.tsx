@@ -144,7 +144,7 @@ export function ReadingLink({ reading, learnedThroughPage = Infinity }: { readin
           {title}
         </span>
         {translation}
-        <span className="block text-muted-foreground">{wordsLeft > 0 ? `再學會 ${wordsLeft} 個單字就能讀` : `學到第 ${page} 頁就能讀`}</span>
+        <span className="block text-muted-foreground">{wordsLeft > 0 ? `再學 ${wordsLeft} 個單字就能讀` : `學到第 ${page} 頁就能讀`}</span>
       </div>
     )
   }

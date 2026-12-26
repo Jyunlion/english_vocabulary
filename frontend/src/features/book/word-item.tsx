@@ -31,7 +31,7 @@ export function WordItem({ word, here, affix, note, showsPage, via, player }: Wo
       summary={
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="min-w-0 flex-[1_1_8rem]">
+            <span className="max-w-full min-w-min flex-[1_1_8rem]">
               <span lang="en" className="block text-xl font-bold break-words">
                 {word.headword}
               </span>

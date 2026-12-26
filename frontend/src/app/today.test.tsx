@@ -317,6 +317,24 @@ test('fewer new words than chosen are explained after some were learned', async 
   expect(await screen.findByText('等著複習的比較多，今天的新單字從 15 個減為 14 個。')).toBeInTheDocument()
 })
 
+test('the daily reminder is offered until one is set', async () => {
+  const { unmount } = open('/')
+  await userEvent.click(await screen.findByRole('button', { name: '每天提醒我' }))
+  expect(screen.getByLabelText('提醒我')).toHaveFocus()
+  expect(screen.getByLabelText('提醒我').closest('details')).toHaveAttribute('open')
+  await userEvent.click(screen.getByRole('link', { name: '加進行事曆' }))
+  unmount()
+  open('/')
+  await screen.findByRole('link', { name: '看每個月的紀錄' })
+  expect(screen.queryByRole('button', { name: '每天提醒我' })).not.toBeInTheDocument()
+})
+
+test('a finished day says it is time to rest', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, toRecall: 0, newInRound: 0, introducedToday: 10, reviewedToday: 10, dueTomorrow: 12 } }]
+  open('/')
+  expect(await screen.findByText(/^可以休息了。明天要複習 12 個單字。/)).toBeInTheDocument()
+})
+
 test('a reminder can skip the days without time', async () => {
   open('/')
   expect(await screen.findByRole('link', { name: '加進行事曆' })).toHaveAttribute('href', '/api/reminder.ics?time=08:00')

@@ -8,7 +8,7 @@ import { TextSizeSelect } from '@/components/text-size-select'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { forgetDeviceBackup } from '@/lib/device-backup'
-import { DailyReminder } from './daily-reminder'
+import { DailyReminder, preferencesId } from './daily-reminder'
 import { HomeScreenSteps } from './home-screen-hint'
 
 export function Preferences({ onSignedOut }: { onSignedOut: () => void }) {
@@ -23,18 +23,18 @@ export function Preferences({ onSignedOut }: { onSignedOut: () => void }) {
   const signOutOthers = useMutation({ mutationFn: () => api('/sessions/others', 'DELETE'), onSettled: () => setAskingOthers(false) })
   const error = signOut.error ?? signOutOthers.error
   return (
-    <details className="group border-y">
+    <details id={preferencesId} className="group border-y">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <h2 className="flex-1 text-lg group-open:font-bold">設定、字的大小與登出</h2>
+        <h2 className="flex-1 text-lg group-open:font-bold">每天提醒、字的大小與設定</h2>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
       </summary>
       <div className="pt-2 pb-6">
+        <DailyReminder />
         <div className="mb-4">
           <TextSizeSelect />
           <AutoPlayToggle />
           <ReviewStyleSelect />
         </div>
-        <DailyReminder />
         <HomeScreenSteps />
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="-ml-4 flex flex-wrap sm:ml-0">

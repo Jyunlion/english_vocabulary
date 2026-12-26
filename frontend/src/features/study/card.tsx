@@ -98,7 +98,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           </div>
         ) : null}
         {learnedOnPage ? <p className="col-span-full px-5 pb-6 text-muted-foreground sm:px-8">這個單字你在書本第 {learnedOnPage} 頁學過，這裡又出現一次。</p> : null}
-        <section className="min-w-0 space-y-7 bg-field px-5 py-8 sideways:space-y-3 sideways:py-3 sm:px-8">
+        <section className="min-w-0 space-y-5 bg-field px-5 py-6 sideways:space-y-3 sideways:py-3 sm:px-8">
           {sentence && <SentencePrompt example={sentence} />}
           {sound && <SoundPrompt player={player} track={word.track} clip={sound} onShowWord={onShowWord} />}
           {hidesHeading && (
@@ -109,7 +109,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           {asksParts && (word.relatedTo ? <RelatedPrompt term={word.headword} origin={word.relatedTo} senses={word.senses} /> : <PartsPrompt word={word} />)}
           {!hidesHeading && (
             <>
-              {mode === 'learn' && <p className="mb-1 font-bold sideways:mb-0">新單字</p>}
+              {mode === 'learn' && !isIntroduced && <p className="mb-1 font-bold sideways:mb-0">新單字</p>}
               <WordHeading ref={heading} word={word} player={player} offersAutoPlay />
               {revealed && !hasOwnDetail && <Meaning senses={word.senses} />}
               {revealed && <WordParts parts={word.parts} headword={word.headword} />}
@@ -148,7 +148,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           </div>
         )}
       </div>
-      <footer className="sticky bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-10 before:bg-linear-to-t before:from-background before:to-transparent px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
+      <footer className="sticky bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-linear-to-t before:from-background before:to-transparent px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
         {player.failure && (
           <p role="alert" className="mb-3 text-destructive">
             {player.failure}

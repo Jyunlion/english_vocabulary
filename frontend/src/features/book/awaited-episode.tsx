@@ -6,7 +6,7 @@ export function AwaitedEpisode({ readings, learnedThroughPage, className }: { re
   if (!episode) return null
   return (
     <p className={className}>
-      連載小說第 {episodeOf(episode)} 集：{episode.wordsLeft ? `再學會 ${episode.wordsLeft} 個單字就能讀。` : `學到書本第 ${episode.page} 頁就能讀。`}
+      連載小說第 {episodeOf(episode)} 集：{episode.wordsLeft ? `再學 ${episode.wordsLeft} 個單字就能讀。` : `學到書本第 ${episode.page} 頁就能讀。`}
     </p>
   )
 }
