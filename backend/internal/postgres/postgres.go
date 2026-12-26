@@ -17,7 +17,7 @@ const (
 	connectTimeout  = 10 * time.Second
 	connectAttempts = 3
 	betweenAttempts = time.Second
-	mostConns     = 10
+	mostConns       = 10
 )
 
 func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {

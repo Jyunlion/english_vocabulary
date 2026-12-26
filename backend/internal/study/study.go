@@ -679,12 +679,12 @@ func (s *Service) OfflineCopy(ctx context.Context) (OfflineCopy, error) {
 	for _, section := range sections {
 		ids = append(ids, section.WordIDs...)
 	}
-	words, err := s.searchResults(ctx, "", ids)
-	if err != nil {
-		return OfflineCopy{}, err
-	}
-	readings, err := s.book.ReadingsWithWords(ctx)
-	return OfflineCopy{Words: words, Readings: readings}, err
+	var offline OfflineCopy
+	err = concurrent.Run(ctx,
+		concurrent.Into(&offline.Words, func(ctx context.Context) ([]SearchResult, error) { return s.searchResults(ctx, "", ids) }),
+		concurrent.Into(&offline.Readings, s.book.ReadingsWithWords),
+	)
+	return offline, err
 }
 
 type ReadingTitle struct {
@@ -693,12 +693,19 @@ type ReadingTitle struct {
 	WordsLeft      int `json:"wordsLeft"`
 }
 
+func (s *Service) forgottenForStories(ctx context.Context) ([]forgotten, error) {
+	return s.store.forgottenSince(ctx, s.forgottenLatelySince(), forgottenForStories)
+}
+
 func (s *Service) Readings(ctx context.Context) ([]ReadingTitle, error) {
-	titles, err := s.book.Readings(ctx)
-	if err != nil {
-		return nil, err
-	}
-	forgotten, err := s.store.forgottenSince(ctx, s.forgottenLatelySince(), forgottenForStories)
+	var titles []book.ReadingTitle
+	var forgotten []forgotten
+	var wordPages []int
+	err := concurrent.Run(ctx,
+		concurrent.Into(&titles, s.book.Readings),
+		concurrent.Into(&forgotten, s.forgottenForStories),
+		concurrent.Into(&wordPages, s.store.pagesNotLearned),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -707,10 +714,6 @@ func (s *Service) Readings(ctx context.Context) ([]ReadingTitle, error) {
 		ids = append(ids, word.WordID)
 	}
 	counts, err := s.book.CountInUnfinishedStories(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	wordPages, err := s.store.pagesNotLearned(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -755,21 +758,20 @@ func (s *Service) ReadingWords(ctx context.Context, readingID int64) ([]ReadingW
 }
 
 func (s *Service) searchResults(ctx context.Context, text string, ids []int64) ([]SearchResult, error) {
-	words, err := s.book.Words(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	sections, err := s.book.Sections(ctx)
+	var words []book.Word
+	var sections []book.Section
+	var standings standings
+	err := concurrent.Run(ctx,
+		concurrent.IntoWith(&words, s.book.Words, ids),
+		concurrent.Into(&sections, s.book.Sections),
+		concurrent.Into(&standings, s.standings),
+	)
 	if err != nil {
 		return nil, err
 	}
 	affixes := make(map[int64]string, len(sections))
 	for _, section := range sections {
 		affixes[section.ID] = section.Affix
-	}
-	standings, err := s.standings(ctx)
-	if err != nil {
-		return nil, err
 	}
 	results := make([]SearchResult, 0, len(words))
 	for _, word := range words {
@@ -789,12 +791,12 @@ type standings struct {
 }
 
 func (s *Service) standings(ctx context.Context) (standings, error) {
-	cards, err := s.store.cards(ctx)
-	if err != nil {
-		return standings{}, err
-	}
-	known, err := s.store.knownWordIDs(ctx)
-	return standings{cards: cards, known: known, today: s.Today()}, err
+	found := standings{today: s.Today()}
+	err := concurrent.Run(ctx,
+		concurrent.Into(&found.cards, s.store.cards),
+		concurrent.Into(&found.known, s.store.knownWordIDs),
+	)
+	return found, err
 }
 
 func (s standings) of(word book.Word) WordProgress {

@@ -9,6 +9,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
 const (
@@ -33,11 +35,12 @@ func (s *Store) addStorySentences(ctx context.Context, words []Word) error {
 	if len(words) == 0 {
 		return nil
 	}
-	stories, err := s.readStories(ctx)
-	if err != nil {
-		return err
-	}
-	finished, err := s.finishedEpisodes(ctx)
+	var stories *markedStories
+	var finished []int64
+	err := concurrent.Run(ctx,
+		concurrent.Into(&stories, s.readStories),
+		concurrent.Into(&finished, s.finishedEpisodes),
+	)
 	if err != nil {
 		return err
 	}
