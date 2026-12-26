@@ -98,7 +98,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           </div>
         ) : null}
         {learnedOnPage ? <p className="col-span-full px-5 pb-6 text-muted-foreground sm:px-8">這個單字你在書本第 {learnedOnPage} 頁學過，這裡又出現一次。</p> : null}
-        <section className="min-w-0 space-y-7 bg-field px-5 py-8 sideways:py-4 sm:px-8">
+        <section className="min-w-0 space-y-7 bg-field px-5 py-8 sideways:space-y-3 sideways:py-3 sm:px-8">
           {sentence && <SentencePrompt example={sentence} />}
           {sound && <SoundPrompt player={player} track={word.track} clip={sound} onShowWord={onShowWord} />}
           {hidesHeading && (
