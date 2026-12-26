@@ -41,10 +41,7 @@ func importSentences(ctx context.Context, tx pgx.Tx, sentences []ImportSentence)
 }
 
 func (s *Store) addNewSentences(ctx context.Context, words []Word) error {
-	headwords := make([]string, len(words))
-	for i, word := range words {
-		headwords[i] = word.Headword
-	}
+	headwords := headwordsOfWords(words)
 	rows, err := s.pool.Query(ctx, `SELECT headword, detail FROM new_sentences WHERE headword = ANY ($1)`, headwords)
 	if err != nil {
 		return fmt.Errorf("list new sentences: %w", err)

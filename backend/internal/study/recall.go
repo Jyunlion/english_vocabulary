@@ -46,19 +46,25 @@ func (s *Store) firmCount(ctx context.Context) (int, error) {
 	return count, nil
 }
 
-func (s *Store) gainsSince(ctx context.Context, since time.Time) (learned, firm int, err error) {
-	err = s.pool.QueryRow(ctx, `
+type gains struct {
+	learned int
+	firm    int
+}
+
+func (s *Store) gainsSince(ctx context.Context, since time.Time) (gains, error) {
+	var gained gains
+	err := s.pool.QueryRow(ctx, `
 		WITH first_reviews AS (
 			SELECT DISTINCT ON (word_id) word_id, coalesce(prior_stability, 0) AS stability_before
 			FROM reviews WHERE reviewed_on >= $1 ORDER BY word_id, reviewed_at
 		)
 		SELECT count(*) FILTER (WHERE introduced_on >= $1 AND last_reviewed_on IS NOT NULL),
 		       count(*) FILTER (WHERE stability >= $2 AND stability_before < $2)
-		FROM cards LEFT JOIN first_reviews USING (word_id)`, since, firmStability).Scan(&learned, &firm)
+		FROM cards LEFT JOIN first_reviews USING (word_id)`, since, firmStability).Scan(&gained.learned, &gained.firm)
 	if err != nil {
-		return 0, 0, fmt.Errorf("count recent gains: %w", err)
+		return gains{}, fmt.Errorf("count recent gains: %w", err)
 	}
-	return learned, firm, nil
+	return gained, nil
 }
 
 func (s *Store) lastFirstRecall(ctx context.Context) (time.Time, error) {

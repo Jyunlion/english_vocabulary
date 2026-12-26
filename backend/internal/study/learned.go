@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
 const (
@@ -74,25 +75,40 @@ type forgotten struct {
 }
 
 func (s *Service) Learned(ctx context.Context) (Learned, error) {
-	recent, err := s.store.recentlyIntroduced(ctx, recentLearningDays)
+	today := s.Today()
+	weekStart, recallStart := today.AddDate(0, 0, 1-latelyDays), today.AddDate(0, 0, 1-recallDays)
+	learned := Learned{Today: today.Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, ForgottenLately: []ForgottenWord{}, NearSynonyms: []WordProgress{}, Patterns: []WordProgress{}, WordForms: []WordProgress{}, Collocations: []WordProgress{}}
+	var recent []introduced
+	var often, lately []forgotten
+	var standings standings
+	var own [][2]int64
+	var settings settings
+	err := concurrent.Run(ctx,
+		concurrent.IntoWith(&recent, s.store.recentlyIntroduced, recentLearningDays),
+		concurrent.Into(&often, func(ctx context.Context) ([]forgotten, error) {
+			return s.store.oftenForgotten(ctx, oftenForgottenDays, oftenForgottenLimit)
+		}),
+		concurrent.Into(&lately, func(ctx context.Context) ([]forgotten, error) {
+			return s.store.forgottenSince(ctx, weekStart, forgottenForStories)
+		}),
+		concurrent.Into(&standings, s.standings),
+		concurrent.Into(&own, s.store.pairs),
+		concurrent.Into(&settings, s.store.settings),
+		concurrent.IntoWith(&learned.SectionsLately, s.store.sectionsLearnedSince, weekStart),
+		concurrent.Into(&learned.Recall, func(ctx context.Context) (Recall, error) { return s.store.recall(ctx, recallStart, today) }),
+		concurrent.Into(&learned.RecallBefore, func(ctx context.Context) (Recall, error) {
+			return s.store.recall(ctx, recallStart.AddDate(0, 0, -recallDays), recallStart.AddDate(0, 0, -1))
+		}),
+		concurrent.Into(&learned.FirmCount, s.store.firmCount),
+		concurrent.IntoWith(&learned.FirstWeek, s.store.firstWeek, today),
+		concurrent.Into(&learned.Upcoming, func(ctx context.Context) ([]DueDay, error) { return s.store.upcoming(ctx, today, upcomingDays) }),
+	)
 	if err != nil {
 		return Learned{}, err
 	}
-	often, err := s.store.oftenForgotten(ctx, oftenForgottenDays, oftenForgottenLimit)
-	if err != nil {
-		return Learned{}, err
-	}
-	weekStart := s.Today().AddDate(0, 0, 1-latelyDays)
-	lately, err := s.store.forgottenSince(ctx, weekStart, forgottenForStories)
-	if err != nil {
-		return Learned{}, err
-	}
-	forgottenCount := len(lately)
-	lately = lately[:min(forgottenCount, oftenForgottenLimit)]
-	cards, err := s.store.cards(ctx)
-	if err != nil {
-		return Learned{}, err
-	}
+	cards := standings.cards
+	learned.ForgottenCount = len(lately)
+	lately = lately[:min(len(lately), oftenForgottenLimit)]
 	ids := make([]int64, 0, len(recent)+len(often))
 	for _, word := range recent {
 		ids = append(ids, word.WordID)
@@ -109,13 +125,22 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	slices.SortFunc(reviewed, func(a, b int64) int {
 		return cmp.Or(cards[b].LastReviewedOn.Compare(*cards[a].LastReviewedOn), cmp.Compare(a, b))
 	})
-	own, err := s.store.pairs(ctx)
-	if err != nil {
-		return Learned{}, err
-	}
 	own = pairsAmong(reviewed, own)
 	unpaired := slices.DeleteFunc(slices.Clone(reviewed), func(id int64) bool { return len(partnersOf(id, own)) > 0 })
-	found, err := s.book.LookalikePairs(ctx, slices.Concat(ids, unpaired), unpaired, lookalikePairLimit)
+	var found [][2]int64
+	var nearSynonyms, withPatterns, withForms, withCollocations []int64
+	among := func(target *[]int64, find func(context.Context, []int64, int) ([]int64, error), limit int) concurrent.Task {
+		return concurrent.Into(target, func(ctx context.Context) ([]int64, error) { return find(ctx, reviewed, limit) })
+	}
+	err = concurrent.Run(ctx,
+		concurrent.Into(&found, func(ctx context.Context) ([][2]int64, error) {
+			return s.book.LookalikePairs(ctx, slices.Concat(ids, unpaired), unpaired, lookalikePairLimit)
+		}),
+		among(&nearSynonyms, s.book.NearSynonymsAmong, nearSynonymLimit),
+		among(&withPatterns, s.book.WordsWithPatterns, exerciseLimit),
+		among(&withForms, s.book.WordsWithForms, exerciseLimit),
+		among(&withCollocations, s.book.WordsWithCollocations, exerciseLimit),
+	)
 	if err != nil {
 		return Learned{}, err
 	}
@@ -123,27 +148,7 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, pair := range pairs {
 		ids = append(ids, pair[:]...)
 	}
-	nearSynonyms, err := s.book.NearSynonymsAmong(ctx, reviewed, nearSynonymLimit)
-	if err != nil {
-		return Learned{}, err
-	}
-	withPatterns, err := s.book.WordsWithPatterns(ctx, reviewed, exerciseLimit)
-	if err != nil {
-		return Learned{}, err
-	}
-	withForms, err := s.book.WordsWithForms(ctx, reviewed, exerciseLimit)
-	if err != nil {
-		return Learned{}, err
-	}
-	withCollocations, err := s.book.WordsWithCollocations(ctx, reviewed, exerciseLimit)
-	if err != nil {
-		return Learned{}, err
-	}
 	ids = slices.Concat(ids, nearSynonyms, withPatterns, withForms, withCollocations)
-	standings, err := s.standings(ctx)
-	if err != nil {
-		return Learned{}, err
-	}
 	words, err := s.book.Words(ctx, ids)
 	if err != nil {
 		return Learned{}, err
@@ -152,7 +157,6 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, word := range words {
 		progress[word.ID] = standings.of(word)
 	}
-	learned := Learned{Today: s.Today().Format(time.DateOnly), ForgottenCount: forgottenCount, Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, ForgottenLately: []ForgottenWord{}, NearSynonyms: []WordProgress{}, Patterns: []WordProgress{}, WordForms: []WordProgress{}, Collocations: []WordProgress{}}
 	for _, word := range recent {
 		date := word.On.Format(time.DateOnly)
 		if last := len(learned.Days) - 1; last < 0 || learned.Days[last].Date != date {
@@ -167,9 +171,6 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, word := range lately {
 		learned.ForgottenLately = append(learned.ForgottenLately, ForgottenWord{WordProgress: progress[word.WordID], Times: word.Times})
 	}
-	if learned.SectionsLately, err = s.store.sectionsLearnedSince(ctx, weekStart); err != nil {
-		return Learned{}, err
-	}
 	learned.Lookalikes = lookalikeWords(pairs, progress)
 	for _, id := range nearSynonyms {
 		learned.NearSynonyms = append(learned.NearSynonyms, progress[id])
@@ -182,26 +183,6 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	}
 	for _, id := range withCollocations {
 		learned.Collocations = append(learned.Collocations, progress[id])
-	}
-	recallStart := s.Today().AddDate(0, 0, 1-recallDays)
-	if learned.Recall, err = s.store.recall(ctx, recallStart, s.Today()); err != nil {
-		return Learned{}, err
-	}
-	if learned.RecallBefore, err = s.store.recall(ctx, recallStart.AddDate(0, 0, -recallDays), recallStart.AddDate(0, 0, -1)); err != nil {
-		return Learned{}, err
-	}
-	if learned.FirmCount, err = s.store.firmCount(ctx); err != nil {
-		return Learned{}, err
-	}
-	if learned.FirstWeek, err = s.store.firstWeek(ctx, s.Today()); err != nil {
-		return Learned{}, err
-	}
-	if learned.Upcoming, err = s.store.upcoming(ctx, s.Today(), upcomingDays); err != nil {
-		return Learned{}, err
-	}
-	settings, err := s.store.settings(ctx)
-	if err != nil {
-		return Learned{}, err
 	}
 	learned.Upcoming = inRounds(learned.Upcoming, settings.reviewsPerRound)
 	return learned, nil

@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
 const foreignKeyViolation = "23503"
@@ -160,34 +162,14 @@ func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read words: %w", err)
 	}
-	if err := s.addStorySentences(ctx, words); err != nil {
-		return nil, err
+	additions := []concurrent.Task{}
+	for _, add := range []func(context.Context, []Word) error{
+		s.addStorySentences, s.addOwnSentences, s.addNewSentences, s.addPatterns, s.addWordForms,
+		s.addNearSynonyms, s.addMixUps, s.addOrigins, s.addFrequencies, s.addRelatedMeanings,
+	} {
+		additions = append(additions, func(ctx context.Context) error { return add(ctx, words) })
 	}
-	if err := s.addOwnSentences(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addNewSentences(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addPatterns(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addWordForms(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addNearSynonyms(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addMixUps(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addOrigins(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addFrequencies(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addRelatedMeanings(ctx, words); err != nil {
+	if err := concurrent.Run(ctx, additions...); err != nil {
 		return nil, err
 	}
 	slices.SortFunc(words, func(a, b Word) int {

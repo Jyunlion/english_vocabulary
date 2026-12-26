@@ -84,10 +84,7 @@ func (s *Store) WordsWithForms(ctx context.Context, wordIDs []int64, limit int) 
 }
 
 func (s *Store) addWordForms(ctx context.Context, words []Word) error {
-	headwords := make([]string, len(words))
-	for i, word := range words {
-		headwords[i] = word.Headword
-	}
+	headwords := headwordsOfWords(words)
 	rows, err := s.pool.Query(ctx, `SELECT headword, detail FROM word_forms WHERE headword = ANY ($1)`, headwords)
 	if err != nil {
 		return fmt.Errorf("list word forms: %w", err)

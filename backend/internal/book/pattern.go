@@ -115,10 +115,7 @@ func (s *Store) addPatterns(ctx context.Context, words []Word) error {
 }
 
 func (s *Store) patternsOf(ctx context.Context, table string, words []Word) (map[string]*Pattern, error) {
-	headwords := make([]string, len(words))
-	for i, word := range words {
-		headwords[i] = word.Headword
-	}
+	headwords := headwordsOfWords(words)
 	rows, err := s.pool.Query(ctx, `SELECT headword, detail FROM `+table+` WHERE headword = ANY ($1)`, headwords)
 	if err != nil {
 		return nil, fmt.Errorf("list %s: %w", table, err)

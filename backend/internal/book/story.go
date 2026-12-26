@@ -41,7 +41,8 @@ func (s *Store) addStorySentences(ctx context.Context, words []Word) error {
 	if err != nil {
 		return err
 	}
-	for i, word := range words {
+	for i := range words {
+		word := &words[i]
 		var found, episodes []StorySentence
 		for _, sentence := range stories.sentences[strings.ToLower(word.Headword)] {
 			if !sentence.IsEpisode {
@@ -50,14 +51,14 @@ func (s *Store) addStorySentences(ctx context.Context, words []Word) error {
 				episodes = append(episodes, sentence)
 			}
 		}
-		words[i].EpisodesRead = fromOtherReadings(episodes, 0)
+		word.EpisodesRead = fromOtherReadings(episodes, 0)
 		if len(found) == 0 {
 			continue
 		}
 		next := max(0, slices.IndexFunc(found, func(sentence StorySentence) bool { return sentence.Page >= word.Page }))
-		words[i].Story = &found[next]
-		words[i].LaterStories = fromOtherReadings(found[next+1:], found[next].ReadingID)
-		words[i].StoryIDs = readingIDsOf(found)
+		word.Story = &found[next]
+		word.LaterStories = fromOtherReadings(found[next+1:], found[next].ReadingID)
+		word.StoryIDs = readingIDsOf(found)
 	}
 	return nil
 }
