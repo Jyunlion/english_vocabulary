@@ -6,6 +6,7 @@ import { QueryState } from '@/components/query-state'
 import { SaveWord } from '@/components/word/save-word'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordPartsGuide } from '@/components/word/word-parts-guide'
+import { commonWordsMeaning } from '@/lib/common-words'
 import { dictionaryForm, meaningOf, useGlosses } from '@/lib/glosses'
 import { chineseCharacters } from '@/lib/similar-meanings'
 import { closestSpellings } from '@/lib/typos'
@@ -30,6 +31,8 @@ export function SearchResults({ text }: { text: string }) {
   const glosses = useGlosses()
   const plainMeaning = meaningOf(glosses, settled.trim())
   const closest = useMemo(() => closestSpellings(Object.keys(glosses), settled), [glosses, settled])
+  const sameMeaning = useMemo(() => commonWordsMeaning(glosses, settled), [glosses, settled])
+  const asksInChinese = chineseCharacters(settled).size > 0
   const results = useQuery(searchQuery(settled))
   return (
     <QueryState query={results}>
@@ -37,7 +40,7 @@ export function SearchResults({ text }: { text: string }) {
         const isCommonWord = plainMeaning !== null && (similar || found.length === 0)
         const words = isCommonWord ? [] : found
         const isMisspelt = !isCommonWord && (similar || found.length === 0)
-        const suggested = isMisspelt ? closest.filter((spelling) => !found.some(({ headword }) => headword.toLowerCase() === spelling)) : []
+        const suggested = isMisspelt ? (asksInChinese ? sameMeaning : closest).filter((spelling) => !found.some(({ headword }) => headword.toLowerCase() === spelling)) : []
         return (
           <>
             {asksAboutParts && <WordPartsGuide opens="always" />}
@@ -67,9 +70,9 @@ export function SearchResults({ text }: { text: string }) {
             )}
             <p role="status">
               {isCommonWord && `「${settled.trim()}」不是這本書的單字，一般的意思是：${plainMeaning}`}
-              {suggested.length > 0 && `找不到「${settled}」，拼法接近的常用字：`}
+              {suggested.length > 0 && (asksInChinese ? `這本書沒有「${settled}」，意思裡有的常用字：` : `找不到「${settled}」，拼法接近的常用字：`)}
               {!asksAboutParts && !isCommonWord && suggested.length === 0 && words.length === 0 && sections.length + groups.length + stories.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或換個意思找。`}
-              {similar && !isCommonWord && suggested.length === 0 && `找不到「${settled}」，${chineseCharacters(settled).size > 0 ? '意思' : '拼法'}接近的有：`}
+              {similar && !isCommonWord && suggested.length === 0 && `找不到「${settled}」，${asksInChinese ? '意思' : '拼法'}接近的有：`}
               {!similar && words.length > 0 && words.length < maxResults && `找到 ${words.length} 個單字。`}
               {!similar && words.some(({ headword }, index) => words.findIndex((word) => word.headword === headword) < index) && '同一個單字在書裡不只出現一次時，每一處都列出來。'}
               {words.length >= maxResults && `先列出 ${maxResults} 個，多打幾個字可以縮小範圍。`}
@@ -97,7 +100,7 @@ export function SearchResults({ text }: { text: string }) {
                     </li>
                   ))}
                 </ul>
-                {words.length > 0 && <p>這本書裡拼法接近的單字：</p>}
+                {words.length > 0 && <p>這本書裡{asksInChinese ? '意思' : '拼法'}接近的單字：</p>}
               </>
             )}
             {words.length > 0 && (
