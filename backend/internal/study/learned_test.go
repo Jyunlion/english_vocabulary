@@ -109,6 +109,26 @@ func TestLearnedTellsWhatTheLastSevenDaysBrought(t *testing.T) {
 	}
 }
 
+func TestRecentGainsLeaveOutWordsNotRecalledYetOrKnownBefore(t *testing.T) {
+	f := newFixture(t, 3)
+	items := f.queue()
+	f.markKnown(items[0].Word.ID)
+	f.introduce(items[1].Word.ID)
+	if got := f.learned().SectionsLately; len(got) != 0 {
+		t.Fatalf("got %+v before any new word was recalled", got)
+	}
+	if got := f.summary().WeekLearned; got != 0 {
+		t.Fatalf("got %d words learned before any new word was recalled", got)
+	}
+	f.review(items[1].Word.ID, study.Recalled)
+	if got := f.learned().SectionsLately; len(got) != 1 || got[0].Count != 1 {
+		t.Fatalf("got %+v after one was recalled", got)
+	}
+	if got := f.summary().WeekLearned; got != 1 {
+		t.Fatalf("got %d words learned after one was recalled", got)
+	}
+}
+
 func nearSynonyms(headwords ...string) book.ImportNearSynonyms {
 	group := book.ImportNearSynonyms{}
 	for _, headword := range headwords {
