@@ -85,6 +85,7 @@ type Summary struct {
 	MonthFirm          int           `json:"monthFirm"`
 	Overcame           []Overcome    `json:"overcame"`
 	RecalledAgain      RecalledAgain `json:"recalledAgain"`
+	FirstWeek          *Recall       `json:"firstWeek,omitempty"`
 	ForgottenCount     int           `json:"forgottenCount"`
 	DaysToFinish       int           `json:"daysToFinish"`
 	ActiveLately       int           `json:"activeLately"`
@@ -417,6 +418,11 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	}
 	if summary.RecalledAgain, err = s.store.recalledAgainOn(ctx, p.today); err != nil {
 		return Summary{}, err
+	}
+	if looksBackToday(len(active)) && len(studyDays) > 0 {
+		if summary.FirstWeek, err = s.store.firstWeekRecall(ctx); err != nil {
+			return Summary{}, err
+		}
 	}
 	often, err := s.store.oftenForgotten(ctx, oftenForgottenDays, oftenForgottenLimit)
 	if err != nil {
