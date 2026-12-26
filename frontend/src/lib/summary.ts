@@ -46,6 +46,7 @@ export type Summary = {
   latelyDays: number
   daysToFinish: number
   daysToFinishAtPace: number
+  daysSavedByReviews?: number
   daysToCatchUp?: number
   targetDate?: string
   daysPerWeek?: number
@@ -206,6 +207,14 @@ export function finishEstimate({ date, newPerDay, daysToFinish, notIntroduced }:
 export function finishAtRecentPace({ newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace }: Summary) {
   if (newPerDay === 0 || notIntroduced === 0 || daysToFinish >= daysToFinishAtPace * nearlyAsPlanned || daysToFinishAtPace >= farthestProjectedDay) return null
   return `大約還要 ${roughTime(daysToFinishAtPace)}才會學完`
+}
+
+const fewestDaysSaved = 30
+const fewestShareSaved = 0.1
+
+export function describeMoreReviews({ daysToFinishAtPace, daysSavedByReviews = 0, reviewsPerRound }: Summary) {
+  if (daysSavedByReviews < fewestDaysSaved || daysSavedByReviews < daysToFinishAtPace * fewestShareSaved) return null
+  return `每輪複習改成 ${reviewsPerRound + 10} 個的話，大約早 ${roughly(daysSavedByReviews)}學完。`
 }
 
 export function isSlowedByReviews({ newPerDay, daysToFinish, notIntroduced }: Summary) {

@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/open-spaced-repetition/go-fsrs/v4"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
@@ -22,6 +21,9 @@ const (
 	worstMemoryQuality   = 0.7
 	steadyFromDay        = 60
 	steadyDays           = 30
+	moreReviews          = 10
+	mostReviewsPerRound  = 50
+	noticeablyLater      = 1.15
 )
 
 type projection struct {
@@ -168,6 +170,18 @@ func (p projection) daysToFinish() int {
 	return p.forecast().daysToFinish
 }
 
+func (p projection) daysSavedByReviews(daysToFinish int) int {
+	p.settings.reviewsPerRound += moreReviews
+	if p.settings.reviewsPerRound > mostReviewsPerRound || daysToFinish >= farthestProjectedDay || !p.isSlowed(daysToFinish) {
+		return 0
+	}
+	return max(daysToFinish-p.daysToFinish(), 0)
+}
+
+func (p projection) isSlowed(daysToFinish int) bool {
+	return p.settings.newPerDay > 0 && float64(daysToFinish) > noticeablyLater*float64(p.unseen)/float64(p.settings.newPerDay)
+}
+
 func (p projection) forecast() forecast {
 	projected := forecast{daysToFinish: farthestProjectedDay, daysToCatchUp: farthestProjectedDay, unseenByTarget: p.unseen}
 	hasFinished := p.unseen == 0
@@ -283,6 +297,6 @@ func (c card) overdue(today time.Time) float64 {
 
 func (c card) recallChance(today time.Time) float64 {
 	elapsed := float64(max(0, daysBetween(*c.LastReviewedOn, today)))
-	params := fsrs.DefaultParam()
+	params := memoryModel
 	return params.ForgettingCurve(elapsed, math.Max(c.Stability, 0.1))
 }
