@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient, type Query, type UseQueryResult } from '@tanstack/react-query'
+import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { ApiError, isUnreachable } from '@/lib/api'
 import { forgetRounds } from '@/lib/kept-today'
@@ -11,6 +12,7 @@ const slowAfterMs = 8000
 
 export function QueryState<T>({ query, children }: Props<T>) {
   const unreachable = query.isError && isUnreachable(query.error)
+  const isGone = query.error instanceof ApiError && query.error.status === 404
   const isBroken = query.isError && !(query.error instanceof ApiError)
   useReconnect(unreachable, () => void query.refetch())
 
@@ -37,9 +39,15 @@ export function QueryState<T>({ query, children }: Props<T>) {
       <div role="alert" className="space-y-4">
         <p>{isBroken ? '這一頁打不開，評分過的單字都還在。' : query.error.message}</p>
         {unreachable && <p>連上後這一頁會自動載入。</p>}
-        <Button variant="outline" size="lg" className="h-12" onClick={retry}>
-          再試一次
-        </Button>
+        {isGone ? (
+          <Button asChild variant="outline" size="lg" className="h-12">
+            <Link to="/">回今天</Link>
+          </Button>
+        ) : (
+          <Button variant="outline" size="lg" className="h-12" onClick={retry}>
+            再試一次
+          </Button>
+        )}
       </div>
     )
   }

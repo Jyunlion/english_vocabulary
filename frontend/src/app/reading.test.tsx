@@ -117,6 +117,14 @@ test('an extra reading is offered once its words are learned, until it is finish
   expect(screen.getByRole('link', { name: /Two Pens/ })).toHaveAttribute('href', '/readings/2/practice')
 })
 
+test('an article that is no longer there leads back instead of asking to try again', async () => {
+  replies['GET /api/readings/9'] = [{ status: 404, body: { detail: '找不到這個內容。' } }]
+  open('/readings/9')
+  expect(await screen.findByText('找不到這個內容。')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '回今天' })).toHaveAttribute('href', '/')
+  expect(screen.queryByRole('button', { name: '再試一次' })).not.toBeInTheDocument()
+})
+
 test('the serial goes on with the next episode, then tells how many words are left until the one after it', async () => {
   const episode = (id: number, number: number, page: number, finished: boolean) => ({ id, title: `The Lamp ${number}`, translation: `燈 ${number}：門（連載）`, page, extra: true, own: false, finished, wordsLeft: id === 12 ? 7 : 0 })
   const paragraphs = [{ text: 'A door closed.', translation: '門關上了。', focus: [] }]
