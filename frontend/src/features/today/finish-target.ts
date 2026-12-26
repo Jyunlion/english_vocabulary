@@ -20,6 +20,19 @@ export function describeChange({ newPerDay, reviewsPerRound }: Change) {
   return [newPerDay !== undefined && `每天新單字改成 ${newPerDay} 個`, reviewsPerRound !== undefined && `每輪複習改成 ${reviewsPerRound} 個`].filter(Boolean).join('、')
 }
 
+const smallestRound: Pair = { newPerDay: 5, reviewsPerRound: 20 }
+const enoughActiveDays = 7
+const mostlyUnfinished = 0.8
+
+export function smallerRound({ activeLately, unfinishedLately = 0, newPerDay, reviewsPerRound }: Summary): Change | null {
+  if (activeLately < enoughActiveDays || unfinishedLately < activeLately * mostlyUnfinished) return null
+  const change = {
+    ...(newPerDay > smallestRound.newPerDay && { newPerDay: smallestRound.newPerDay }),
+    ...(reviewsPerRound > smallestRound.reviewsPerRound && { reviewsPerRound: smallestRound.reviewsPerRound }),
+  }
+  return Object.keys(change).length > 0 ? change : null
+}
+
 export function describeTarget({ newPerDay, reviewsPerRound, both }: FinishOptions, summary: Pick<Summary, 'date' | 'newPerDay' | 'wordCount'>, target: string): { text: string; change?: Change } {
   const day = shortDate(target)
   const finishesInTime = ({ days }: { days: number }) => days > 0 && days < daysUntil(summary.date, target)

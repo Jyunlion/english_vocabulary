@@ -9,7 +9,7 @@ import { minutesFor } from '@/lib/pace'
 import { targetDateOf } from '@/lib/target-date'
 import { describeJourney, describeMoreReviews, describeRecentDays, describeRecentGains, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, wordsLeft, type Summary } from '@/lib/summary'
 import { FinishComparison } from './finish-comparison'
-import { describeTimeLeft, shortDate, type Change } from './finish-target'
+import { describeChange, describeTimeLeft, shortDate, smallerRound, type Change } from './finish-target'
 import { useShareTargetDate } from './use-exam-plan'
 
 const newPerDayChoices = [0, 5, 10, 15, 20, 30]
@@ -99,18 +99,29 @@ function DailyAmount({ summary }: { summary: Summary }) {
   const hasNewWords = summary.notIntroduced > 0
   const newWords = Math.min(newPerDay, summary.notIntroduced)
   const target = targetDateOf(summary)
+  const smaller = smallerRound(summary)
   return (
     <details className="group/fold mt-5 border-y" onToggle={(event) => setIsOpen(event.currentTarget.open)}>
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
         <span className="flex-1">
           <span className="block group-open/fold:font-bold">{hasNewWords && target > summary.date ? `調整每天的份，看 ${shortDate(target)} 前學不學得完` : '調整每天的份'}</span>
           <span className="block text-muted-foreground group-open/fold:hidden">
-            {hasNewWords && `每天新單字 ${newPerDay} 個，`}每輪複習 {reviewsPerRound} 個
+            {hasNewWords && `每天新單字 ${newPerDay} 個，`}每輪複習 {reviewsPerRound} 個{smaller && '。最近多半只做一部分，可以調少'}
           </span>
         </span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
       </summary>
       <div className="pt-2 pb-5">
+        {smaller && (
+          <div className="mb-6">
+            <p>
+              最近多半只做一部分。{describeChange(smaller)}的話，一輪大約 {minutesFor((smaller.reviewsPerRound ?? reviewsPerRound) + (smaller.newPerDay ?? newPerDay) * 2)} 分鐘，比較容易做完；照最近做的份量，學完整本的時間差不多。
+            </p>
+            <Button variant="outline" className="mt-3 h-12 text-base" disabled={save.isPending} onClick={() => save.mutate(smaller)}>
+              改成這樣
+            </Button>
+          </div>
+        )}
         <div className="flex flex-wrap gap-x-8 gap-y-3">
           {hasNewWords && (
             <CountSelect id="new-per-day" label="每天新單字" value={newPerDay} choices={newPerDayChoices} onChange={(count) => save.mutate({ newPerDay: count })} />
