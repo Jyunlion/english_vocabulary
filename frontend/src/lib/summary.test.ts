@@ -110,6 +110,8 @@ test('after the last word the backlog says how soon it is gone and how light it 
   const finished = { ...base, notIntroduced: 0, reviewsPerRound: 40, daysToCatchUp: 6, dueTomorrow: 138, finished: { date: '2026-12-22', activeDays: 371, steadyReviews: 18 } }
   expect(describeBacklog(finished)).toBe('今天最該複習的都做完了，可以休息了。其他的之後會輪到，不用一次補完，每天做一輪，大約 6 天後就不會再積著。複習會越來越少，照推算兩三個月後每天大約 18 個。')
   expect(describeLaterReviews({ ...finished, reviewsPerRound: 15 })).toBeNull()
+  expect(describeLaterReviews({ ...finished, date: '2027-03-21' })).toContain('越來越少')
+  expect(describeLaterReviews({ ...finished, date: '2027-03-22' })).toBe('之後每天大約 18 個，就能一直記得整本書。')
   expect(reviewsTomorrow(finished)).toBe(40)
   expect(reviewsTomorrow({ ...finished, dueTomorrow: 7 })).toBe(7)
 })
