@@ -65,7 +65,7 @@ test('the round loaded earlier today shows while the server is still waking up',
 })
 
 test('a finished day still opens without a connection', async () => {
-  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, introducedToday: 10 } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: studyDay(), reviewsDue: 0, reviewsInRound: 0, introducedToday: 10 } }]
   const first = open('/')
   await screen.findByRole('heading', { name: '今天的份做完了' })
   first.unmount()
@@ -107,7 +107,7 @@ test('an article sent without a connection says that it is kept here', async () 
 })
 
 test('a finished day does not ask for more when opened offline', async () => {
-  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 18, reviewsInRound: 18, roundFinished: true, reviewedToday: 40 } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: studyDay(), reviewsDue: 18, reviewsInRound: 18, roundFinished: true, reviewedToday: 40 } }]
   open('/')
   await screen.findByRole('heading', { name: '今天的一輪做完了' })
   await vi.waitFor(() => expect(localStorage.getItem('study-round')).toContain('refillable'))
@@ -132,6 +132,19 @@ test('a page left open since yesterday offers the new day when there is no conne
   expect(await screen.findByText(/現在連不上/)).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: '今天的一輪做完了' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: '再做一輪' })).not.toBeInTheDocument()
+})
+
+test('an answer about yesterday that arrives after the day has changed does not count as today', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-04', reviewsDue: 18, reviewsInRound: 18, roundFinished: true, reviewedToday: 40 } }]
+  replies['GET /api/queue'] = [{ status: 200, body: { date: '2026-03-04', items: [], learnedToday: 0, recalledToday: 40, spare: [], knownToday: 0 } }]
+  open('/')
+  await screen.findByRole('heading', { name: '今天的一輪做完了' })
+  await vi.waitFor(() => expect(localStorage.getItem('study-round')).toContain('2026-03-04'))
+  cleanup()
+  keep('tomorrow-round', startSession({ date: studyDay(), items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }))
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
+  open('/')
+  expect(await screen.findByRole('heading', { name: '現在連不上，還是可以學' })).toBeInTheDocument()
 })
 
 test('texts, their practice and the search work offline without being opened before', async () => {

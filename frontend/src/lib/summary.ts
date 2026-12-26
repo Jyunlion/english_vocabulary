@@ -62,7 +62,7 @@ const storageKey = 'summary'
 async function fetchSummary() {
   const summary = await savedFirst(() => api<Summary>('/summary'))
   if (summary.timeZone) rememberTimeZone(summary.timeZone)
-  keep(storageKey, summary)
+  keep(storageKey, summary, summary.date)
   return summary
 }
 
