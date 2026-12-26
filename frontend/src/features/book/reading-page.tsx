@@ -42,12 +42,16 @@ function originOf(from = '') {
   return origins[from] ?? { to: '/book', label: '全書' }
 }
 
+function isLaterEpisode(reading: Reading) {
+  return isEpisode(reading) && episodeOf(reading) > 1
+}
+
 export function ReadingPage() {
   const { readingId = '' } = useParams()
   const { state } = useLocation() as { state: ReadingOrigin | null }
   const back = originOf(state?.from)
   const reading = useReading(readingId)
-  const loading = [useReadingWords(readingId), useGlossList(), useReadings()]
+  const loading = [useReadingWords(readingId), useGlossList(), useReadings(reading.data !== undefined && isLaterEpisode(reading.data))]
   return (
     <>
       <BackLink to={back.to} label={back.label} />
@@ -112,7 +116,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
         {title}
       </h1>
       {translation && <p className="mt-2 text-lg">{translation}</p>}
-      {isEpisode(reading) && episodeOf(reading) > 1 && <PreviousEpisode episode={reading} />}
+      {isLaterEpisode(reading) && <PreviousEpisode episode={reading} />}
       <p className="mt-2 text-muted-foreground">{hasBookWords(reading) ? `${origin}點有底線的單字看意思，再展開有完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && (own ? '其他的字也可以點，常用的字會有簡單的意思。' : '其他的字也可以點，看簡單的意思。')}</p>
       {learnedCount > 0 && <p className="mt-2 text-lg">這篇有 {learnedCount} 個你學過的單字{notLearned.size > 0 && '，虛線的還沒學到'}。</p>}
       <ForgottenWords readingId={id} title="這兩週忘過的：" onLookup={(headword) => lookUp(headword)} className="mt-4" />
