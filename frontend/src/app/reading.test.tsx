@@ -709,3 +709,19 @@ test('a story whose questions are half answered is listed once', async () => {
   expect(screen.getAllByRole('link', { name: /Story 2/ })).toHaveLength(1)
   expect(screen.queryByRole('heading', { name: '上次還沒讀完的' })).not.toBeInTheDocument()
 })
+
+test('a quiz answered wrong comes back before the day is done, and can wait until tomorrow', async () => {
+  const before = new Date(Date.parse(summary.date) - 3 * 86_400_000).toISOString().slice(0, 10)
+  const story = (id: number, title: string, rest = {}) => ({ id, title, translation: '一篇短文', page: 1, extra: true, own: false, finished: false, ...rest })
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 3 } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [story(1, 'First Rain'), story(2, 'Old Bridge', { finished: true, missedOn: before, questionsMissed: 1 })] } }]
+  const page = open('/')
+  expect(await screen.findByRole('link', { name: /Old Bridge.*閱讀測驗上次錯了 1 題/ })).toHaveAttribute('href', '/readings/2/questions')
+  expect(screen.queryByRole('link', { name: /First Rain/ })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '今天先不做' }))
+  expect(screen.getByRole('link', { name: /First Rain/ })).toBeInTheDocument()
+  page.unmount()
+  open('/')
+  expect(await screen.findByRole('link', { name: /First Rain/ })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /Old Bridge/ })).not.toBeInTheDocument()
+})

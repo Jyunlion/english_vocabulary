@@ -122,7 +122,9 @@ export function storiesNamed(readings: ReadingTitle[], text: string) {
 export const daysBeforeRedoing = 3
 const dayMs = 86_400_000
 
-export function missedPassage(readings: ReadingTitle[], today: string) {
+export type MissedPassage = { id: number; title: string; kind: string; missed: number; unit: string; path: string }
+
+export function missedPassage(readings: ReadingTitle[], today: string): MissedPassage | undefined {
   const [longest] = readings
     .flatMap((reading) => (reading.missedOn && Date.parse(today) - Date.parse(reading.missedOn) >= daysBeforeRedoing * dayMs ? [{ ...reading, missedOn: reading.missedOn }] : []))
     .toSorted((a, b) => a.missedOn.localeCompare(b.missedOn))
