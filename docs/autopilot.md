@@ -127,6 +127,10 @@
 | 559 | 學習體驗 | 功能 | 身為常常只有五分鐘的人，我想每次都學得到幾個新單字。驗收：每複習 10 個穿插 3 個，中途離開接得回來 | 高 | 中 | 完成 | [PR 262](https://github.com/Jyunlion/english_vocabulary/pull/262) |
 | 560 | 學習體驗 | 修正 | 身為常常沒做完的人，我想看到可信的學完日期。驗收：每天做 20 步的模擬，推算和實際差不到一成 | 高 | 中 | 完成 | [PR 263](https://github.com/Jyunlion/english_vocabulary/pull/263) |
 | 561 | 延伸內容 | 修正 | 短文裡沒有底線的字如果是書裡的單字，不再請人另外加入練習；換一種練習後，連載的下一集仍找得到 | 中 | 低 | 完成 | [PR 264](https://github.com/Jyunlion/english_vocabulary/pull/264) |
+| 562 | 學習體驗 | 改善 | 只做一部分的日子，說明不要像在責備 | 低 | 低 | 完成 | [PR 265](https://github.com/Jyunlion/english_vocabulary/pull/265) |
+| 563 | 維運與品質 | 測試 | PR 251 到 264 整份審查；用上線版的資料演練升級到 PR 264，換程式前舊版照常運作 | 高 | 低 | 不用改 | 沒有找到問題，備份檔逐字相同 |
+| 564 | 學習體驗 | 改善 | 新單字穿插在複習之間，要一眼看得出是新單字，不是答案自己翻開 | 中 | 低 | 完成 | [PR 266](https://github.com/Jyunlion/english_vocabulary/pull/266) |
+| 565 | 學習體驗 | 功能 | 身為常常只有五分鐘的人，我想把一輪改小，每天都有做完的時候。驗收：八成以上的日子沒做完才提議，學完的時間差不多 | 中 | 低 | 完成 | [PR 267](https://github.com/Jyunlion/english_vocabulary/pull/267) |
 
 ### 評估後不做的
 再想到同樣的點子時，先看當時的理由。
@@ -181,7 +185,7 @@
 | 2026-12-23 | 第二次自主開發：#170 到 #239，PR 105 到 139 | 2026-12-23 上線（[PR 141](https://github.com/Jyunlion/english_vocabulary/pull/141)） |
 | 2026-12-24 起 | 第三次自主開發：#240 起，PR 144 起 | 2026-12-25 上線（[PR 193](https://github.com/Jyunlion/english_vocabulary/pull/193)） |
 | 2026-12-25 | 第四次自主開發：#402 到 #490，PR 194 到 224 | 第 51 到 72 批完成，還沒上線 |
-| 2026-12-26 起 | 第五次自主開發：#491 起，PR 225 起 | 進行中，第 95 批完成 |
+| 2026-12-26 起 | 第五次自主開發：#491 起，PR 225 起 | 進行中，第 97 批完成 |
 
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
