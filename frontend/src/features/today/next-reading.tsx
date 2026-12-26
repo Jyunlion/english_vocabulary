@@ -5,17 +5,18 @@ import { Button } from '@/components/ui/button'
 import { useReadings } from '@/features/book/api'
 import { forgetStarted, startedReading } from '@/features/book/reading-place'
 import { AwaitedEpisode } from '@/features/book/awaited-episode'
-import { afterPassing, episodeOf, isEpisode, keepPassedStories, nextStory, passedStories, suggestedStories } from '@/features/book/stories'
+import { afterPassing, episodeOf, isEpisode, keepPassedStories, missedPassage, nextStory, passedStories, suggestedStories } from '@/features/book/stories'
 import { isAnswering } from '@/features/learned/kept-questions'
 import { forget, keep, kept } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
 import { inRound, type Summary } from '@/lib/summary'
 import { episodeOffer, usePassedOffers } from './practice-offers'
-import { StoryLink } from './story-link'
+import { PassageLink, StoryLink } from './story-link'
 import { TodayPractices } from './today-practices'
 
 const suggestedKey = 'suggested-story'
 const passedEpisodeKey = 'passed-episode'
+const passedPassageKey = 'passed-passage'
 
 function useReadingsAfterSaving() {
   const queryClient = useQueryClient()
@@ -36,13 +37,17 @@ export function NextReading({ summary }: { summary: Summary }) {
   const [passed, setPassed] = useState(passedStories)
   const offered = (readings ?? []).filter(({ id }) => !isAnswering(id))
   const isOfferPassed = usePassedOffers().includes(episodeOffer)
-  const isEpisodeOffered = !isOfferPassed && (inRound(summary) === 0 || summary.roundFinished)
+  const isRoundOver = inRound(summary) === 0 || summary.roundFinished
+  const isEpisodeOffered = !isOfferPassed && isRoundOver
   const stories = suggestedStories(offered, summary).filter((story) => !isEpisode(story) || !(isEpisodeOffered || story.id === kept<number>(passedEpisodeKey)))
   const [startedId, setStartedId] = useState(startedReading)
   const started = offered.find(({ id, finished }) => id === startedId && !finished)
   const upcoming = nextStory(stories, passed)
   const suggested = upcoming && isEpisode(upcoming) ? upcoming : (stories.find(({ id }) => id === kept<number>(suggestedKey)) ?? upcoming)
   const next = started ?? suggested
+  const due = missedPassage(offered, summary.date)
+  const [passedPassage, setPassedPassage] = useState(() => kept<number>(passedPassageKey))
+  const redo = isRoundOver || started || due?.id === passedPassage ? undefined : due
   const keptId = suggested && !isEpisode(suggested) ? suggested.id : undefined
   useEffect(() => {
     if (keptId !== undefined) keep(suggestedKey, keptId)
@@ -53,6 +58,30 @@ export function NextReading({ summary }: { summary: Summary }) {
     </Button>
   )
   const practices = <TodayPractices date={summary.date} />
+  if (redo) {
+    return (
+      <div className="space-y-10">
+        {practices}
+        <section>
+          <h2 className="text-xl font-bold">前幾天錯的，再做一次</h2>
+          <PassageLink passage={redo} />
+          <div className="mt-2 flex flex-wrap items-center gap-x-4">
+            <Button
+              variant="ghost"
+              className="-ml-4 h-11 text-base text-muted-foreground"
+              onClick={() => {
+                keep(passedPassageKey, redo.id)
+                setPassedPassage(redo.id)
+              }}
+            >
+              今天先不做
+            </Button>
+            {pasteLink}
+          </div>
+        </section>
+      </div>
+    )
+  }
   if (!next) {
     return (
       <div className="space-y-2">
