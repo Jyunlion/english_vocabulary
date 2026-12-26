@@ -147,6 +147,21 @@ test('the last words can be learned at once, even with reviews waiting', async (
   expect(requests.find(({ key }) => key === 'POST /api/extra-words')?.body).toEqual({ count: 26 })
 })
 
+test('after two weeks a finished round offers another way of asking first, and tells how many words are left', async () => {
+  const spoken = { ...word, audio: { start: 1.5, end: 2.5 } }
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'review', word: spoken, section, next: { recalled: 3, easy: 9 } }], learnedToday: 2, repeatedToday: 1, recalledToday: 3, spare: [], knownToday: 0 } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsInRound: 0, reviewsDue: 0, newInRound: 0, toRecall: 0, activeDayCount: 40, wordCount: 20, learnedCount: 12 } }]
+  replies['PUT /api/words/7/reviews'] = [reviewed]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByText('每天都一樣會膩的話，可以換個問法：')).toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
+  expect(screen.getByText('今天學了 2 個新單字，想起 4 個單字。')).toBeInTheDocument()
+  expect(screen.getByText('想起的單字裡，有 1 個在書裡又出現一次，也算進學過的個數。')).toBeInTheDocument()
+  expect(screen.getByText('整本書還剩 8 個單字。')).toBeInTheDocument()
+})
+
 test('a double tap does not rate a word before its answer is seen', async () => {
   replies['PUT /api/words/7/reviews'] = [reviewed]
   open('/study')

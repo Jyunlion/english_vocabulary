@@ -13,7 +13,7 @@ import { api } from '@/lib/api'
 import { recordStep } from '@/lib/pace'
 import { hasChosenReviewStyle, isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle } from '@/lib/review-style'
 import { useReturnAfterLongAway } from '@/lib/use-return'
-import { canLearnMore, describeBacklog, describeJourney, describeLaterReviews, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, overcomeWords, reviewsTomorrow, useSummary } from '@/lib/summary'
+import { canLearnMore, describeBacklog, describeJourney, describeLaterReviews, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, overcomeWords, reviewsTomorrow, useSummary, wordsLeft } from '@/lib/summary'
 import { PracticeOffer } from '@/features/today/practice-offer'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
@@ -232,8 +232,11 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
   const recalledAgain = upToDate && describeRecalledAgain(upToDate)
   const overcome = upToDate && overcomeWords(upToDate)
   const remaining = upToDate ? inRound(upToDate) : 0
-  const [offersAutoPlay] = useState(() => hasSound && !hasChosenAutoPlay())
-  const [offersStyle] = useState(() => !hasChosenReviewStyle())
+  const [canChooseAutoPlay] = useState(() => hasSound && !hasChosenAutoPlay())
+  const [canChooseStyle] = useState(() => !hasChosenReviewStyle())
+  const offersStyle = canChooseStyle && upToDate !== null && upToDate.activeDayCount >= daysBeforeVariety
+  const offersAutoPlay = canChooseAutoPlay && (isOffline || upToDate !== null) && !offersStyle
+  const left = upToDate && learned > 0 ? wordsLeft(upToDate) : 0
   const finishedBook = learned + known > 0 && upToDate && hasFinishedBook(upToDate) ? upToDate : null
   const results = [learned > 0 && `學了 ${learned} 個新單字`, recalled > 0 && `想起 ${recalled} 個單字`, known > 0 && `${learned + recalled > 0 ? '另外' : '有'} ${known} 個早就會了`].filter(Boolean)
   const canRest = remaining === 0 || upToDate?.roundFinished === true
@@ -264,6 +267,7 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
         )}
       </div>
       <div className="mt-6">
+        {left > 0 && <p className="mt-3 text-lg">整本書還剩 {left} 個單字。</p>}
         {recalledAgain && !finishedBook && <p className="mt-3 text-lg">{recalledAgain}</p>}
         {overcome && !finishedBook && (
           <p className="mt-3 text-lg">
@@ -284,7 +288,7 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
             <AutoPlayToggle />
           </div>
         )}
-        {offersStyle && !offersAutoPlay && upToDate && upToDate.activeDayCount >= daysBeforeVariety && (
+        {offersStyle && (
           <div className="mt-5">
             <p className="mb-2">每天都一樣會膩的話，可以換個問法：</p>
             <ReviewStyleSelect />

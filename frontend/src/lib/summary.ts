@@ -74,6 +74,10 @@ export function hasFinishedBook({ wordCount, learnedCount }: Summary) {
   return wordCount > 0 && learnedCount === wordCount
 }
 
+export function wordsLeft({ wordCount, learnedCount }: Summary) {
+  return learnedCount * 2 >= wordCount ? wordCount - learnedCount : 0
+}
+
 export function finishedToday({ date, finished }: Summary) {
   return finished?.date === date
 }
@@ -144,14 +148,18 @@ const longBacklogDays = 21
 const fewDays = 10
 const mostReviewsPerRound = 50
 
-export function describeCatchingUp({ date, daysToCatchUp, reviewsPerRound, finished }: Summary) {
+export function describeCatchingUp({ daysToCatchUp, reviewsPerRound, finished }: Summary) {
   if (daysToCatchUp === undefined) return '其他的之後幾天會輪到，不用一次補完。'
   const canDoMore = reviewsPerRound < mostReviewsPerRound
   const advice = canDoMore ? '，想快一點可以把每輪複習調多' : ''
   if (daysToCatchUp >= farthestProjectedDay) return `其他的之後會輪到；照現在的個數，等著複習的會一直有${advice}。`
   if (finished && daysToCatchUp > 0 && daysToCatchUp <= fewDays) return `其他的之後會輪到，不用一次補完，每天做一輪，大約 ${daysToCatchUp} 天後就不會再積著。`
   if (daysToCatchUp <= fewDays) return '其他的之後會輪到，不用一次補完，每天做一輪就跟得上。'
-  return `其他的之後會輪到，不用一次補完；每天做一輪的話，大約 ${partOfMonth(date, daysToCatchUp)}補完${daysToCatchUp >= longBacklogDays ? advice : ''}。`
+  return `其他的之後會輪到，不用一次補完；每天做一輪的話，大約 ${roughly(daysToCatchUp)}補完${daysToCatchUp >= longBacklogDays ? advice : ''}。`
+}
+
+function roughly(days: number) {
+  return days < 45 ? `${Math.round(days / 7)} 個星期` : `${Math.round(days / 30)} 個月`
 }
 
 export function canLearnMore(summary: Summary) {

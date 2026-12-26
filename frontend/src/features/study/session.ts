@@ -5,11 +5,11 @@ export type NextReview = { recalled: number; easy: number }
 export type Introduction = { translation: string; wordCount: number }
 export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section; next: NextReview | null; introduction?: Introduction | null; learnedOnPage?: number; missedToday?: number; daysForgotten?: number; awaiting?: string }
 
-export type Queue = { date: string; items: QueueItem[]; learnedToday: number; recalledToday: number; spare: QueueItem[]; knownToday: number }
+export type Queue = { date: string; items: QueueItem[]; learnedToday: number; repeatedToday?: number; recalledToday: number; spare: QueueItem[]; knownToday: number }
 export type Session = { pending: QueueItem[]; learned: number; recalled: number; spare: QueueItem[]; known: number; repeated?: number }
 
-export function startSession({ items, learnedToday, recalledToday, spare, knownToday }: Queue): Session {
-  return { pending: items, learned: learnedToday, recalled: recalledToday, spare, known: knownToday }
+export function startSession({ items, learnedToday, repeatedToday = 0, recalledToday, spare, knownToday }: Queue): Session {
+  return { pending: items, learned: learnedToday, recalled: recalledToday, spare, known: knownToday, repeated: repeatedToday }
 }
 
 export function afterLearning(session: Session): Session {
@@ -90,13 +90,18 @@ export function answered(item: QueueItem, reviewPath: string, next: NextReview):
   return item.awaiting === reviewPath ? { ...item, next, awaiting: undefined } : item
 }
 
+function monthsOf(days: number) {
+  return Math.round(days / 30)
+}
+
 export function returnsIn(rating: Rating, next: NextReview | null, lastTry = false) {
   if (rating === 'forgot') return lastTry ? '明天再來' : '今天再來'
   if (!next) return null
   const days = next[rating]
+  const looksTheSame = next.easy !== next.recalled && monthsOf(next.easy) === monthsOf(next.recalled)
   if (days === 1) return '明天再來'
-  if (days < 60) return `${days} 天後`
-  return `約 ${Math.round(days / 30)} 個月後`
+  if (days < 60 || looksTheSame) return `${days} 天後`
+  return `約 ${monthsOf(days)} 個月後`
 }
 
 export function stepsLeft(session: Session) {
