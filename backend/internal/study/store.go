@@ -395,16 +395,14 @@ func (s *Store) markUnsure(ctx context.Context, wordIDs []int64, today time.Time
 		if err != nil {
 			return err
 		}
+		batch := &pgx.Batch{}
 		for _, c := range cards {
 			unsure := c.after(Forgot, today)
-			_, err := tx.Exec(ctx, `
+			batch.Queue(`
 				UPDATE cards SET due_on = $2, stability = $3, difficulty = $4, last_reviewed_on = $5, already_known = false
 				WHERE word_id = $1`, c.WordID, tomorrow, unsure.Stability, unsure.Difficulty, today)
-			if err != nil {
-				return err
-			}
 		}
-		return nil
+		return tx.SendBatch(ctx, batch).Close()
 	})
 	if err != nil {
 		return fmt.Errorf("mark words unsure: %w", err)
