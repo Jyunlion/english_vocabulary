@@ -379,10 +379,12 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 		if _, err := tx.Exec(ctx, `UPDATE readings SET finished_at = NULL`); err != nil {
 			return err
 		}
+		finished := &pgx.Batch{}
 		for _, reading := range backup.Readings {
-			if _, err := tx.Exec(ctx, `UPDATE readings SET finished_at = $2 WHERE title = $1`, reading.Title, reading.FinishedAt); err != nil {
-				return err
-			}
+			finished.Queue(`UPDATE readings SET finished_at = $2 WHERE title = $1`, reading.Title, reading.FinishedAt)
+		}
+		if err := tx.SendBatch(ctx, finished).Close(); err != nil {
+			return err
 		}
 		_, err = tx.Exec(ctx, `
 			UPDATE study_settings SET new_per_day = $1, reviews_per_round = $2, target_on = coalesce($3, target_on), days_per_week = coalesce($4, days_per_week)`,

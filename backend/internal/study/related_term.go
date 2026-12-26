@@ -203,12 +203,10 @@ func restoreTerms(ctx context.Context, tx pgx.Tx, terms []RememberedTerm) error 
 	if _, err := tx.Exec(ctx, `DELETE FROM remembered_terms`); err != nil {
 		return err
 	}
+	batch := &pgx.Batch{}
 	for _, term := range terms {
-		_, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO remembered_terms (term, remembered_at, times) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, term.Term, term.RememberedAt, max(term.Times, 1))
-		if err != nil {
-			return err
-		}
 	}
-	return nil
+	return tx.SendBatch(ctx, batch).Close()
 }
