@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cameBackAfterBreak, describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeRecalledAgain, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, reviewsTomorrow, type Summary, wordsLeft } from './summary'
+import { cameBackAfterBreak, describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeRecalledAgain, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, looksBackToday, reviewsTomorrow, type Summary, wordsLeft } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -72,9 +72,15 @@ test('the end of a round tells how many words missed last time came back', () =>
 })
 
 test('the first week is mentioned only when at least half of it is still known', () => {
-  expect(describeFirstWeek({ ...base, firstWeek: { reviewed: 58, remembered: 51 } })).toBe('第一週學的單字，最近一次再問到時，58 個裡有 51 個還想得起來。')
-  expect(describeFirstWeek({ ...base, firstWeek: { reviewed: 58, remembered: 20 } })).toBeNull()
-  expect(describeFirstWeek(base)).toBeNull()
+  expect(describeFirstWeek({ learned: 70, reviewed: 58, remembered: 51 })).toBe('第一週學的 70 個單字，再問過的 58 個裡，最近一次有 51 個還想得起來。')
+  expect(describeFirstWeek({ learned: 58, reviewed: 58, remembered: 51 })).toBe('第一週學的 58 個單字裡，最近一次有 51 個還想得起來。')
+  expect(describeFirstWeek({ learned: 70, reviewed: 58, remembered: 20 })).toBeNull()
+  expect(describeFirstWeek(undefined)).toBeNull()
+})
+
+test('the end of a round looks back every seventh day of the first six weeks', () => {
+  const days = Array.from({ length: 60 }, (_, index) => index + 1)
+  expect(days.filter((activeDayCount) => looksBackToday({ ...base, activeDayCount }))).toEqual([8, 15, 22, 29, 36, 43])
 })
 
 test('a backlog still says how many new words come each day', () => {

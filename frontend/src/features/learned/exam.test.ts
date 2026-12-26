@@ -98,6 +98,8 @@ test('words asked in the last exam come after all the others', () => {
 test('the share of right answers says about how many learned words are remembered', () => {
   const questions = drawQuestions(words)
   expect(rememberedBetween(14, startExam(questions, 609))).toEqual({ fewest: 360, most: 490 })
+  expect(rememberedBetween(18, startExam(questions, 80))).toEqual({ fewest: 65, most: 75 })
+  expect(rememberedBetween(19, startExam(questions, 80))).toEqual({ fewest: 70, most: 75 })
   expect(rememberedBetween(14, startExam(questions, examSize))).toBeNull()
   expect(rememberedBetween(14, startExam(questions))).toBeNull()
   expect(rememberedBetween(0, startExam(questions, 609))).toBeNull()

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ReadingTitle } from './api'
-import { afterPassing, awaitedEpisode, missedPassage, nextStory, splitByKind, storiesNamed, storySharedBy, suggestedStories } from './stories'
+import { afterPassing, awaitedEpisode, missedPassage, nextFromWork, nextStory, splitByKind, storiesNamed, storySharedBy, suggestedStories } from './stories'
 
 function story(id: number, page: number, finished = false): ReadingTitle {
   return { id, page, finished, title: `Story ${id}`, translation: '', extra: true, own: false }
@@ -87,4 +87,11 @@ test('a passage answered wrong is asked again after three days, the longest wait
   expect(missedPassage(readings, '2026-03-09')).toBeUndefined()
   expect(missedPassage(readings, '2026-03-10')).toEqual({ id: 3, title: 'Story 3', kind: '閱讀測驗', missed: 1, unit: '題', path: 'questions' })
   expect(missedPassage(readings.slice(0, 2), '2026-03-11')).toMatchObject({ kind: '段落填空', missed: 2, path: 'gaps' })
+})
+
+test('the next letter or notice is the latest unread one within what was learned', () => {
+  const notice = (id: number, page: number, finished = false) => ({ ...story(id, page), translation: '停水（公告）', finished })
+  const readings = [notice(1, 2), notice(2, 5), notice(3, 6, true), notice(4, 9), { ...story(5, 6), translation: '小狗（簡單）' }]
+  expect(nextFromWork(readings, 6)?.id).toBe(2)
+  expect(nextFromWork(readings, 1)).toBeUndefined()
 })

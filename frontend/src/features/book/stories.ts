@@ -63,6 +63,10 @@ export function nextEpisode(readings: ReadingTitle[]) {
   return readings.filter((story) => isEpisode(story) && !story.finished).toSorted((a, b) => episodeOf(a) - episodeOf(b))[0] as ReadingTitle | undefined
 }
 
+export function nextFromWork(readings: ReadingTitle[], learnedThroughPage: number) {
+  return readings.filter((story) => isFromWork(story) && !story.finished && story.page <= learnedThroughPage).toSorted((a, b) => b.page - a.page || b.id - a.id)[0] as ReadingTitle | undefined
+}
+
 export function episodeBefore(readings: ReadingTitle[], episode: ReadingTitle) {
   return readings.find((story) => isEpisode(story) && episodeOf(story) === episodeOf(episode) - 1)
 }

@@ -53,6 +53,7 @@ type Learned struct {
 	Recall          Recall           `json:"recall"`
 	RecallBefore    Recall           `json:"recallBefore"`
 	FirmCount       int              `json:"firmCount"`
+	FirstWeek       *FirstWeek       `json:"firstWeek,omitempty"`
 	Upcoming        []DueDay         `json:"upcoming"`
 }
 
@@ -190,6 +191,9 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 		return Learned{}, err
 	}
 	if learned.FirmCount, err = s.store.firmCount(ctx); err != nil {
+		return Learned{}, err
+	}
+	if learned.FirstWeek, err = s.store.firstWeek(ctx, s.Today()); err != nil {
 		return Learned{}, err
 	}
 	if learned.Upcoming, err = s.store.upcoming(ctx, s.Today(), upcomingDays); err != nil {

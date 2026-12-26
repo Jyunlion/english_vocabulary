@@ -38,7 +38,8 @@ export type Summary = {
   monthFirm?: number
   overcame?: { headword: string; times: number }[]
   recalledAgain?: { asked: number; recalled: number }
-  firstWeek?: { reviewed: number; remembered: number }
+  firstWeek?: FirstWeek
+  recoveredToday?: number
   forgottenCount: number
   activeLately: number
   latelyDays: number
@@ -126,10 +127,21 @@ export function describeRecalledAgain({ recalledAgain }: Summary) {
   return `今天問到上次複習時忘了的 ${asked} 個，${recalled === asked ? '都想起來了' : `想起 ${recalled} 個`}。`
 }
 
-export function describeFirstWeek({ firstWeek }: Summary) {
+export type FirstWeek = { learned: number; reviewed: number; remembered: number }
+
+const firstLookBack = 8
+const daysBetweenLookBacks = 7
+const lastLookBack = 43
+
+export function describeFirstWeek(firstWeek: FirstWeek | undefined) {
   if (!firstWeek || firstWeek.remembered * 2 < firstWeek.reviewed) return null
-  const { reviewed, remembered } = firstWeek
-  return `第一週學的單字，最近一次再問到時，${reviewed} 個裡有 ${remembered} 個還想得起來。`
+  const { learned, reviewed, remembered } = firstWeek
+  const asked = reviewed === learned ? `第一週學的 ${learned} 個單字裡` : `第一週學的 ${learned} 個單字，再問過的 ${reviewed} 個裡`
+  return `${asked}，最近一次有 ${remembered} 個還想得起來。`
+}
+
+export function looksBackToday({ activeDayCount }: Summary) {
+  return activeDayCount >= firstLookBack && activeDayCount <= lastLookBack && (activeDayCount - firstLookBack) % daysBetweenLookBacks === 0
 }
 
 export function describeBacklog(summary: Summary) {
