@@ -24,6 +24,7 @@ test('the finish at the recent pace is told when it is later than planned', () =
   expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 480 })).toBe('照最近做的份量，大約 2028 年初學完。')
   expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 619 })).toBe('照最近做的份量，大約 2028 年底學完。')
   expect(finishAtRecentPace({ ...slower, daysToFinish: 42 })).toBeNull()
+  expect(finishAtRecentPace({ ...everyDay, daysToFinish: 900, daysToFinishAtPace: 480, daysPerWeek: 3 })).toBe('照最近做的份量，大約 2028 年初學完。')
   expect(finishAtRecentPace({ ...slower, newPerDay: 0 })).toBeNull()
   expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 1095 })).toBeNull()
 })

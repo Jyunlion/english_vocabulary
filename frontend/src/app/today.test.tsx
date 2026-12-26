@@ -294,7 +294,7 @@ test('an exam date kept on one device is shared with the others', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, notIntroduced: 300 } }]
   replies['PUT /api/settings'] = [{ status: 204 }]
   open('/')
-  expect(await screen.findByText('調整每天的份，看 3/14 前學不學得完')).toBeInTheDocument()
+  expect(await screen.findByText('調整每天的份，看 2099/3/14 前學不學得完')).toBeInTheDocument()
   await waitFor(() => expect(requests.find(({ key }) => key === 'PUT /api/settings')?.body).toEqual({ targetDate: '2099-03-14' }))
   await waitFor(() => expect(localStorage.getItem('target-date')).toBeNull())
 })

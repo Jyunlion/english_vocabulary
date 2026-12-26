@@ -32,7 +32,7 @@ export function smallerRound({ activeLately, unfinishedLately = 0, newPerDay, re
 }
 
 export function describeTarget({ newPerDay, reviewsPerRound, both }: FinishOptions, summary: Pick<Summary, 'date' | 'newPerDay' | 'wordCount'>, target: string): { text: string; change?: Change } {
-  const day = shortDate(target)
+  const day = shortDate(target, summary.date)
   const finishesInTime = ({ days }: { days: number }) => days > 0 && days < daysUntil(summary.date, target)
   const now = newPerDay.find(({ count }) => count === summary.newPerDay)
   if (now && finishesInTime(now)) return { text: `照現在的個數，${day} 前學得完整本。` }
@@ -58,11 +58,14 @@ const fewDaysLate = 45
 function describeFinish(date: string, days: number, daysToTarget: number) {
   if (days - daysToTarget > fewDaysLate) return finishDate(date, days)
   const day = new Date(Date.parse(date) + days * msPerDay).toISOString().slice(0, 10)
-  return `${shortDate(day)} `
+  return `${shortDate(day, date)} `
 }
 
-export function shortDate(day: string) {
-  return `${Number(day.slice(5, 7))}/${Number(day.slice(8))}`
+const nearlyAYear = 330
+
+export function shortDate(day: string, today: string) {
+  const year = daysUntil(today, day) >= nearlyAYear ? `${day.slice(0, 4)}/` : ''
+  return `${year}${Number(day.slice(5, 7))}/${Number(day.slice(8))}`
 }
 
 export function daysUntil(date: string, target: string) {
@@ -72,7 +75,7 @@ export function daysUntil(date: string, target: string) {
 export function describeTimeLeft({ date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace, daysPerWeek = everyDay }: Summary, target: string) {
   if (target <= date) return null
   const days = daysUntil(date, target)
-  const left = `離 ${shortDate(target)} 還有 ${days} 天`
+  const left = `離 ${shortDate(target, date)} 還有 ${days} 天`
   if (notIntroduced === 0) return `${left}，整本都學過了，把複習做完就好。`
   if (newPerDay === 0) return `${left}。`
   if (daysToFinishAtPace < days) return `${left}，照這樣學得完整本。`

@@ -80,7 +80,7 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
       <QueryState query={options}>
         {(data) => (
           <>
-            {upcoming && <TargetVerdict {...describeTarget(data, summary, upcoming)} day={shortDate(upcoming)} minutesAfter={(change) => minutesFor((change.reviewsPerRound ?? reviewsPerRound) + (change.newPerDay ?? newPerDay) * 2)} minutesNow={minutesFor(reviewsPerRound + newPerDay * 2)} onChange={onChange} />}
+            {upcoming && <TargetVerdict {...describeTarget(data, summary, upcoming)} day={shortDate(upcoming, date)} minutesAfter={(change) => minutesFor((change.reviewsPerRound ?? reviewsPerRound) + (change.newPerDay ?? newPerDay) * 2)} minutesNow={minutesFor(reviewsPerRound + newPerDay * 2)} onChange={onChange} />}
             <Comparison title="每天新單字" daysPerWeek={daysPerWeek} options={data.newPerDay} chosen={newPerDay} date={date} target={upcoming} minutes={(count) => minutesFor(reviewsPerRound + count * 2)} />
             {addingWordsHardlyHelps(data.newPerDay, newPerDay) ? (
               <p>每天學更多新單字，學完的時間也差不多，因為複習變多時，新單字會先減少。想早點學完，可以調多每輪複習。</p>
@@ -153,8 +153,8 @@ function Comparison({ title, daysPerWeek, options, chosen, date, target, minutes
     <table className="w-full">
       <thead>
         <tr className="border-b text-left">
-          <th className="py-2 font-bold">{title}</th>
-          <th className="py-2 font-bold">{target ? `${shortDate(target)} 前學過` : '學完'}{daysPerWeek < everyDay && <span className="font-normal">（一週來 {daysPerWeek} 天）</span>}</th>
+          <th className="py-2 pr-3 font-bold whitespace-nowrap">{title}</th>
+          <th className="py-2 font-bold">{target ? `${shortDate(target, date)} 前學過` : '學完'}{daysPerWeek < everyDay && <span className="font-normal">（一週來 {daysPerWeek} 天）</span>}</th>
           <th className="py-2 text-right font-bold">一輪</th>
         </tr>
       </thead>
