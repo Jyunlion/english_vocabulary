@@ -72,7 +72,7 @@ erDiagram
 | `book` | `affixes` | 附錄的字首字根表 |
 | `book` | `guides`、`guide_pages` | 書裡的說明，每頁一列圖片 |
 | `book` | `new_sentences`、`word_patterns`、`word_collocations`、`word_forms`、`near_synonyms`、`mix_ups`、`word_origins`、`glosses`、`word_frequencies` | 練習用的新句子、單字常接的介系詞、常一起用的字、詞性變化題、意思相近的單字、拼法很像的單字怎麼分（同組的 `group_number` 相同）、拆解的意思怎麼變成單字的意思、常用字的簡單意思 |
-| `book` | `last_import` | 只有一列，單字檔上次匯入的時間 |
+| `book` | `last_import` | 只有一列，單字檔上次全部傳完的時間，和最後一次有檔案傳上來的時間；後者比較晚代表沒有傳完 |
 | `study` | `cards`、`reviews` | 學習狀態與每次評分 |
 | `study` | `study_settings` | 只有一列，每天個數、考試日期、打算一週來幾天與備份日期 |
 | `study` | `word_notes`、`word_pairs` | 自己的記法、會搞混的一對單字 |

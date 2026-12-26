@@ -80,15 +80,19 @@ test('only the latest practices of the day are listed at first', async () => {
 test('importing again shows what is there now and since when', async () => {
   replies['GET /api/audio'] = [{ status: 200, body: { tracks: [{ track: 1, hash: 'a' }] } }]
   replies['GET /api/imports'] = [
-    { status: 200, body: { glossCount: 0, importedAt: null } },
+    { status: 200, body: { glossCount: 0, importedAt: null, unfinished: true } },
     { status: 200, body: { glossCount: 8, importedAt: '2026-03-10T04:00:00Z' } },
   ]
+  replies['POST /api/imports/finished'] = [{ status: 204 }]
   replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 1, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 2, patternCount: 3, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, mixUpCount: 0, originCount: 5, glossCount: 8 } }]
   open('/import')
   expect(await screen.findByText(/目前有/)).toHaveTextContent('1 個音檔。')
   expect(screen.queryByText(/單字檔上次在/)).not.toBeInTheDocument()
+  expect(screen.getByText(/上次傳到一半就停了/)).toBeInTheDocument()
   await userEvent.upload(screen.getByLabelText('單字檔和音檔'), new File(['{}'], 'glosses.json', { type: 'application/json' }))
   expect(await screen.findByText(/單字檔上次在 3月10日/)).toBeInTheDocument()
+  expect(screen.queryByText(/上次傳到一半就停了/)).not.toBeInTheDocument()
+  expect(requests.map(({ key }) => key)).toContain('POST /api/imports/finished')
   expect(screen.getByText(/目前有/)).toHaveTextContent('8 個常用字的意思')
   expect(screen.getByText('學習紀錄和設定都沒有變。')).toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent('傳好了：1 個單字、5 個練習用的句子和題目、單字的說明、8 個常用字的意思。')
@@ -283,6 +287,14 @@ test('a reminder can skip the days without time', async () => {
   expect(screen.getByRole('link', { name: '加進行事曆' })).toHaveAttribute('href', '/api/reminder.ics?time=08:00&days=MO,TU,WE,TH,FR')
   await userEvent.click(screen.getByRole('link', { name: '加進行事曆' }))
   expect(await screen.findByText(/每週一、二、三、四、五 08:00 手機會自己提醒/)).toBeInTheDocument()
+})
+
+test('an import that stopped halfway is not taken for a finished one', async () => {
+  localStorage.setItem('content-revision-seen', '2026-12-26T04:01:00Z')
+  replies['GET /api/imports'] = [{ status: 200, body: { glossCount: 1, importedAt: '2100-01-01T00:00:00Z', unfinished: true } }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '單字檔還沒傳完' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '再傳一次' })).toHaveAttribute('href', '/import')
 })
 
 test('newer book content is announced until it is imported or turned down', async () => {

@@ -13,6 +13,7 @@ import { useLastImport, type LastImport } from '@/lib/content-revision'
 import { forgetOldGlosses } from '@/lib/glosses'
 import { useSavedBackup } from '@/lib/device-backup'
 import { useSummary } from '@/lib/summary'
+import { useScreenAwake } from '@/lib/use-screen-awake'
 import { openArchives } from './archives'
 import { ProgressBackup } from './progress-backup'
 import { runUploads, sortFiles, type Upload } from './uploads'
@@ -40,7 +41,7 @@ export function ImportPage() {
         <div className="mt-8 space-y-10 [&>*+*]:border-t [&>*+*]:pt-8">
           <QueryState query={summary}>
             {({ wordCount, learnedCount }) => {
-              const backup = <ProgressBackup key="backup" learnedCount={learnedCount} />
+              const backup = <ProgressBackup key={`backup ${lastImport.data?.importedAt}`} learnedCount={learnedCount} />
               const content = <ContentImport key="content" wordCount={wordCount} audio={audio} last={lastImport.data} />
               return learnedCount > 0 ? [backup, content] : [content, backup]
             }}
@@ -69,9 +70,9 @@ function ContentImport({ wordCount, audio, last }: ContentImportProps) {
             <>
               <p className="mb-6 text-lg">
                 目前有 {describeContent(wordCount, tracks.length, last?.glossCount ?? 0)}。
-                {last?.importedAt && <span className="block text-base text-muted-foreground">單字檔上次在 {importDay.format(new Date(last.importedAt))} 匯入。</span>}
+                {last?.importedAt && !last.unfinished && <span className="block text-base text-muted-foreground">單字檔上次在 {importDay.format(new Date(last.importedAt))} 匯入。</span>}
               </p>
-              <Uploader tracks={tracks} isFirstImport={wordCount === 0} />
+              <Uploader tracks={tracks} isFirstImport={wordCount === 0} isUnfinished={last?.unfinished === true} />
             </>
           )}
         </QueryState>
@@ -80,13 +81,16 @@ function ContentImport({ wordCount, audio, last }: ContentImportProps) {
   )
 }
 
-function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImport: boolean }) {
+type UploaderProps = { tracks: AudioTrack[]; isFirstImport: boolean; isUnfinished: boolean }
+
+function Uploader({ tracks, isFirstImport, isUnfinished }: UploaderProps) {
   const queryClient = useQueryClient()
   const picker = useRef<HTMLInputElement>(null)
   const leaving = useRef(new AbortController())
   const [run, setRun] = useState<Run | null>(null)
   const [opening, setOpening] = useState(false)
   const uploading = run !== null && run.finished < run.total
+  useScreenAwake(opening || uploading)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -104,7 +108,11 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
   async function start(uploads: Upload[], ignored: string[] = []) {
     setRun({ isUpdate: !isFirstImport, total: uploads.length, finished: 0, words: 0, readings: 0, affixes: 0, guides: 0, sentences: 0, patterns: 0, collocations: 0, wordForms: 0, nearSynonyms: 0, mixUps: 0, origins: 0, glosses: 0, frequencies: 0, audio: 0, unchanged: 0, failures: [], ignored })
     const savedHashes = new Map(tracks.map(({ track, hash }) => [track, hash]))
-    await runUploads(uploads, savedHashes, leaving.current.signal, (upload, outcome) =>
+    const { signal } = leaving.current
+    const hasWords = uploads.some(({ kind }) => kind !== 'audio')
+    let hasFailed = false
+    await runUploads(uploads, savedHashes, signal, (upload, outcome) => {
+      hasFailed ||= outcome.status === 'failed'
       setRun((previous) => {
         if (!previous) return previous
         const next = { ...previous, finished: previous.finished + 1 }
@@ -127,11 +135,12 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
           next.frequencies += outcome.frequencyCount ?? 0
         }
         return next
-      }),
-    )
-    if (uploads.some(({ kind }) => kind !== 'audio')) await forgetOldGlosses()
+      })
+    })
+    if (hasWords && !hasFailed && !signal.aborted) await api('/imports/finished', 'POST').catch(() => undefined)
+    if (hasWords) await forgetOldGlosses()
     for (const key of ['summary', 'sections', 'readings', 'affixes', 'guides', 'audio', 'imports', 'glosses']) void queryClient.invalidateQueries({ queryKey: [key] })
-    if (uploads.some(({ kind }) => kind !== 'audio')) void renewOfflineCopy().catch(() => undefined)
+    if (hasWords) void renewOfflineCopy().catch(() => undefined)
   }
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
@@ -147,6 +156,7 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
 
   return (
     <>
+      {isUnfinished && !run && <p className="mb-6 text-lg font-bold">上次傳到一半就停了，有些內容還沒有。再選一次同一個檔案就好。</p>}
       <input
         ref={picker}
         type="file"

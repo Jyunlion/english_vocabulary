@@ -363,11 +363,41 @@ func TestUploadAudio(t *testing.T) {
 	}
 }
 
+func TestLastImportSaysWhetherEveryFileArrived(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	lastImport := func() book.LastImport {
+		t.Helper()
+		var last book.LastImport
+		if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/imports", "").Body.Bytes(), &last); err != nil {
+			t.Fatal(err)
+		}
+		return last
+	}
+	started := time.Now().Add(-time.Minute)
+	const glosses = `{"glosses": [{"word": "harbor", "meaning": "港口"}]}`
+	c.expect(http.StatusOK, "POST", "/api/imports", glosses)
+	if last := lastImport(); !last.Unfinished {
+		t.Fatalf("got %+v before the last file", last)
+	}
+	c.expect(http.StatusNoContent, "POST", "/api/imports/finished", "")
+	finished := lastImport()
+	if finished.Unfinished || finished.ImportedAt == nil || finished.ImportedAt.Before(started) {
+		t.Fatalf("got %+v after the last file", finished)
+	}
+	c.expect(http.StatusOK, "POST", "/api/imports", glosses)
+	again := lastImport()
+	if !again.Unfinished || again.ImportedAt == nil || !again.ImportedAt.Equal(*finished.ImportedAt) {
+		t.Fatalf("got %+v after another import stopped halfway", again)
+	}
+}
+
 func TestLastImportSaysWhenContentChanged(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
 	started := time.Now().Add(-time.Minute)
 	c.expect(http.StatusOK, "POST", "/api/imports", `{"glosses": [{"word": "harbor", "meaning": "港口"}, {"word": "boat", "meaning": "船"}]}`)
+	c.expect(http.StatusNoContent, "POST", "/api/imports/finished", "")
 	var last book.LastImport
 	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/imports", "").Body.Bytes(), &last); err != nil {
 		t.Fatal(err)
