@@ -57,6 +57,9 @@
 | 577 | 學習體驗 | 改善 | 身為把字放到最大的人，我想不用捲動就看得到四段拆字和每段的意思，長單字也不要斷在最後一個字母 | 高 | 低 | 完成 | [PR 273](https://github.com/Jyunlion/english_vocabulary/pull/273) |
 | 578 | 學習體驗 | 改善 | 身為怕忘記的人，我想在首頁就找得到每天提醒，做完後知道可以休息了 | 中 | 低 | 完成 | [PR 273](https://github.com/Jyunlion/english_vocabulary/pull/273) |
 | 579 | 學習體驗 | 改善 | 身為查單字的人，用「通膨」這種簡稱，或打錯重複字母（tarrif），也要找得到 | 低 | 低 | 完成 | [PR 273](https://github.com/Jyunlion/english_vocabulary/pull/273) |
+| 580 | 手機與上線 | 改善 | 身為用小手機又把字放到最大的人，我想讓四段拆字排成一列，上方不多佔一行 | 中 | 低 | 完成 | [PR 274](https://github.com/Jyunlion/english_vocabulary/pull/274) |
+| 581 | 手機與上線 | 改善 | 身為用小手機又把字放到最大的人，我想一打開「今天」就按得到「開始」 | 高 | 低 | 完成 | [PR 275](https://github.com/Jyunlion/english_vocabulary/pull/275) |
+| 582 | 維運與品質 | 測試 | 360×612、最大字體走過 22 個畫面，看有沒有超出畫面或被切掉的字；另外用一份大陸用語清單查全部內容 | 中 | 低 | 不用改 | 除了 #581，沒有超出畫面；沒有查到大陸用語 |
 
 ### 評估後不做的
 再想到同樣的點子時，先看當時的理由。
@@ -111,7 +114,7 @@
 | 2026-12-23 | 第二次自主開發：#170 到 #239，PR 105 到 139 | 2026-12-23 上線（[PR 141](https://github.com/Jyunlion/english_vocabulary/pull/141)） |
 | 2026-12-24 起 | 第三次自主開發：#240 起，PR 144 起 | 2026-12-25 上線（[PR 193](https://github.com/Jyunlion/english_vocabulary/pull/193)） |
 | 2026-12-25 | 第四次自主開發：#402 到 #490，PR 194 到 224 | 第 51 到 72 批完成，還沒上線 |
-| 2026-12-26 起 | 第五次自主開發：#491 起，PR 225 起 | 進行中，第 102 批完成 |
+| 2026-12-26 起 | 第五次自主開發：#491 起，PR 225 起 | 進行中，第 103 批完成 |
 
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
