@@ -114,3 +114,15 @@ func TestTheFirstDayAfterALongBreakBringsFewNewWords(t *testing.T) {
 		}
 	}
 }
+
+func TestAWordIsFirmWhenItsNextReviewIsThreeWeeksAway(t *testing.T) {
+	today := time.Date(2026, 3, 2, 0, 0, 0, 0, time.UTC)
+	for tenths := range 400 {
+		reviewedOn := today.AddDate(0, 0, -5)
+		reviewed := card{Stability: 1 + float64(tenths)/10, Difficulty: 5, LastReviewedOn: &reviewedOn, DueOn: today}.after(Recalled, today)
+		isFarAway := daysBetween(today, reviewed.DueOn) >= firmIntervalDays
+		if isFirm := reviewed.Stability >= firmStability; isFirm != isFarAway {
+			t.Fatalf("stability %.2f, next review in %d days: firm = %v", reviewed.Stability, daysBetween(today, reviewed.DueOn), isFirm)
+		}
+	}
+}

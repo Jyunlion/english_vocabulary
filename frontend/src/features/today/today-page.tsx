@@ -44,7 +44,7 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const shown = last ? last.summary : summary.isError ? null : summary.data
   return (
     <>
-      {last && shown && isOffline && <p role="status" className="mb-5">現在連不上，先顯示上次連線時的內容。</p>}
+      {last && shown && isOffline && <p role="status" className="mb-5">現在連不上網站，先顯示上次連線時的內容。</p>}
       {shown ? <Today summary={shown} onSignedOut={onSignedOut} /> : <QueryState query={summary}>{() => null}</QueryState>}
       {summary.isError && !(last && shown) && <p className="mt-4">學過的紀錄都還在，也可以先到「全書」看單字、讀短文。</p>}
     </>

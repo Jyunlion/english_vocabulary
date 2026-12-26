@@ -72,7 +72,7 @@ test('a finished day still opens without a connection', async () => {
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
   open('/')
   expect(screen.getByRole('heading', { name: '今天的份做完了' })).toBeInTheDocument()
-  expect(await screen.findByText('現在連不上，先顯示上次連線時的內容。')).toBeInTheDocument()
+  expect(await screen.findByText('現在連不上網站，先顯示上次連線時的內容。')).toBeInTheDocument()
 })
 
 test('the site opens without a network when a round was kept today', async () => {
@@ -115,7 +115,7 @@ test('a finished day does not ask for more when opened offline', async () => {
   keep('practices', { 'mixed-uses': { clue: 'mixed-use', total: 2, pending: [7], missed: [], steps: [] } })
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
   open('/')
-  expect(await screen.findByText(/現在連不上/)).toBeInTheDocument()
+  expect(await screen.findByText(/現在連不上網站/)).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '今天的一輪做完了' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /混著考.*接著練習，還剩 1 個/ })).toHaveAttribute('href', '/practice/mixed-uses')
   expect(screen.queryByRole('heading', { name: /還是可以學/ })).not.toBeInTheDocument()
@@ -129,7 +129,7 @@ test('a page left open since yesterday offers the new day when there is no conne
   localStorage.removeItem('summary')
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
   window.dispatchEvent(new Event('visibilitychange'))
-  expect(await screen.findByText(/現在連不上/)).toBeInTheDocument()
+  expect(await screen.findByText(/現在連不上網站/)).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: '今天的一輪做完了' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: '再做一輪' })).not.toBeInTheDocument()
 })
@@ -144,7 +144,7 @@ test('an answer about yesterday that arrives after the day has changed does not 
   keep('tomorrow-round', startSession({ date: studyDay(), items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }))
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
   open('/')
-  expect(await screen.findByRole('heading', { name: '現在連不上，還是可以學' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: '現在連不上網站，還是可以學' })).toBeInTheDocument()
 })
 
 test('texts, their practice and the search work offline without being opened before', async () => {
@@ -171,7 +171,7 @@ test('texts, their practice and the search work offline without being opened bef
   cleanup()
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
   open('/')
-  await screen.findByText(/現在連不上/)
+  await screen.findByText(/現在連不上網站/)
   expect(await screen.findByRole('link', { name: /A Long Walk/ })).toHaveAttribute('href', '/readings/4')
   cleanup()
   open('/readings/4')

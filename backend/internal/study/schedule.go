@@ -12,7 +12,7 @@ const (
 	desiredRetention = 0.85
 	maxIntervalDays  = 365
 	lastWords        = 100
-	firmStability    = 21
+	firmIntervalDays = 21
 	gainDays         = 7
 	monthlyGainDays  = 30
 	overcomeMisses   = 2
@@ -21,6 +21,14 @@ const (
 	longBreakDays    = 7
 	missesPerDay     = 3
 )
+
+var firmStability = stabilityFor(firmIntervalDays)
+
+func stabilityFor(intervalDays float64) float64 {
+	params := fsrs.DefaultParam()
+	first := params.NextState(nil, desiredRetention, 0, fsrs.Good)
+	return (intervalDays - 0.5) * first.Memory.Stability / first.Interval
+}
 
 type Rating string
 

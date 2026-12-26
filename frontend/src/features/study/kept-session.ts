@@ -1,7 +1,7 @@
 import { api, isUnreachable } from '@/lib/api'
 import { savedFirst } from '@/lib/outbox'
 import { forget, keep, kept } from '@/lib/kept-today'
-import { startSession, type Queue, type Session, type Step } from './session'
+import { continueFrom, startSession, type Queue, type Session, type Step } from './session'
 
 const slowServerMs = 1500
 const storageKey = 'study-round'
@@ -42,7 +42,7 @@ function currentQueue() {
 }
 
 function keepQueue(queue: Queue) {
-  const session = startSession(queue)
+  const session = continueFrom(startSession(queue), kept<Session>(storageKey)?.pending?.[0])
   keep(storageKey, session, queue.date)
   return session
 }

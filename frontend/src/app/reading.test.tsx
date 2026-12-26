@@ -5,6 +5,7 @@ import type { StudiedWord } from '@/features/book/api'
 import { rememberStarted } from '@/features/book/reading-place'
 import { answer, keepPractice, readingPath, startPractice } from '@/features/learned/kept-practice'
 import { word, summary, replies, requests, changesSent, answersCounted, open, pastDoubleTap, quizStory } from './app-test-kit'
+import { keep } from '@/lib/kept-today'
 import { saveLater } from '@/lib/outbox'
 
 const clozeEntries = [
@@ -666,4 +667,16 @@ test('an article without words from the book offers no word practice', async () 
   open('/readings/9')
   expect(await screen.findByText('讀過了')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: '練習這篇的單字' })).not.toBeInTheDocument()
+})
+
+test('a story whose questions are half answered is listed once', async () => {
+  const titles = [2, 3].map((id) => ({ id, title: `Story ${id}`, translation: '', page: id, extra: true, own: false, finished: false }))
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 8 } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: titles } }]
+  localStorage.setItem('reading-started', '2')
+  keep('reading-questions', { 2: { orders: [[0], [0]], answers: [{ option: 0, answerId: 'a' }], current: 1 } })
+  open('/')
+  expect(await screen.findByRole('link', { name: /Story 2.*還剩 1 題/ })).toBeInTheDocument()
+  expect(screen.getAllByRole('link', { name: /Story 2/ })).toHaveLength(1)
+  expect(screen.queryByRole('heading', { name: '上次還沒讀完的' })).not.toBeInTheDocument()
 })

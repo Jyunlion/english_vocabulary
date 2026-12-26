@@ -6,6 +6,7 @@ import { useReadings } from '@/features/book/api'
 import { forgetStarted, startedReading } from '@/features/book/reading-place'
 import { AwaitedEpisode } from '@/features/book/awaited-episode'
 import { afterPassing, episodeOf, isEpisode, keepPassedStories, nextStory, passedStories, suggestedStories } from '@/features/book/stories'
+import { isAnswering } from '@/features/learned/kept-questions'
 import { forget, keep, kept } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
 import { inRound, type Summary } from '@/lib/summary'
@@ -32,10 +33,11 @@ function useReadingsAfterSaving() {
 export function NextReading({ summary }: { summary: Summary }) {
   const { data: readings } = useReadingsAfterSaving()
   const [passed, setPassed] = useState(passedStories)
+  const offered = (readings ?? []).filter(({ id }) => !isAnswering(id))
   const isEpisodeOffered = inRound(summary) === 0 || summary.roundFinished
-  const stories = suggestedStories(readings ?? [], summary).filter((story) => !isEpisode(story) || !(isEpisodeOffered || story.id === kept<number>(passedEpisodeKey)))
+  const stories = suggestedStories(offered, summary).filter((story) => !isEpisode(story) || !(isEpisodeOffered || story.id === kept<number>(passedEpisodeKey)))
   const [startedId, setStartedId] = useState(startedReading)
-  const started = readings?.find(({ id, finished }) => id === startedId && !finished)
+  const started = offered.find(({ id, finished }) => id === startedId && !finished)
   const upcoming = nextStory(stories, passed)
   const suggested = upcoming && isEpisode(upcoming) ? upcoming : (stories.find(({ id }) => id === kept<number>(suggestedKey)) ?? upcoming)
   const next = started ?? suggested

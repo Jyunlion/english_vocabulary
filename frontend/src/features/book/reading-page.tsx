@@ -232,7 +232,7 @@ function FinishReading({ reading, onLookup, onFinished }: { reading: Reading; on
             </Button>
           )}
         </div>
-        {stuck && <p className="mt-2">現在連不上，紀錄先存在這台裝置，連上後會自動儲存。</p>}
+        {stuck && <p className="mt-2">現在連不上網站，紀錄先存在這台裝置，連上後會自動儲存。</p>}
         <ForgottenWords readingId={reading.id} title="再看一眼這兩週忘過的：" onLookup={onLookup} withMeanings className="mt-4" />
         {isEpisode(reading) && <NextStory isAfterEpisode />}
         <div className="mt-6 flex flex-wrap gap-3">

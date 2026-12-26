@@ -19,7 +19,7 @@ export function RecallShare({ recall, recallBefore, firmCount, firstWeek }: Reca
         {recall.remembered / recall.reviewed < lowShare && '忘掉的會自動多複習幾次。'}
       </p>
       {lookBack && <p className="mt-2">{lookBack}</p>}
-      <p className="mt-2">{firmCount > 0 ? `已經記牢 ${firmCount} 個，預計隔三個星期還想得起來。` : '還沒有「記牢了」的單字：要預計隔三個星期還想得起來才算，多複習幾次就會有。'}</p>
+      <p className="mt-2">{firmCount > 0 ? `已經記牢 ${firmCount} 個，預計隔三個星期還想得起來。` : '還沒有「記牢了」的單字：下次複習排到三個星期以後的才算，多複習幾次就會有。'}</p>
     </section>
   )
 }
