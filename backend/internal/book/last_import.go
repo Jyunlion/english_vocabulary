@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 	"time"
-
-	"github.com/jackc/pgx/v5"
 )
 
 type LastImport struct {
@@ -14,11 +12,14 @@ type LastImport struct {
 	Unfinished bool       `json:"unfinished"`
 }
 
-func recordChange(ctx context.Context, tx pgx.Tx) error {
-	_, err := tx.Exec(ctx, `
+func (s *Store) recordChange(ctx context.Context) error {
+	_, err := s.pool.Exec(ctx, `
 		INSERT INTO last_import (changed_at) VALUES (clock_timestamp())
 		ON CONFLICT (only_row) DO UPDATE SET changed_at = excluded.changed_at`)
-	return err
+	if err != nil {
+		return fmt.Errorf("record change: %w", err)
+	}
+	return nil
 }
 
 func (s *Store) FinishImport(ctx context.Context) error {

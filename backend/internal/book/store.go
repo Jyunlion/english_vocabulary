@@ -26,6 +26,9 @@ func NewStore(pool *pgxpool.Pool) *Store {
 }
 
 func (s *Store) Import(ctx context.Context, file ImportFile) error {
+	if err := s.recordChange(ctx); err != nil {
+		return err
+	}
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		for ordinal, section := range file.Sections {
 			if err := importSection(ctx, tx, ordinal, section); err != nil {
@@ -69,9 +72,6 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 		}
 		if err := importFrequencies(ctx, tx, file.Frequencies); err != nil {
 			return fmt.Errorf("frequencies: %w", err)
-		}
-		if err := recordChange(ctx, tx); err != nil {
-			return fmt.Errorf("record change: %w", err)
 		}
 		return nil
 	})
