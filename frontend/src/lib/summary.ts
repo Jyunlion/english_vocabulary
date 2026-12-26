@@ -86,6 +86,10 @@ export function finishedToday({ date, finished }: Summary) {
   return finished?.date === date
 }
 
+function daysFrom(start: string, end: string) {
+  return Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000)
+}
+
 function fullDate(date: string) {
   const [year, month, day] = date.split('-').map(Number)
   return `${year} 年 ${month} 月 ${day} 日`
@@ -157,8 +161,11 @@ export function describeBacklog(summary: Summary) {
   return `今天最該複習的都做完了，可以休息了。${describeCatchingUp(summary)}${describeFewerNewWords(summary)}${describeLaterReviews(summary) ?? ''}`
 }
 
-export function describeLaterReviews({ finished, reviewsPerRound }: Summary) {
+const daysUntilSteady = 90
+
+export function describeLaterReviews({ date, finished, reviewsPerRound }: Summary) {
   if (!finished || finished.steadyReviews === 0 || finished.steadyReviews >= reviewsPerRound) return null
+  if (daysFrom(finished.date, date) >= daysUntilSteady) return `之後每天大約 ${finished.steadyReviews} 個，就能一直記得整本書。`
   return `複習會越來越少，照推算兩三個月後每天大約 ${finished.steadyReviews} 個。`
 }
 
