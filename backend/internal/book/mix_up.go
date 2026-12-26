@@ -64,10 +64,7 @@ func importMixUps(ctx context.Context, tx pgx.Tx, mixUps []ImportMixUp) error {
 }
 
 func (s *Store) addMixUps(ctx context.Context, words []Word) error {
-	headwords := make([]string, len(words))
-	for i, word := range words {
-		headwords[i] = word.Headword
-	}
+	headwords := headwordsOfWords(words)
 	rows, err := s.pool.Query(ctx, `
 		SELECT own.headword, own.group_number, own.tip, other.headword,
 			(SELECT string_agg(DISTINCT sense->>'meaning', '；') FROM words, jsonb_path_query(words.detail, '$.senses[*]') sense WHERE words.headword = other.headword),

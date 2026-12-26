@@ -17,6 +17,7 @@ const (
 	connectTimeout  = 10 * time.Second
 	connectAttempts = 3
 	betweenAttempts = time.Second
+	mostConns     = 10
 )
 
 func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
@@ -24,6 +25,7 @@ func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read database URL: %w", err)
 	}
+	config.MaxConns = max(config.MaxConns, mostConns)
 	config.PingTimeout = pingTimeout
 	config.ConnConfig.ConnectTimeout = connectTimeout
 	pool, err := pgxpool.NewWithConfig(ctx, config)

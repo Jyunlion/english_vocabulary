@@ -17,8 +17,8 @@ const (
 
 func (s *Store) addOwnSentences(ctx context.Context, words []Word) error {
 	found := make(map[string][]StorySentence, len(words))
-	for _, word := range words {
-		found[strings.ToLower(word.Headword)] = []StorySentence{}
+	for _, headword := range headwordsOfWords(words) {
+		found[strings.ToLower(headword)] = []StorySentence{}
 	}
 	if len(words) > 0 {
 		rows, err := s.pool.Query(ctx, `
@@ -36,8 +36,8 @@ func (s *Store) addOwnSentences(ctx context.Context, words []Word) error {
 		}
 		collectOwnSentences(articles, found)
 	}
-	for i, word := range words {
-		words[i].OwnSentences = found[strings.ToLower(word.Headword)]
+	for i := range words {
+		words[i].OwnSentences = found[strings.ToLower(words[i].Headword)]
 	}
 	return nil
 }

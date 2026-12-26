@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
 const (
@@ -193,27 +194,19 @@ type plan struct {
 
 func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 	p := plan{today: day}
-	var err error
-	if p.sections, err = s.book.Sections(ctx); err != nil {
-		return p, err
-	}
-	if p.cards, err = s.store.cards(ctx); err != nil {
-		return p, err
-	}
-	if p.settings, err = s.store.settings(ctx); err != nil {
-		return p, err
-	}
-	if p.extra, err = s.store.extraWords(ctx, p.today); err != nil {
-		return p, err
-	}
-	if p.counts, err = s.store.countsOn(ctx, p.today); err != nil {
-		return p, err
-	}
-	due, err := s.store.dueWordIDs(ctx, p.today)
-	if err != nil {
-		return p, err
-	}
-	asked, err := s.store.askedForReview(ctx, p.today)
+	var due []int64
+	var asked map[int64]int
+	var daysAway int
+	err := concurrent.Run(ctx,
+		concurrent.Into(&p.sections, s.book.Sections),
+		concurrent.Into(&p.cards, s.store.cards),
+		concurrent.Into(&p.settings, s.store.settings),
+		concurrent.IntoWith(&p.extra, s.store.extraWords, day),
+		concurrent.IntoWith(&p.counts, s.store.countsOn, day),
+		concurrent.IntoWith(&due, s.store.dueWordIDs, day),
+		concurrent.IntoWith(&asked, s.store.askedForReview, day),
+		concurrent.IntoWith(&daysAway, s.store.daysAwayBefore, day),
+	)
 	if err != nil {
 		return p, err
 	}
@@ -233,10 +226,6 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 		unseen += len(section.WordIDs)
 	}
 	backlog := len(p.reviews) + p.counts.reviewsDone
-	daysAway, err := s.store.daysAwayBefore(ctx, p.today)
-	if err != nil {
-		return p, err
-	}
 	p.newGoal = easedAfterBreak(newWordGoal(p.settings, backlog, unseen), daysAway, backlog)
 	p.paused = p.settings.newPerDay > 0 && backlog >= noNewWordsRounds*p.settings.reviewsPerRound && len(p.reviews) > pauseExtraWordsBeyond && unseen > lastWords
 	if p.paused {
@@ -336,11 +325,34 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	if err != nil {
 		return Summary{}, err
 	}
-	studyDays, err := s.store.studyDays(ctx)
-	if err != nil {
-		return Summary{}, err
-	}
-	activityDays, err := s.store.activityDays(ctx)
+	summary := p.summary(s.zone)
+	var studyDays, activityDays []time.Time
+	var before map[int64]learnedBefore
+	var tomorrow []DueDay
+	var week, month gains
+	var often []forgotten
+	var projected projection
+	var exam examPlan
+	var lastBackup *time.Time
+	err = concurrent.Run(ctx,
+		concurrent.Into(&studyDays, s.store.studyDays),
+		concurrent.Into(&activityDays, s.store.activityDays),
+		concurrent.Into(&before, s.store.learnedBefore),
+		concurrent.Into(&tomorrow, func(ctx context.Context) ([]DueDay, error) { return s.store.upcoming(ctx, p.today, 1) }),
+		concurrent.Into(&summary.LearnedThroughPage, s.store.learnedThroughPage),
+		concurrent.IntoWith(&week, s.store.gainsSince, p.today.AddDate(0, 0, 1-gainDays)),
+		concurrent.IntoWith(&month, s.store.gainsSince, p.today.AddDate(0, 0, 1-monthlyGainDays)),
+		concurrent.IntoWith(&summary.Overcame, s.store.overcameOn, p.today),
+		concurrent.IntoWith(&summary.RecalledAgain, s.store.recalledAgainOn, p.today),
+		concurrent.IntoWith(&summary.FirstWeek, s.store.firstWeek, p.today),
+		concurrent.IntoWith(&summary.RecoveredToday, s.store.recoveredOn, p.today),
+		concurrent.Into(&often, func(ctx context.Context) ([]forgotten, error) {
+			return s.store.oftenForgotten(ctx, oftenForgottenDays, oftenForgottenLimit)
+		}),
+		concurrent.IntoWith(&projected, s.projection, p),
+		concurrent.Into(&exam, s.store.examPlan),
+		concurrent.Into(&lastBackup, s.store.lastBackupOn),
+	)
 	if err != nil {
 		return Summary{}, err
 	}
@@ -349,36 +361,12 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	for _, day := range activeDays {
 		active[day] = true
 	}
-	before, err := s.store.learnedBefore(ctx)
-	if err != nil {
-		return Summary{}, err
-	}
-	repeats := 0
 	for _, id := range p.newWords {
 		if _, repeated := before[id]; repeated {
-			repeats++
+			summary.RepeatsInRound++
 		}
 	}
-	summary := Summary{
-		Date:             p.today.Format(time.DateOnly),
-		TimeZone:         s.zone.String(),
-		ReviewsDue:       len(p.reviews) + len(p.missedNew),
-		ReviewsInRound:   p.reviewsInRound(),
-		RoundFinished:    p.roundFinished(),
-		ExtraRound:       p.isExtraRound(),
-		NewInRound:       len(p.newWords),
-		RepeatsInRound:   repeats,
-		ToRecall:         len(p.toRecall),
-		ExtraWordsPaused: p.paused,
-		NewGoal:          p.newGoal,
-		IntroducedToday:  p.counts.introduced,
-		KnownToday:       p.counts.known,
-		ReviewedToday:    p.counts.reviewed,
-		NewPerDay:        p.settings.newPerDay,
-		ReviewsPerRound:  p.settings.reviewsPerRound,
-		Streak:           streak(activeDays, p.today),
-		ActiveDayCount:   len(active),
-	}
+	summary.Streak, summary.ActiveDayCount = streak(activeDays, p.today), len(active)
 	if len(studyDays) > 0 {
 		summary.StartedOn = slices.MinFunc(studyDays, time.Time.Compare).Format(time.DateOnly)
 	}
@@ -386,55 +374,10 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		day := p.today.AddDate(0, 0, -offset)
 		summary.Days = append(summary.Days, Day{Date: day.Format(time.DateOnly), Active: active[day]})
 	}
-	tomorrow, err := s.store.upcoming(ctx, p.today, 1)
-	if err != nil {
-		return Summary{}, err
-	}
 	summary.DueTomorrow = tomorrow[0].Count
-	for _, c := range p.cards {
-		if c.LastReviewedOn != nil {
-			summary.LearnedCount++
-		}
-		if c.Stability >= firmStability {
-			summary.FirmCount++
-		}
-	}
-	for _, section := range p.sections {
-		summary.WordCount += len(section.WordIDs)
-	}
-	summary.SectionsFinished = sectionsFinishedOn(p.today, p.sections, p.cards)
-	summary.NotIntroduced = summary.WordCount - len(p.cards)
-	summary.LearnedThroughPage, err = s.store.learnedThroughPage(ctx)
-	if err != nil {
-		return Summary{}, err
-	}
-	if summary.WeekLearned, summary.WeekFirm, err = s.store.gainsSince(ctx, p.today.AddDate(0, 0, 1-gainDays)); err != nil {
-		return Summary{}, err
-	}
-	if summary.MonthLearned, summary.MonthFirm, err = s.store.gainsSince(ctx, p.today.AddDate(0, 0, 1-monthlyGainDays)); err != nil {
-		return Summary{}, err
-	}
-	if summary.Overcame, err = s.store.overcameOn(ctx, p.today); err != nil {
-		return Summary{}, err
-	}
-	if summary.RecalledAgain, err = s.store.recalledAgainOn(ctx, p.today); err != nil {
-		return Summary{}, err
-	}
-	if summary.FirstWeek, err = s.store.firstWeek(ctx, p.today); err != nil {
-		return Summary{}, err
-	}
-	if summary.RecoveredToday, err = s.store.recoveredOn(ctx, p.today); err != nil {
-		return Summary{}, err
-	}
-	often, err := s.store.oftenForgotten(ctx, oftenForgottenDays, oftenForgottenLimit)
-	if err != nil {
-		return Summary{}, err
-	}
+	summary.WeekLearned, summary.WeekFirm = week.learned, week.firm
+	summary.MonthLearned, summary.MonthFirm = month.learned, month.firm
 	summary.ForgottenCount = len(often)
-	projected, err := s.projection(ctx, p)
-	if err != nil {
-		return Summary{}, err
-	}
 	expected := projected.forecast()
 	summary.DaysToFinish, summary.DaysToCatchUp = expected.daysToFinish, expected.daysToCatchUp
 	if summary.WordCount > 0 && summary.LearnedCount == summary.WordCount {
@@ -448,19 +391,48 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		projected.attendance = float64(summary.ActiveLately) / float64(summary.LatelyDays)
 		summary.DaysToFinishAtPace = projected.daysToFinish()
 	}
-	exam, err := s.store.examPlan(ctx)
-	if err != nil {
-		return Summary{}, err
-	}
 	if exam.targetOn != nil {
 		summary.TargetDate = exam.targetOn.Format(time.DateOnly)
 	}
 	if exam.daysPerWeek != nil {
 		summary.DaysPerWeek = *exam.daysPerWeek
 	}
-	lastBackup, err := s.store.lastBackupOn(ctx)
 	summary.BackupOverdue = backupOverdue(lastBackup, studyDays, p.today)
-	return summary, err
+	return summary, nil
+}
+
+func (p plan) summary(zone *time.Location) Summary {
+	summary := Summary{
+		Date:             p.today.Format(time.DateOnly),
+		TimeZone:         zone.String(),
+		ReviewsDue:       len(p.reviews) + len(p.missedNew),
+		ReviewsInRound:   p.reviewsInRound(),
+		RoundFinished:    p.roundFinished(),
+		ExtraRound:       p.isExtraRound(),
+		NewInRound:       len(p.newWords),
+		ToRecall:         len(p.toRecall),
+		ExtraWordsPaused: p.paused,
+		NewGoal:          p.newGoal,
+		IntroducedToday:  p.counts.introduced,
+		KnownToday:       p.counts.known,
+		ReviewedToday:    p.counts.reviewed,
+		NewPerDay:        p.settings.newPerDay,
+		ReviewsPerRound:  p.settings.reviewsPerRound,
+	}
+	for _, c := range p.cards {
+		if c.LastReviewedOn != nil {
+			summary.LearnedCount++
+		}
+		if c.Stability >= firmStability {
+			summary.FirmCount++
+		}
+	}
+	for _, section := range p.sections {
+		summary.WordCount += len(section.WordIDs)
+	}
+	summary.SectionsFinished = sectionsFinishedOn(p.today, p.sections, p.cards)
+	summary.NotIntroduced = summary.WordCount - len(p.cards)
+	return summary
 }
 
 func (s *Service) finished(ctx context.Context, active map[time.Time]bool, steadyReviews int) (*Finished, error) {
@@ -510,7 +482,22 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 	ids := slices.Concat(spreadSections(seenEarlier, p.sections), reviews, p.newWords, seenToday)
 	inRound := len(ids)
 	ids = append(ids, p.spare...)
-	words, err := s.book.Words(ctx, ids)
+	var words []book.Word
+	var affixes []book.Affix
+	var before map[int64]learnedBefore
+	var misses, daysForgotten, reviewDays map[int64]int
+	var learnedThrough int
+	err = concurrent.Run(ctx,
+		concurrent.IntoWith(&words, s.book.Words, ids),
+		concurrent.Into(&affixes, s.book.Affixes),
+		concurrent.Into(&before, s.store.learnedBefore),
+		concurrent.IntoWith(&misses, s.store.missesOn, p.today),
+		concurrent.IntoWith(&daysForgotten, s.store.daysForgotten, ids),
+		concurrent.Into(&reviewDays, func(ctx context.Context) (map[int64]int, error) {
+			return s.store.reviewDaysBefore(ctx, ids, p.today)
+		}),
+		concurrent.Into(&learnedThrough, s.store.learnedThroughPage),
+	)
 	if err != nil {
 		return Queue{}, err
 	}
@@ -518,33 +505,9 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 	for _, section := range p.sections {
 		sections[section.ID] = section
 	}
-	affixes, err := s.book.Affixes(ctx)
-	if err != nil {
-		return Queue{}, err
-	}
 	translations := make(map[string]string, len(affixes))
 	for _, affix := range affixes {
 		translations[affix.Affix] = affix.Translation
-	}
-	before, err := s.store.learnedBefore(ctx)
-	if err != nil {
-		return Queue{}, err
-	}
-	misses, err := s.store.missesOn(ctx, p.today)
-	if err != nil {
-		return Queue{}, err
-	}
-	daysForgotten, err := s.store.daysForgotten(ctx, ids)
-	if err != nil {
-		return Queue{}, err
-	}
-	reviewDays, err := s.store.reviewDaysBefore(ctx, ids, p.today)
-	if err != nil {
-		return Queue{}, err
-	}
-	learnedThrough, err := s.store.learnedThroughPage(ctx)
-	if err != nil {
-		return Queue{}, err
 	}
 	items := make([]QueueItem, 0, len(words))
 	for _, word := range words {

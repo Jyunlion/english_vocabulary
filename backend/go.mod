@@ -8,6 +8,7 @@ require (
 	github.com/klauspost/compress v1.21.0
 	github.com/open-spaced-repetition/go-fsrs/v4 v4.1.0
 	github.com/pressly/goose/v3 v3.30.2
+	golang.org/x/sync v0.25.0
 	golang.org/x/time v0.16.0
 )
 
@@ -17,6 +18,5 @@ require (
 	github.com/jackc/puddle/v2 v2.2.4 // indirect
 	github.com/mfridman/interpolate v0.2.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
-	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 )

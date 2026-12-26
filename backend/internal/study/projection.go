@@ -10,6 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/open-spaced-repetition/go-fsrs/v4"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
 const (
@@ -93,17 +95,20 @@ func (p projection) option(count, words int) FinishOption {
 
 func (s *Service) projection(ctx context.Context, p plan) (projection, error) {
 	projected := projection{today: p.today, settings: p.settings, reviewsNow: p.reviewsExpected(), newNow: len(p.newWords), attendance: 1}
-	var err error
-	if projected.cards, projected.unseen, projected.fresh, err = s.store.distinctCards(ctx); err != nil {
-		return projection{}, err
-	}
-	known, err := s.store.knownWordIDs(ctx)
+	var known map[int64]bool
+	err := concurrent.Run(ctx,
+		func(ctx context.Context) (err error) {
+			projected.cards, projected.unseen, projected.fresh, err = s.store.distinctCards(ctx)
+			return err
+		},
+		concurrent.Into(&known, s.store.knownWordIDs),
+		concurrent.IntoWith(&projected.memory, s.store.memoryQuality, p.today.AddDate(0, 0, -memoryQualityDays)),
+	)
 	if err != nil {
 		return projection{}, err
 	}
 	projected.knownShare = float64(len(known)) / (float64(len(p.cards)) + assumedNewWords)
-	projected.memory, err = s.store.memoryQuality(ctx, p.today.AddDate(0, 0, -memoryQualityDays))
-	return projected, err
+	return projected, nil
 }
 
 func (s *Store) distinctCards(ctx context.Context) (cards []card, unseen, fresh int, err error) {
