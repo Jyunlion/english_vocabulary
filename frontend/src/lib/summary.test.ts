@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cameBackAfterBreak, describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeMissed, describeMoreReviews, describeRecalledAgain, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, looksBackToday, reviewsTomorrow, type Summary, wordsLeft } from './summary'
+import { cameBackAfterBreak, describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeMissed, describeMoreReviews, describeRecalledAgain, describeRecentDays, describeRecentGains, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, looksBackToday, reviewsTomorrow, type Summary, wordsLeft } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -116,4 +116,11 @@ test('after the last word the backlog says how soon it is gone and how light it 
   expect(describeLaterReviews({ ...finished, date: '2027-03-22' })).toBe('之後每天大約 18 個，就能一直記得整本書。')
   expect(reviewsTomorrow(finished)).toBe(40)
   expect(reviewsTomorrow({ ...finished, dueTomorrow: 7 })).toBe(7)
+})
+
+test('the recent days say how many were left unfinished', () => {
+  const recent = { activeLately: 17, latelyDays: 23 } as Summary
+  expect(describeRecentDays(recent)).toBe('到昨天為止的 23 天來了 17 天')
+  expect(describeRecentDays({ ...recent, unfinishedLately: 9 })).toBe('到昨天為止的 23 天來了 17 天，其中有 9 天沒做完')
+  expect(describeRecentDays({ ...recent, activeLately: 23, unfinishedLately: 9 })).toBe('到昨天為止的 23 天，有 9 天沒做完')
 })

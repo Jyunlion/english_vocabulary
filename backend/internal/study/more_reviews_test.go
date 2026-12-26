@@ -31,3 +31,10 @@ func BenchmarkForecast(b *testing.B) {
 		p.forecast()
 	}
 }
+
+func BenchmarkForecastWithShortDays(b *testing.B) {
+	p := projection{today: time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC), settings: settings{newPerDay: 10, reviewsPerRound: 40}, memory: 0.9, attendance: 1, unseen: 1800, fresh: 1800, effort: effort{shortDaysShare: 1, stepsWhenShort: 20}}
+	for b.Loop() {
+		p.forecast()
+	}
+}

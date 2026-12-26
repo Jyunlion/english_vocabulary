@@ -217,8 +217,8 @@ func (s *Store) setDaysPerWeek(ctx context.Context, count int) error {
 	return nil
 }
 
-func (s *Store) setReviewsPerRound(ctx context.Context, count int) error {
-	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET reviews_per_round = $1`, count); err != nil {
+func (s *Store) setReviewsPerRound(ctx context.Context, count int, today time.Time) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET reviews_per_round = $1, amounts_changed_on = $2 WHERE reviews_per_round <> $1`, count, today); err != nil {
 		return fmt.Errorf("save settings: %w", err)
 	}
 	return nil
@@ -249,8 +249,8 @@ func (s *Store) pagesNotLearned(ctx context.Context) ([]int, error) {
 	return pages, nil
 }
 
-func (s *Store) setNewPerDay(ctx context.Context, count int) error {
-	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET new_per_day = $1`, count); err != nil {
+func (s *Store) setNewPerDay(ctx context.Context, count int, today time.Time) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET new_per_day = $1, amounts_changed_on = $2 WHERE new_per_day <> $1`, count, today); err != nil {
 		return fmt.Errorf("save settings: %w", err)
 	}
 	return nil

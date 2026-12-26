@@ -38,6 +38,7 @@ type projection struct {
 	settings   settings
 	memory     float64
 	attendance float64
+	effort     effort
 	reviewsNow int
 	newNow     int
 	unseen     int
@@ -241,6 +242,7 @@ func (p projection) forecast() forecast {
 	}
 	freshShare := float64(p.fresh) / float64(max(p.unseen, 1))
 	forgetting, added, known, attended := 0.0, 0.0, 0.0, 1-p.attendance
+	short := 0.0
 	steadyTotal := 0
 	for day := range farthestProjectedDay {
 		if attended += p.attendance; attended < 1 {
@@ -248,12 +250,16 @@ func (p projection) forecast() forecast {
 		}
 		attended--
 		today := p.today.AddDate(0, 0, day)
-		due := mostForgotten(cards, today)
-		reviews, introduced := min(len(due), p.settings.reviewsPerRound), newWordGoal(p.settings, len(due), p.unseen)
+		due, dueCount := mostForgotten(cards, today, max(p.settings.reviewsPerRound, p.reviewsNow))
+		reviews, introduced := min(dueCount, p.settings.reviewsPerRound), newWordGoal(p.settings, dueCount, p.unseen)
 		if day == 0 {
-			reviews, introduced = min(len(due), p.reviewsNow), p.newNow
+			reviews, introduced = min(dueCount, p.reviewsNow), p.newNow
 		}
-		if len(due) == reviews {
+		if short += p.effort.shortDaysShare; short >= 1 {
+			short--
+			reviews, introduced = p.effort.onShortDay(reviews, introduced)
+		}
+		if dueCount == reviews {
 			projected.daysToCatchUp = min(projected.daysToCatchUp, day)
 		}
 		if day >= steadyFromDay && day < steadyFromDay+steadyDays {
@@ -308,32 +314,40 @@ func recentAttendance(activeDays []time.Time, today time.Time) (attended, days i
 	return attended, daysBetween(start, today)
 }
 
-func mostForgotten(cards []card, today time.Time) []int {
-	type waiting struct {
-		index      int
-		isPromised bool
-		overdue    float64
+type waitingCard struct {
+	index      int
+	isPromised bool
+	overdue    float64
+}
+
+func compareUrgency(a, b waitingCard) int {
+	if a.isPromised != b.isPromised {
+		if a.isPromised {
+			return -1
+		}
+		return 1
 	}
-	var due []waiting
+	return cmp.Compare(b.overdue, a.overdue)
+}
+
+func mostForgotten(cards []card, today time.Time, limit int) (indexes []int, dueCount int) {
+	first := make([]waitingCard, 0, limit+1)
 	for i := range cards {
-		if !cards[i].DueOn.After(today) {
-			due = append(due, waiting{index: i, isPromised: daysBetween(*cards[i].LastReviewedOn, cards[i].DueOn) <= promisedDays, overdue: cards[i].overdue(today)})
+		if cards[i].DueOn.After(today) {
+			continue
+		}
+		dueCount++
+		waiting := waitingCard{index: i, isPromised: daysBetween(*cards[i].LastReviewedOn, cards[i].DueOn) <= promisedDays, overdue: cards[i].overdue(today)}
+		if place, _ := slices.BinarySearchFunc(first, waiting, compareUrgency); place < limit {
+			first = slices.Insert(first, place, waiting)
+			first = first[:min(len(first), limit)]
 		}
 	}
-	slices.SortFunc(due, func(a, b waiting) int {
-		if a.isPromised != b.isPromised {
-			if a.isPromised {
-				return -1
-			}
-			return 1
-		}
-		return cmp.Compare(b.overdue, a.overdue)
-	})
-	indexes := make([]int, len(due))
-	for i := range due {
-		indexes[i] = due[i].index
+	indexes = make([]int, len(first))
+	for i := range first {
+		indexes[i] = first[i].index
 	}
-	return indexes
+	return indexes, dueCount
 }
 
 func (c card) overdue(today time.Time) float64 {

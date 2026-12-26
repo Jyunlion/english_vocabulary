@@ -33,7 +33,7 @@ test('raises both amounts when one is not enough', () => {
 test('the days left say whether the book can be finished', () => {
   const plan = { date: '2026-03-10', newPerDay: 10, notIntroduced: 300, daysToFinish: 15, daysToFinishAtPace: 20 } as Summary
   expect(describeTimeLeft(plan, target)).toBe('離 4/1 還有 22 天，照這樣學得完整本。')
-  expect(describeTimeLeft({ ...plan, daysToFinishAtPace: 22 }, target)).toBe('離 4/1 還有 22 天，每天都來就學得完整本。')
+  expect(describeTimeLeft({ ...plan, daysToFinishAtPace: 22 }, target)).toBe('離 4/1 還有 22 天，每天都做完就學得完整本。')
   expect(describeTimeLeft({ ...plan, daysToFinish: 22, daysToFinishAtPace: 30 }, target)).toContain('照現在的個數學不完整本')
   expect(describeTimeLeft({ ...plan, notIntroduced: 0 }, target)).toContain('整本都學過了')
   expect(describeTimeLeft({ ...plan, newPerDay: 0 }, target)).toBe('離 4/1 還有 22 天。')

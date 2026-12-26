@@ -44,6 +44,7 @@ export type Summary = {
   forgottenCount: number
   activeLately: number
   latelyDays: number
+  unfinishedLately?: number
   daysToFinish: number
   daysToFinishAtPace: number
   daysSavedByReviews?: number
@@ -218,6 +219,12 @@ export function finishEstimate({ date, newPerDay, daysToFinish, notIntroduced }:
 export function finishAtRecentPace({ newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace }: Summary) {
   if (newPerDay === 0 || notIntroduced === 0 || daysToFinish >= daysToFinishAtPace * nearlyAsPlanned || daysToFinishAtPace >= farthestProjectedDay) return null
   return `大約還要 ${roughTime(daysToFinishAtPace)}才會學完`
+}
+
+export function describeRecentDays({ activeLately, latelyDays, unfinishedLately = 0 }: Summary) {
+  const unfinished = unfinishedLately > 0 && `有 ${unfinishedLately} 天沒做完`
+  if (activeLately === latelyDays) return [`到昨天為止的 ${latelyDays} 天`, unfinished].filter(Boolean).join('，')
+  return [`到昨天為止的 ${latelyDays} 天來了 ${activeLately} 天`, unfinished && `其中${unfinished}`].filter(Boolean).join('，')
 }
 
 const fewestDaysSaved = 30
