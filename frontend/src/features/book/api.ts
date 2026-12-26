@@ -79,6 +79,7 @@ export const fromQuestions = { from: 'questions' }
 export const fromListening = { from: 'listening' }
 
 export function useReadings(isWanted = true) {
+  useKeptReadings(isWanted)
   return useQuery({
     enabled: isWanted,
     queryKey: ['readings'],
@@ -87,16 +88,16 @@ export function useReadings(isWanted = true) {
   })
 }
 
-export function useKeptReadings() {
+function useKeptReadings(isWanted: boolean) {
   const queryClient = useQueryClient()
   useEffect(() => {
     const isLoaded = () => queryClient.getQueryData(['readings']) !== undefined
-    if (isLoaded()) return
+    if (!isWanted || isLoaded()) return
     void savedCopy<{ readings: ReadingTitle[] }>('/readings').then(
       (copy) => copy && !isLoaded() && queryClient.setQueryData(['readings'], copy.readings.map(withWaitingFinish), { updatedAt: 0 }),
       () => undefined,
     )
-  }, [queryClient])
+  }, [queryClient, isWanted])
 }
 
 export function useReading(id: string) {

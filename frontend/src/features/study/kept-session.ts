@@ -37,14 +37,18 @@ export function forgetOpenCard() {
   forget(openCardKey)
 }
 
-async function currentSession() {
-  return startSession(await savedFirst(() => api<Queue>('/queue')))
+function currentQueue() {
+  return savedFirst(() => api<Queue>('/queue'))
+}
+
+function keepQueue(queue: Queue) {
+  const session = startSession(queue)
+  keep(storageKey, session, queue.date)
+  return session
 }
 
 export async function fetchSession() {
-  const session = await currentSession()
-  keepSession(session)
-  return session
+  return keepQueue(await currentQueue())
 }
 
 export async function keepTomorrow() {
@@ -58,15 +62,16 @@ export async function loadSession(isReopened = false) {
   if (!last) return fetchSession()
   if (isReopened && last.pending.length === 0) return last
   try {
-    const session = await (last.pending.length > 0 ? Promise.race([currentSession(), afterDelay(last)]) : currentSession())
-    keepSession(session)
-    return session
+    const queue = await (last.pending.length > 0 ? Promise.race([currentQueue(), slowServer()]) : currentQueue())
+    if (queue) return keepQueue(queue)
+    keepSession(last)
+    return last
   } catch (error) {
     if (isUnreachable(error)) return last
     throw error
   }
 }
 
-function afterDelay(session: Session) {
-  return new Promise<Session>((resolve) => window.setTimeout(() => resolve(session), slowServerMs))
+function slowServer() {
+  return new Promise<null>((resolve) => window.setTimeout(() => resolve(null), slowServerMs))
 }
