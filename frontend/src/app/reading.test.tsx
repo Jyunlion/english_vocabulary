@@ -166,7 +166,7 @@ test('the book lists the serial only as far as the next episode, which waits for
 test('a finished day announces the next episode and keeps the other story it suggested', async () => {
   const story = (id: number, title: string, page: number, translation: string) => ({ id, title, translation, page, extra: true, own: false, finished: false })
   const done = { ...summary, reviewsInRound: 0, reviewsDue: 0, newInRound: 0, toRecall: 0, repeatsInRound: 0, introducedToday: 5 }
-  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 3 } }, { status: 200, body: { ...done, learnedThroughPage: 6 } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 3 } }, { status: 200, body: { ...done, learnedThroughPage: 6, forgottenCount: 4 } }]
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [story(1, 'First Rain', 2, '第一場雨'), story(2, 'Late Snow', 5, '遲來的雪'), story(3, 'The Lamp 1', 6, '燈 1：門（連載）')] } }]
   const page = open('/')
   expect(await screen.findByRole('link', { name: /First Rain/ })).toBeInTheDocument()
@@ -175,6 +175,9 @@ test('a finished day announces the next episode and keeps the other story it sug
   expect(await screen.findByRole('link', { name: '讀第 1 集' })).toHaveAttribute('href', '/readings/3')
   expect(screen.getByRole('link', { name: /First Rain/ })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /The Lamp 1/ })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '換一種練習' }))
+  expect(screen.getByRole('heading', { name: '連載小說，第 1 集' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /The Lamp 1/ })).toHaveAttribute('href', '/readings/3')
 })
 
 test('an episode put off today is not offered in its place again, and one already begun is not offered twice', async () => {
@@ -262,6 +265,24 @@ test('the meaning used in the story comes first and is kept that way', async () 
   expect(await screen.findByText('寫下來提醒自己注意的，就是筆記。')).toBeInTheDocument()
   await userEvent.click(await screen.findByRole('button', { name: '加入練習' }))
   await waitFor(() => expect(requests.find(({ key }) => key === 'PUT /api/saved-words/note')?.body).toMatchObject({ meaning: '鈔票；筆記' }))
+})
+
+test('a word learned from the book opens its full explanation instead of being kept twice', async () => {
+  const story = { id: 9, title: 'Pens', translation: '筆', page: 0, extra: true, own: false, finished: false, paragraphs: [{ text: 'She refilled the pen. Then a lamp fell.', translation: '她把筆灌滿。', focus: [] }] }
+  replies['GET /api/readings/9'] = [{ status: 200, body: story }]
+  replies['GET /api/glosses'] = [{ status: 200, body: { glosses: { refill: '再裝滿', lamp: '燈' } } }]
+  const found = { ...word, headword: 'refill', status: 'learning', known: false, dueInDays: 7, affix: 're-' }
+  replies['GET /api/words?q=refilled'] = [{ status: 200, body: { words: [found], similar: false } }]
+  replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [found], similar: false } }]
+  replies['GET /api/words?q=lamp'] = [{ status: 200, body: { words: [{ ...found, headword: 'lampoon', status: 'new', page: 40 }], similar: false } }]
+  open('/readings/9')
+  await userEvent.click(await screen.findByText('refilled'))
+  expect(await screen.findByText('這是書裡的單字，你學過了。')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '加入練習' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '看完整說明' }))
+  expect(await screen.findByText('學習中')).toBeInTheDocument()
+  await userEvent.click(screen.getByText('lamp'))
+  expect(await screen.findByRole('button', { name: '加入練習' })).toBeInTheDocument()
 })
 
 test('a plain word in a pasted article can be kept and practised', async () => {

@@ -10,6 +10,7 @@ import { isAnswering } from '@/features/learned/kept-questions'
 import { forget, keep, kept } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
 import { inRound, type Summary } from '@/lib/summary'
+import { episodeOffer, usePassedOffers } from './practice-offers'
 import { StoryLink } from './story-link'
 import { TodayPractices } from './today-practices'
 
@@ -34,7 +35,8 @@ export function NextReading({ summary }: { summary: Summary }) {
   const { data: readings } = useReadingsAfterSaving()
   const [passed, setPassed] = useState(passedStories)
   const offered = (readings ?? []).filter(({ id }) => !isAnswering(id))
-  const isEpisodeOffered = inRound(summary) === 0 || summary.roundFinished
+  const isOfferPassed = usePassedOffers().includes(episodeOffer)
+  const isEpisodeOffered = !isOfferPassed && (inRound(summary) === 0 || summary.roundFinished)
   const stories = suggestedStories(offered, summary).filter((story) => !isEpisode(story) || !(isEpisodeOffered || story.id === kept<number>(passedEpisodeKey)))
   const [startedId, setStartedId] = useState(startedReading)
   const started = offered.find(({ id, finished }) => id === startedId && !finished)

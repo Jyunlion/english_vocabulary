@@ -23,9 +23,12 @@ export function usePassageLookup() {
     )
   }
 
-  const panel = lookup && (lookup.passage === undefined
-    ? <WordLookup key={lookup.text} text={lookup.text} tapped={lookup.tapped} onClose={close} />
-    : <WordGloss word={lookup.text} meaning={meaningOf(glosses, lookup.text)} passage={lookup.passage} onClose={close} />)
+  function panelOf({ text, passage, tapped }: Lookup) {
+    if (passage === undefined) return <WordLookup key={text} text={text} tapped={tapped} onClose={close} />
+    return <WordGloss word={text} meaning={meaningOf(glosses, text)} passage={passage} onBookWord={(headword) => setLookup({ text: headword.toLowerCase(), tapped: { spelled: text, passage } })} onClose={close} />
+  }
+
+  const panel = lookup && panelOf(lookup)
 
   return [withLookup, panel, close] as const
 }

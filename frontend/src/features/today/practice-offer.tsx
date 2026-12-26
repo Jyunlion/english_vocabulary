@@ -1,22 +1,19 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { fromToday } from '@/features/book/api'
 import type { Summary } from '@/lib/summary'
-import { afterPassingOffer, firstNotPassed, keepPassedOffers, passedOffers, usePracticeOffers } from './practice-offers'
+import { afterPassingOffer, firstNotPassed, keepPassedOffers, usePassedOffers, usePracticeOffers } from './practice-offers'
 
 export function PracticeOffer({ summary }: { summary: Summary }) {
   const offers = usePracticeOffers(summary)
-  const [passed, setPassed] = useState(passedOffers)
+  const passed = usePassedOffers()
 
   if (!offers) return <div className="mt-7 min-h-48" />
   const offer = firstNotPassed(offers, passed)
   if (!offer) return null
 
   function pass(name: string) {
-    const later = afterPassingOffer(offers ?? [], passed, name)
-    keepPassedOffers(later)
-    setPassed(later)
+    keepPassedOffers(afterPassingOffer(offers ?? [], passed, name))
   }
 
   return (

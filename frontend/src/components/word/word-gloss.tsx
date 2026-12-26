@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
-import { SaveWord } from '@/components/word/save-word'
+import { KeepWord } from '@/components/word/keep-word'
 import { dictionaryForm, useGlosses } from '@/lib/glosses'
 import { senseHere, sensesOf, sentenceWith, type Passage } from '@/lib/sense-here'
 import { translateURL } from '@/lib/translate'
@@ -9,9 +9,9 @@ import { SplitWord } from './split-word'
 
 const contraction = /[’']/
 
-type Props = { word: string; meaning: string | null; passage: Passage; onClose: () => void }
+type Props = { word: string; meaning: string | null; passage: Passage; onBookWord?: (headword: string) => void; onClose: () => void }
 
-export function WordGloss({ word, meaning, passage, onClose }: Props) {
+export function WordGloss({ word, meaning, passage, onBookWord, onClose }: Props) {
   const glosses = useGlosses()
   const here = meaning && senseHere(word, meaning, passage)
   return (
@@ -34,7 +34,7 @@ export function WordGloss({ word, meaning, passage, onClose }: Props) {
           </Button>
         )}
       </div>
-      {!contraction.test(word) && <SaveWord key={`save-${word}`} term={dictionaryForm(glosses, word)} focus={word} meaning={here ? `${here}；${otherSenses(meaning, here)}` : meaning} sentence={sentenceWith(passage.text, word)} />}
+      {!contraction.test(word) && <KeepWord key={`save-${word}`} term={dictionaryForm(glosses, word)} focus={word} meaning={here ? `${here}；${otherSenses(meaning, here)}` : meaning} sentence={sentenceWith(passage.text, word)} onBookWord={onBookWord} />}
       <SplitWord word={word} />
     </LookupPanel>
   )
