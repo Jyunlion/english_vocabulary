@@ -617,13 +617,15 @@ test('the preposition practice is not offered without patterns', async () => {
   expect(screen.queryByRole('button', { name: /選介系詞/ })).not.toBeInTheDocument()
 })
 
-test('the usual pattern of a word shows only after its answer', async () => {
-  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: { ...word, pattern: wordPattern }, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
+test('the usual pattern and usage note of a word show only after its answer', async () => {
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: { ...word, pattern: wordPattern, usageNote: '多半說筆或瓶子。' }, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
   expect(screen.queryByText('常用搭配')).not.toBeInTheDocument()
+  expect(screen.queryByText('用的時候')).not.toBeInTheDocument()
   await userEvent.keyboard(' ')
   expect(screen.getByText('常用搭配').parentElement).toHaveTextContent('常用搭配refillable at可以在……補充')
+  expect(screen.getByText('用的時候').parentElement).toHaveTextContent('用的時候多半說筆或瓶子。')
 })
 
 test('a missed near synonym comes back in another sentence', async () => {

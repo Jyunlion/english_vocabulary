@@ -42,6 +42,7 @@ export type Word = {
   wordForm?: WordForm | null
   nearSynonym?: NearSynonym | null
   origin?: string
+  usageNote?: string
   mixUps?: { tip: string; others: { headword: string; meaning: string }[] }[]
   pronunciations: string[]
   audio: Clip | null

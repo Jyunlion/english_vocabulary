@@ -52,6 +52,12 @@ export function WordDetail({ word, player, showsMeaning = true, newSentence, day
           ))}
         </ul>
       )}
+      {word.usageNote && (
+        <p className="leading-relaxed">
+          <span className="mr-2 text-muted-foreground">用的時候</span>
+          {word.usageNote}
+        </p>
+      )}
       {note && <WordNote note={note} onSave={setNote} />}
       {needsAnotherWay && (
         <section aria-label="換個方法記">
