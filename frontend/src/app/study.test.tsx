@@ -536,3 +536,13 @@ test('a day with many words known already points to picking them out at once', a
   open('/study')
   expect(await screen.findByRole('link', { name: '一次挑出來' })).toHaveAttribute('href', '/book/known')
 })
+
+test('a word asked again before the server answers offers the same two choices as after', async () => {
+  const waiting = { mode: 'review', word, section, missedToday: 1, next: null }
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [waiting], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' ')
+  expect(await screen.findByRole('button', { name: /想起來了/ })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /很熟/ })).not.toBeInTheDocument()
+})
