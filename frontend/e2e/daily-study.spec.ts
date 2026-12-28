@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { derivatives, files } from './content'
 
@@ -35,6 +36,11 @@ async function recall(page: Page, count: number) {
   }
 }
 
+async function expectAccessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([])
+}
+
 test('content is imported, learned for a day and read in a story', async ({ page, context }) => {
   await page.getByRole('link', { name: '匯入內容' }).click()
   await page.getByLabel('單字檔和音檔').setInputFiles(files)
@@ -42,10 +48,12 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await page.getByText('調整每天的份').click()
   await page.getByLabel('每天新單字').selectOption('5')
   await expect(page.getByRole('heading', { name: '學 5 個新單字' })).toBeVisible()
+  await expectAccessible(page)
 
   await page.getByRole('link', { name: '挑出早就會的' }).click()
   await page.getByRole('checkbox').first().check()
   await expect(page.getByRole('status')).toHaveText('挑出 1 個')
+  await expectAccessible(page)
   await page.getByRole('checkbox').first().uncheck()
   await expect(page.getByRole('status')).toBeEmpty()
   await page.getByRole('link', { name: '今天' }).click()
@@ -54,9 +62,11 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await page.getByRole('link', { name: '開始' }).click()
   await page.getByRole('button', { name: '播放發音' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-heard', /^0\.75/)
+  await expectAccessible(page)
   await learn(page, 5)
   await recall(page, 5)
   await expect(page.getByRole('heading', { name: '今天的份做完了' })).toBeVisible()
+  await expectAccessible(page)
 
   await page.getByRole('link', { name: '回到今天' }).click()
   await page.getByRole('link', { name: /Five Samples/ }).click()
@@ -65,6 +75,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await context.setOffline(true)
   await page.getByRole('button', { name: 'samplea' }).click()
   await expect(page.getByText('燈塔', { exact: true }).first()).toBeVisible()
+  await expectAccessible(page)
   await page.getByRole('button', { name: '關閉' }).click()
   await page.getByRole('button', { name: '讀完了' }).click()
   await expect(page.getByRole('link', { name: '練習這篇的單字' })).toBeVisible()
@@ -89,6 +100,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await press(page, '對答案')
   await expect(page.getByRole('heading', { name: '2 格答對 1 格' })).toBeVisible()
   await expect(page.getByText('在桌面上用 on。')).toBeVisible()
+  await expectAccessible(page)
   await page.getByRole('link', { name: '回到短文' }).click()
   await context.setOffline(false)
   await page.getByRole('link', { name: '回今天' }).click()
