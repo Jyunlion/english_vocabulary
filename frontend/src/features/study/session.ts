@@ -3,7 +3,7 @@ import type { Section, Word } from '@/lib/book'
 export type Rating = 'forgot' | 'recalled' | 'easy'
 export type NextReview = { recalled: number; easy: number }
 export type Introduction = { translation: string; wordCount: number }
-export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section; next: NextReview | null; introduction?: Introduction | null; learnedOnPage?: number; missedToday?: number; daysForgotten?: number; confirmsKnown?: boolean; awaiting?: string }
+export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section; next: NextReview | null; introduction?: Introduction | null; learnedOnPage?: number; missedToday?: number; daysForgotten?: number; confirmsKnown?: boolean; awaiting?: string; postponed?: boolean }
 
 export type Queue = { date: string; items: QueueItem[]; learnedToday: number; repeatedToday?: number; recalledToday: number; spare: QueueItem[]; knownToday: number }
 export type Session = { pending: QueueItem[]; learned: number; recalled: number; spare: QueueItem[]; known: number; repeated?: number; doneBefore?: number; learnedInARow?: number }
@@ -47,6 +47,27 @@ function withRecallsFirst(pending: QueueItem[]) {
 }
 
 export function afterKnown(session: Session): Session {
+  return { ...withReplacement(session), known: session.known + 1 }
+}
+
+export function afterPostponed(session: Session): Session {
+  const { introduction, section } = session.pending[0]
+  const next = withReplacement(session)
+  return introduction ? { ...next, pending: next.pending.map((item, index) => (index === firstNewIn(section.id, next.pending) ? { ...item, introduction } : item)) } : next
+}
+
+function firstNewIn(sectionId: number, pending: QueueItem[]) {
+  return pending.findIndex(({ mode, section }) => mode === 'learn' && section.id === sectionId)
+}
+
+function undoPostponed(session: Session, step: Step): Session {
+  const next = withoutReplacement(session, step)
+  const { introduction, section } = step.item
+  const [item, ...rest] = next.pending
+  return introduction ? { ...next, pending: [item, ...rest.map((other, index) => (index === firstNewIn(section.id, rest) ? { ...other, introduction: null } : other))] } : next
+}
+
+function withReplacement(session: Session): Session {
   const rest = session.pending.slice(1)
   const [replacement, ...spare] = session.spare
   const afterNewWords = rest.findLastIndex(({ mode }) => mode === 'learn') + 1
@@ -54,7 +75,6 @@ export function afterKnown(session: Session): Session {
     ...session,
     pending: replacement ? rest.toSpliced(afterNewWords, 0, replacement) : rest,
     spare,
-    known: session.known + 1,
   }
 }
 
@@ -79,15 +99,16 @@ export function isLastTry({ missedToday = 0 }: QueueItem) {
 
 const mostSteps = 10
 
-export type Step = { item: QueueItem; rating: Rating | null; reviewPath: string | null; replacedBy?: number }
+export type Step = { item: QueueItem; rating: Rating | null; reviewPath: string | null; replacedBy?: number; isPostponed?: boolean }
 
 export function addStep(steps: Step[], step: Step) {
   return [...steps, step].slice(-mostSteps)
 }
 
 export function undoStep(session: Session, step: Step): Session {
-  const { item, rating } = step
-  if (item.mode === 'learn' && rating === 'easy') return undoKnown(session, step)
+  const { item, rating, isPostponed } = step
+  if (isPostponed) return undoPostponed(session, step)
+  if (item.mode === 'learn' && rating === 'easy') return { ...withoutReplacement(session, step), known: session.known - 1 }
   const isRecalled = rating === 'recalled' || rating === 'easy'
   return {
     ...session,
@@ -99,13 +120,12 @@ export function undoStep(session: Session, step: Step): Session {
   }
 }
 
-function undoKnown(session: Session, { item, replacedBy }: Step): Session {
+function withoutReplacement(session: Session, { item, replacedBy }: Step): Session {
   const replacement = session.pending.find(({ word }) => word.id === replacedBy)
   return {
     ...session,
     pending: [item, ...session.pending.filter((pending) => pending !== replacement)],
     spare: replacement ? [replacement, ...session.spare] : session.spare,
-    known: session.known - 1,
   }
 }
 

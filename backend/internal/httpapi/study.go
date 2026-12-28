@@ -235,16 +235,18 @@ func (h studyHandler) reviewByTomorrow(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h studyHandler) introduce(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r)
-	if !ok {
-		return
+func (h studyHandler) onWord(change func(context.Context, int64) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, ok := pathID(w, r)
+		if !ok {
+			return
+		}
+		if err := change(r.Context(), id); err != nil {
+			writeStudyError(w, r, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	}
-	if err := h.study.Introduce(r.Context(), id); err != nil {
-		writeStudyError(w, r, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h studyHandler) review(w http.ResponseWriter, r *http.Request) {

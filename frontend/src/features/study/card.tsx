@@ -34,6 +34,7 @@ type CardProps = {
   onShowWord?: () => void
   onLearned: () => void
   onKnown?: () => void
+  onPostponed?: () => void
   onRated: (rating: Rating) => void
 }
 
@@ -41,7 +42,7 @@ function exampleWithFocus({ examples }: QueueItem['word']) {
   return examples.find(({ focus }) => focus && focus.length > 0) ?? null
 }
 
-export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, onShowWord, onLearned, onKnown, onRated }: CardProps) {
+export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, onShowWord, onLearned, onKnown, onPostponed, onRated }: CardProps) {
   const { word, section, mode, introduction, learnedOnPage, daysForgotten, confirmsKnown } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const heading = useRef<HTMLHeadingElement>(null)
@@ -56,6 +57,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
   const hidesHeading = Boolean(asksParts || sentence || sound)
 
   const isIntroduced = (mode === 'learn' || Boolean(learnedOnPage)) && Boolean(introduction)
+  const isStarting = section?.part === 1
 
   const hasOwnDetail = Boolean(word.relatedTo || word.listedAffix || word.isSaved)
 
@@ -134,8 +136,16 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
             ) : (
               <WordDetail word={word} player={player} showsMeaning={false} newSentence={newSentence} daysForgotten={daysForgotten} />
             )}
-            {isIntroduced && <p>例句裡看不懂的字，點一下就看得到意思。</p>}
-            {isIntroduced && <WordPartsGuide opens="first-time" />}
+            {mode === 'learn' && onPostponed && (
+              <p>
+                {word.frequency === 'rare' ? '少見字可以晚一點再學：' : '想晚一點再學的話：'}
+                <button type="button" className="inline-flex min-h-11 items-center underline underline-offset-4" onClick={unlessDoubleTap(onPostponed)}>
+                  放到最後再學
+                </button>
+              </p>
+            )}
+            {isIntroduced && isStarting && <p>例句裡看不懂的字，點一下就看得到意思。</p>}
+            {isIntroduced && isStarting && <WordPartsGuide opens="first-time" />}
             {!word.isSaved && !word.listedAffix && (
               <p className="text-muted-foreground">
                 {section && (

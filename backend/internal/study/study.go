@@ -89,6 +89,7 @@ type Summary struct {
 	FirmCount          int           `json:"firmCount"`
 	WeekLearned        int           `json:"weekLearned"`
 	WeekFirm           int           `json:"weekFirm"`
+	RepeatsLeft        int           `json:"repeatsLeft"`
 	MonthLearned       int           `json:"monthLearned"`
 	MonthFirm          int           `json:"monthFirm"`
 	Overcame           []Overcome    `json:"overcame"`
@@ -125,6 +126,7 @@ type QueueItem struct {
 	MissedToday   int           `json:"missedToday"`
 	DaysForgotten int           `json:"daysForgotten"`
 	ConfirmsKnown bool          `json:"confirmsKnown,omitempty"`
+	Postponed     bool          `json:"postponed,omitempty"`
 }
 
 type Introduction struct {
@@ -159,6 +161,7 @@ type WordProgress struct {
 	book.Word
 	Status    string `json:"status"`
 	Known     bool   `json:"known"`
+	Postponed bool   `json:"postponed,omitempty"`
 	DueInDays *int   `json:"dueInDays"`
 }
 
@@ -198,6 +201,7 @@ type plan struct {
 	counts    dayCounts
 	sections  []book.Section
 	cards     map[int64]card
+	postponed map[int64]bool
 }
 
 func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
@@ -208,6 +212,7 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 	err := concurrent.Run(ctx,
 		concurrent.Into(&p.sections, s.book.Sections),
 		concurrent.Into(&p.cards, s.store.cards),
+		concurrent.Into(&p.postponed, s.store.postponedWordIDs),
 		concurrent.Into(&p.settings, s.store.settings),
 		concurrent.IntoWith(&p.extra, s.store.extraWords, day),
 		concurrent.IntoWith(&p.counts, s.store.countsOn, day),
@@ -253,23 +258,31 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 }
 
 func (p *plan) chooseNewWords(remaining int) {
-	unlearned := 0
+	var waiting, postponed []int64
 	for _, section := range p.sections {
 		for _, id := range section.WordIDs {
 			if _, seen := p.cards[id]; seen {
 				continue
 			}
-			if unlearned == 2*remaining {
-				return
-			}
-			if unlearned < remaining {
-				p.newWords = append(p.newWords, id)
+			if p.postponed[id] {
+				postponed = append(postponed, id)
 			} else {
-				p.spare = append(p.spare, id)
+				waiting = append(waiting, id)
 			}
-			unlearned++
 		}
 	}
+	waiting = slices.Concat(waiting, postponed)
+	count := min(remaining, len(waiting))
+	p.newWords, p.spare = waiting[:count], waiting[count:min(2*remaining, len(waiting))]
+}
+
+func (p plan) introducing(section book.Section) int64 {
+	for _, id := range section.WordIDs {
+		if !p.postponed[id] {
+			return id
+		}
+	}
+	return section.WordIDs[0]
 }
 
 func (p plan) reviewsFinished() bool {
@@ -426,6 +439,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 			summary.DaysToFinish = projected.daysToFinish()
 		}
 	}
+	summary.RepeatsLeft = projected.unseen - projected.fresh
 	planned := projected
 	summary.DaysToFinishAtPace = summary.DaysToFinish
 	summary.ActiveLately, summary.LatelyDays = recentAttendance(studyDays, p.today)
@@ -566,10 +580,10 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 		word.MixUps = mixUpsMet(word, p.cards)
 		word.Story = storyInTurn(word, learnedThrough, reviewDays[word.ID])
 		section := sections[word.SectionID]
-		item := QueueItem{Mode: "review", Word: word, Section: section, MissedToday: misses[word.ID], DaysForgotten: daysForgotten[word.ID], Next: p.cards[word.ID].nextReview(p.today), ConfirmsKnown: known[word.ID] && reviewDays[word.ID] == 1}
+		item := QueueItem{Mode: "review", Word: word, Section: section, MissedToday: misses[word.ID], DaysForgotten: daysForgotten[word.ID], Next: p.cards[word.ID].nextReview(p.today), ConfirmsKnown: known[word.ID] && reviewDays[word.ID] == 1, Postponed: p.postponed[word.ID]}
 		if _, isIntroduced := p.cards[word.ID]; !isIntroduced {
 			item.Mode = "learn"
-			if section.Part != book.AlphabeticalPart && word.ID == section.WordIDs[0] {
+			if section.Part != book.AlphabeticalPart && word.ID == p.introducing(section) {
 				item.Introduction = &Introduction{Translation: translations[section.Affix], WordCount: len(section.WordIDs)}
 			}
 			if earlier, repeats := before[word.ID]; repeats {
@@ -832,9 +846,10 @@ func (s *Service) searchResults(ctx context.Context, text string, ids []int64) (
 }
 
 type standings struct {
-	cards map[int64]card
-	known map[int64]bool
-	today time.Time
+	cards     map[int64]card
+	known     map[int64]bool
+	postponed map[int64]bool
+	today     time.Time
 }
 
 func (s *Service) standings(ctx context.Context) (standings, error) {
@@ -842,13 +857,14 @@ func (s *Service) standings(ctx context.Context) (standings, error) {
 	err := concurrent.Run(ctx,
 		concurrent.Into(&found.cards, s.store.cards),
 		concurrent.Into(&found.known, s.store.knownWordIDs),
+		concurrent.Into(&found.postponed, s.store.postponedWordIDs),
 	)
 	return found, err
 }
 
 func (s standings) of(word book.Word) WordProgress {
 	word.MixUps = mixUpsMet(word, s.cards)
-	progress := WordProgress{Word: word, Status: status(s.cards, word.ID), Known: s.known[word.ID]}
+	progress := WordProgress{Word: word, Status: status(s.cards, word.ID), Known: s.known[word.ID], Postponed: s.postponed[word.ID]}
 	if card, isIntroduced := s.cards[word.ID]; isIntroduced {
 		days := max(0, daysBetween(s.today, card.DueOn))
 		progress.DueInDays = &days

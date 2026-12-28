@@ -40,6 +40,7 @@ export type Summary = {
   firmCount: number
   weekLearned?: number
   weekFirm?: number
+  repeatsLeft?: number
   monthLearned?: number
   monthFirm?: number
   overcame?: { headword: string; times: number }[]
@@ -89,6 +90,11 @@ export function wordsLeft({ wordCount, learnedCount }: Summary) {
   return learnedCount * 2 >= wordCount ? wordCount - learnedCount : 0
 }
 
+export function describeRepeatsLeft(summary: Summary) {
+  const { repeatsLeft = 0 } = summary
+  return wordsLeft(summary) > 0 && repeatsLeft > 0 ? `還剩的裡面有 ${repeatsLeft} 個在書裡重複出現，真正沒學過的是 ${wordsLeft(summary) - repeatsLeft} 個。` : null
+}
+
 export function finishedToday({ date, finished }: Summary) {
   return finished?.date === date
 }
@@ -120,11 +126,12 @@ export function describeWeek({ weekFirm = 0 }: Summary) {
 const daysPerMonth = 30
 const dayMs = 24 * 60 * 60 * 1000
 
-export function describeRecentGains({ date, startedOn, learnedCount, weekLearned = 0, weekFirm = 0, monthLearned, monthFirm }: Summary) {
+export function describeRecentGains({ date, startedOn, learnedCount, weekLearned = 0, weekFirm = 0, monthLearned, monthFirm, firmCount }: Summary) {
   const hasMonth = Date.parse(date) - Date.parse(startedOn) >= daysPerMonth * dayMs
   if (weekLearned === learnedCount && weekFirm === 0) return null
   if (!hasMonth || monthLearned === undefined || monthFirm === undefined) return describeGains(7, weekLearned, weekFirm)
-  return describeGains(daysPerMonth, monthLearned, monthFirm)
+  const firm = firmCount > monthFirm && monthFirm > 0 ? `記牢的一共 ${firmCount} 個。` : ''
+  return describeGains(daysPerMonth, monthLearned, monthFirm)?.concat(firm) ?? null
 }
 
 export function describeKnown({ learnedCount, knownCount = 0 }: Pick<Summary, 'learnedCount' | 'knownCount'>) {

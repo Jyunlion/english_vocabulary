@@ -26,6 +26,7 @@ import {
   addStep,
   afterKnown,
   afterLearning,
+  afterPostponed,
   afterRating,
   answered,
   onNewDay,
@@ -42,6 +43,7 @@ import {
   type Session,
   type Step,
 } from './session'
+import { postponementPath } from '@/features/book/api'
 import { useKeptTomorrow } from './use-kept-tomorrow'
 
 const preloadedCards = 4
@@ -159,6 +161,12 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
     advance(afterKnown(session), addStep(steps, step))
   }
 
+  function postponed(item: QueueItem) {
+    const { session, steps } = today()
+    saveLater(postponementPath(item.word.id), 'PUT')
+    advance(afterPostponed(session), addStep(steps, { item, rating: null, reviewPath: null, replacedBy: replacementFor(session), isPostponed: true }))
+  }
+
   function rated(item: QueueItem, rating: Rating) {
     const { session, steps } = today()
     recordStep((performance.now() - shownAt.current) / 1000)
@@ -172,6 +180,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
 
   function undo(step: Step) {
     if (step.reviewPath) saveLater(step.reviewPath, 'DELETE')
+    if (step.isPostponed) saveLater(postponementPath(step.item.word.id), 'DELETE')
     advance(undoStep(session, step), steps.slice(0, -1), true)
   }
 
@@ -182,7 +191,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
         done={progress(session)}
         total={1}
         remaining={current ? `還剩 ${stepsLeft(session)} 步` : null}
-        undoLabel={lastStep?.reviewPath === null ? '上一個' : '復原'}
+        undoLabel={lastStep?.reviewPath === null && !lastStep.isPostponed ? '上一個' : '復原'}
         onUndo={lastStep ? () => undo(lastStep) : null}
       />
       {outbox.stuck && (
@@ -190,9 +199,9 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           {waitingText(outbox)}你可以繼續學。
         </p>
       )}
-      {lastStep?.replacedBy !== undefined && (
+      {(lastStep?.isPostponed || lastStep?.replacedBy !== undefined) && (
         <p role="status" className="px-5 pb-3 text-muted-foreground sm:px-8">
-          <span lang="en">{lastStep.item.word.headword}</span> 記成早就會了，換一個新的單字。
+          <span lang="en">{lastStep.item.word.headword}</span> {lastStep.isPostponed ? '放到最後，其他單字學完才會出現' : '記成早就會了'}{lastStep.replacedBy === undefined ? '。' : '，換一個新的單字。'}
         </p>
       )}
       {lastStep?.rating === 'forgot' && (
@@ -217,6 +226,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           onShowWord={stayQuiet}
           onLearned={() => learned(current)}
           onKnown={() => known(current)}
+          onPostponed={session.spare.length > 0 && !current.postponed ? () => postponed(current) : undefined}
           onRated={(rating) => rated(current, rating)}
         />
       ) : (

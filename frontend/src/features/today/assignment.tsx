@@ -94,7 +94,7 @@ export function Assignment({ summary }: { summary: Summary }) {
           </p>
         )}
         {summary.newInRound > 0 && summary.introducedToday - summary.knownToday + summary.newInRound <= summary.newGoal && summary.newGoal < summary.newPerDay && (
-          <p>等著複習的比較多，今天的新單字從 {summary.newPerDay} 個減為 {summary.newGoal} 個。</p>
+          <p>等著複習的比較多，今天的新單字從 {summary.newPerDay} 個減為 {summary.newGoal} 個{(summary.carriedOverToday ?? 0) > 0 && `，包含之前看過、還沒回想的 ${summary.carriedOverToday} 個`}。</p>
         )}
         {!started && summary.learnedCount > 0 && summary.reviewsDue + summary.toRecall === 0 && <p>今天沒有要複習的。{askedAgainLater}</p>}
         {recalledToday > 0 && <p>今天已經回想 {recalledToday} 個。</p>}

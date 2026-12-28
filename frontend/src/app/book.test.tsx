@@ -146,6 +146,20 @@ test('a word that has not come up yet can be learned today', async () => {
   expect(screen.getByRole('button', { name: '早就會了，不用學' })).toBeInTheDocument()
 })
 
+test('a word that has not come up yet can be left for the end, and put back', async () => {
+  const found = (postponed: boolean) => ({ status: 200, body: { words: [{ ...word, id: 8, affix: 're-', status: 'new', known: false, dueInDays: null, postponed }], similar: false } })
+  replies['GET /api/words?q=refill'] = [found(false), found(true), found(false)]
+  replies['PUT /api/words/8/postponement'] = [{ status: 204 }]
+  replies['DELETE /api/words/8/postponement'] = [{ status: 204 }]
+  open('/book?q=refill')
+  await userEvent.click(await screen.findByText('refillable', { selector: 'summary span' }))
+  await userEvent.click(await screen.findByRole('button', { name: '放到最後再學' }))
+  expect(await screen.findByText('這個單字放到最後，其他單字學完才會出現。')).toBeInTheDocument()
+  expect(screen.getByText('放到最後')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '照原來的順序學' }))
+  expect(await screen.findByText('這個單字還沒輪到。')).toBeInTheDocument()
+})
+
 test('a group names the other groups of the same root', async () => {
   const progress = { ...section, wordCount: 5, learnedCount: 2, firmCount: 0 }
   replies['GET /api/sections/1'] = [{ status: 200, body: { ...section, id: 1, words: [{ ...word, status: 'learning', known: false, dueInDays: 7 }] } }]

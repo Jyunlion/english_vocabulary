@@ -2,7 +2,7 @@ import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { promptFor } from '@/lib/review-style'
-import { section, word, summary, reviewed, replies, requests, open } from './app-test-kit'
+import { section, word, summary, reviewed, replies, requests, open, pastDoubleTap } from './app-test-kit'
 
 test('a word skipped as known is not counted as recalled', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, newInRound: 5, introducedToday: 3, knownToday: 1, reviewedToday: 1 } }]
@@ -30,6 +30,22 @@ test('a new word that is already known tells that another takes its place', asyn
   await userEvent.keyboard('3')
   expect(await screen.findByRole('heading', { name: 'refit' })).toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent('refillable 記成早就會了，換一個新的單字。')
+})
+
+test('a new word can be postponed to the end of the book and taken back', async () => {
+  const spare = [{ mode: 'learn', word: { ...word, id: 8, headword: 'refit' }, section, next: null }]
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'learn', word, section, next: null }], learnedToday: 0, recalledToday: 0, spare, knownToday: 0 } }]
+  replies['PUT /api/words/7/postponement'] = [{ status: 204 }]
+  replies['DELETE /api/words/7/postponement'] = [{ status: 204 }]
+  open('/study')
+  await userEvent.click(await screen.findByRole('button', { name: '放到最後再學' }))
+  expect(await screen.findByRole('heading', { name: 'refit' })).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('refillable 放到最後，其他單字學完才會出現，換一個新的單字。')
+  expect(screen.queryByRole('button', { name: '放到最後再學' })).not.toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
+  expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+  await waitFor(() => expect(requests.map(({ key }) => key)).toEqual(expect.arrayContaining(['PUT /api/words/7/postponement', 'DELETE /api/words/7/postponement'])))
 })
 
 test('the meaning of a new word comes before its parts when the buttons would cover it', async () => {

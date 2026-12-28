@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
 import { targetDateOf } from '@/lib/target-date'
-import { describeJourney, describeKnown, describeMoreReviews, describePlan, describeRecentGains, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, wordsLeft, type Summary } from '@/lib/summary'
+import { describeJourney, describeKnown, describeMoreReviews, describePlan, describeRecentGains, describeRepeatsLeft, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, wordsLeft, type Summary } from '@/lib/summary'
 import { FinishComparison } from './finish-comparison'
 import { describeChange, describeTimeLeft, shortDate, smallerRound, type Change } from './finish-target'
 import { useShareTargetDate } from './use-exam-plan'
@@ -19,6 +19,7 @@ export function BookProgress({ summary }: { summary: Summary }) {
   const finish = finishEstimate(summary)
   const gains = describeRecentGains(summary)
   const known = describeKnown(summary)
+  const repeats = describeRepeatsLeft(summary)
   const recent = finishAtRecentPace(summary)
   const moreReviews = describeMoreReviews(summary)
   const isPlanned = recent === null || summary.daysPerWeek !== undefined
@@ -48,6 +49,7 @@ export function BookProgress({ summary }: { summary: Summary }) {
           {gains}
         </p>
       )}
+      {repeats && <p className="mt-3">{repeats}</p>}
       {summary.newPerDay === 0 && summary.notIntroduced > 0 && <p className="mt-3">每天新單字是 0 個，現在只複習，不學新的。</p>}
       {finish && (
         <p className="mt-3">

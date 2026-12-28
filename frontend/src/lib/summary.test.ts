@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { describeCatchingUp, describeBacklog, describeFirstWeek, describeKnown, describeLaterReviews, describeMissed, describeMoreReviews, describePlan, describeRecalledAgain, describeRecentGains, describeReturn, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, looksBackToday, reviewsTomorrow, type Summary, wordsLeft } from './summary'
+import { describeCatchingUp, describeBacklog, describeFirstWeek, describeKnown, describeLaterReviews, describeMissed, describeMoreReviews, describePlan, describeRecalledAgain, describeRecentGains, describeRepeatsLeft, describeReturn, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, looksBackToday, reviewsTomorrow, type Summary, wordsLeft } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -77,7 +77,14 @@ test('gains are told over a month once there is one', () => {
   expect(describeRecentGains({ ...gains, startedOn: '2026-12-01' })).toContain('最近 7 天新學 12 個，新記牢 4 個')
   expect(describeRecentGains({ ...gains, startedOn: '2026-10-01' })).toContain('最近 30 天新學 90 個，新記牢 60 個')
   expect(describeRecentGains({ ...gains, startedOn: '2026-10-01', monthFirm: 120 })).toContain('新記牢 120 個（包含更早學的）')
+  expect(describeRecentGains({ ...gains, startedOn: '2026-10-01', firmCount: 300 })).toMatch(/想得起來。記牢的一共 300 個。$/)
   expect(describeRecentGains({ ...gains, startedOn: '2026-12-01', learnedCount: 12, weekFirm: 0 })).toBeNull()
+})
+
+test('words that come up twice in the book are told apart from the ones never learned', () => {
+  expect(describeRepeatsLeft({ ...base, wordCount: 1000, learnedCount: 600, repeatsLeft: 90 })).toBe('還剩的裡面有 90 個在書裡重複出現，真正沒學過的是 310 個。')
+  expect(describeRepeatsLeft({ ...base, wordCount: 1000, learnedCount: 100, repeatsLeft: 90 })).toBeNull()
+  expect(describeRepeatsLeft({ ...base, wordCount: 1000, learnedCount: 600 })).toBeNull()
 })
 
 test('words that used to be forgotten are named, the rest are counted', () => {

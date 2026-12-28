@@ -229,8 +229,8 @@ func (s *Store) setReviewsPerRound(ctx context.Context, count int, today time.Ti
 func (s *Store) learnedThroughPage(ctx context.Context) (int, error) {
 	var page int
 	err := s.pool.QueryRow(ctx, `
-		SELECT coalesce(min(page) FILTER (WHERE c.last_reviewed_on IS NULL) - 1, max(page), 0)
-		FROM words w LEFT JOIN cards c ON c.word_id = w.id`).Scan(&page)
+		SELECT coalesce(min(page) FILTER (WHERE c.last_reviewed_on IS NULL AND p.word_id IS NULL) - 1, max(page), 0)
+		FROM words w LEFT JOIN cards c ON c.word_id = w.id LEFT JOIN postponed_words p ON p.word_id = w.id`).Scan(&page)
 	if err != nil {
 		return 0, fmt.Errorf("find learned pages: %w", err)
 	}
@@ -240,7 +240,7 @@ func (s *Store) learnedThroughPage(ctx context.Context) (int, error) {
 func (s *Store) pagesNotLearned(ctx context.Context) ([]int, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT page FROM words w LEFT JOIN cards c ON c.word_id = w.id
-		WHERE c.last_reviewed_on IS NULL ORDER BY page`)
+		WHERE c.last_reviewed_on IS NULL AND w.id NOT IN (SELECT word_id FROM postponed_words) ORDER BY page`)
 	if err != nil {
 		return nil, fmt.Errorf("list pages not learned: %w", err)
 	}
