@@ -21,7 +21,7 @@
 
 | 路由 | 用途與規則 |
 |------|-----------|
-| `GET /api/summary` | 「今天」需要的個數、連續天數與進度。`learnedThroughPage` 是「這一頁以前的單字都學過」的最大頁碼，前端用它決定哪一篇延伸短文可以讀。`newPages` 是這一輪新單字在書的第幾頁，`pagesToday` 是今天看過的新單字在第幾頁（不含早就會的）。`carriedOverToday` 是之前看過、今天才回想的新單字，佔今天的名額。`knownCount` 是學過的裡面，自己說早就會的有幾個；`repeatsLeft` 是還沒學的裡面，有幾個在別頁學過或會再出現一次。`expectsKnown` 是估計學完日期時，把後面也會有早就會的字算進去了。`finished` 只在整本書學完後才有：學完那天、到那天為止來學了幾天、推算第 61 到 90 天平均每天複習幾個。`recalledAgain` 是今天問到、上次複習時忘記的單字：`asked` 幾個，其中第一次作答就想起來的 `recalled` 幾個。`firstWeek` 在開始滿 7 天後才有：第一週學了 `learned` 個，隔天以後再問過的 `reviewed` 幾個，最近一次第一次作答就想起來的 `remembered` 幾個（再問過不到 10 個時不給），`GET /api/learned` 也有。`recoveredToday` 是今天忘過、後來才想起來的個數，`stillOutToday` 是今天到最後都沒想起來的個數。`daysSavedByReviews` 是每輪複習多 10 個時，照最近步調大約早幾天學完；沒有被複習拖慢、已經是 50 個或要三年以上時是 0。距離上次下載備份（沒有的話從第一天算起）滿 30 天時，`backupOverdue` 為 true |
+| `GET /api/summary` | 「今天」需要的個數、連續天數與進度，欄位見[下面](#summary-的欄位) |
 | `GET /api/queue` | 這一輪的單字：複習（當天每做完 10 個，接 3 個新單字）、其餘的新單字、今天看過待回想的。每個項目帶 `next`，是接下來評「想起來了」或「很熟」時幾天後再複習，用和實際排程相同的函式計算。`spare` 是備用的新單字，按「早就會了」時前端直接拿來補，沒有網路也能補。`daysForgotten` 是隔天以後複習時，有幾天沒想起來；`confirmsKnown` 是說過早就會、現在第一次確認的單字 |
 | `GET /api/queue/tomorrow` | 用同一個函式算出明天的清單（`date` 是那一天），讓瀏覽器先存起來；隔天連得上時仍以 `GET /api/queue` 為準 |
 | `PUT /api/words/{id}/card` | 標記看過新單字 |
@@ -36,6 +36,27 @@
 | `PUT /api/settings` | 一次改一項：`newPerDay`（0 到 50）、`reviewsPerRound`（10 到 100，預設 40）、`targetDate`（考試或目標日期，空字串是清除）或 `daysPerWeek`（打算一週來幾天，1 到 7）。後兩項只用來推算，不影響每天排的份 |
 | `GET /api/finish-options` | 推算改用其他個數時還要幾天學完，`daysPerWeek`（大於 0，最多 7，可以有小數，預設 7）是一週來幾天，`recent` 是照最近來的天數和做的份量，和 `summary` 的 `daysToFinishAtPace` 同一種算法。加上 `target`（今天以後的日期）時，每個選項多一個 `learnedByTarget`，是那天以前大約學過幾個單字；只調一個都來不及時，另外有 `both`（`newPerDay`、`reviewsPerRound`、`days`），是兩個都調時來得及的最小組合，都來不及時是最大的組合。要算九次以上，所以展開時才讀取，不放進 `summary` |
 | `GET /api/reminder.ics` | 每天重複的行事曆事件。`time=HH:MM`；加上 `days=MO,TU` 時只在那幾天。時間不帶時區，以手機所在地為準 |
+
+### summary 的欄位
+
+只列看名稱猜不到規則的。
+
+| 欄位 | 規則 |
+|------|------|
+| `learnedThroughPage` | 「這一頁以前的單字都學過」的最大頁碼，前端用它決定哪一篇延伸短文可以讀 |
+| `newPages`、`pagesToday` | 這一輪新單字在書的第幾頁；今天看過的新單字在第幾頁（不含早就會的） |
+| `carriedOverToday` | 之前看過、今天才回想的新單字，佔今天的名額 |
+| `knownCount` | 學過的裡面，自己說早就會的有幾個 |
+| `repeatsLeft` | 還沒學的裡面，有幾個在別頁學過或會再出現一次 |
+| `expectsKnown` | 估計學完日期時，把後面也會有早就會的字算進去了 |
+| `finished` | 整本書學完後才有：學完那天、到那天為止來學了幾天、推算第 61 到 90 天平均每天複習幾個 |
+| `recalledAgain` | 今天問到、上次複習時忘記的單字：`asked` 幾個，其中第一次作答就想起來的 `recalled` 幾個 |
+| `firstWeek` | 開始滿 7 天後才有：第一週學了 `learned` 個，隔天以後再問過的 `reviewed` 幾個，最近一次第一次作答就想起來的 `remembered` 幾個（再問過不到 10 個時不給）。`GET /api/learned` 也有 |
+| `recoveredToday`、`stillOutToday` | 今天忘過、後來才想起來的個數；今天到最後都沒想起來的個數 |
+| `daysSavedByReviews` | 每輪複習多 10 個時，照最近步調大約早幾天學完；沒有被複習拖慢、已經是 50 個或要三年以上時是 0 |
+| `backupOverdue` | 距離上次下載備份（沒有的話從第一天算起）滿 30 天 |
+
+### 重複出現的單字
 
 書裡重複出現的單字（同樣的 `headword`，不分大小寫）共用一份記憶狀態：
 
@@ -152,7 +173,7 @@
 
 ### 備份檔
 
-- 用章節與單字辨識單字，用標題辨識讀過的短文。包含設定、評分紀錄、自己的文章、記法、配對、記得的衍生字與字首字根、練習紀錄、用法題與閱讀題的作答、小考成績和自己收的字；不含書的內容與音檔。
+- 用章節與單字辨識單字，用標題辨識讀過的短文。包含設定、評分紀錄、自己的文章、記法、配對、記得的衍生字與字首字根、練習紀錄、用法題與閱讀題的作答、小考成績、自己收的字、留下來的句子、喜歡的短文和放到最後的單字；不含書的內容與音檔。
 - 有單字還沒匯入或內容不正確時，整份不還原。
-- 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities`、`savedWords`、`examResults`、`useAnswers`、`readingAnswers` 或 `likedReadings` 時，保留現有的；沒有考試日期（`targetOn`）或一週來幾天（`daysPerWeek`）時也一樣；沒有 `reviewsPerRound` 時還原成 40。
+- 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities`、`savedWords`、`keptSentences`、`postponedWords`、`examResults`、`useAnswers`、`readingAnswers` 或 `likedReadings` 時，保留現有的；沒有考試日期（`targetOn`）或一週來幾天（`daysPerWeek`）時也一樣；沒有 `reviewsPerRound` 時還原成 40。
 - 下載與還原都會記下日期。加上 `?automatic=true` 時不記，給裝置每週自動留一份用。
