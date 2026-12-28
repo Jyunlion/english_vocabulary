@@ -21,6 +21,17 @@ test('a learned word comes back for recall at the end of the round', () => {
   expect(progress(session)).toBe(0.25)
 })
 
+test('five new words in a row are followed by a few recalls while there are more to learn', () => {
+  const learnFor = (session: Session, times: number) => Array.from({ length: times }).reduce<Session>((current) => afterLearning(current), session)
+  const newWords = (count: number) => Array.from({ length: count }, (_, index) => item(index + 1, 'learn'))
+  const order = (session: Session) => session.pending.map(({ word, mode }) => (mode === 'learn' ? `new ${word.id}` : `${word.id}`))
+  const paused = learnFor(start(...newWords(8)), 5)
+  expect(order(paused)).toEqual(['1', '2', '3', 'new 6', 'new 7', 'new 8', '4', '5'])
+  expect(order(learnFor(start(...newWords(7)), 5))).toEqual(['new 6', 'new 7', '1', '2', '3', '4', '5'])
+  const recalled = ['a', 'b', 'c'].reduce((session, path) => afterRating(session, 'recalled', path), paused)
+  expect(order(learnFor(recalled, 3))).toEqual(['4', '5', '6', '7', '8'])
+})
+
 test('a forgotten word is asked again until it is recalled', () => {
   const forgotten = afterRating(start(item(1, 'review'), item(2, 'review')), 'forgot', 'first')
   expect(forgotten.pending.map(({ word }) => word.id)).toEqual([2, 1])
