@@ -188,5 +188,7 @@ function describeMonth(days: StudiedDay[], name: string) {
   if (days.length === 0) return name === '這個月' ? '這個月還沒有紀錄。' : `${name}沒有紀錄。`
   const learned = days.reduce((sum, day) => sum + day.learned, 0)
   const known = days.reduce((sum, day) => sum + (day.known ?? 0), 0)
-  return `${name}來了 ${days.length} 天，學了 ${learned} 個新單字${known > 0 ? `，另外挑出早就會的 ${known} 個` : ''}。點有顏色的日期看那一天。`
+  const reviewed = days.reduce((sum, day) => sum + day.reviewed, 0)
+  const learnedText = learned > 0 ? `，學了 ${learned} 個新單字` : reviewed > 0 ? `，複習 ${reviewed} 個` : ''
+  return `${name}來了 ${days.length} 天${learnedText}${known > 0 ? `，另外挑出早就會的 ${known} 個` : ''}。點有顏色的日期看那一天。`
 }

@@ -63,7 +63,7 @@ export function NextReading({ summary }: { summary: Summary }) {
       <div className="space-y-10">
         {practices}
         <section>
-          <h2 className="text-xl font-bold">前幾天錯的，再做一次</h2>
+          <h2 className="text-xl font-bold">之前錯的，再做一次</h2>
           <PassageLink passage={redo} />
           <div className="mt-2 flex flex-wrap items-center gap-x-4">
             <Button

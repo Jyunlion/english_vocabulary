@@ -50,7 +50,9 @@ test('the first round after a missed day explains why it is longer', () => {
   expect(describeReturn({ ...missed, days: [{ date: '2026-12-20', active: true }, ...missed.days] })).toMatch(/^昨天的複習/)
   expect(describeReturn({ ...missed, reviewedToday: 1 })).toBeNull()
   expect(describeReturn({ ...missed, days: [{ date: '2026-12-21', active: true }, missed.days[1]] })).toBeNull()
-  expect(describeReturn({ ...missed, reviewsDue: 40 })).toBeNull()
+  const backlog = { ...missed, reviewsDue: 40, learnedCount: 300, days: Array.from({ length: 14 }, (_, index) => ({ date: '', active: index < 8 })) }
+  expect(describeReturn(backlog)).toBe('先做五分鐘也有用。')
+  expect(describeReturn({ ...backlog, days: backlog.days.map((day, index) => ({ ...day, active: index < 6 })) })).toBe('隔了一陣子也沒關係，學過的 300 個都還留著。先做五分鐘也有用。')
 })
 
 test('a backlog says when it will be gone, and how to get there sooner', () => {
