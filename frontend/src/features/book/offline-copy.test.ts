@@ -64,3 +64,16 @@ test('progress that arrives alone is put into the saved copy', () => {
   expect(updated.words[1]).toMatchObject({ headword: 'glow', status: 'firm', dueInDays: 30, mixUps: undefined })
   expect(updated.readings[0]).toMatchObject({ title: 'A Lamp', finished: true, gapsRight: 4, wordIds: [1] })
 })
+
+test('a page, a track or a phrase from the book finds its words', () => {
+  const example = { text: 'They don’t mind the old stone bridge.', translation: '', focus: ['bridge'], audio: null }
+  const placed = [word(1, 'lantern', { page: 1, track: 1 }), word(2, 'bridge', { page: 3, track: 59, examples: [example] })]
+  const found = (text: string) => searchWords(placed, text).map(({ headword }) => headword)
+  expect(found('第3頁')).toEqual(['bridge'])
+  expect(found('1')).toEqual(['lantern'])
+  expect(found('MP3 059')).toEqual(['bridge'])
+  expect(found('第9頁')).toEqual([])
+  expect(found("don't mind")).toEqual(['bridge'])
+  expect(found('Old stone bridge')).toEqual(['bridge'])
+  expect(found('stone')).toEqual([])
+})

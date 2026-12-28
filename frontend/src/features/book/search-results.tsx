@@ -12,6 +12,8 @@ import { chineseCharacters } from '@/lib/similar-meanings'
 import { closestSpellings } from '@/lib/typos'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { searchQuery, useAffixes, useReadings, useSections, type SearchResult } from './api'
+import { placeIn } from './place'
+import { PlaceResults } from './place-results'
 import { groupKey, groupLink, matchingGroups, matchingSections } from './groups'
 import { ReadingLink } from './reading-list'
 import { SectionLinks } from './section-links'
@@ -23,6 +25,11 @@ const maxResults = 30
 
 export function SearchResults({ text }: { text: string }) {
   const settled = useSettled(text)
+  const place = placeIn(settled)
+  return place ? <PlaceResults text={settled} place={place} /> : <Matches settled={settled} />
+}
+
+function Matches({ settled }: { settled: string }) {
   const { sections, groups } = useMatches(settled)
   const { data: readings = [] } = useReadings()
   const stories = storiesNamed(readings, settled)
@@ -43,6 +50,8 @@ export function SearchResults({ text }: { text: string }) {
         const isOnlyRelated = !similar && words.length > 0 && Object.hasOwn(glosses, typed) && words.every(({ headword, via }) => headword.toLowerCase() !== typed && via?.term.toLowerCase() !== typed)
         const isMisspelt = !isCommonWord && (similar || found.length === 0)
         const suggested = isMisspelt ? (asksInChinese ? sameMeaning : closest).filter((spelling) => !found.some(({ headword }) => headword.toLowerCase() === spelling)) : []
+        const isNotFound = !asksAboutParts && !isCommonWord && suggested.length === 0 && words.length === 0 && sections.length + groups.length + stories.length === 0
+        const isUnknownPhrase = isNotFound && wordsOfPhrase(settled).length > 1
         return (
           <>
             {asksAboutParts && <WordPartsGuide opens="always" />}
@@ -74,7 +83,7 @@ export function SearchResults({ text }: { text: string }) {
               {isCommonWord && `「${settled.trim()}」不是這本書的單字，一般的意思是：${plainMeaning}`}
               {isOnlyRelated && `「${settled.trim()}」一般的意思是：${plainMeaning}。`}
               {suggested.length > 0 && (asksInChinese ? `這本書沒有「${settled}」，意思裡有的常用字：` : `找不到「${settled}」，拼法接近的常用字：`)}
-              {!asksAboutParts && !isCommonWord && suggested.length === 0 && words.length === 0 && sections.length + groups.length + stories.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或換個意思找。`}
+              {isNotFound && `這本書裡找不到「${settled}」。${isUnknownPhrase ? '可以只找其中一個字：' : '可以檢查拼法，或換個意思找。'}`}
               {similar && !isCommonWord && suggested.length === 0 && `找不到「${settled}」，${asksInChinese ? '意思' : '拼法'}接近的有：`}
               {!similar && words.length > 0 && words.length < maxResults && `找到 ${words.length} 個單字。`}
               {!similar && words.some(({ headword }, index) => words.findIndex((word) => word.headword === headword) < index) && '同一個單字在書裡不只出現一次時，每一處都列出來。'}
@@ -86,6 +95,7 @@ export function SearchResults({ text }: { text: string }) {
                 <SaveWord key={`save-${settled}`} term={dictionaryForm(glosses, settled.trim())} focus="" meaning={plainMeaning} sentence="" />
               </>
             )}
+            {isUnknownPhrase && <WordsOfPhrase phrase={settled} />}
             {suggested.length > 0 && (
               <>
                 <ul className="mt-4 mb-8 border-t">
@@ -136,6 +146,27 @@ export function SearchResults({ text }: { text: string }) {
         )
       }}
     </QueryState>
+  )
+}
+
+const shortestKeyword = 3
+
+function wordsOfPhrase(phrase: string) {
+  const words = phrase.match(/[A-Za-z]+(?:['’][A-Za-z]+)*/g) ?? []
+  return words.length > 1 ? [...new Set(words.filter(({ length }) => length >= shortestKeyword))] : []
+}
+
+function WordsOfPhrase({ phrase }: { phrase: string }) {
+  return (
+    <ul className="mt-2 flex flex-wrap gap-x-5">
+      {wordsOfPhrase(phrase).map((word) => (
+        <li key={word}>
+          <Link to={`/book?q=${encodeURIComponent(word)}`} lang="en" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            {word}
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 

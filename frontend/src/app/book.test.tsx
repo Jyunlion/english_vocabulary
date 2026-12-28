@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { section, word, noRelatedTerms, replies, requests, changesSent, open } from './app-test-kit'
@@ -190,4 +190,35 @@ test('a word learned on another page is not shown as one still to learn', async 
   open('/book?q=refill')
   expect(await screen.findByText('第 90 頁，別頁學過了')).toBeInTheDocument()
   expect(screen.queryByText(/還沒學/)).not.toBeInTheDocument()
+})
+
+test('a page number lists the words on that page, ready to practise', async () => {
+  const listed = { ...word, status: 'learning', known: false, dueInDays: 7, affix: 're-', page: 62, track: 59 }
+  const page = encodeURIComponent('第62頁')
+  replies['GET /api/words?q=62'] = [{ status: 200, body: { words: [listed, { ...listed, id: 99, headword: 'relight', status: 'new', dueInDays: null }], similar: false } }]
+  replies[`GET /api/words?q=${page}`] = [{ status: 200, body: { words: [listed], similar: false } }]
+  open('/book?q=62')
+  expect(await screen.findByText('書本第 62 頁有 2 個單字，學過 1 個。')).toBeInTheDocument()
+  expect(screen.getAllByText('書本第 62 頁，MP3 059').length).toBeGreaterThan(0)
+  expect(screen.getByRole('link', { name: '下一頁' })).toHaveAttribute('href', `/book?q=${encodeURIComponent('第63頁')}`)
+  await userEvent.click(screen.getByRole('link', { name: '練習這一頁學過的 1 個' }))
+  await waitFor(() => expect(requests.some(({ key }) => key === `GET /api/words?q=${page}`)).toBe(true))
+  expect(window.location.pathname).toBe('/pages/62/practice')
+  expect(await screen.findByText('還剩 1 個')).toBeInTheDocument()
+})
+
+test('a phrase that is not in the book offers its words', async () => {
+  const phrase = 'a wooden refill'
+  replies[`GET /api/words?q=${encodeURIComponent(phrase)}`] = [{ status: 200, body: { words: [], similar: false } }]
+  open(`/book?q=${encodeURIComponent(phrase)}`)
+  expect(await screen.findByText('這本書裡找不到「a wooden refill」。可以只找其中一個字：')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'wooden' })).toHaveAttribute('href', '/book?q=wooden')
+})
+
+test('a related word can be tapped to hear it', async () => {
+  replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', known: false, dueInDays: 7, affix: 're-', related: [{ relation: 'derivative', term: 'refiller', partOfSpeech: '名', meaning: '補充的人' }] }], similar: false } }]
+  open('/book?q=refill')
+  await userEvent.click(await screen.findByText('refillable', { selector: 'summary span' }))
+  await userEvent.click(screen.getByRole('button', { name: 'refiller' }))
+  expect(within(screen.getByRole('region', { name: '查「refiller」' })).getByText('補充的人')).toBeInTheDocument()
 })

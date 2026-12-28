@@ -14,7 +14,7 @@ import { recordStep } from '@/lib/pace'
 import { studyDay } from '@/lib/kept-today'
 import { hasChosenReviewStyle, isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle } from '@/lib/review-style'
 import { useReturnAfterLongAway } from '@/lib/use-return'
-import { canLearnMore, describeBacklog, describeFirstWeek, describeJourney, describeLaterReviews, describeMissed, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, looksBackToday, overcomeWords, reviewsTomorrow, useSummary, wordsLeft } from '@/lib/summary'
+import { canLearnMore, describeBacklog, describeFirstWeek, describeJourney, describeLaterReviews, describeMissed, describePagesToday, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, looksBackToday, overcomeWords, reviewsTomorrow, useSummary, wordsLeft } from '@/lib/summary'
 import { PracticeOffer } from '@/features/today/practice-offer'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
@@ -266,7 +266,7 @@ function Finished({ hasSound, learned, recalled, known, repeated, hasPassedDaySt
       <h1 className="text-3xl font-bold">{finishedBook ? '整本書學完了' : isOffline || remaining > 0 ? '這一輪做完了' : '今天的份做完了'}</h1>
       {finishedBook && <p className="mt-3 text-lg">{describeJourney(finishedBook)}</p>}
       {finishedBook && <p className="mt-3 text-lg">接下來不用再學新的，每天打開做完複習就好{finishedBook.dueTomorrow > 0 && `，明天是 ${reviewsTomorrow(finishedBook)} 個`}。{describeLaterReviews(finishedBook)}</p>}
-      {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
+      {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。{upToDate && learned > 0 && describePagesToday(upToDate)}</p>}
       {hasPassedDayStart && (
         <p className="mt-3 text-lg">
           過了凌晨 4 點，已經算新的一天，4 點以前做的算前一天。{remaining > 0 && '新的這一天還有一輪，睡醒再做就好。'}

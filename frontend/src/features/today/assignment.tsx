@@ -2,9 +2,10 @@ import { Link, useNavigate } from 'react-router'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { Button } from '@/components/ui/button'
 import { describeDayStart } from '@/lib/kept-today'
+import { describePages } from '@/lib/pages'
 import { minutesFor } from '@/lib/pace'
 import { useEnterToOpen } from '@/lib/shortcuts'
-import { canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, describeReturn, inRound, reviewsTomorrow, stepsInRound, type Summary } from '@/lib/summary'
+import { canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, describePagesToday, describeReturn, inRound, reviewsTomorrow, stepsInRound, type Summary } from '@/lib/summary'
 import { PracticeOffer } from './practice-offer'
 
 const reviewsBetweenNewWords = 10
@@ -23,6 +24,7 @@ export function Assignment({ summary }: { summary: Summary }) {
         <h1 className="text-3xl font-bold sm:text-4xl">{started ? '今天的份做完了' : '今天沒有要學的'}</h1>
         <p className="mt-3 text-lg">
           {started && '可以休息了。'}
+          {describePagesToday(summary)}
           {summary.dueTomorrow > 0 ? `明天要複習 ${reviewsTomorrow(summary)} 個單字。${describeLaterReviews(summary) ?? ''}` : `明天沒有要複習的單字。${summary.learnedCount > 0 ? askedAgainLater : ''}`}
         </p>
         {dayStart && <p className="mt-3">{dayStart}</p>}
@@ -96,7 +98,7 @@ export function Assignment({ summary }: { summary: Summary }) {
         )}
         {!started && summary.learnedCount > 0 && summary.reviewsDue + summary.toRecall === 0 && <p>今天沒有要複習的。{askedAgainLater}</p>}
         {recalledToday > 0 && <p>今天已經回想 {recalledToday} 個。</p>}
-        {summary.newInRound > 0 && <p>新單字{summary.reviewsInRound > reviewsBetweenNewWords && '穿插在複習之間，'}先看一遍，等一下再回想一遍。</p>}
+        {summary.newInRound > 0 && <p>新單字{summary.newPages && summary.newPages.length > 0 && `在書本${describePages(summary.newPages)}，`}{summary.reviewsInRound > reviewsBetweenNewWords && '穿插在複習之間，'}先看一遍，等一下再回想一遍。</p>}
       </div>
     </section>
   )

@@ -251,6 +251,28 @@ func (s *Store) pagesNotLearned(ctx context.Context) ([]int, error) {
 	return pages, nil
 }
 
+func (s *Store) pagesOf(ctx context.Context, wordIDs []int64) ([]int, error) {
+	return s.pages(ctx, `SELECT DISTINCT page FROM words WHERE id = ANY ($1) ORDER BY page`, wordIDs)
+}
+
+func (s *Store) pagesIntroducedOn(ctx context.Context, day time.Time) ([]int, error) {
+	return s.pages(ctx, `
+		SELECT DISTINCT page FROM words JOIN cards ON word_id = id
+		WHERE introduced_on = $1 AND NOT already_known ORDER BY page`, day)
+}
+
+func (s *Store) pages(ctx context.Context, query string, argument any) ([]int, error) {
+	rows, err := s.pool.Query(ctx, query, argument)
+	if err != nil {
+		return nil, fmt.Errorf("list pages: %w", err)
+	}
+	pages, err := pgx.CollectRows(rows, pgx.RowTo[int])
+	if err != nil {
+		return nil, fmt.Errorf("read pages: %w", err)
+	}
+	return pages, nil
+}
+
 func (s *Store) setNewPerDay(ctx context.Context, count int, today time.Time) error {
 	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET new_per_day = $1, amounts_changed_on = $2 WHERE new_per_day <> $1`, count, today); err != nil {
 		return fmt.Errorf("save settings: %w", err)

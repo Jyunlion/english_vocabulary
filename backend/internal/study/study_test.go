@@ -519,6 +519,23 @@ func TestQueueCountsWhatWasDoneBeforeAnInterruption(t *testing.T) {
 	}
 }
 
+func TestSummaryNamesThePagesOfTodaysWords(t *testing.T) {
+	f := newFixture(t, 3)
+	if got := f.summary(); !slices.Equal(got.NewPages, []int{1, 2, 3}) || len(got.PagesToday) != 0 {
+		t.Fatalf("got %v and %v before starting", got.NewPages, got.PagesToday)
+	}
+	items := f.queue()
+	f.introduce(items[0].Word.ID)
+	f.introduce(items[1].Word.ID)
+	if got := f.summary(); !slices.Equal(got.NewPages, []int{3}) || !slices.Equal(got.PagesToday, []int{1, 2}) {
+		t.Fatalf("got %v and %v after two words", got.NewPages, got.PagesToday)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if got := f.summary().PagesToday; got == nil || len(got) != 0 {
+		t.Fatalf("got %v on the next day", got)
+	}
+}
+
 func TestLearnedThroughPageStopsBeforeTheFirstUnlearnedWord(t *testing.T) {
 	f := newFixture(t, 3)
 	items := f.queue()
