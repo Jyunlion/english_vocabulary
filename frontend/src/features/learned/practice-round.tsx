@@ -21,6 +21,7 @@ import { answer, answerPath, dropGoneWords, keepClue, keepPractice, lastClueFirs
 import { fillIn, withMeaningOptions, withOtherOptions } from './meaning-options'
 import { forgetMissedUse, isUseClue, markMissedUse, missedUseOf, restoreMissedUse, settleMissedUse, type UseClue } from './missed-uses'
 import { mixedClue } from './mixed-clue'
+import { noteUseAsked } from './mixed-uses'
 import { heardSentence } from './heard-sentence'
 import { HeardSentenceCard } from './heard-sentence-card'
 import { NearSynonymCard } from './near-synonym-card'
@@ -137,6 +138,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     if (isFirstTry) saveLater(`${useAnswersPath}/${answerId}`, 'PUT', { wordId: word.id, clue: use, isRight: !forgot })
     else saveLater(answerPath(answerId), 'PUT')
     if (isFirstTry) countUseAnswer(use, !forgot)
+    if (use) noteUseAsked(use, word.id)
     if (use && forgot) markMissedUse(word.id, use)
     const isSettled = use !== undefined && !forgot && settleMissedUse(word.id, use)
     const next = answer(practice, forgot, { answerId, use, isSettled, isLastTry: use !== undefined && !isFirstTry })
