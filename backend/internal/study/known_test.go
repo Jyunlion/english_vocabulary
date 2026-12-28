@@ -139,3 +139,33 @@ func TestAWordFarAheadCanBeLearnedToday(t *testing.T) {
 		t.Fatal("the chosen word is not asked today")
 	}
 }
+
+func TestManyKnownWordsAreConfirmedALittleAtATime(t *testing.T) {
+	f := newFixture(t, 40)
+	unlearned := func() []study.UnlearnedWord {
+		words, err := f.service.UnlearnedWords(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return words
+	}
+	words := unlearned()
+	if len(words) != 40 || words[0].Headword != "word000" || len(words[0].Senses) == 0 {
+		t.Fatalf("got %d words starting with %+v", len(words), words[0])
+	}
+	perDay := map[int]int{}
+	for _, word := range words[:25] {
+		f.markKnown(word.ID)
+		perDay[*f.standing(word.Headword).DueInDays]++
+	}
+	first := *f.standing("word000").DueInDays
+	if first < 10 || perDay[first] != 10 || perDay[first+1] != 10 || perDay[first+2] != 5 {
+		t.Fatalf("got %v", perDay)
+	}
+	if left := unlearned(); len(left) != 15 || left[0].Headword != "word025" {
+		t.Fatalf("got %d words left", len(left))
+	}
+	if summary := f.summary(); summary.KnownCount != 25 || summary.LearnedCount != 25 || summary.NewInRound != 10 {
+		t.Fatalf("got %d known of %d, and %d new", summary.KnownCount, summary.LearnedCount, summary.NewInRound)
+	}
+}

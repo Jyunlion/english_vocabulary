@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeMissed, describeMoreReviews, describePlan, describeRecalledAgain, describeRecentGains, describeReturn, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, looksBackToday, reviewsTomorrow, type Summary, wordsLeft } from './summary'
+import { describeCatchingUp, describeBacklog, describeFirstWeek, describeKnown, describeLaterReviews, describeMissed, describeMoreReviews, describePlan, describeRecalledAgain, describeRecentGains, describeReturn, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, looksBackToday, reviewsTomorrow, type Summary, wordsLeft } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -129,4 +129,10 @@ test('days off that were planned are not mistaken for slowing reviews', () => {
   expect(isSlowedByReviews({ ...base, daysToFinish: 17, daysPerWeek: 4 })).toBe(false)
   expect(describePlan({})).toBe('每天都做完')
   expect(describePlan({ daysPerWeek: 4 })).toBe('一週來 4 天、都做完')
+})
+
+test('words known from the start are told apart from the ones learned', () => {
+  expect(describeKnown({ learnedCount: 101, knownCount: 20 })).toBe('其中 20 個是你早就會的。')
+  expect(describeKnown({ learnedCount: 4, knownCount: 4 })).toBe('都是你早就會的。')
+  expect(describeKnown({ learnedCount: 4 })).toBeNull()
 })

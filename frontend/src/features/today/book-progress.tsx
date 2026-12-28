@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
 import { targetDateOf } from '@/lib/target-date'
-import { describeJourney, describeMoreReviews, describePlan, describeRecentGains, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, wordsLeft, type Summary } from '@/lib/summary'
+import { describeJourney, describeKnown, describeMoreReviews, describePlan, describeRecentGains, finishAtRecentPace, finishEstimate, hasFinishedBook, isSlowedByReviews, wordsLeft, type Summary } from '@/lib/summary'
 import { FinishComparison } from './finish-comparison'
 import { describeChange, describeTimeLeft, shortDate, smallerRound, type Change } from './finish-target'
 import { useShareTargetDate } from './use-exam-plan'
@@ -18,6 +18,7 @@ const reviewsPerRoundChoices = [20, 30, 40, 50]
 export function BookProgress({ summary }: { summary: Summary }) {
   const finish = finishEstimate(summary)
   const gains = describeRecentGains(summary)
+  const known = describeKnown(summary)
   const recent = finishAtRecentPace(summary)
   const timeLeft = describeTimeLeft(summary, targetDateOf(summary))
   if (hasFinishedBook(summary)) {
@@ -39,7 +40,12 @@ export function BookProgress({ summary }: { summary: Summary }) {
         學過 {summary.learnedCount} 個，{wordsLeft(summary) > 0 ? `還剩 ${wordsLeft(summary)} 個` : `書裡共 ${summary.wordCount} 個`}
       </h2>
       <progress className="book-progress mt-3" aria-label="全書進度" max={summary.wordCount} value={summary.learnedCount} />
-      {gains && <p className="mt-3">{gains}</p>}
+      {(known || gains) && (
+        <p className="mt-3">
+          {known}
+          {gains}
+        </p>
+      )}
       {summary.newPerDay === 0 && summary.notIntroduced > 0 && <p className="mt-3">每天新單字是 0 個，現在只複習，不學新的。</p>}
       {finish && (
         <p className="mt-3">

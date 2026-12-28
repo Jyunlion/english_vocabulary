@@ -57,6 +57,11 @@ func (h studyHandler) section(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, section, err)
 }
 
+func (h studyHandler) unlearnedWords(w http.ResponseWriter, r *http.Request) {
+	words, err := h.study.UnlearnedWords(r.Context())
+	respond(w, r, map[string]any{"words": words}, err)
+}
+
 func (h studyHandler) search(w http.ResponseWriter, r *http.Request) {
 	text := strings.TrimSpace(r.URL.Query().Get("q"))
 	if text == "" || utf8.RuneCountInString(text) > maxSearchLength || strings.ContainsRune(text, 0) || !utf8.ValidString(text) {

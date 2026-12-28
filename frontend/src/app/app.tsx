@@ -6,6 +6,7 @@ import { LoginPage } from '@/features/auth/login-page'
 import { AffixesPage } from '@/features/book/affixes-page'
 import { BookPage } from '@/features/book/book-page'
 import { GuidePage } from '@/features/book/guide-page'
+import { KnownWordsPage } from '@/features/book/known-words-page'
 import { NewArticlePage } from '@/features/book/new-article-page'
 import { ListeningPage } from '@/features/book/listening-page'
 import { ReadingPage } from '@/features/book/reading-page'
@@ -114,6 +115,7 @@ function Gate() {
       <Route element={<Shell />}>
         <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />
         <Route path="/book" element={<BookPage />} />
+        <Route path="/book/known" element={<KnownWordsPage />} />
         <Route path="/book/:sectionId" element={<SectionPage />} />
         <Route path="/affixes" element={<AffixesPage />} />
         <Route path="/guides/:guideId" element={<GuidePage />} />

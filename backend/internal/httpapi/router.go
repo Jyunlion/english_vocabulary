@@ -31,6 +31,7 @@ func NewRouter(options Options) http.Handler {
 	private.HandleFunc("GET /api/queue", studies.queue)
 	private.HandleFunc("GET /api/queue/tomorrow", studies.tomorrowQueue)
 	private.HandleFunc("GET /api/words", studies.search)
+	private.HandleFunc("GET /api/unlearned-words", studies.unlearnedWords)
 	private.HandleFunc("GET /api/offline-copy", studies.offlineCopy)
 	private.HandleFunc("GET /api/learned", studies.learned)
 	private.HandleFunc("GET /api/history", studies.history)

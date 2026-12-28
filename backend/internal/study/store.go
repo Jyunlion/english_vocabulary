@@ -322,10 +322,16 @@ func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, ra
 		if rating == Forgot && missed+1 >= missesPerDay {
 			reviewed.DueOn = today.AddDate(0, 0, 1)
 		}
+		isFirstKnown := known && current.LastReviewedOn == nil
+		if isFirstKnown {
+			if reviewed.DueOn, err = quietDayToConfirm(ctx, tx, reviewed.DueOn, today); err != nil {
+				return err
+			}
+		}
 		if err := saveMemory(ctx, tx, reviewed); err != nil {
 			return err
 		}
-		if known && current.LastReviewedOn == nil {
+		if isFirstKnown {
 			if _, err := tx.Exec(ctx, `UPDATE cards SET already_known = true WHERE word_id = $1`, wordID); err != nil {
 				return err
 			}
