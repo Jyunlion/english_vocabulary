@@ -11,7 +11,7 @@ import { dictionaryForm, meaningOf, useGlosses } from '@/lib/glosses'
 import { chineseCharacters } from '@/lib/similar-meanings'
 import { closestSpellings } from '@/lib/typos'
 import { useClipPlayer } from '@/lib/use-clip-player'
-import { searchQuery, useAffixes, useReadings, useSections } from './api'
+import { searchQuery, useAffixes, useReadings, useSections, type SearchResult } from './api'
 import { groupKey, groupLink, matchingGroups, matchingSections } from './groups'
 import { ReadingLink } from './reading-list'
 import { SectionLinks } from './section-links'
@@ -107,7 +107,7 @@ export function SearchResults({ text }: { text: string }) {
               <ul className="mt-4 border-t">
                 {words.map((word) => (
                   <li key={word.id} className="border-b">
-                    <WordItem word={word} affix={word.affix} showsPage={words.some(({ id, headword }) => id !== word.id && headword === word.headword)} via={word.via} player={player} />
+                    <WordItem word={word} affix={word.affix} note={isLearnedElsewhere(word, words) ? '別頁學過了' : undefined} showsPage={words.some(({ id, headword }) => id !== word.id && headword === word.headword)} via={word.via} player={player} />
                   </li>
                 ))}
               </ul>
@@ -134,6 +134,10 @@ export function SearchResults({ text }: { text: string }) {
       }}
     </QueryState>
   )
+}
+
+function isLearnedElsewhere({ headword, status, dueInDays }: SearchResult, words: SearchResult[]) {
+  return status === 'new' && dueInDays === null && words.some((word) => word.headword === headword && word.status !== 'new')
 }
 
 function useMatches(text: string) {
