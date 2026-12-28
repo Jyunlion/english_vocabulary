@@ -26,6 +26,7 @@ export type Summary = {
   wordCount: number
   learnedCount: number
   knownCount?: number
+  expectsKnown?: boolean
   notIntroduced: number
   learnedThroughPage: number
   backupOverdue: boolean

@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import type { Sense } from '@/lib/book'
+import type { Sense, Word } from '@/lib/book'
 import { savedFirst, saveLater } from '@/lib/outbox'
 import { createUUID } from '@/lib/uuid'
 
-export type UnlearnedWord = { id: number; headword: string; page: number; senses: Sense[] }
-type Place = { id: number; page: number }
+export type UnlearnedWord = { id: number; headword: string; page: number; senses: Sense[] } & Pick<Word, 'frequency'>
+type Place = Pick<UnlearnedWord, 'id' | 'page' | 'frequency'>
 
 export const wordsAtATime = 20
 
@@ -37,7 +37,7 @@ export function useMarkKnown() {
 
 export function keepPlace(word: UnlearnedWord | undefined) {
   try {
-    if (word) localStorage.setItem(placeKey, JSON.stringify({ id: word.id, page: word.page }))
+    if (word) localStorage.setItem(placeKey, JSON.stringify({ id: word.id, page: word.page, frequency: word.frequency } satisfies Place))
     else localStorage.removeItem(placeKey)
   } catch {
     return
@@ -48,7 +48,14 @@ export function keptPlaceIn(words: UnlearnedWord[]) {
   const place = readPlace()
   if (!place) return 0
   const same = words.findIndex(({ id }) => id === place.id)
-  return Math.max(0, same >= 0 ? same : words.findIndex(({ page }) => page >= place.page))
+  return Math.max(0, same >= 0 ? same : words.findIndex((word) => isAtOrAfter(word, place)))
+}
+
+const ranks = { common: 1, '': 2, rare: 3 }
+
+function isAtOrAfter(word: UnlearnedWord, place: Place) {
+  const gap = ranks[word.frequency ?? ''] - ranks[place.frequency ?? '']
+  return gap > 0 || (gap === 0 && word.page >= place.page)
 }
 
 function readPlace() {

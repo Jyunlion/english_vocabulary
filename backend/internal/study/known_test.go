@@ -165,7 +165,7 @@ func TestManyKnownWordsAreConfirmedALittleAtATime(t *testing.T) {
 	if left := unlearned(); len(left) != 15 || left[0].Headword != "word025" {
 		t.Fatalf("got %d words left", len(left))
 	}
-	if summary := f.summary(); summary.KnownCount != 25 || summary.LearnedCount != 25 || summary.NewInRound != 10 {
+	if summary := f.summary(); summary.KnownCount != 25 || summary.LearnedCount != 25 || !summary.ExpectsKnown || summary.NewInRound != 10 {
 		t.Fatalf("got %d known of %d, and %d new", summary.KnownCount, summary.LearnedCount, summary.NewInRound)
 	}
 }
@@ -198,5 +198,24 @@ func TestAForgottenWordIsNoLongerKnown(t *testing.T) {
 	}
 	if got := f.standing(word.Headword); !got.Known {
 		t.Fatalf("got %+v after undoing", got)
+	}
+}
+
+func TestCommonWordsAreOfferedFirstWhenPickingKnownOnes(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 4)
+	if _, err := f.pool.Exec(ctx, `INSERT INTO word_frequencies (headword, level) VALUES ('word000', 'rare'), ('word002', 'common')`); err != nil {
+		t.Fatal(err)
+	}
+	words, err := f.service.UnlearnedWords(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var order []string
+	for _, word := range words {
+		order = append(order, word.Headword)
+	}
+	if !slices.Equal(order, []string{"word002", "word001", "word003", "word000"}) || words[0].Frequency != "common" {
+		t.Fatalf("got %v", order)
 	}
 }

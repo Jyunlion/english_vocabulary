@@ -379,3 +379,16 @@ test('newer book content is announced until it is imported or turned down', asyn
   await screen.findByRole('link', { name: '開始' })
   expect(screen.queryByRole('heading', { name: '單字檔有新內容' })).not.toBeInTheDocument()
 })
+
+test('someone starting out can pick out the words known already', async () => {
+  const fresh = { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 10, learnedCount: 0, daysToFinish: 100, notIntroduced: 20 }
+  replies['GET /api/summary'] = [{ status: 200, body: fresh }, { status: 200, body: { ...fresh, learnedCount: 6, knownCount: 4, expectsKnown: true } }]
+  const { unmount } = open('/')
+  expect(await screen.findByRole('link', { name: '挑出早就會的' })).toHaveAttribute('href', '/book/known')
+  expect(screen.queryByText(/早就會的字，先照現在的比例估/)).not.toBeInTheDocument()
+  unmount()
+  localStorage.clear()
+  open('/')
+  expect(await screen.findByText(/日期也算進了後面早就會的字，先照現在的比例估。/)).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: '挑出早就會的' })).not.toBeInTheDocument()
+})

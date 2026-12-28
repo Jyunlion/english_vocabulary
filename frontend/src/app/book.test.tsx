@@ -148,7 +148,7 @@ test('words known already are picked out a batch at a time', async () => {
   replies['DELETE /api/words/101/reviews'] = [{ status: 204 }]
   const { unmount } = open('/book')
   await userEvent.click(await screen.findByRole('link', { name: '挑出早就會的單字' }))
-  expect(await screen.findByText('還沒學的第 1 到 20 個，共 25 個')).toBeInTheDocument()
+  expect(await screen.findByText('還沒學的第 1 到 20 個，共 25 個。書裡重複的只列一次。')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('checkbox', { name: 'sample0' }))
   expect(screen.getByText('樣本0')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('checkbox', { name: 'sample1' }))
@@ -159,10 +159,18 @@ test('words known already are picked out a batch at a time', async () => {
   const [, marked, unmarked] = changesSent()
   expect(unmarked.split('/').at(-1)).toBe(marked.split('/').at(-1))
   await userEvent.click(screen.getByRole('button', { name: '看下 5 個' }))
-  expect(screen.getByText('還沒學的第 21 到 25 個，共 25 個')).toBeInTheDocument()
+  expect(screen.getByText('還沒學的第 21 到 25 個，共 25 個。書裡重複的只列一次。')).toBeInTheDocument()
   unmount()
   replies['GET /api/unlearned-words'] = [{ status: 200, body: { words: words.slice(1) } }]
   open('/book/known')
-  expect(await screen.findByText('還沒學的第 20 到 24 個，共 24 個')).toBeInTheDocument()
+  expect(await screen.findByText('還沒學的第 20 到 24 個，共 24 個。書裡重複的只列一次。')).toBeInTheDocument()
   expect(screen.getByRole('checkbox', { name: 'sample20' })).toBeInTheDocument()
+})
+
+test('a word learned on another page is not shown as one still to learn', async () => {
+  const found = { ...word, affix: 're-', known: false }
+  replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...found, status: 'learning', dueInDays: 7 }, { ...found, id: 8, page: 90, status: 'new', dueInDays: null }], similar: false } }]
+  open('/book?q=refill')
+  expect(await screen.findByText('第 90 頁，別頁學過了')).toBeInTheDocument()
+  expect(screen.queryByText(/還沒學/)).not.toBeInTheDocument()
 })

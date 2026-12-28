@@ -14,13 +14,15 @@ import (
 const (
 	knownConfirmedPerDay = 10
 	percentLookedThrough = 90
+	noticeableKnownShare = 0.05
 )
 
 type UnlearnedWord struct {
-	ID       int64        `json:"id"`
-	Headword string       `json:"headword"`
-	Page     int          `json:"page"`
-	Senses   []book.Sense `json:"senses"`
+	ID        int64        `json:"id"`
+	Headword  string       `json:"headword"`
+	Page      int          `json:"page"`
+	Senses    []book.Sense `json:"senses"`
+	Frequency string       `json:"frequency"`
 }
 
 func (p plan) shareKnownAhead(known map[int64]bool) float64 {
@@ -51,13 +53,14 @@ func (s *Service) UnlearnedWords(ctx context.Context) ([]UnlearnedWord, error) {
 
 func (s *Store) unlearnedWords(ctx context.Context) ([]UnlearnedWord, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, headword, page, senses FROM (
+		SELECT id, headword, page, senses, coalesce(level, '') FROM (
 			SELECT DISTINCT ON (lower(w.headword)) w.id, w.headword, w.page, w.detail->'senses' AS senses,
 				s.part, s.start_page, s.ordinal AS section_ordinal, w.ordinal
 			FROM words w JOIN sections s ON s.id = w.section_id
 			WHERE lower(w.headword) NOT IN (SELECT lower(met.headword) FROM words met JOIN cards ON cards.word_id = met.id)
 			ORDER BY lower(w.headword), s.part, s.start_page, s.ordinal, w.ordinal) unlearned
-		ORDER BY part, start_page, section_ordinal, ordinal`)
+		LEFT JOIN word_frequencies USING (headword)
+		ORDER BY CASE level WHEN 'common' THEN 1 WHEN 'rare' THEN 3 ELSE 2 END, part, start_page, section_ordinal, ordinal`)
 	if err != nil {
 		return nil, fmt.Errorf("list unlearned words: %w", err)
 	}
