@@ -1,6 +1,6 @@
 import { isUseClue, useNames, type UseClue } from './missed-uses'
 
-type ReadingKind = 'reading-question' | 'passage-gap'
+type ReadingKind = 'reading-question' | 'heard-question' | 'passage-gap'
 type ResultKind = UseClue | ReadingKind
 
 export type UseResults = Partial<Record<ResultKind, boolean[]>>
@@ -9,7 +9,7 @@ type Standing<Kind> = Score & { clue: Kind; name: string; before?: Score }
 export type UseStanding = Standing<UseClue>
 
 export const useResultsKey = 'use-results'
-const resultNames: Record<ResultKind, string> = { ...useNames, 'reading-question': '閱讀測驗', 'passage-gap': '段落填空' }
+const resultNames: Record<ResultKind, string> = { ...useNames, 'reading-question': '閱讀測驗', 'heard-question': '用聽的做閱讀測驗', 'passage-gap': '段落填空' }
 const mostCompared = 30
 const fewestBefore = 20
 const mostKept = mostCompared * 2

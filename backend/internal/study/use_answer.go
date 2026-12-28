@@ -109,7 +109,7 @@ func (s *Service) UseAnswers(ctx context.Context) (UseAnswers, error) {
 			FROM (
 				SELECT id, clue, is_right, answered_at FROM use_answers
 				UNION ALL
-				SELECT id, kind, is_right, answered_at FROM reading_answers
+				SELECT id, CASE WHEN is_by_ear THEN 'heard-question' ELSE kind END, is_right, answered_at FROM reading_answers
 			) answers
 		) recent
 		WHERE place <= $1 ORDER BY clue, place DESC`, listedUseResults)

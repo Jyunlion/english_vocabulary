@@ -19,6 +19,7 @@ type ReadingAnswer struct {
 	Kind      string `json:"kind"`
 	Place     int    `json:"place"`
 	IsRight   bool   `json:"isRight"`
+	IsByEar   bool   `json:"isByEar"`
 }
 
 type BackupReadingAnswer struct {
@@ -31,6 +32,7 @@ type BackupReadingAnswer struct {
 	AnsweredAt  time.Time  `json:"answeredAt"`
 	RedoneOn    *time.Time `json:"redoneOn"`
 	RedoneRight bool       `json:"redoneRight"`
+	IsByEar     bool       `json:"isByEar,omitempty"`
 }
 
 func (a BackupReadingAnswer) valid() bool {
@@ -47,13 +49,13 @@ func (s *Service) RecordReadingAnswer(ctx context.Context, id uuid.UUID, answer 
 	}
 	err := s.recordAnswer(ctx, id, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `
-			INSERT INTO reading_answers (id, reading_id, kind, place, is_right, answered_on, answered_at)
-			SELECT $1, id, $3, $4, $5, $6, $7 FROM readings
+			INSERT INTO reading_answers (id, reading_id, kind, place, is_right, answered_on, answered_at, is_by_ear)
+			SELECT $1, id, $3, $4, $5, $6, $7, $8 FROM readings
 			WHERE id = $2 AND $4 <= jsonb_array_length(CASE WHEN $3 = 'passage-gap' THEN gaps ELSE questions END)
 			ON CONFLICT (reading_id, kind, place) DO UPDATE
 			SET redone_on = excluded.answered_on, redone_right = excluded.is_right, redone_id = excluded.id
 			WHERE NOT reading_answers.is_right AND reading_answers.answered_on < excluded.answered_on`,
-			id, answer.ReadingID, answer.Kind, answer.Place, answer.IsRight, s.dayOf(ctx), s.momentOf(ctx))
+			id, answer.ReadingID, answer.Kind, answer.Place, answer.IsRight, s.dayOf(ctx), s.momentOf(ctx), answer.IsByEar)
 		return err
 	})
 	if err != nil {
@@ -73,7 +75,7 @@ func undoReadingAnswer(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 
 func backupReadingAnswers(ctx context.Context, tx pgx.Tx) ([]BackupReadingAnswer, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT a.id, r.title, a.kind, a.place, a.is_right, a.answered_on, a.answered_at, a.redone_on, a.redone_right
+		SELECT a.id, r.title, a.kind, a.place, a.is_right, a.answered_on, a.answered_at, a.redone_on, a.redone_right, a.is_by_ear
 		FROM reading_answers a JOIN readings r ON r.id = a.reading_id
 		ORDER BY a.answered_at, a.id`)
 	if err != nil {
@@ -92,10 +94,10 @@ func restoreReadingAnswers(ctx context.Context, tx pgx.Tx, answers []BackupReadi
 	batch := &pgx.Batch{}
 	for _, a := range answers {
 		batch.Queue(`
-			INSERT INTO reading_answers (id, reading_id, kind, place, is_right, answered_on, answered_at, redone_on, redone_right)
-			SELECT $1, id, $3, $4, $5, $6, $7, $8, $9 FROM readings WHERE title = $2
+			INSERT INTO reading_answers (id, reading_id, kind, place, is_right, answered_on, answered_at, redone_on, redone_right, is_by_ear)
+			SELECT $1, id, $3, $4, $5, $6, $7, $8, $9, $10 FROM readings WHERE title = $2
 			ON CONFLICT DO NOTHING`,
-			a.ID, a.Title, a.Kind, a.Place, a.IsRight, a.AnsweredOn, a.AnsweredAt, a.RedoneOn, a.RedoneRight)
+			a.ID, a.Title, a.Kind, a.Place, a.IsRight, a.AnsweredOn, a.AnsweredAt, a.RedoneOn, a.RedoneRight, a.IsByEar)
 	}
 	return tx.SendBatch(ctx, batch).Close()
 }
