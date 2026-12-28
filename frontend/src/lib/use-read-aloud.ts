@@ -60,7 +60,7 @@ export function useReadAloud() {
 }
 
 export function sentences(paragraph: string) {
-  return paragraph.match(/(?:\b(?:Mr|Mrs|Ms|Dr|St|P\.S)\.|.)+?(?:[.!?]+[”’)]*(?=\s+[“‘(]?[A-Z])|$)/gs)?.map((sentence) => sentence.trim()) ?? []
+  return paragraph.match(/(?:\b(?:Mr|Mrs|Ms|Dr|St|P\.S|[A-HJ-Z])\.|.)+?(?:[.!?]+[”’)]*(?=\s+[“‘(]?[A-Z])|$)/gs)?.map((sentence) => sentence.trim()) ?? []
 }
 
 export function speakersOf(paragraphs: string[]) {

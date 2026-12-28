@@ -8,6 +8,7 @@ test('a paragraph is read sentence by sentence without losing any text', () => {
 
 test('a title before a name does not end the sentence', () => {
   expect(sentences('Ms. Park met Mrs. Lane near St. Mary Street. It was late.')).toEqual(['Ms. Park met Mrs. Lane near St. Mary Street.', 'It was late.'])
+  expect(sentences('The box said J. R. Hall. So did I. Nobody knew him.')).toEqual(['The box said J. R. Hall.', 'So did I.', 'Nobody knew him.'])
 })
 
 test('people who speak more than once in a conversation get their own voice, without their name being read', () => {
