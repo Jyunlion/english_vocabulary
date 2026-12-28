@@ -180,3 +180,23 @@ func TestKnownWordsStayOutOfTheWordsLearnedLately(t *testing.T) {
 		t.Fatalf("got %+v, %v", learned.Days, err)
 	}
 }
+
+func TestAForgottenWordIsNoLongerKnown(t *testing.T) {
+	f := newFixture(t, 3)
+	word := f.queue()[0].Word
+	f.markKnown(word.ID)
+	f.now = f.now.AddDate(0, 0, *f.standing(word.Headword).DueInDays)
+	reviewID := uuid.New()
+	if _, err := f.service.Review(context.Background(), word.ID, reviewID, study.Forgot); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.standing(word.Headword); got.Known || f.summary().KnownCount != 0 {
+		t.Fatalf("got %+v", got)
+	}
+	if err := f.service.UndoReview(context.Background(), word.ID, reviewID); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.standing(word.Headword); !got.Known {
+		t.Fatalf("got %+v after undoing", got)
+	}
+}
