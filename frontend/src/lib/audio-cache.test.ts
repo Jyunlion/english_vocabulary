@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { loadRecording, markListening, preloadAudio } from './audio-cache'
+import { isStored, loadRecording, markListening, preloadAudio } from './audio-cache'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -52,4 +52,22 @@ test('someone who listened within the last week gets the next words ready from t
   }
   expect(await requestsAfter(1)).toBe(1)
   expect(await requestsAfter(8)).toBe(0)
+})
+
+test('without the site, a copy left on the device still plays', async () => {
+  const kept = new Set(['/api/audio/30'])
+  vi.stubGlobal('fetch', async (path: string, { cache }: RequestInit) => {
+    if (cache === 'only-if-cached') return new Response('ID3', { status: kept.has(path) ? 200 : 504 })
+    throw new TypeError('offline')
+  })
+  vi.stubGlobal(
+    'OfflineAudioContext',
+    class {
+      decodeAudioData = async () => ({ numberOfChannels: 1, length: 2, sampleRate: 10, getChannelData: () => [0, 0.5] })
+    },
+  )
+  expect(await isStored(30)).toBe(true)
+  expect(await isStored(31)).toBe(false)
+  expect((await loadRecording(30)).samples).toHaveLength(2)
+  await expect(loadRecording(31)).rejects.toMatchObject({ status: 0 })
 })

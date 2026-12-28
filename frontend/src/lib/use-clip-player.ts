@@ -35,7 +35,7 @@ export function useClipPlayer() {
   useEffect(() => stop, [stop])
 
   const start = useCallback(
-    async (track: number, key: string, cut: (recording: Recording) => Blob, startedByUser: boolean, onEnded?: () => void) => {
+    async (track: number, key: string, cut: (recording: Recording) => Blob, startedByUser: boolean, onEnded?: () => void, onUnreachable?: () => void) => {
       stop()
       setFailure(null)
       const playback = Symbol(track)
@@ -70,6 +70,7 @@ export function useClipPlayer() {
         if (replaced()) return
         stop()
         if (!isUnreachable(error)) recordProblem(startedByUser ? '發音播不出來' : '發音沒有自動播放', error)
+        if (isUnreachable(error) && onUnreachable) return onUnreachable()
         if (startedByUser) setFailure(isUnreachable(error) ? unreachableText : brokenText)
       }
     },
@@ -82,8 +83,8 @@ export function useClipPlayer() {
   )
 
   const playAll = useCallback(
-    (track: number, clips: Clip[], onEnded: () => void) =>
-      start(track, clipKey(track, clips[0]), (recording) => joinClips(recording, clips, pauseSeconds), true, onEnded),
+    (track: number, clips: Clip[], onEnded: () => void, onUnreachable?: () => void) =>
+      start(track, clipKey(track, clips[0]), (recording) => joinClips(recording, clips, pauseSeconds), true, onEnded, onUnreachable),
     [start],
   )
 
