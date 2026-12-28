@@ -40,6 +40,14 @@ export function searchQuery(text: string) {
   })
 }
 
+export function usePostponedWords() {
+  return useQuery({
+    queryKey: ['sections', 'postponed'],
+    queryFn: async () => (await withCopy<{ words: SearchResult[] }>('/postponed-words', { load: () => savedFirst(() => api<{ words: SearchResult[] }>('/postponed-words')) })).words,
+    networkMode: 'always',
+  })
+}
+
 export function lookupText(focus: string) {
   return focus.toLowerCase()
 }

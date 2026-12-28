@@ -160,6 +160,16 @@ test('a word that has not come up yet can be left for the end, and put back', as
   expect(await screen.findByText('這個單字還沒輪到。')).toBeInTheDocument()
 })
 
+test('postponed words are listed in one place', async () => {
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...section, wordCount: 5, learnedCount: 2, firmCount: 0 }] } }]
+  replies['GET /api/postponed-words'] = [{ status: 200, body: { words: [{ ...word, id: 70, affix: 're-', via: null, status: 'new', known: false, dueInDays: null, postponed: true }] } }]
+  open('/book')
+  await userEvent.click(await screen.findByRole('link', { name: /放到最後的單字/ }))
+  expect(await screen.findByRole('heading', { name: '放到最後的單字' })).toBeInTheDocument()
+  await userEvent.click(await screen.findByText('refillable', { selector: 'summary span' }))
+  expect(screen.getByRole('button', { name: '照原來的順序學' })).toBeInTheDocument()
+})
+
 test('a group names the other groups of the same root', async () => {
   const progress = { ...section, wordCount: 5, learnedCount: 2, firmCount: 0 }
   replies['GET /api/sections/1'] = [{ status: 200, body: { ...section, id: 1, words: [{ ...word, status: 'learning', known: false, dueInDays: 7 }] } }]

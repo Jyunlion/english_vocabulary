@@ -3,6 +3,7 @@ package study_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
@@ -47,6 +48,15 @@ func TestDaysLeftUnfinishedMakeTheExpectedFinishLater(t *testing.T) {
 	short := hurried.summary()
 	if short.ActiveLately != short.LatelyDays || short.UnfinishedLately < 8 {
 		t.Fatalf("got %d of %d days, %d unfinished", short.ActiveLately, short.LatelyDays, short.UnfinishedLately)
+	}
+	options, err := hurried.service.FinishOptions(ctx, study.RecentPace, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, option := range options.NewPerDay {
+		if option.Count == short.NewPerDay && option.Days != short.DaysToFinishAtPace {
+			t.Fatalf("comparing settings expects %d days, the summary %d", option.Days, short.DaysToFinishAtPace)
+		}
 	}
 	learnedPerDay := float64(short.LearnedCount) / 16
 	atThisRate := float64(short.NotIntroduced) / learnedPerDay

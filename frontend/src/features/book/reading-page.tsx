@@ -463,7 +463,7 @@ function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, gloss
         </Button>
       )}
       <Button variant="ghost" className="h-11 text-base text-muted-foreground" aria-expanded={isKeeping} onClick={() => setIsKeeping(!isKeeping)}>
-        {isKeeping ? '留好了' : '留下句子'}
+        {isKeeping ? '收起來' : '留下句子'}
       </Button>
       {isKeeping && <ParagraphSentences paragraph={paragraph} source={title} />}
     </section>

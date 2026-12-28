@@ -23,6 +23,7 @@ import { HomeScreenHint } from './home-screen-hint'
 import { NextReading } from './next-reading'
 import { useOffersLoading } from './practice-offers'
 import { Preferences } from './preferences'
+import { SiteUpdate } from './site-update'
 import { WaitingRound, OfflineRound } from './waiting-round'
 
 export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
@@ -95,6 +96,7 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
         </p>
       )}
       {summary.learnedCount === 0 && <TextSizeSelect />}
+      <SiteUpdate summary={summary} />
       <Steady until={loading} className="space-y-10">
         <NextReading summary={summary} />
         {isUnfinished ? <UnfinishedImport /> : isOutdated && <ContentUpdate onDismiss={dismiss} />}

@@ -8,7 +8,7 @@ import { useKeptSentences } from './kept-sentences'
 import { savedPlace } from './reading-place'
 import { detailsOf, finishedDay, latestFirst } from './reading-record'
 import { isEpisode, scoredExercisesIn, serialTitle, shownEpisodes, splitByKind } from './stories'
-import { useAffixes, useGuides, useReadings, type ReadingTitle } from './api'
+import { useAffixes, useGuides, usePostponedWords, useReadings, type ReadingTitle } from './api'
 
 export function ReadingLists() {
   const { data: readings = [] } = useReadings()
@@ -16,6 +16,7 @@ export function ReadingLists() {
   const { data: affixes = [] } = useAffixes()
   const { data: guides = [] } = useGuides()
   const { data: kept = [] } = useKeptSentences()
+  const { data: postponed = [] } = usePostponedWords()
   const extra = readings.filter((reading) => reading.extra)
   const own = readings.filter((reading) => reading.own)
   const liked = readings.filter((reading) => reading.liked)
@@ -36,6 +37,13 @@ export function ReadingLists() {
       {summary && summary.notIntroduced > 0 && (
         <Link to="/book/known" className="flex min-h-14 items-center gap-3 border-b outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <span className="flex-1">挑出早就會的單字</span>
+          <ChevronRight aria-hidden className="size-5 shrink-0" />
+        </Link>
+      )}
+      {postponed.length > 0 && (
+        <Link to="/book/postponed" className="flex min-h-14 items-center gap-3 border-b outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <span className="flex-1">放到最後的單字</span>
+          <span className="text-muted-foreground">{postponed.length} 個</span>
           <ChevronRight aria-hidden className="size-5 shrink-0" />
         </Link>
       )}
@@ -74,7 +82,7 @@ export function ReadingLists() {
       )}
       <ReadingList title="喜歡的短文" readings={liked} isChosen />
       <ReadingList title="書裡的短文" readings={book} />
-      {splitByKind(extra).map(({ title, note, stories }) => (
+      {splitByKind(extra).map(({ title, note, stories, isModel }) => isModel ? <ReadingList key={title} title={title} note={note} readings={stories} isChosen /> : (
         <ReadingList
           key={title}
           title={title}

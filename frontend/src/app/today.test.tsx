@@ -75,7 +75,7 @@ test('only the latest practices of the day are listed at first', async () => {
   expect(await screen.findByRole('link', { name: /字首字根/ })).toBeVisible()
   expect(screen.getByRole('link', { name: /選搭配/ })).toBeVisible()
   expect(screen.queryByText('選介系詞')).not.toBeInTheDocument()
-  await userEvent.click(screen.getByText('更早的 1 個，不做也沒關係'))
+  await userEvent.click(screen.getByText('其他 1 個，不做也沒關係'))
   expect(await screen.findByText('選介系詞')).toBeVisible()
 })
 
@@ -289,16 +289,36 @@ test('a day to aim for shows how many words are learned before it', async () => 
   expect(await screen.findByRole('row', { name: /10 個 2026 年 4 月中旬/ })).toBeInTheDocument()
 })
 
+test('someone who studied before an update is told once what is new', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, startedOn: '2026-10-01', learnedCount: 450 } }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '網站更新了，你的進度都還在' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '知道了' }))
+  expect(screen.queryByRole('heading', { name: /網站更新了/ })).not.toBeInTheDocument()
+  cleanup()
+  open('/')
+  await screen.findByText('調整每天的份、填考試日期')
+  expect(screen.queryByRole('heading', { name: /網站更新了/ })).not.toBeInTheDocument()
+})
+
+test('someone who began after the update is not told about it', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, startedOn: '2099-01-01', learnedCount: 10 } }]
+  open('/')
+  await screen.findByText('調整每天的份、填考試日期')
+  expect(screen.queryByRole('heading', { name: /網站更新了/ })).not.toBeInTheDocument()
+})
+
 test('the comparison starts from how often someone really came', async () => {
   const body = { newPerDay: [{ count: 10, days: 70 }], reviewsPerRound: [{ count: 40, days: 70 }] }
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, notIntroduced: 300, activeLately: 34, latelyDays: 56 } }]
-  replies['GET /api/finish-options?daysPerWeek=4.25'] = [{ status: 200, body }]
+  replies['GET /api/finish-options?daysPerWeek=recent'] = [{ status: 200, body }]
   replies['GET /api/finish-options?daysPerWeek=6'] = [{ status: 200, body }]
   replies['PUT /api/settings'] = [{ status: 204 }]
   open('/')
   await userEvent.click(await screen.findByText('調整每天的份、填考試日期'))
   expect(await screen.findByRole('option', { name: '照最近這樣（56 天來 34 天）' })).toHaveProperty('selected', true)
-  expect(await screen.findAllByRole('columnheader', { name: '學完（照最近來的天數）' })).toHaveLength(2)
+  expect(await screen.findByText('下面照你最近來的天數和做的份量算，和上面寫的一樣。')).toBeInTheDocument()
+  expect(await screen.findAllByRole('columnheader', { name: '學完' })).toHaveLength(2)
   await userEvent.selectOptions(screen.getByLabelText('我打算'), '一週來 6 天')
   expect(requests.find(({ key }) => key === 'PUT /api/settings')?.body).toEqual({ daysPerWeek: 6 })
   expect(await screen.findAllByRole('columnheader', { name: '學完（一週來 6 天）' })).toHaveLength(2)

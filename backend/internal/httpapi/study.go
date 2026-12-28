@@ -83,7 +83,9 @@ func (h studyHandler) offlineCopy(w http.ResponseWriter, r *http.Request) {
 
 func (h studyHandler) finishOptions(w http.ResponseWriter, r *http.Request) {
 	daysPerWeek := 7.0
-	if text := r.URL.Query().Get("daysPerWeek"); text != "" {
+	if text := r.URL.Query().Get("daysPerWeek"); text == "recent" {
+		daysPerWeek = study.RecentPace
+	} else if text != "" {
 		count, err := strconv.ParseFloat(text, 64)
 		if err != nil || !(count > 0 && count <= 7) {
 			writeProblem(w, http.StatusBadRequest, "一週的天數要大於 0，最多 7。")
@@ -102,6 +104,11 @@ func (h studyHandler) finishOptions(w http.ResponseWriter, r *http.Request) {
 	}
 	options, err := h.study.FinishOptions(r.Context(), daysPerWeek, target)
 	respond(w, r, options, err)
+}
+
+func (h studyHandler) postponedWords(w http.ResponseWriter, r *http.Request) {
+	words, err := h.study.PostponedWords(r.Context())
+	respond(w, r, map[string]any{"words": words}, err)
 }
 
 func (h studyHandler) learned(w http.ResponseWriter, r *http.Request) {
