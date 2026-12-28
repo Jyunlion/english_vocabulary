@@ -21,15 +21,15 @@ const (
 )
 
 type StorySentence struct {
-	ReadingID            int64             `json:"readingId"`
-	Title                string            `json:"title"`
-	Text                 string            `json:"text"`
-	Focus                []string          `json:"focus"`
-	Senses               map[string]string `json:"senses,omitempty"`
-	ParagraphTranslation string            `json:"paragraphTranslation"`
-	IsEpisode            bool              `json:"isEpisode,omitempty"`
-	Page                 int               `json:"-"`
-	Easy                 bool              `json:"-"`
+	ReadingID            int64    `json:"readingId"`
+	Title                string   `json:"title"`
+	Text                 string   `json:"text"`
+	Focus                []string `json:"focus"`
+	Senses               Senses   `json:"senses,omitempty"`
+	ParagraphTranslation string   `json:"paragraphTranslation"`
+	IsEpisode            bool     `json:"isEpisode,omitempty"`
+	Page                 int      `json:"-"`
+	Easy                 bool     `json:"-"`
 }
 
 func (s *Store) addStorySentences(ctx context.Context, words []Word) error {

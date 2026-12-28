@@ -35,6 +35,7 @@ type Example struct {
 	Text        string   `json:"text"`
 	Translation string   `json:"translation"`
 	Focus       []string `json:"focus"`
+	Senses      Senses   `json:"senses,omitempty"`
 	Audio       *Clip    `json:"audio"`
 }
 
