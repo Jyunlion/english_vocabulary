@@ -10,14 +10,14 @@ import { fromToday, type StudiedWord } from '@/features/book/api'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { studyDay } from '@/lib/kept-today'
-import { useSummary } from '@/lib/summary'
+import { keptSummary, useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { isProceedKey } from '@/lib/shortcuts'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useReviewTomorrow } from './api'
 import { TranslationOnDemand } from '@/components/word/translation-on-demand'
 import { dayLabel } from './day-label'
-import { choose, drawQuestions, examSize, gainOverLast, goTo, isFarBelow, keepExam, keptExam, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type Question } from './exam'
+import { choose, drawQuestions, examSize, gainOverLast, goTo, isFarBelow, keepExam, keptExam, learnedIn, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type Question } from './exam'
 import { useExamResults, useExamWords, useSubmitExam } from './exam-api'
 import { forgetPractice } from './kept-practice'
 
@@ -82,7 +82,9 @@ function useTopOfScreen() {
 }
 
 function StartScreen({ leaveTo, onStart }: { leaveTo: string; onStart: (questions: Question[], learnedCount: number) => void }) {
-  const words = useExamWords()
+  const { data: summary = keptSummary(), isLoading, failureCount } = useSummary()
+  const isCountKnown = Boolean(summary) || !isLoading || failureCount > 0
+  const words = useExamWords(isCountKnown, summary?.learnedCount)
   return (
     <div className="px-5 py-6">
       <LeaveLink to={leaveTo} />
@@ -99,8 +101,8 @@ function Offer({ words, onStart }: { words: StudiedWord[]; onStart: (questions: 
   const [questions] = useState(() => drawQuestions(words, keptExam()?.questions.map(({ wordId }) => wordId)))
   const learnedCount = learnedOnce(words).length
   const { data: summary } = useSummary()
-  const hasJustLearned = summary !== undefined && summary.learnedCount > words.filter(({ status }) => status !== 'new').length
-  const hasRepeats = learnedCount < words.filter(({ status }) => status !== 'new').length
+  const hasJustLearned = summary !== undefined && summary.learnedCount > learnedIn(words)
+  const hasRepeats = learnedCount < learnedIn(words)
   if (learnedCount < examSize) return <p className="mt-3 text-lg">學過 {examSize} 個單字後就可以考，現在學過 {learnedCount} 個。</p>
   if (questions.length < examSize) return <p className="mt-3 text-lg">學過的單字意思太接近，還湊不出 {examSize} 題。再多學幾個就可以考。</p>
   return (
@@ -227,6 +229,18 @@ function HandInScreen({ exam, onChanged, onHandedIn }: { exam: Exam; onChanged: 
   const heading = useTopOfScreen()
   const unlessDoubleTap = useDoubleTapGuard(exam.id)
   const unanswered = unansweredIn(exam)
+  const isFull = unanswered.length === 0
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (!isFull || event.repeat || event.ctrlKey || event.metaKey || event.altKey || !isProceedKey(event)) return
+      event.preventDefault()
+      onHandedIn()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
+
   const answered = exam.questions.map((_, position) => position).filter((position) => !unanswered.includes(position))
 
   function questionButton(position: number) {

@@ -82,6 +82,10 @@ export function marked({ questions, answers }: Exam) {
 
 const fewestForTens = 200
 
+export function learnedIn(words: Pick<StudiedWord, 'status'>[]) {
+  return words.filter(({ status }) => status !== 'new').length
+}
+
 export function rememberedBetween(correct: number, { questions, learnedCount = 0 }: Exam) {
   const total = questions.length
   if (learnedCount <= total) return null
