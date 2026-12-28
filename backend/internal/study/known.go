@@ -3,6 +3,7 @@ package study
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -10,13 +11,38 @@ import (
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
 )
 
-const knownConfirmedPerDay = 10
+const (
+	knownConfirmedPerDay = 10
+	percentLookedThrough = 90
+)
 
 type UnlearnedWord struct {
 	ID       int64        `json:"id"`
 	Headword string       `json:"headword"`
 	Page     int          `json:"page"`
 	Senses   []book.Sense `json:"senses"`
+}
+
+func (p plan) shareKnownAhead(known map[int64]bool) float64 {
+	var knownAt, unseenAt []int
+	position := 0
+	for _, section := range p.sections {
+		for _, id := range section.WordIDs {
+			if known[id] {
+				knownAt = append(knownAt, position)
+			} else if _, isIntroduced := p.cards[id]; !isIntroduced {
+				unseenAt = append(unseenAt, position)
+			}
+			position++
+		}
+	}
+	if len(knownAt) == 0 || len(unseenAt) == 0 {
+		return 0
+	}
+	lookedThrough := knownAt[(len(knownAt)-1)*percentLookedThrough/100]
+	passedOver, _ := slices.BinarySearch(unseenAt, lookedThrough)
+	share := float64(len(knownAt)) / float64(len(p.cards)+passedOver+assumedNewWords)
+	return share * float64(len(unseenAt)-passedOver) / float64(len(unseenAt))
 }
 
 func (s *Service) UnlearnedWords(ctx context.Context) ([]UnlearnedWord, error) {

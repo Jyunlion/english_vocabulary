@@ -156,7 +156,7 @@ func (s *Service) projection(ctx context.Context, p plan) (projection, error) {
 	if err != nil {
 		return projection{}, err
 	}
-	projected.knownShare = float64(len(known)) / (float64(len(p.cards)) + assumedNewWords)
+	projected.knownShare = p.shareKnownAhead(known)
 	return projected, nil
 }
 
