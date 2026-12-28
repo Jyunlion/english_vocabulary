@@ -10,9 +10,9 @@ import { readingPath } from './kept-practice'
 import { usePaths, weakestUse } from './use-results'
 import { UseStandings } from './use-standings'
 
-type FinishedProps = { total: number; missed: StudiedWord[]; noteOf: (word: StudiedWord) => ReactNode; leaveTo: string; asksUse: boolean; isGuessing: boolean; clue: string | null; canSchedule: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
+type FinishedProps = { total: number; missed: StudiedWord[]; noteOf: (word: StudiedWord) => ReactNode; leaveTo: string; asksUse: boolean; isGuessing: boolean; clue: string | null; canSchedule: boolean; isRepeat: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
 
-export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGuessing, clue, canSchedule, isScheduled, onScheduled, onRepeat }: FinishedProps) {
+export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGuessing, clue, canSchedule, isRepeat, isScheduled, onScheduled, onRepeat }: FinishedProps) {
   const verb = isGuessing ? '猜對' : '記得'
   const goBack = useWayBack(leaveTo)
   const weakest = asksUse && total > 0 ? weakestUse() : undefined
@@ -41,7 +41,7 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGu
         </ul>
       )}
       <p role="status" className="mt-3">
-        {asksUse ? (missed.length > 0 ? '答錯的，明天做完今天的份後會用同一種題目再考一次。' : '練習不影響原本的複習安排，該複習時還是會出現。') : isAskedForTomorrow ? '好，明天會先複習這幾個。答錯表示還不熟，先不算記牢。' : canSchedule ? '練習不影響原本的複習安排，該複習時還是會出現。' : `一次就${verb}的過一個月再問一次，${isGuessing ? '沒猜對' : '還不熟'}的下次練習就會再出現。`}
+        {asksUse ? (missed.length > 0 ? '答錯的，明天做完今天的份後會用同一種題目再考一次。' : '練習不影響原本的複習安排，該複習時還是會出現。') : isAskedForTomorrow ? '好，明天會先複習這幾個。答錯表示還不熟，先不算記牢。' : canSchedule ? '練習不影響原本的複習安排，該複習時還是會出現。' : isRepeat ? `剛看過答案，這次${verb}的不算，下次練習會再出現。` : `一次就${verb}的過一個月再問一次，${isGuessing ? '沒猜對' : '還不熟'}的下次練習就會再出現。`}
       </p>
       {isGuessing && total > 0 && <GuessedSoFar />}
       {asksUse && total > 0 && <UseStandings className="mt-5" />}
