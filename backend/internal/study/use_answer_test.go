@@ -301,3 +301,22 @@ func TestBackupKeepsReadingAnswers(t *testing.T) {
 		t.Fatalf("a repeated answer: got %v", err)
 	}
 }
+
+func TestAnswersByEarAreScoredApart(t *testing.T) {
+	f, reading := readingFixture(t)
+	f.answerReading(reading, "reading-question", 1, true)
+	heard := study.ReadingAnswer{ReadingID: reading, Kind: "reading-question", Place: 2, IsByEar: true}
+	if err := f.service.RecordReadingAnswer(context.Background(), uuid.New(), heard); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string][]bool{"reading-question": {true}, "heard-question": {false}}
+	if err := f.service.Restore(context.Background(), f.backup()); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.useAnswers().Results; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	if got := f.readingTitles()[0]; got.QuestionsMissed != 1 || got.QuestionsRight == nil || *got.QuestionsRight != 1 {
+		t.Fatalf("got %+v", got)
+	}
+}
