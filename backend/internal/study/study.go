@@ -424,6 +424,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 			summary.DaysToFinish = projected.daysToFinish()
 		}
 	}
+	planned := projected
 	summary.DaysToFinishAtPace = summary.DaysToFinish
 	summary.ActiveLately, summary.LatelyDays = recentAttendance(studyDays, p.today)
 	projected.effort = p.recentEffort(recalls, known, studyDays, amountsChangedOn)
@@ -437,6 +438,9 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		}
 	}
 	summary.DaysSavedByReviews = projected.daysSavedByReviews(summary.DaysToFinishAtPace)
+	if exam.daysPerWeek != nil {
+		summary.DaysSavedByReviews = planned.daysSavedByReviews(summary.DaysToFinish)
+	}
 	if exam.targetOn != nil {
 		summary.TargetDate = exam.targetOn.Format(time.DateOnly)
 	}
