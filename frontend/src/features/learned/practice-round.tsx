@@ -27,6 +27,7 @@ import { HeardSentenceCard } from './heard-sentence-card'
 import { NearSynonymCard } from './near-synonym-card'
 import { PracticeFinished } from './practice-finished'
 import { PatternCard } from './pattern-card'
+import { isSecondSentenceNext, noteSentenceAsked, takeBackSentence } from './sentence-turns'
 import { countUseAnswer, uncountUseAnswer } from './use-results'
 import { useAnswersPath } from './synced-uses'
 import { UseNote } from './use-note'
@@ -67,7 +68,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
   const isMissed = current !== undefined && practice.missed.includes(current.id)
   const askedAgain = pending.filter(({ id }) => practice.missed.includes(id)).length
   const asked = current ? askedClue(current, practice, isMissed, startedOn) : null
-  const isAskedAgain = isMissed !== (clue === 'missed-use')
+  const isAskedAgain = current !== undefined && isUseClue(asked) && isSecondSentenceNext(asked, current.id, isMissed !== (clue === 'missed-use'))
   const isGuessing = onlyClue === 'beyond'
   const asksUse = onlyClue !== null && !isGuessing
   const asksOnlyUse = asksUse || isUseClue(clue)
@@ -139,6 +140,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     else saveLater(answerPath(answerId), 'PUT')
     if (isFirstTry) countUseAnswer(use, !forgot)
     if (use) noteUseAsked(use, word.id)
+    if (use) noteSentenceAsked(use, word.id, isAskedAgain)
     if (use && forgot) markMissedUse(word.id, use)
     const isSettled = use !== undefined && !forgot && settleMissedUse(word.id, use)
     const next = answer(practice, forgot, { answerId, use, isSettled, isLastTry: use !== undefined && !isFirstTry })
@@ -160,6 +162,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     const remembered = word && rememberedPath(word)
     if (remembered && !practice.isRepeat && !step?.forgot && !step?.wasMissed) saveLater(remembered, 'DELETE')
     if (step?.answerId) saveLater(answerPath(step.answerId), 'DELETE')
+    if (step?.use) takeBackSentence(step.use, step.wordId)
     if (step?.use && !step.wasMissed) uncountUseAnswer(step.use)
     if (step?.use && step.forgot && !step.wasMissed) forgetMissedUse(step.wordId, step.use)
     if (step?.use && (step.isSettled || (step.forgot && !step.wasMissed && clue === 'missed-use'))) restoreMissedUse(step.wordId, step.use)

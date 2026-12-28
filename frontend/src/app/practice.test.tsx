@@ -480,7 +480,7 @@ test('words that are often forgotten can be practised once the day is done', asy
   replies['GET /api/related-terms'] = [{ status: 200, body: { size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 0, waiting: 1, terms: ['refillability'], words: [{ ...word, related: [{ kind: 'derivative', term: 'refillability', partOfSpeech: '名', meaning: '可補充性' }], status: 'learning', known: false, dueInDays: 7 }] } }]
   open('/')
   expect(await screen.findByRole('link', { name: '練常忘的 6 個' })).toHaveAttribute('href', '/practice/forgotten')
-  await userEvent.click(screen.getByRole('button', { name: '換一種練習' }))
+  await userEvent.click(screen.getByRole('button', { name: '推薦別的' }))
   expect(screen.queryByRole('link', { name: '練常忘的 6 個' })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('link', { name: '練這 1 個' }))
 })
@@ -734,9 +734,9 @@ test('what was missed comes before the serial, which waits where stories are sug
   open('/')
   expect(await screen.findByRole('link', { name: '再考這 1 個' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '連載小說，第 1 集' })).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '換一種練習' }))
+  await userEvent.click(screen.getByRole('button', { name: '推薦別的' }))
   expect(screen.getByText(/「Lift Repairs」的段落填空錯了 2 格，再做一次看看。之後還有 1 篇。/)).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '換一種練習' }))
+  await userEvent.click(screen.getByRole('button', { name: '推薦別的' }))
   expect(screen.getByRole('link', { name: '讀第 1 集' })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: '連載小說，第 1 集' })).not.toBeInTheDocument()
 })
@@ -776,7 +776,7 @@ test('those who listen are offered the recent words as a playlist, and come back
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 12, forgottenCount: 6, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 } }]
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [audible] }], oftenForgotten: [], lookalikes: [] } }]
   open('/')
-  await userEvent.click(await screen.findByRole('button', { name: '換一種練習' }))
+  await userEvent.click(await screen.findByRole('button', { name: '推薦別的' }))
   await userEvent.click(screen.getByRole('link', { name: '連續播放 1 個' }))
   expect(await screen.findByText('第 1 個，共 1 個')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('link', { name: '離開，進度已保留' }))
@@ -785,7 +785,7 @@ test('those who listen are offered the recent words as a playlist, and come back
   markDone(listeningPath('recent'))
   open('/')
   expect(await screen.findByRole('link', { name: '練常忘的 6 個' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: '換一種練習' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '推薦別的' })).not.toBeInTheDocument()
 })
 
 const doneToday = { ...summary, learnedCount: 30, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 }
@@ -832,6 +832,22 @@ test('what was missed the day before is asked again in the same way with another
   expect(screen.getByRole('heading', { name: '空格裡是哪一個介系詞？' })).toBeInTheDocument()
 })
 
+test('a question answered before comes back with its other sentence, also when taken back', async () => {
+  localStorage.setItem('use-sentences', JSON.stringify({ 'preposition 7': true }))
+  await openPrepositionPractice()
+  const answerIt = async () => {
+    await pastDoubleTap()
+    await userEvent.click(screen.getByRole('button', { name: 'at' }))
+    expect(screen.getByText(wordPattern.again.translation)).toBeInTheDocument()
+  }
+  await answerIt()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(JSON.parse(localStorage.getItem('use-sentences')!)).toEqual({ 'preposition 7': false })
+  await userEvent.click(screen.getByRole('button', { name: /復原/ }))
+  await answerIt()
+})
+
 test('a retest lists the sentence that was asked this time', async () => {
   localStorage.setItem('missed-uses', JSON.stringify([{ wordId: 7, clue: 'near-synonym', on: '2026-03-01' }]))
   const learned = { ...word, nearSynonym, status: 'learning', known: false, dueInDays: 7, affix: 're-', via: null }
@@ -876,7 +892,7 @@ test('the kind missed most is offered first with the reason, and listening is of
   expect(await screen.findByText('「選介系詞」最近錯得最多，10 題第一次就對 2 題。')).toBeInTheDocument()
   const seen: (string | null)[] = []
   for (let turn = 0; turn < 4; turn += 1) {
-    await userEvent.click(screen.getByRole('button', { name: '換一種練習' }))
+    await userEvent.click(screen.getByRole('button', { name: '推薦別的' }))
     seen.push(screen.getByRole('heading', { name: '還有時間的話' }).parentElement!.querySelector('a')!.textContent)
   }
   expect(seen).toEqual(['練常忘的 6 個', '選詞性 1 題', '聽 1 句', '選介系詞 1 題'])
@@ -889,7 +905,7 @@ test('a finished day offers the kinds of questions that test how words are used'
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [], patterns: [learned], wordForms: [learned] } }]
   open('/')
   expect(await screen.findByRole('link', { name: '選詞性 1 題' })).toHaveAttribute('href', '/practice/word-forms')
-  await userEvent.click(screen.getByRole('button', { name: '換一種練習' }))
+  await userEvent.click(screen.getByRole('button', { name: '推薦別的' }))
   expect(screen.getByRole('link', { name: '選介系詞 1 題' })).toHaveAttribute('href', '/practice/patterns')
 })
 
@@ -936,7 +952,7 @@ test('questions about grammar wait until thirty words are learned', async () => 
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [], patterns: [learned], wordForms: [learned] } }]
   open('/')
   expect(await screen.findByRole('link', { name: '練常忘的 2 個' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: '換一種練習' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '推薦別的' })).not.toBeInTheDocument()
 })
 
 test('the Chinese of a sentence can be read before choosing', async () => {
