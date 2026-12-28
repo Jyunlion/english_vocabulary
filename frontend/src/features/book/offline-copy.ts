@@ -12,7 +12,7 @@ type OfflineWord = SearchResult
 type OfflineReading = Reading & { wordIds: number[] }
 export type OfflineCopy = { content?: string; words: OfflineWord[]; readings: OfflineReading[] }
 type WordProgress = Pick<OfflineWord, 'id' | 'status' | 'known' | 'dueInDays' | 'mixUps'>
-type ReadingProgress = Pick<OfflineReading, 'id' | 'finished' | 'gapsRight' | 'questionsRight' | 'gapsMissed' | 'questionsMissed' | 'missedOn'>
+type ReadingProgress = Pick<OfflineReading, 'id' | 'finished' | 'gapsRight' | 'questionsRight' | 'gapsMissed' | 'questionsMissed' | 'missedOn' | 'finishedAt' | 'readSeconds' | 'liked'>
 type OfflineProgress = { content: string; progress: { words: WordProgress[]; readings: ReadingProgress[] } }
 
 const path = '/offline-copy'

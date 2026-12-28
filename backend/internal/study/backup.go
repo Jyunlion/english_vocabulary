@@ -43,6 +43,7 @@ type Backup struct {
 	DaysPerWeek     *int                  `json:"daysPerWeek,omitempty"`
 	Cards           []BackupCard          `json:"cards"`
 	Readings        []BackupReading       `json:"readings"`
+	LikedReadings   []string              `json:"likedReadings"`
 	Articles        []book.Article        `json:"articles"`
 	Notes           []BackupNote          `json:"notes"`
 	Pairs           []BackupPair          `json:"pairs"`
@@ -55,8 +56,9 @@ type Backup struct {
 }
 
 type BackupReading struct {
-	Title      string    `json:"title"`
-	FinishedAt time.Time `json:"finishedAt"`
+	Title       string    `json:"title"`
+	FinishedAt  time.Time `json:"finishedAt"`
+	ReadSeconds *int      `json:"readSeconds,omitempty"`
 }
 
 type BackupCard struct {
@@ -240,11 +242,19 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		if err != nil {
 			return err
 		}
-		rows, err = tx.Query(ctx, `SELECT title, finished_at FROM readings WHERE finished_at IS NOT NULL ORDER BY finished_at, id`)
+		rows, err = tx.Query(ctx, `SELECT title, finished_at, read_seconds FROM readings WHERE finished_at IS NOT NULL ORDER BY finished_at, id`)
 		if err != nil {
 			return err
 		}
 		backup.Readings, err = pgx.CollectRows(rows, pgx.RowToStructByPos[BackupReading])
+		if err != nil {
+			return err
+		}
+		rows, err = tx.Query(ctx, `SELECT title FROM readings WHERE liked_at IS NOT NULL ORDER BY liked_at, id`)
+		if err != nil {
+			return err
+		}
+		backup.LikedReadings, err = pgx.CollectRows(rows, pgx.RowTo[string])
 		if err != nil {
 			return err
 		}
@@ -376,12 +386,17 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 		if err := restoreReadingAnswers(ctx, tx, backup.ReadingAnswers); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE readings SET finished_at = NULL`); err != nil {
+		if _, err := tx.Exec(ctx, `
+			UPDATE readings SET finished_at = NULL, read_seconds = NULL,
+			       liked_at = CASE WHEN $1 THEN liked_at END`, backup.LikedReadings == nil); err != nil {
 			return err
 		}
 		finished := &pgx.Batch{}
 		for _, reading := range backup.Readings {
-			finished.Queue(`UPDATE readings SET finished_at = $2 WHERE title = $1`, reading.Title, reading.FinishedAt)
+			finished.Queue(`UPDATE readings SET finished_at = $2, read_seconds = $3 WHERE title = $1`, reading.Title, reading.FinishedAt, reading.ReadSeconds)
+		}
+		for order, title := range backup.LikedReadings {
+			finished.Queue(`UPDATE readings SET liked_at = $2 WHERE title = $1`, title, backup.CreatedAt.Add(time.Duration(order)*time.Millisecond))
 		}
 		if err := tx.SendBatch(ctx, finished).Close(); err != nil {
 			return err

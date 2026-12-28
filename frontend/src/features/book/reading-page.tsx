@@ -23,7 +23,10 @@ import { fromLearned, fromQuestions, fromReading, fromStudy, fromToday, useMarkF
 import { rememberStarted, savedPlace, savePlace } from './reading-place'
 import { ForgottenWords } from './forgotten-words'
 import { AwaitedEpisode } from './awaited-episode'
-import { episodeBefore, episodeOf, isEpisode, nextStory, passedStories, storiesLike, suggestedStories } from './stories'
+import { LikeButton } from './like-button'
+import { isPlausible, startReadingClock, type ReadingClock } from './reading-clock'
+import { describeReadingTime } from './reading-record'
+import { episodeAfter, episodeBefore, episodeOf, episodesToday, hasRecap, isEpisode, rememberEpisode, nextStory, passedStories, storiesLike, suggestedStories } from './stories'
 import { savedIn, useSavedWords, waitingWords } from './saved-words'
 import { LookupText } from './lookup-text'
 import { WordLookup, type Tapped } from './word-lookup'
@@ -104,6 +107,19 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
     }
   }, [id, finished, focusedParagraph])
 
+  const clock = useRef<ReadingClock | null>(null)
+  useEffect(() => {
+    if (finished) return
+    const started = startReadingClock(id)
+    clock.current = started
+    return started.stop
+  }, [id, finished])
+
+  const [knowsStorySoFar] = useState(() => isEpisode(reading) && episodesToday().includes(episodeOf(reading) - 1))
+  useEffect(() => {
+    if (isEpisode(reading)) rememberEpisode(reading)
+  }, [reading])
+
   const lookUp = (text: string, tapped?: Tapped) => {
     stop()
     setPlain(null)
@@ -159,6 +175,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
             notLearned={notLearned}
             glosses={glosses}
             isReadAloud={readingAloud === index}
+            isFolded={knowsStorySoFar && focusedParagraph !== index && hasRecap(paragraph)}
             onReadAloud={() => (readingAloud === index ? stop() : read(texts, index))}
             onLookup={(text, spelled) => lookUp(text, { spelled, passage: paragraph })}
             onPlainLookup={(word) => {
@@ -172,6 +189,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
       <FinishReading
         reading={reading}
         onLookup={(headword) => lookUp(headword)}
+        secondsSpent={() => clock.current?.finish() ?? 0}
         onFinished={() => {
           setLookup(null)
           setPlain(null)
@@ -201,7 +219,9 @@ function useOwnArticleWords({ id, own }: Reading) {
   return { learnedCount: learned.size, notLearned: headwordsOf(notLearned) }
 }
 
-function FinishReading({ reading, onLookup, onFinished }: { reading: Reading; onLookup: (text: string) => void; onFinished: () => void }) {
+type FinishReadingProps = { reading: Reading; onLookup: (text: string) => void; secondsSpent: () => number; onFinished: () => void }
+
+function FinishReading({ reading, onLookup, secondsSpent, onFinished }: FinishReadingProps) {
   const { stuck } = useOutbox()
   const markFinished = useMarkFinished()
   const [canUndo, setCanUndo] = useState(false)
@@ -210,7 +230,8 @@ function FinishReading({ reading, onLookup, onFinished }: { reading: Reading; on
   function finish() {
     onFinished()
     setCanUndo(true)
-    markFinished(reading.id)
+    const seconds = secondsSpent()
+    markFinished(reading.id, true, isPlausible(reading.wordCount ?? 0, seconds) ? seconds : undefined)
   }
 
   function undo() {
@@ -232,6 +253,7 @@ function FinishReading({ reading, onLookup, onFinished }: { reading: Reading; on
             </Button>
           )}
         </div>
+        {describeReadingTime(reading) && <p className="mt-2">{describeReadingTime(reading)}</p>}
         {stuck && <p className="mt-2">現在連不上網站，紀錄先存在這台裝置，連上後會自動儲存。</p>}
         <ForgottenWords readingId={reading.id} title="再看一眼這兩週忘過的：" onLookup={onLookup} withMeanings className="mt-4" />
         {isEpisode(reading) && <NextStory after={reading} />}
@@ -240,10 +262,12 @@ function FinishReading({ reading, onLookup, onFinished }: { reading: Reading; on
           <QuestionsLink reading={reading} />
           <GapsLink reading={reading} />
           <ClozeLink reading={reading} />
+          <LikeButton reading={reading} />
           <Button asChild variant="outline" className="h-12 text-base">
             <Link to="/">回今天</Link>
           </Button>
         </div>
+        <p role="status">{reading.liked && <span className="mt-4 block">放在全書的「喜歡的短文」裡。</span>}</p>
         {!isEpisode(reading) && <NextStory after={reading} />}
       </div>
     )
@@ -343,13 +367,14 @@ function NextStory({ after }: { after: Reading }) {
   const { data: readings = [] } = useReadings()
   const { data: summary } = useSummary()
   if (!summary) return null
-  const next = nextStory(storiesLike(after, suggestedStories(readings, summary)), passedStories())
+  const following = isAfterEpisode ? episodeAfter(readings, after) : undefined
+  const next = following?.finished ? following : nextStory(storiesLike(after, suggestedStories(readings, summary)), passedStories())
   return (
     <>
       {isAfterEpisode && <AwaitedEpisode readings={readings} learnedThroughPage={summary.learnedThroughPage} className="mt-6 text-lg" />}
       {next && (
         <p className="mt-6">
-          {isAfterEpisode && isEpisode(next) ? '接著讀下一集：' : '再讀一篇：'}
+          {isAfterEpisode && isEpisode(next) ? (next.finished ? '接著看下一集：' : '接著讀下一集：') : '再讀一篇：'}
           <Link to={`/readings/${next.id}`} lang="en" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
             {next.title}
           </Link>
@@ -365,14 +390,25 @@ type ReadingParagraphProps = {
   own: boolean
   notLearned: Set<string>
   isReadAloud: boolean
+  isFolded: boolean
   onReadAloud: () => void
   glosses: Glosses
   onLookup: (text: string, spelled: string) => void
   onPlainLookup: (word: string) => void
 }
 
-function ReadingParagraph({ paragraph, own, notLearned, glosses, isReadAloud, onReadAloud, onLookup, onPlainLookup }: ReadingParagraphProps) {
+function ReadingParagraph({ paragraph, own, notLearned, glosses, isReadAloud, isFolded, onReadAloud, onLookup, onPlainLookup }: ReadingParagraphProps) {
   const [translated, setTranslated] = useState(false)
+  const [isOpen, setIsOpen] = useState(!isFolded)
+  if (!isOpen) {
+    return (
+      <section className="scroll-mt-4 pt-4">
+        <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" onClick={() => setIsOpen(true)}>
+          看前情提要
+        </Button>
+      </section>
+    )
+  }
   return (
     <section className="scroll-mt-4 pt-8">
       <p lang="en" className="text-lg leading-loose wrap-anywhere">

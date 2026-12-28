@@ -37,7 +37,7 @@ export function BookPage() {
       <Input
         type="search"
         aria-label="搜尋單字"
-        placeholder="搜尋英文或中文"
+        placeholder="搜尋單字、意思或短文標題"
         autoCapitalize="none"
         autoComplete="off"
         spellCheck={false}

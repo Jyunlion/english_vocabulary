@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { senseHere } from './sense-here'
+import { senseHere, withoutLoneQuotes } from './sense-here'
 
 const note = '筆記；字條；音符；鈔票'
 const right = '正確的；右邊；（right away）馬上；權利'
@@ -31,4 +31,10 @@ test('only nearby sentences count when the translation is divided differently', 
 test('endings and notes in the meaning are left out of the comparison', () => {
   expect(senseHere('right', right, { text: 'Everyone has the right to speak.', translation: '每個人都有說話的權利。' })).toBe('權利')
   expect(senseHere('right', right, { text: 'You are right.', translation: '你是正確。' })).toBe('正確的')
+})
+
+test('a sentence cut out of a longer speech has no lone quotation mark', () => {
+  expect(withoutLoneQuotes('I owe the money to them.”')).toBe('I owe the money to them.')
+  expect(withoutLoneQuotes('“Then I paid.')).toBe('Then I paid.')
+  expect(withoutLoneQuotes('“Come in,” she said.')).toBe('“Come in,” she said.')
 })

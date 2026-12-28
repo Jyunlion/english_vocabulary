@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -508,6 +509,8 @@ func TestOpeningTheAppExtendsAnAgingLogin(t *testing.T) {
 	}
 }
 
+var finishedAt = regexp.MustCompile(`"finishedAt":"[^"]+",`)
+
 func TestFinishedReadingSurvivesReimport(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
@@ -517,11 +520,14 @@ func TestFinishedReadingSurvivesReimport(t *testing.T) {
 	c.expect(http.StatusNotFound, "DELETE", "/api/readings/999/finished", "")
 	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
 	c.expect(http.StatusNoContent, "DELETE", "/api/readings/1/finished", "")
-	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
-	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/readings/1/finished", `{"seconds":0}`)
+	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", `{"seconds":95}`)
+	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", `{"seconds":5}`)
+	c.expect(http.StatusNotFound, "PUT", "/api/readings/999/liked", "")
+	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/liked", "")
 	c.expect(http.StatusOK, "POST", "/api/imports", file)
-	got := strings.TrimSpace(c.expect(http.StatusOK, "GET", "/api/readings", "").Body.String())
-	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"gapCount":0,"questionCount":0,"finished":true,"gapsRight":null,"questionsRight":null,"gapsMissed":0,"questionsMissed":0,"missedOn":null,"forgottenCount":0,"wordsLeft":2}]}`
+	got := finishedAt.ReplaceAllString(strings.TrimSpace(c.expect(http.StatusOK, "GET", "/api/readings", "").Body.String()), "")
+	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"gapCount":0,"questionCount":0,"wordCount":2,"opening":"一枝筆。","finished":true,"gapsRight":null,"questionsRight":null,"gapsMissed":0,"questionsMissed":0,"missedOn":null,"readSeconds":95,"liked":true,"forgottenCount":0,"wordsLeft":2}]}`
 	if got != want {
 		t.Fatalf("got %s", got)
 	}

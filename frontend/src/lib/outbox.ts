@@ -34,6 +34,10 @@ export function isWaiting(path: string) {
   return read().findLast((entry) => entry.path === path)?.method === 'PUT'
 }
 
+export function waitingMethod(path: string) {
+  return read().findLast((entry) => entry.path === path)?.method
+}
+
 export function waitingCount() {
   return read().length
 }

@@ -36,6 +36,13 @@ export function sentenceWith(text: string, word: string) {
   return sentences(text).find((sentence) => sentence.split(/[^A-Za-z’'-]+/).includes(word)) ?? ''
 }
 
+export function withoutLoneQuotes(sentence: string) {
+  const opened = sentence.split('“').length
+  const closed = sentence.split('”').length
+  if (opened > closed) return sentence.replace(/^“/, '')
+  return opened < closed ? sentence.replace(/”$/, '') : sentence
+}
+
 function wordingsOf(sense: string) {
   return sense.replace(asides, '').split(/[，、]/).map((wording) => wording.replace(wordEnding, ''))
 }

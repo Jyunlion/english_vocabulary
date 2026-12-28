@@ -29,7 +29,7 @@ func TestPracticeAndReadingCountAsComing(t *testing.T) {
 	f.practice(uuid.New())
 	f.now = f.now.AddDate(0, 0, 1)
 	for range 2 {
-		if err := f.service.FinishReading(context.Background(), reading); err != nil {
+		if err := f.service.FinishReading(context.Background(), reading, nil); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -55,7 +55,7 @@ func TestReopenedReadingDoesNotCount(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, id := range []int64{kept, mistaken} {
-		if err := f.service.FinishReading(ctx, id); err != nil {
+		if err := f.service.FinishReading(ctx, id, nil); err != nil {
 			t.Fatal(err)
 		}
 	}

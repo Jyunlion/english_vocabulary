@@ -741,3 +741,55 @@ test('a quiz answered wrong comes back before the day is done, and can wait unti
   expect(await screen.findByRole('link', { name: /First Rain/ })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /Old Bridge/ })).not.toBeInTheDocument()
 })
+
+test('rereading the serial goes on with the next episode and folds the story so far', async () => {
+  const episode = (number: number, finished: boolean) => ({ id: number, title: `The Lamp ${number}`, translation: `燈 ${number}：門（連載）`, page: number, extra: true, own: false, finished, wordCount: 120 })
+  const paragraphs = [{ text: 'The story so far: A door closed.', translation: '前情提要：門關上了。', focus: [] }, { text: 'It opened.', translation: '門開了。', focus: [] }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 9 } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [episode(1, true), episode(2, true), episode(3, true), episode(4, false)] } }]
+  for (const number of [1, 2]) {
+    replies[`GET /api/readings/${number}`] = [{ status: 200, body: { ...episode(number, true), paragraphs } }]
+    replies[`GET /api/readings/${number}/words`] = [{ status: 200, body: { words: [] } }]
+  }
+  open('/readings/1')
+  await screen.findByRole('heading', { name: 'The Lamp 1' })
+  expect(screen.getAllByRole('button', { name: '看翻譯' })).toHaveLength(2)
+  expect(screen.queryByText(/The Lamp 4/)).not.toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('link', { name: 'The Lamp 2' }))
+  await screen.findByRole('heading', { name: 'The Lamp 2' })
+  expect(screen.getAllByRole('button', { name: '看翻譯' })).toHaveLength(1)
+  await userEvent.click(screen.getByRole('button', { name: '看前情提要' }))
+  expect(screen.getAllByRole('button', { name: '看翻譯' })).toHaveLength(2)
+})
+
+test('a story that was liked is kept in a list of its own', async () => {
+  const story = { ...quizStory, finished: true, finishedAt: '2026-12-01T02:00:00Z', readSeconds: 120, wordCount: 100 }
+  replies['GET /api/readings/3'] = [{ status: 200, body: story }, { status: 200, body: { ...story, liked: true } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [story] } }, { status: 200, body: { readings: [{ ...story, liked: true }] } }]
+  replies['PUT /api/readings/3/liked'] = [{ status: 204 }]
+  const page = open('/readings/3')
+  expect(await screen.findByText('約 100 字，讀了大約 2 分鐘，每分鐘約 50 字。')).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '喜歡這篇', pressed: false }))
+  expect(await screen.findByRole('button', { name: '喜歡這篇', pressed: true })).toBeInTheDocument()
+  expect(screen.getByText('放在全書的「喜歡的短文」裡。')).toBeInTheDocument()
+  expect(changesSent()).toContain('PUT /api/readings/3/liked')
+  page.unmount()
+  open('/book')
+  await userEvent.click(await screen.findByRole('heading', { name: '喜歡的短文' }))
+  expect(screen.getAllByRole('link', { name: new RegExp(story.title) })[0]).toHaveAttribute('href', '/readings/3')
+})
+
+test('the record of a day lists the stories read then', async () => {
+  localStorage.setItem('time-zone', 'Asia/Taipei')
+  const story = (id: number, title: string, finishedAt: string) => ({ id, title, translation: '故事', page: 1, extra: true, own: false, finished: true, wordCount: 205, finishedAt })
+  replies['GET /api/history'] = [{ status: 200, body: { today: '2026-12-28', days: [{ date: '2026-12-27', learned: 0, reviewed: 0, read: 1 }, { date: '2026-12-28', learned: 0, reviewed: 0, read: 1 }] } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [story(1, 'First Rain', '2026-12-27T02:00:00Z'), story(2, 'Late Snow', '2026-12-28T02:00:00Z')] } }]
+  open('/calendar')
+  expect(await screen.findByText(/這個月來了 2 天，讀完 2 篇短文（約 410 字）/)).toBeInTheDocument()
+  expect(screen.getByText('到現在讀完 2 篇短文，大約 410 字。')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /^27 日/ }))
+  const list = screen.getByRole('list', { name: '這天讀完的短文' })
+  expect(within(list).getByRole('link', { name: /First Rain/ })).toHaveAttribute('href', '/readings/1')
+  expect(within(list).queryByRole('link', { name: /Late Snow/ })).not.toBeInTheDocument()
+})

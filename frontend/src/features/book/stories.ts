@@ -1,4 +1,5 @@
 import type { Word } from '@/lib/book'
+import { keep, kept } from '@/lib/kept-today'
 import type { Summary } from '@/lib/summary'
 import { isPreparingExam } from '@/lib/target-date'
 import type { ReadingTitle } from './api'
@@ -73,6 +74,24 @@ export function nextFromWork(readings: ReadingTitle[], learnedThroughPage: numbe
 
 export function episodeBefore(readings: ReadingTitle[], episode: ReadingTitle) {
   return readings.find((story) => isEpisode(story) && episodeOf(story) === episodeOf(episode) - 1)
+}
+
+export function episodeAfter(readings: ReadingTitle[], episode: ReadingTitle) {
+  return readings.find((story) => isEpisode(story) && episodeOf(story) === episodeOf(episode) + 1)
+}
+
+export function hasRecap({ text }: { text: string }) {
+  return text.startsWith('The story so far:')
+}
+
+const episodesTodayKey = 'episodes-today'
+
+export function episodesToday() {
+  return kept<number[]>(episodesTodayKey) ?? []
+}
+
+export function rememberEpisode(episode: ReadingTitle) {
+  keep(episodesTodayKey, [...new Set([...episodesToday(), episodeOf(episode)])])
 }
 
 export function shownEpisodes(readings: ReadingTitle[]) {

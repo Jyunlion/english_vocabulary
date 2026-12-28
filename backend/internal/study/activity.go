@@ -47,8 +47,8 @@ func (s *Service) UndoPractice(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (s *Service) FinishReading(ctx context.Context, id int64) error {
-	isFirstTime, err := s.book.FinishReading(ctx, id, s.momentOf(ctx))
+func (s *Service) FinishReading(ctx context.Context, id int64, seconds *int) error {
+	isFirstTime, err := s.book.FinishReading(ctx, id, s.momentOf(ctx), seconds)
 	if err != nil || !isFirstTime {
 		return err
 	}
