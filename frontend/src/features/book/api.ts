@@ -161,6 +161,6 @@ export function useSection(id: string) {
   return useQuery({ queryKey: ['sections', id], queryFn: () => withCopy<SectionDetail>(`/sections/${id}`, { otherwise: () => offlineSection(id) }), networkMode: 'always' })
 }
 
-export function learnedWords({ words }: SectionDetail) {
+export function learnedWords<T extends StudiedWord>({ words }: { words: T[] }) {
   return words.filter(({ status }) => status !== 'new')
 }

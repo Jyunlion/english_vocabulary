@@ -6,6 +6,7 @@ import { allowedTypos, typosBetween } from '@/lib/typos'
 import { copySavedOn, saveCopy, savedCopy, withFallback } from '@/lib/copies'
 import { baseForms } from '@/lib/glosses'
 import { studyDay } from '@/lib/kept-today'
+import { placeIn, wordsAt } from './place'
 import type { Reading, SearchResult, SearchResults, SectionDetail, SectionProgress, StudiedWord } from './api'
 
 type OfflineWord = SearchResult
@@ -20,6 +21,7 @@ const listPaths = ['/sections', '/affixes', '/learned', '/related-terms', '/beyo
 const mostResults = 30
 const mostSimilar = 5
 const sharedOpening = 3
+const shortestPhrase = 5
 
 export function useOfflineCopy(isReady: boolean) {
   useQuery({
@@ -95,7 +97,7 @@ export async function offlineSearch(text: string): Promise<SearchResults | undef
   const copy = await savedCopy<OfflineCopy>(path)
   if (!copy) return undefined
   const words = searchWords(copy.words, text)
-  if (words.length > 0) return { words, similar: false }
+  if (words.length > 0 || placeIn(text)) return { words, similar: false }
   const similar = similarWords(copy.words, text)
   return { words: similar, similar: similar.length > 0 }
 }
@@ -108,6 +110,8 @@ export async function offlineSection(id: string): Promise<SectionDetail | undefi
 }
 
 export function searchWords(words: SearchResult[], text: string) {
+  const place = placeIn(text)
+  if (place) return wordsAt(words, place)
   const typed = text.toLowerCase()
   const forms = [typed, ...baseForms(typed)]
   return words
@@ -147,9 +151,19 @@ function recognizableForms({ headword, related }: SearchResult) {
   return [name, ...terms.filter((term) => term.startsWith(name.slice(0, sharedOpening)))]
 }
 
-function rankOf({ headword, senses, related, note }: SearchResult, typed: string, forms: string[]) {
+function hasPhrase(texts: string[], typed: string) {
+  const phrase = withStraightQuotes(typed.trim())
+  return phrase.length >= shortestPhrase && /[ -]/.test(phrase) && texts.some((text) => withStraightQuotes(text.toLowerCase()).includes(phrase))
+}
+
+function withStraightQuotes(text: string) {
+  return text.replaceAll('’', "'")
+}
+
+function rankOf({ headword, senses, related, note, examples, pattern, collocation }: SearchResult, typed: string, forms: string[]) {
   const name = headword.toLowerCase()
   const terms = (related ?? []).map(({ term }) => term.toLowerCase())
+  const phrases = [...(examples ?? []).map(({ text }) => text), pattern?.phrase ?? '', collocation?.phrase ?? '']
   const matches = [
     name === typed,
     forms.includes(name),
@@ -159,6 +173,7 @@ function rankOf({ headword, senses, related, note }: SearchResult, typed: string
     terms.some((term) => hasWordStarting(term, typed)),
     [...senses, ...(related ?? [])].some(({ meaning }) => meaning.includes(typed)),
     note.toLowerCase().includes(typed),
+    hasPhrase(phrases, typed),
   ]
   return matches.indexOf(true) + 1
 }

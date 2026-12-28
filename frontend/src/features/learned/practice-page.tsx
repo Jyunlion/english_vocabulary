@@ -3,6 +3,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { learnedWords, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
+import { describePlace, pageLink, pagePath, usePage } from '@/features/book/place'
 import { savedIn, useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { LeaveLink } from '@/features/study/leave-link'
 import { affixQuestions, affixRound } from './affix-practice'
@@ -154,6 +155,15 @@ function learnedFirst(words: StudiedWord[]) {
 export function SectionPracticePage() {
   const { sectionId = '' } = useParams()
   return <SectionRound sectionId={sectionId} chosen={sectionPath(sectionId)} wordsOf={learnedWords} titleOf={({ affix }) => affix} />
+}
+
+export function BookPagePracticePage() {
+  const { page = '' } = useParams()
+  return (
+    <RoundPage query={usePage(page)} leaveTo={pageLink(page)}>
+      {(found) => <PracticeRound chosen={pagePath(page)} title={describePlace({ kind: 'page', number: Number(page) })} words={learnedWords(found)} leaveTo={pageLink(page)} />}
+    </RoundPage>
+  )
 }
 
 export function SectionRelatedTermsPage() {

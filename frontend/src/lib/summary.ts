@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { keep, kept, rememberTimeZone } from '@/lib/kept-today'
 import { savedFirst } from '@/lib/outbox'
+import { describePages } from '@/lib/pages'
 
 export type Summary = {
   date: string
@@ -30,6 +31,8 @@ export type Summary = {
   expectsKnown?: boolean
   notIntroduced: number
   learnedThroughPage: number
+  newPages?: number[]
+  pagesToday?: number[]
   backupOverdue: boolean
   sectionsFinished: string[]
   startedOn: string
@@ -314,4 +317,8 @@ export function stepsInRound({ reviewsInRound, newInRound, repeatsInRound, toRec
 
 export function inRound(summary: Summary) {
   return summary.reviewsInRound + summary.newInRound + summary.toRecall
+}
+
+export function describePagesToday({ pagesToday = [] }: Summary) {
+  return pagesToday.length > 0 && `今天的新單字在書本${describePages(pagesToday)}。`
 }

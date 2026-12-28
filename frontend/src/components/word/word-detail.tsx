@@ -23,7 +23,7 @@ export function WordDetail({ word, player, showsMeaning = true, newSentence, day
   const [note, setNote] = useWordNote(word)
   const { pathname } = useLocation()
   const glosses = useGlosses()
-  const [plain, setPlain] = useState<{ word: string; passage: Passage } | null>(null)
+  const [plain, setPlain] = useState<{ word: string; passage: Passage; meaning?: string } | null>(null)
   const ownSentences = word.ownSentences?.filter(({ readingId }) => pathname !== `/readings/${readingId}`)
   const related = groupRelated(word.related)
   const isStudying = pathname === '/study'
@@ -123,9 +123,14 @@ export function WordDetail({ word, player, showsMeaning = true, newSentence, day
           {related.map(({ relation, term, senses }) => (
             <li key={`${relation}-${term}`}>
               <span className="mr-2 text-muted-foreground">{relationLabel[relation]}</span>
-              <span lang="en" className="mr-2 font-bold">
+              <button
+                type="button"
+                lang="en"
+                className="mr-2 font-bold underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                onClick={() => setPlain({ word: term, passage: { text: '' }, meaning: senses.map(({ meaning }) => meaning).filter(Boolean).join('；') })}
+              >
                 {term}
-              </span>
+              </button>
               {senses.map((sense, index) => (
                 <span key={index} className="mr-3">
                   <PartOfSpeech value={sense.partOfSpeech} />
@@ -174,7 +179,7 @@ export function WordDetail({ word, player, showsMeaning = true, newSentence, day
       )}
       {!note && !needsAnotherWay && <WordNote note="" onSave={setNote} />}
       <WordFamilies word={word} />
-      {plain && <WordGloss {...plain} meaning={meaningOf(glosses, plain.word)} onClose={() => setPlain(null)} />}
+      {plain && <WordGloss {...plain} meaning={plain.meaning || meaningOf(glosses, plain.word)} onClose={() => setPlain(null)} />}
     </div>
   )
 }

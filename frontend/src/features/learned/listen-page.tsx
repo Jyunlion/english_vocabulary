@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { UseQueryResult } from '@tanstack/react-query'
 import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { LoadingIcon } from '@/components/loading-icon'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
-import { fromToday, learnedWords, useSection } from '@/features/book/api'
+import { fromToday, learnedWords, useSection, type StudiedWord } from '@/features/book/api'
+import { pageLink, pagePath, usePage } from '@/features/book/place'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { isStored, preloadAudio } from '@/lib/audio-cache'
@@ -59,17 +61,24 @@ export function ListenPage() {
 
 export function SectionListenPage() {
   const { sectionId = '' } = useParams()
-  const path = sectionPath(sectionId)
-  const section = useSection(sectionId)
+  return <LearnedPlaylist query={useSection(sectionId)} chosen={sectionPath(sectionId)} leaveTo={sectionPath(sectionId)} />
+}
+
+export function BookPageListenPage() {
+  const { page = '' } = useParams()
+  return <LearnedPlaylist query={usePage(page)} chosen={pagePath(page)} leaveTo={pageLink(page)} />
+}
+
+function LearnedPlaylist({ query, chosen, leaveTo }: { query: UseQueryResult<{ words: StudiedWord[] }, Error>; chosen: string; leaveTo: string }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      {section.isSuccess ? (
-        <Playlist chosen={path} words={learnedWords(section.data)} leaveTo={path} />
+      {query.isSuccess ? (
+        <Playlist chosen={chosen} words={learnedWords(query.data)} leaveTo={leaveTo} />
       ) : (
         <div className="px-5 py-6">
-          <LeaveLink to={path} />
+          <LeaveLink to={leaveTo} />
           <div className="mt-6">
-            <QueryState query={section}>{() => null}</QueryState>
+            <QueryState query={query}>{() => null}</QueryState>
           </div>
         </div>
       )}

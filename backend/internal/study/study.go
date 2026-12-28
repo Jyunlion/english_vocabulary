@@ -80,6 +80,8 @@ type Summary struct {
 	ExpectsKnown       bool          `json:"expectsKnown"`
 	NotIntroduced      int           `json:"notIntroduced"`
 	LearnedThroughPage int           `json:"learnedThroughPage"`
+	NewPages           []int         `json:"newPages"`
+	PagesToday         []int         `json:"pagesToday"`
 	BackupOverdue      bool          `json:"backupOverdue"`
 	SectionsFinished   []string      `json:"sectionsFinished"`
 	StartedOn          string        `json:"startedOn"`
@@ -366,6 +368,8 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		concurrent.Into(&before, s.store.learnedBefore),
 		concurrent.Into(&tomorrow, func(ctx context.Context) ([]DueDay, error) { return s.store.upcoming(ctx, p.today, 1) }),
 		concurrent.Into(&summary.LearnedThroughPage, s.store.learnedThroughPage),
+		concurrent.IntoWith(&summary.NewPages, s.store.pagesOf, p.newWords),
+		concurrent.IntoWith(&summary.PagesToday, s.store.pagesIntroducedOn, p.today),
 		concurrent.IntoWith(&week, s.store.gainsSince, p.today.AddDate(0, 0, 1-gainDays)),
 		concurrent.IntoWith(&month, s.store.gainsSince, p.today.AddDate(0, 0, 1-monthlyGainDays)),
 		concurrent.IntoWith(&summary.Overcame, s.store.overcameOn, p.today),
