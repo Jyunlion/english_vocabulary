@@ -41,7 +41,7 @@ test('only the next episode of the serial is suggested, before the other stories
   expect(awaitedEpisode(readings, 4)?.id).toBe(3)
   expect(awaitedEpisode(readings, 5)).toBeNull()
   expect(awaitedEpisode(readings.filter(({ finished }) => !finished), 4)).toBeNull()
-  expect(splitByKind(readings).map(({ stories }) => stories.map(({ id }) => id))).toEqual([[4, 3, 2], [], [5], [1]])
+  expect(splitByKind(readings).map(({ stories }) => stories.map(({ id }) => id))).toEqual([[4, 3, 2], [], [], [5], [1]])
 })
 
 test('passed stories come back after the others were offered', () => {
