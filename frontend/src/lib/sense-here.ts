@@ -34,13 +34,6 @@ export function senseHere(word: string, meaning: string, passage: Passage) {
   return found.length === 1 ? found[0] : null
 }
 
-export function translatedSentences(passage: Passage) {
-  return [...new Set(sentences(passage.text))].map((text) => {
-    const { translation, isExact } = translationOf(text, passage)
-    return { text, translation: isExact ? translation.trim() : (passage.translation ?? '') }
-  })
-}
-
 export function sentenceWith(text: string, word: string) {
   return sentences(text).find((sentence) => sentence.split(/[^A-Za-z’'-]+/).includes(word)) ?? ''
 }

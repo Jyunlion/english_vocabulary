@@ -1,5 +1,5 @@
 import { KeepSentenceButton } from '@/components/word/keep-sentence-button'
-import { translatedSentences } from '@/lib/sense-here'
+import { translatedSentences } from '@/lib/matched-sentences'
 import type { Paragraph } from './api'
 
 export function ParagraphSentences({ paragraph, source }: { paragraph: Paragraph; source: string }) {

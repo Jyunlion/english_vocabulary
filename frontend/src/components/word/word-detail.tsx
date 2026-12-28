@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { Highlighted } from '@/components/word/highlighted'
 import { KeepSentenceButton } from '@/components/word/keep-sentence-button'
 import { PlayButton } from '@/components/word/play-button'
+import { StoryExample } from '@/components/word/story-example'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordFamilies } from '@/components/word/word-families'
 import { WordGloss } from '@/components/word/word-gloss'
@@ -92,28 +93,7 @@ export function WordDetail({ word, player, showsMeaning = true, newSentence, day
             </div>
           </li>
         ))}
-        {word.story && (
-          <li>
-            <p lang="en" className="text-lg leading-relaxed">
-              <Highlighted example={word.story} glosses={glosses} onLookup={lookUpIn({ text: word.story.text, translation: word.story.paragraphTranslation, senses: word.story.senses })} />
-            </p>
-            <Link
-              to={`/readings/${word.story.readingId}`}
-              state={{ ...(isStudying && fromStudy), focus: word.story.focus[0] }}
-              onClick={() => isStudying && keepCardOpen(word.id)}
-              className="inline-block min-h-11 py-2.5 text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              {word.story.isEpisode ? '讀過的連載小說：' : '延伸短文：'}
-              <span lang="en">{word.story.title}</span>
-            </Link>
-            <details>
-              <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-                看這一段的中文
-              </summary>
-              <p className="pb-2 leading-relaxed text-muted-foreground">{word.story.paragraphTranslation}</p>
-            </details>
-          </li>
-        )}
+        {word.story && <StoryExample word={word} story={word.story} glosses={glosses} onLookup={lookUpIn({ text: word.story.text, translation: word.story.paragraphTranslation, senses: word.story.senses })} isStudying={isStudying} />}
         {!isStudying && word.storyIds && <OtherStories ids={word.storyIds.filter((id) => id !== word.story?.readingId && pathname !== `/readings/${id}`)} />}
         {ownSentences?.map((sentence) => (
           <li key={sentence.readingId}>
