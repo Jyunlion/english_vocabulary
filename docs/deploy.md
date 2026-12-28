@@ -41,7 +41,7 @@
 
 ## 5. 上線
 
-1. 在專案裡說「上線」，AI 會開出合併進 `main` 的 PR，由你合併。
+1. 在專案裡說「上線」，AI 會開出合併進 `main` 的 PR，檢查全部通過後直接合併。
 2. 到 [deploy-production](https://github.com/Jyunlion/english_vocabulary/actions/workflows/deploy-production.yml) 等部署完成，摘要裡有網址。
 3. 第一次上線要用電腦登入，在「匯入內容」選好所有單字檔與音檔。之後只有單字檔更新時才要在「匯入與備份」重新匯入，學習進度會保留。
 4. 第一次上線後，用手機打開同一個網址，登入後加到主畫面：iPhone 用 Safari 的分享選單，Android 用 Chrome 的選單。
