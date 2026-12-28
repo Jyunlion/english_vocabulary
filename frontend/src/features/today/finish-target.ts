@@ -3,9 +3,16 @@ import { describePlan, everyDay, finishDate, type Summary } from '@/lib/summary'
 const msPerDay = 86_400_000
 const fewestDaysForPace = 14
 
-export function recentDaysPerWeek({ activeLately, latelyDays }: Pick<Summary, 'activeLately' | 'latelyDays'>) {
+type Attendance = Pick<Summary, 'activeLately' | 'latelyDays'>
+
+export function exactDaysPerWeek({ activeLately, latelyDays }: Attendance) {
   if (latelyDays < fewestDaysForPace || activeLately === 0) return null
-  return Math.max(1, Math.round((activeLately / latelyDays) * everyDay))
+  return (activeLately / latelyDays) * everyDay
+}
+
+export function recentDaysPerWeek(attendance: Attendance) {
+  const exact = exactDaysPerWeek(attendance)
+  return exact && Math.max(1, Math.round(exact))
 }
 
 export type Option = { count: number; days: number; learnedByTarget?: number }

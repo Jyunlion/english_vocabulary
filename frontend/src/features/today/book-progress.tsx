@@ -20,6 +20,8 @@ export function BookProgress({ summary }: { summary: Summary }) {
   const gains = describeRecentGains(summary)
   const known = describeKnown(summary)
   const recent = finishAtRecentPace(summary)
+  const moreReviews = describeMoreReviews(summary)
+  const isPlanned = recent === null || summary.daysPerWeek !== undefined
   const timeLeft = describeTimeLeft(summary, targetDateOf(summary))
   if (hasFinishedBook(summary)) {
     return (
@@ -50,9 +52,10 @@ export function BookProgress({ summary }: { summary: Summary }) {
       {finish && (
         <p className="mt-3">
           {recent}
+          {!isPlanned && moreReviews}
           {describePlan(summary)}一輪的話，{finish}。{isSlowedByReviews(summary) && `日期已經算進複習累積時新單字會先變少。`}
           {summary.expectsKnown && '日期也算進了後面早就會的字，先照現在的比例估。'}
-          {describeMoreReviews(summary)}
+          {isPlanned && moreReviews}
         </p>
       )}
       {timeLeft && <p className="mt-3 font-bold">{timeLeft}</p>}

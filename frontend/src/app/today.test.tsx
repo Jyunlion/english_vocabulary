@@ -279,14 +279,17 @@ test('a day to aim for shows how many words are learned before it', async () => 
 test('the comparison starts from how often someone really came', async () => {
   const body = { newPerDay: [{ count: 10, days: 70 }], reviewsPerRound: [{ count: 40, days: 70 }] }
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, notIntroduced: 300, activeLately: 34, latelyDays: 56 } }]
-  replies['GET /api/finish-options?daysPerWeek=4'] = [{ status: 200, body }]
+  replies['GET /api/finish-options?daysPerWeek=4.25'] = [{ status: 200, body }]
   replies['GET /api/finish-options?daysPerWeek=6'] = [{ status: 200, body }]
   replies['PUT /api/settings'] = [{ status: 204 }]
   open('/')
   await userEvent.click(await screen.findByText('調整每天的份'))
-  expect(await screen.findByRole('option', { name: '一週來 4 天（最近大約這樣）' })).toHaveProperty('selected', true)
+  expect(await screen.findByRole('option', { name: '照最近這樣（56 天來 34 天）' })).toHaveProperty('selected', true)
+  expect(await screen.findAllByRole('columnheader', { name: '學完（照最近來的天數）' })).toHaveLength(2)
   await userEvent.selectOptions(screen.getByLabelText('我打算'), '一週來 6 天')
   expect(requests.find(({ key }) => key === 'PUT /api/settings')?.body).toEqual({ daysPerWeek: 6 })
+  expect(await screen.findAllByRole('columnheader', { name: '學完（一週來 6 天）' })).toHaveLength(2)
+  expect(screen.getByRole('option', { name: '一週來 4 天（最近大約這樣）' })).toBeInTheDocument()
 })
 
 test('an exam date kept on one device is shared with the others', async () => {

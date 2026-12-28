@@ -78,11 +78,11 @@ func (h studyHandler) offlineCopy(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h studyHandler) finishOptions(w http.ResponseWriter, r *http.Request) {
-	daysPerWeek := 7
+	daysPerWeek := 7.0
 	if text := r.URL.Query().Get("daysPerWeek"); text != "" {
-		count, err := strconv.Atoi(text)
-		if err != nil || count < 1 || count > 7 {
-			writeProblem(w, http.StatusBadRequest, "一週的天數要是 1 到 7。")
+		count, err := strconv.ParseFloat(text, 64)
+		if err != nil || !(count > 0 && count <= 7) {
+			writeProblem(w, http.StatusBadRequest, "一週的天數要大於 0，最多 7。")
 			return
 		}
 		daysPerWeek = count

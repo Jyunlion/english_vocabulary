@@ -66,7 +66,7 @@ type FinishPair struct {
 	Days            int `json:"days"`
 }
 
-func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int, target time.Time) (FinishOptions, error) {
+func (s *Service) FinishOptions(ctx context.Context, daysPerWeek float64, target time.Time) (FinishOptions, error) {
 	p, err := s.plan(ctx, s.Today())
 	if err != nil {
 		return FinishOptions{}, err
@@ -75,7 +75,7 @@ func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int, target tim
 	if err != nil {
 		return FinishOptions{}, err
 	}
-	current.attendance = float64(daysPerWeek) / daysInWeek
+	current.attendance = daysPerWeek / daysInWeek
 	if !target.IsZero() {
 		current.target = daysBetween(p.today, target)
 	}
