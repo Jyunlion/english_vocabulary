@@ -25,6 +25,7 @@ export type Summary = {
   days: { date: string; active: boolean }[]
   wordCount: number
   learnedCount: number
+  knownCount?: number
   notIntroduced: number
   learnedThroughPage: number
   backupOverdue: boolean
@@ -119,6 +120,11 @@ export function describeRecentGains({ date, startedOn, learnedCount, weekLearned
   if (weekLearned === learnedCount && weekFirm === 0) return null
   if (!hasMonth || monthLearned === undefined || monthFirm === undefined) return describeGains(7, weekLearned, weekFirm)
   return describeGains(daysPerMonth, monthLearned, monthFirm)
+}
+
+export function describeKnown({ learnedCount, knownCount = 0 }: Pick<Summary, 'learnedCount' | 'knownCount'>) {
+  if (knownCount === 0) return null
+  return knownCount >= learnedCount ? '都是你早就會的。' : `其中 ${knownCount} 個是你早就會的。`
 }
 
 const mostNamed = 3

@@ -523,3 +523,16 @@ test('a story opened from a card starts at the word and comes back to the open a
   expect(await screen.findByRole('button', { name: /想起來了/ })).toBeInTheDocument()
   expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()
 })
+
+test('a day with many words known already points to picking them out at once', async () => {
+  const finished = (knownToday: number) => ({ status: 200, body: { items: [], learnedToday: 0, recalledToday: 1, spare: [], knownToday } })
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, roundFinished: true } }]
+  replies['GET /api/queue'] = [finished(2), finished(3)]
+  const { unmount } = open('/study')
+  expect(await screen.findByRole('heading', { name: '今天的份做完了' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: '一次挑出來' })).not.toBeInTheDocument()
+  unmount()
+  localStorage.clear()
+  open('/study')
+  expect(await screen.findByRole('link', { name: '一次挑出來' })).toHaveAttribute('href', '/book/known')
+})

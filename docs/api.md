@@ -21,12 +21,13 @@
 
 | 路由 | 用途與規則 |
 |------|-----------|
-| `GET /api/summary` | 「今天」需要的個數、連續天數與進度。`learnedThroughPage` 是「這一頁以前的單字都學過」的最大頁碼，前端用它決定哪一篇延伸短文可以讀。`finished` 只在整本書學完後才有：學完那天、到那天為止來學了幾天、推算第 61 到 90 天平均每天複習幾個。`recalledAgain` 是今天問到、上次複習時忘記的單字：`asked` 幾個，其中第一次作答就想起來的 `recalled` 幾個。`firstWeek` 在開始滿 7 天後才有：第一週學了 `learned` 個，隔天以後再問過的 `reviewed` 幾個，最近一次第一次作答就想起來的 `remembered` 幾個（再問過不到 10 個時不給），`GET /api/learned` 也有。`recoveredToday` 是今天忘過、後來才想起來的個數，`stillOutToday` 是今天到最後都沒想起來的個數。`daysSavedByReviews` 是每輪複習多 10 個時，照最近步調大約早幾天學完；沒有被複習拖慢、已經是 50 個或要三年以上時是 0。距離上次下載備份（沒有的話從第一天算起）滿 30 天時，`backupOverdue` 為 true |
+| `GET /api/summary` | 「今天」需要的個數、連續天數與進度。`learnedThroughPage` 是「這一頁以前的單字都學過」的最大頁碼，前端用它決定哪一篇延伸短文可以讀。`knownCount` 是學過的裡面，自己說早就會的有幾個。`finished` 只在整本書學完後才有：學完那天、到那天為止來學了幾天、推算第 61 到 90 天平均每天複習幾個。`recalledAgain` 是今天問到、上次複習時忘記的單字：`asked` 幾個，其中第一次作答就想起來的 `recalled` 幾個。`firstWeek` 在開始滿 7 天後才有：第一週學了 `learned` 個，隔天以後再問過的 `reviewed` 幾個，最近一次第一次作答就想起來的 `remembered` 幾個（再問過不到 10 個時不給），`GET /api/learned` 也有。`recoveredToday` 是今天忘過、後來才想起來的個數，`stillOutToday` 是今天到最後都沒想起來的個數。`daysSavedByReviews` 是每輪複習多 10 個時，照最近步調大約早幾天學完；沒有被複習拖慢、已經是 50 個或要三年以上時是 0。距離上次下載備份（沒有的話從第一天算起）滿 30 天時，`backupOverdue` 為 true |
 | `GET /api/queue` | 這一輪的單字：複習（當天每做完 10 個，接 3 個新單字）、其餘的新單字、今天看過待回想的。每個項目帶 `next`，是接下來評「想起來了」或「很熟」時幾天後再複習，用和實際排程相同的函式計算。`spare` 是備用的新單字，按「早就會了」時前端直接拿來補，沒有網路也能補。`daysForgotten` 是隔天以後複習時，有幾天沒想起來 |
 | `GET /api/queue/tomorrow` | 用同一個函式算出明天的清單（`date` 是那一天），讓瀏覽器先存起來；隔天連得上時仍以 `GET /api/queue` 為準 |
 | `PUT /api/words/{id}/card` | 標記看過新單字 |
 | `PUT /api/words/{id}/reviews/{reviewID}` | 評分：`forgot`、`recalled`、`easy`。同一天第三次評「忘了」時，到期日改成明天；`missedToday` 是今天已經忘了幾次，讓畫面先算出同樣的結果 |
 | `DELETE /api/words/{id}/reviews/{reviewID}` | 復原評分，用的是評分時一併存下的評分前狀態。只能復原那個單字最後一次的評分 |
+| `GET /api/unlearned-words` | 還沒學的單字，照書的順序；同一個字只列一次 |
 | `PUT /api/words/{id}/known/{reviewID}` | 記下早就會的單字，等於看過加上一次「很熟」；用上面的 `DELETE` 復原 |
 | `POST /api/reviews/tomorrow` | 把 `wordIds` 裡還不熟的單字改到明天複習，記憶也照「忘了」重算，之後的間隔才會變短；不寫評分紀錄，已經到期的不動 |
 | `POST /api/extra-words` | 讓今天可以多學 1 到 30 個（`count`）新單字，只對當天有效；還沒學新的之前重複呼叫不會再增加 |

@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
-import { section, word, noRelatedTerms, replies, requests, open } from './app-test-kit'
+import { section, word, noRelatedTerms, replies, requests, changesSent, open } from './app-test-kit'
 
 test('searching replaces the section list and waits for typing to pause', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...section, wordCount: 1, learnedCount: 0, firmCount: 0 }] } }]
@@ -121,8 +121,10 @@ test('a word that has not come up yet can be learned today', async () => {
   replies['PUT /api/words/8/card'] = [{ status: 204 }]
   open('/book?q=refill')
   await userEvent.click(await screen.findByText('refillable', { selector: 'summary span' }))
+  expect(screen.getByText('還沒學')).toBeInTheDocument()
   await userEvent.click(await screen.findByRole('button', { name: '今天就學' }))
   expect(await screen.findByText('今天會考你這個單字。')).toBeInTheDocument()
+  expect(screen.getByText('還沒回想')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '今天就學' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: '早就會了，不用學' })).toBeInTheDocument()
 })
@@ -136,4 +138,31 @@ test('a group names the other groups of the same root', async () => {
   expect(other).toHaveAttribute('href', '/book/9')
   expect(other.closest('p')).toHaveTextContent(/Part 4.*學過 2，共 5。/)
   expect(screen.getAllByText(/書裡還有另一組/)).toHaveLength(1)
+})
+
+test('words known already are picked out a batch at a time', async () => {
+  const words = Array.from({ length: 25 }, (_, index) => ({ id: 100 + index, headword: `sample${index}`, page: 10 + index, senses: [{ partOfSpeech: '名', meaning: `樣本${index}` }] }))
+  replies['GET /api/unlearned-words'] = [{ status: 200, body: { words } }]
+  replies['PUT /api/words/100/known'] = [{ status: 204 }]
+  replies['PUT /api/words/101/known'] = [{ status: 204 }]
+  replies['DELETE /api/words/101/reviews'] = [{ status: 204 }]
+  const { unmount } = open('/book')
+  await userEvent.click(await screen.findByRole('link', { name: '挑出早就會的單字' }))
+  expect(await screen.findByText('還沒學的第 1 到 20 個，共 25 個')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('checkbox', { name: 'sample0' }))
+  expect(screen.getByText('樣本0')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('checkbox', { name: 'sample1' }))
+  await userEvent.click(screen.getByRole('checkbox', { name: /^sample1 ?樣本1$/ }))
+  expect(screen.queryByText('樣本1')).not.toBeInTheDocument()
+  expect(screen.getByText('挑出 1 個')).toBeInTheDocument()
+  await waitFor(() => expect(changesSent()).toHaveLength(3))
+  const [, marked, unmarked] = changesSent()
+  expect(unmarked.split('/').at(-1)).toBe(marked.split('/').at(-1))
+  await userEvent.click(screen.getByRole('button', { name: '看下 5 個' }))
+  expect(screen.getByText('還沒學的第 21 到 25 個，共 25 個')).toBeInTheDocument()
+  unmount()
+  replies['GET /api/unlearned-words'] = [{ status: 200, body: { words: words.slice(1) } }]
+  open('/book/known')
+  expect(await screen.findByText('還沒學的第 20 到 24 個，共 24 個')).toBeInTheDocument()
+  expect(screen.getByRole('checkbox', { name: 'sample20' })).toBeInTheDocument()
 })

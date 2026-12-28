@@ -27,6 +27,12 @@ export function ReadingLists() {
           <ChevronRight aria-hidden className="size-5 shrink-0" />
         </Link>
       )}
+      {summary && summary.notIntroduced > 0 && (
+        <Link to="/book/known" className="flex min-h-14 items-center gap-3 border-b outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <span className="flex-1">挑出早就會的單字</span>
+          <ChevronRight aria-hidden className="size-5 shrink-0" />
+        </Link>
+      )}
       {guides.length > 0 && (
         <KeptDetails
           name="guides"

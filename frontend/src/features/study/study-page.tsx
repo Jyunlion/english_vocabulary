@@ -44,6 +44,7 @@ import { useKeptTomorrow } from './use-kept-tomorrow'
 
 const preloadedCards = 4
 const daysBeforeVariety = 14
+const manyKnown = 3
 
 const ratings: Choice[] = [
   { value: 'forgot', label: '忘了', shortcut: '1' },
@@ -253,6 +254,15 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
       {finishedBook && <p className="mt-3 text-lg">{describeJourney(finishedBook)}</p>}
       {finishedBook && <p className="mt-3 text-lg">接下來不用再學新的，每天打開做完複習就好{finishedBook.dueTomorrow > 0 && `，明天是 ${reviewsTomorrow(finishedBook)} 個`}。{describeLaterReviews(finishedBook)}</p>}
       {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
+      {known >= manyKnown && upToDate && upToDate.notIntroduced > 0 && (
+        <p className="mt-3 text-lg">
+          早就會的可以
+          <Link to="/book/known" className="inline-flex min-h-11 items-center underline underline-offset-4">
+            一次挑出來
+          </Link>
+          ，不用等它們一個一個出現。
+        </p>
+      )}
       {repeated > 0 && <p className="mt-3 text-lg">想起的單字裡，有 {repeated} 個在書裡又出現一次，也算進學過的個數。</p>}
       <div className="mt-7 flex flex-wrap gap-3">
         <Button asChild variant={canRest ? 'default' : 'outline'} className="h-auto min-h-14 w-full px-8 py-3 text-lg whitespace-normal sm:w-auto">
