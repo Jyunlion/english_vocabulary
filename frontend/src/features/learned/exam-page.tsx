@@ -11,7 +11,6 @@ import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { studyDay } from '@/lib/kept-today'
 import { keptSummary, useSummary } from '@/lib/summary'
-import { cn } from '@/lib/utils'
 import { isProceedKey } from '@/lib/shortcuts'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useReviewTomorrow } from './api'
@@ -166,7 +165,7 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
   return (
     <>
       <div className="flex-1 sideways:grid sideways:grid-cols-2 sideways:content-start">
-        <section className={cn('min-w-0 bg-field px-5 sideways:py-4 sm:px-8', sentence ? 'py-5' : 'py-8')}>
+        <section className="min-w-0 bg-field px-5 py-5 sideways:py-4 sm:px-8">
           {sentence && (
             <div className="mb-2">
               <BlankedSentence example={sentence} />
@@ -186,14 +185,11 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
             )}
           </h1>
         </section>
-        <div role="radiogroup" aria-labelledby="question" className={cn('grid grid-cols-[minmax(0,1fr)] content-start px-5 sideways:gap-2 sideways:py-3 sm:px-8', sentence ? 'gap-2 py-4' : 'gap-3 py-6')}>
+        <div role="radiogroup" aria-labelledby="question" className="grid grid-cols-[minmax(0,1fr)] content-start gap-2 px-5 py-4 sideways:py-3 sm:px-8">
           {options.map(({ term, meaning }, index) => (
             <label
               key={term}
-              className={cn(
-                'flex cursor-pointer items-center gap-4 rounded-md border px-5 text-lg hover:bg-muted has-checked:border-foreground has-checked:bg-muted has-checked:font-bold has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50',
-                sentence ? 'min-h-12 py-2' : 'min-h-14 py-3 sideways:min-h-12 sideways:py-2',
-              )}
+              className="flex cursor-pointer items-center gap-4 rounded-md border px-5 min-h-12 py-2 text-lg hover:bg-muted has-checked:border-foreground has-checked:bg-muted has-checked:font-bold has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
               onClick={(event) => {
                 if (isDoubleTap(event)) event.preventDefault()
               }}
@@ -364,7 +360,7 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
         )}
         {exam.scheduled && (
           <p role="status" className="mt-5">
-            好，明天會先複習這幾個。
+            好，明天會先複習這幾個。答錯表示還不熟，先不算記牢。
           </p>
         )}
         {review.error && (
@@ -387,7 +383,7 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
             <Link to="/">回到今天</Link>
           </Button>
           <Button variant="outline" className={wideButton} onClick={onLeft}>
-            看之前的成績
+            再考一次
           </Button>
         </div>
       </section>

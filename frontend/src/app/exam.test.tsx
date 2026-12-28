@@ -67,7 +67,7 @@ test('an exam gives no feedback until it is handed in, can be left and lists wha
   expect(changesSent()[0]).toMatch(/^PUT \/api\/exam-results\/[0-9a-f-]{36}$/)
   expect(requests.find(({ key }) => key.startsWith('PUT'))?.body).toEqual({ correct: 18, total: 20 })
   await userEvent.click(screen.getByRole('button', { name: '明天複習這 2 個' }))
-  expect(await screen.findByText('好，明天會先複習這幾個。')).toBeInTheDocument()
+  expect(await screen.findByText('好，明天會先複習這幾個。答錯表示還不熟，先不算記牢。')).toBeInTheDocument()
   expect(requests.find(({ key }) => key.startsWith('POST'))?.body).toEqual({ wordIds: missedWordIds(keptExam()) })
   await userEvent.click(screen.getByRole('link', { name: '練這 2 個' }))
   await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
