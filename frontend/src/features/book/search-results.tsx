@@ -39,6 +39,8 @@ export function SearchResults({ text }: { text: string }) {
       {({ words: found, similar }) => {
         const isCommonWord = plainMeaning !== null && (similar || found.length === 0)
         const words = isCommonWord ? [] : found
+        const typed = settled.trim().toLowerCase()
+        const isOnlyRelated = !similar && words.length > 0 && Object.hasOwn(glosses, typed) && words.every(({ headword, via }) => headword.toLowerCase() !== typed && via?.term.toLowerCase() !== typed)
         const isMisspelt = !isCommonWord && (similar || found.length === 0)
         const suggested = isMisspelt ? (asksInChinese ? sameMeaning : closest).filter((spelling) => !found.some(({ headword }) => headword.toLowerCase() === spelling)) : []
         return (
@@ -70,6 +72,7 @@ export function SearchResults({ text }: { text: string }) {
             )}
             <p role="status">
               {isCommonWord && `「${settled.trim()}」不是這本書的單字，一般的意思是：${plainMeaning}`}
+              {isOnlyRelated && `「${settled.trim()}」一般的意思是：${plainMeaning}。`}
               {suggested.length > 0 && (asksInChinese ? `這本書沒有「${settled}」，意思裡有的常用字：` : `找不到「${settled}」，拼法接近的常用字：`)}
               {!asksAboutParts && !isCommonWord && suggested.length === 0 && words.length === 0 && sections.length + groups.length + stories.length === 0 && `這本書裡找不到「${settled}」。可以檢查拼法，或換個意思找。`}
               {similar && !isCommonWord && suggested.length === 0 && `找不到「${settled}」，${asksInChinese ? '意思' : '拼法'}接近的有：`}
