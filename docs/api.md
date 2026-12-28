@@ -58,6 +58,8 @@
 | `GET /api/split-words` | 書裡沒有的字怎麼拆：361 個常用字（`study/common_words.json`）加上「猜書外的字」的字，各附拆解和一句說明 |
 | `PUT`、`DELETE /api/beyond-words/{term}/remembered` | 記住或取消一個猜對的字 |
 | `PUT`、`DELETE /api/affixes/{term}/remembered` | 記住或取消一個字首字根 |
+| `GET /api/kept-sentences` | 留下來的句子，最近留的在前。`source` 是出自哪個單字或哪篇短文的篇名 |
+| `PUT`、`DELETE /api/kept-sentences/{id}` | 留下一句（編號由前端產生，同一句只留一次）或不留了 |
 | `GET /api/saved-words` | 讀文章時自己收的字 |
 | `PUT`、`DELETE /api/saved-words/{term}` | 收起來或不收 |
 | `PUT`、`DELETE /api/saved-words/{term}/remembered` | 記住或取消一個自己收的字 |
@@ -99,7 +101,7 @@
 | 路由 | 用途與規則 |
 |------|-----------|
 | `GET /api/readings` | 書裡的短文、延伸短文（`extra` 為 true）與自己貼的文章。`page` 是用到的單字最後在第幾頁，`wordsLeft` 是延伸短文還有幾個單字沒學會，`questionCount` 是閱讀測驗有幾題，`gapCount` 是段落填空有幾格，`gapsRight` 與 `questionsRight` 是第一次做對幾格、幾題（還沒做是 null），`gapsMissed` 與 `questionsMissed` 是第一次錯、之後的日子還沒做對的格數與題數，`missedOn` 是最後錯的那天（沒有是 null），`forgottenCount` 是還沒讀的延伸短文裡，有幾個最近 14 天忘過的單字，`wordCount` 是英文幾個字，`opening` 是延伸短文中文的第一句（連載、信件與公告沒有），`finishedAt` 是讀完的時間，`readSeconds` 是讀了幾秒（不知道是 null），`liked` 是放進喜歡的短文 |
-| `GET /api/readings/{id}` | 全文、逐段翻譯、可以查的單字與閱讀測驗題（`questions`）與段落填空（`gaps`），沒有時都是空陣列。書裡有的單字在讀取時才比對，不存起來，網址裡的字不比對 自己貼的文章另外有 `slips`：接錯介系詞的地方（第幾段、第幾到第幾個字元、該接什麼，空字串代表直接接名詞） |
+| `GET /api/readings/{id}` | 全文、逐段翻譯、可以查的單字與閱讀測驗題（`questions`）與段落填空（`gaps`），沒有時都是空陣列。書裡有的單字在讀取時才比對，不存起來，網址裡的字不比對。自己貼的文章另外有 `slips`：接錯介系詞的地方（第幾段、第幾到第幾個字元、該接什麼，空字串代表直接接名詞） |
 | `GET /api/readings/{id}/words` | 文章裡標出的單字。同一個字在書裡出現多次時，取這篇用到的頁碼以前最後一次。`forgottenLately` 是最近 14 天忘過 |
 | `PUT /api/readings/{id}/finished` | 記錄讀完，重送不會改變時間。可以附 `seconds`（讀了幾秒），前端覺得不像真的在讀就不送。第一次讀完時也在 `activities` 加一筆，刪掉文章後仍保留 |
 | `DELETE /api/readings/{id}/finished` | 按錯時改回還沒讀完，並拿掉那一天在 `activities` 的一筆；本來就沒讀完時不變 |

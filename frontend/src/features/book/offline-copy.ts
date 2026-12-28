@@ -17,7 +17,7 @@ type ReadingProgress = Pick<OfflineReading, 'id' | 'finished' | 'gapsRight' | 'q
 type OfflineProgress = { content: string; progress: { words: WordProgress[]; readings: ReadingProgress[] } }
 
 const path = '/offline-copy'
-const listPaths = ['/sections', '/affixes', '/learned', '/related-terms', '/beyond-words', '/split-words', '/history', '/saved-words', '/exam-results']
+const listPaths = ['/sections', '/affixes', '/learned', '/related-terms', '/beyond-words', '/split-words', '/history', '/saved-words', '/kept-sentences', '/exam-results']
 const mostResults = 30
 const mostSimilar = 5
 const sharedOpening = 3

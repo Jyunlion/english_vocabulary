@@ -8,6 +8,7 @@ import { BookPage } from '@/features/book/book-page'
 import { GuidePage } from '@/features/book/guide-page'
 import { KnownWordsPage } from '@/features/book/known-words-page'
 import { EditArticlePage } from '@/features/book/edit-article-page'
+import { KeptSentencesPage } from '@/features/book/kept-sentences-page'
 import { NewArticlePage } from '@/features/book/new-article-page'
 import { ListeningPage } from '@/features/book/listening-page'
 import { ReadingPage } from '@/features/book/reading-page'
@@ -122,6 +123,7 @@ function Gate() {
         <Route path="/book/:sectionId" element={<SectionPage />} />
         <Route path="/affixes" element={<AffixesPage />} />
         <Route path="/guides/:guideId" element={<GuidePage />} />
+        <Route path="/sentences" element={<KeptSentencesPage />} />
         <Route path="/articles/new" element={<NewArticlePage />} />
         <Route path="/readings/:readingId/edit" element={<EditArticlePage />} />
         <Route path="/readings/:readingId" element={<ReadingPage />} />

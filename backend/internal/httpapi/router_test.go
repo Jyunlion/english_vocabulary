@@ -309,6 +309,24 @@ func TestSavedWordsAreListedUntilRemoved(t *testing.T) {
 	}
 }
 
+func TestKeptSentencesAreListedUntilDropped(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	path := "/api/kept-sentences/" + uuid.NewString()
+	c.expect(http.StatusUnprocessableEntity, "PUT", path, `{"text":" "}`)
+	c.expect(http.StatusNotFound, "PUT", "/api/kept-sentences/1", `{"text":"Top up the tank."}`)
+	c.expect(http.StatusNoContent, "PUT", path, `{"text":"Top up the tank.","translation":"把油加滿。","source":"A Long Drive"}`)
+	c.expect(http.StatusNoContent, "PUT", path, `{"text":"Top up the tank."}`)
+	c.expect(http.StatusNoContent, "PUT", "/api/kept-sentences/"+uuid.NewString(), `{"text":"Top up the tank."}`)
+	if got := c.expect(http.StatusOK, "GET", "/api/kept-sentences", "").Body.String(); strings.Count(got, "Top up") != 1 || !strings.Contains(got, "A Long Drive") {
+		t.Fatalf("got %s", got)
+	}
+	c.expect(http.StatusNoContent, "DELETE", path, "")
+	if got := c.expect(http.StatusOK, "GET", "/api/kept-sentences", "").Body.String(); !strings.Contains(got, `"sentences":[]`) {
+		t.Fatalf("got %s", got)
+	}
+}
+
 func TestBackupRoundTrip(t *testing.T) {
 	c := newClient(t)
 	c.signIn()

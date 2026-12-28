@@ -823,3 +823,25 @@ test('searching in Chinese finds sentences inside the stories', async () => {
   expect(await screen.findByRole('link', { name: /We must wait a week/ })).toHaveAttribute('href', '/readings/3')
   expect(screen.getByText('沒有意思是「延後」的單字，不過下面的短文用到了。')).toBeInTheDocument()
 })
+
+test('a sentence of a story can be kept and found again', async () => {
+  const letter = { id: 3, title: 'A Late Order', translation: '晚到的貨', page: 1, extra: true, own: false, finished: false }
+  const text = 'We are sorry. Your lamps will arrive on Friday.'
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [letter] } }]
+  replies['GET /api/readings/3'] = [{ status: 200, body: { ...letter, paragraphs: [{ text, translation: '很抱歉。您的檯燈星期五會到。', focus: [] }] } }]
+  open('/readings/3')
+  const kept = { id: 'a', text: 'Your lamps will arrive on Friday.', translation: '您的檯燈星期五會到。', source: 'A Late Order' }
+  replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: [] } }, { status: 200, body: { sentences: [kept] } }]
+  await userEvent.click(await screen.findByRole('button', { name: '留下句子' }))
+  await userEvent.click(screen.getAllByRole('button', { name: '留下這一句' })[1])
+  expect(await screen.findByRole('button', { name: '不留這一句了' })).toHaveAttribute('aria-pressed', 'true')
+  expect(requests.findLast(({ key }) => key.startsWith('PUT /api/kept-sentences/'))?.body).toEqual({ text: kept.text, translation: kept.translation, source: kept.source })
+  cleanup()
+  open('/sentences')
+  expect(await screen.findByText('Your lamps will arrive on Friday.')).toBeInTheDocument()
+  expect(screen.getByText('您的檯燈星期五會到。')).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: 'A Late Order' })).toHaveAttribute('href', '/readings/3')
+  replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: [] } }]
+  await userEvent.click(screen.getByRole('button', { name: '不留這一句了' }))
+  expect(await screen.findByText(/還沒有留下句子/)).toBeInTheDocument()
+})

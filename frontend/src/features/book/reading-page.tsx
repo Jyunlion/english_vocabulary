@@ -20,6 +20,7 @@ import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { DeleteArticle } from './delete-article'
 import { fromLearned, fromQuestions, fromReading, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type Slip, type StudiedWord } from './api'
+import { ParagraphSentences } from './paragraph-sentences'
 import { rememberStarted, savedPlace, savePlace } from './reading-place'
 import { ForgottenWords } from './forgotten-words'
 import { AwaitedEpisode } from './awaited-episode'
@@ -171,6 +172,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
         {paragraphs.map((paragraph, index) => (
           <ReadingParagraph
             key={index}
+            title={title}
             paragraph={paragraph}
             own={own}
             slips={reading.slips?.filter((slip) => slip.paragraph === index + 1)}
@@ -403,6 +405,7 @@ function SlipNote({ slip: { word, used, instead }, written }: { slip: Slip; writ
 }
 
 type ReadingParagraphProps = {
+  title: string
   paragraph: Paragraph
   own: boolean
   slips?: Slip[]
@@ -415,8 +418,9 @@ type ReadingParagraphProps = {
   onPlainLookup: (word: string) => void
 }
 
-function ReadingParagraph({ paragraph, own, slips = [], notLearned, glosses, isReadAloud, isFolded, onReadAloud, onLookup, onPlainLookup }: ReadingParagraphProps) {
+function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, glosses, isReadAloud, isFolded, onReadAloud, onLookup, onPlainLookup }: ReadingParagraphProps) {
   const [translated, setTranslated] = useState(false)
+  const [isKeeping, setIsKeeping] = useState(false)
   const [isOpen, setIsOpen] = useState(!isFolded)
   if (!isOpen) {
     return (
@@ -458,6 +462,10 @@ function ReadingParagraph({ paragraph, own, slips = [], notLearned, glosses, isR
           {isReadAloud ? '停止' : '聽這段'}
         </Button>
       )}
+      <Button variant="ghost" className="h-11 text-base text-muted-foreground" aria-expanded={isKeeping} onClick={() => setIsKeeping(!isKeeping)}>
+        {isKeeping ? '留好了' : '留下句子'}
+      </Button>
+      {isKeeping && <ParagraphSentences paragraph={paragraph} source={title} />}
     </section>
   )
 }

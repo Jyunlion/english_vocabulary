@@ -14,6 +14,8 @@ import { useSummary } from '@/lib/summary'
 import { closestSpellings } from '@/lib/typos'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { searchQuery, useAffixes, useReadings, useSections, type SearchResult } from './api'
+import { KeptSentenceList } from './kept-sentence-list'
+import { sentencesNamed, useKeptSentences } from './kept-sentences'
 import { placeIn } from './place'
 import { PlaceResults } from './place-results'
 import { groupKey, groupLink, matchingGroups, matchingSections } from './groups'
@@ -35,6 +37,8 @@ function Matches({ settled }: { settled: string }) {
   const { sections, groups } = useMatches(settled)
   const { data: readings = [] } = useReadings()
   const stories = storiesNamed(readings, settled)
+  const { data: keptSentences = [] } = useKeptSentences()
+  const kept = sentencesNamed(keptSentences, settled)
   const learnedThroughPage = useSummary().data?.learnedThroughPage ?? 0
   const player = useClipPlayer()
   const asksAboutParts = ['字首', '字根', '字尾'].includes(settled.trim())
@@ -54,7 +58,7 @@ function Matches({ settled }: { settled: string }) {
         const isOnlyRelated = !similar && words.length > 0 && Object.hasOwn(glosses, typed) && words.every(({ headword, via }) => headword.toLowerCase() !== typed && via?.term.toLowerCase() !== typed)
         const isMisspelt = !isCommonWord && (similar || found.length === 0)
         const suggested = isMisspelt ? (asksInChinese ? sameMeaning : closest).filter((spelling) => !found.some(({ headword }) => headword.toLowerCase() === spelling)) : []
-        const isNotFound = !asksAboutParts && !isCommonWord && suggested.length === 0 && words.length === 0 && sections.length + groups.length + stories.length === 0
+        const isNotFound = !asksAboutParts && !isCommonWord && suggested.length === 0 && words.length === 0 && sections.length + groups.length + stories.length + kept.length === 0
         const isUnknownPhrase = isNotFound && wordsOfPhrase(settled).length > 1
         return (
           <>
@@ -129,6 +133,12 @@ function Matches({ settled }: { settled: string }) {
                   </li>
                 ))}
               </ul>
+            )}
+            {kept.length > 0 && (
+              <section className="mt-8">
+                <h2 className="mb-3 text-xl font-bold">留下來的句子</h2>
+                <KeptSentenceList sentences={kept} />
+              </section>
             )}
             {stories.length > 0 && (
               <section className="mt-8">

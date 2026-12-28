@@ -4,6 +4,7 @@ import { KeptDetails } from '@/components/kept-details'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { dayLabel } from '@/features/learned/day-label'
 import { studyDay } from '@/lib/kept-today'
+import { useKeptSentences } from './kept-sentences'
 import { savedPlace } from './reading-place'
 import { detailsOf, finishedDay, latestFirst } from './reading-record'
 import { isEpisode, scoredExercisesIn, serialTitle, shownEpisodes, splitByKind } from './stories'
@@ -14,6 +15,7 @@ export function ReadingLists() {
   const { data: summary = keptSummary() } = useSummary()
   const { data: affixes = [] } = useAffixes()
   const { data: guides = [] } = useGuides()
+  const { data: kept = [] } = useKeptSentences()
   const extra = readings.filter((reading) => reading.extra)
   const own = readings.filter((reading) => reading.own)
   const liked = readings.filter((reading) => reading.liked)
@@ -62,6 +64,13 @@ export function ReadingLists() {
             ))}
           </ul>
         </KeptDetails>
+      )}
+      {kept.length > 0 && (
+        <Link to="/sentences" className="flex min-h-14 items-center gap-3 border-b outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <span className="flex-1">留下來的句子</span>
+          <span className="text-muted-foreground">{kept.length} 句</span>
+          <ChevronRight aria-hidden className="size-5 shrink-0" />
+        </Link>
       )}
       <ReadingList title="喜歡的短文" readings={liked} isChosen />
       <ReadingList title="書裡的短文" readings={book} />
