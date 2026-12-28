@@ -156,6 +156,53 @@ func (h studyHandler) saveWord(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (h studyHandler) keptSentences(w http.ResponseWriter, r *http.Request) {
+	sentences, err := h.study.KeptSentences(r.Context())
+	respond(w, r, map[string]any{"sentences": sentences}, err)
+}
+
+func (h studyHandler) keepSentence(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathUUID(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Text        string `json:"text"`
+		Translation string `json:"translation"`
+		Source      string `json:"source"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	sentence := study.KeptSentence{ID: id, Text: body.Text, Translation: body.Translation, Source: body.Source}
+	if err := h.study.KeepSentence(r.Context(), sentence); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h studyHandler) dropSentence(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathUUID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.study.DropSentence(r.Context(), id); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func pathUUID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		writeProblem(w, http.StatusNotFound, "找不到這個內容。")
+		return uuid.UUID{}, false
+	}
+	return id, true
+}
+
 func (h studyHandler) addExtraWords(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Count int `json:"count"`
@@ -390,6 +437,8 @@ func writeStudyError(w http.ResponseWriter, r *http.Request, err error) {
 		writeProblem(w, http.StatusUnprocessableEntity, "記法太長，請寫在 500 個字以內。")
 	case errors.Is(err, study.ErrInvalidSavedWord):
 		writeProblem(w, http.StatusUnprocessableEntity, "要有中文意思，而且不能超過 200 個字。")
+	case errors.Is(err, study.ErrInvalidKeptSentence):
+		writeProblem(w, http.StatusUnprocessableEntity, "句子不能是空的，也不能超過 1,000 個字元。")
 	case errors.Is(err, study.ErrInvalidExamResult):
 		writeProblem(w, http.StatusUnprocessableEntity, "小考的題數或答對的題數不正確。")
 	case errors.Is(err, study.ErrInvalidUse):

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Highlighted } from '@/components/word/highlighted'
+import { KeepSentenceButton } from '@/components/word/keep-sentence-button'
 import { PlayButton } from '@/components/word/play-button'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordFamilies } from '@/components/word/word-families'
@@ -65,7 +66,10 @@ export function WordDetail({ word, player, showsMeaning = true, newSentence, day
               <Highlighted example={newSentence} glosses={glosses} onLookup={lookUpIn(newSentence)} />
             </p>
             <p className="mt-1 leading-relaxed text-muted-foreground">{newSentence.translation}</p>
-            <ReadAloudButton text={newSentence.text} onStart={player.stop} />
+            <div className="flex items-center gap-1">
+              <ReadAloudButton text={newSentence.text} onStart={player.stop} />
+              <KeepSentenceButton sentence={{ text: newSentence.text, translation: newSentence.translation, source: word.headword }} />
+            </div>
           </li>
         )}
         {word.examples.map((example, index) => (
@@ -76,7 +80,10 @@ export function WordDetail({ word, player, showsMeaning = true, newSentence, day
               </p>
               <p className="mt-1 leading-relaxed whitespace-pre-line text-muted-foreground">{example.translation}</p>
             </div>
-            <PlayButton player={player} track={word.track} clip={example.audio} label={`播放例句 ${index + 1}`} className="-mt-1.5" />
+            <div className="-mt-1.5 flex shrink-0 flex-col">
+              <PlayButton player={player} track={word.track} clip={example.audio} label={`播放例句 ${index + 1}`} />
+              <KeepSentenceButton sentence={{ text: example.text, translation: example.translation, source: word.headword }} />
+            </div>
           </li>
         ))}
         {word.story && (

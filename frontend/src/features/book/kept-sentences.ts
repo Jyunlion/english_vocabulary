@@ -1,0 +1,59 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { api } from '@/lib/api'
+import { withCopy } from '@/lib/copies'
+import { saveLater, savedFirst, waitingUnder } from '@/lib/outbox'
+import { createUUID } from '@/lib/uuid'
+
+export type Sentence = { text: string; translation: string; source: string }
+export type KeptSentence = Sentence & { id: string }
+
+const queryKey = ['kept-sentences']
+const path = '/kept-sentences'
+export const longestKept = 1000
+
+export function useKeptSentences() {
+  return useQuery({
+    queryKey,
+    queryFn: async () => withWaitingSentences((await withCopy<{ sentences: KeptSentence[] }>(path, { load: () => savedFirst(() => api<{ sentences: KeptSentence[] }>(path)) })).sentences),
+    networkMode: 'always',
+  })
+}
+
+export function withWaitingSentences(kept: KeptSentence[], waiting: Pick<ReturnType<typeof waitingUnder>[number], 'path' | 'method' | 'body'>[] = waitingUnder(path)) {
+  return waiting.reduce((sentences, { path: changed, method, body }) => {
+    const id = changed.slice(path.length + 1)
+    const others = sentences.filter((sentence) => sentence.id !== id)
+    return method === 'DELETE' ? others : [{ id, ...(body as Sentence) }, ...others]
+  }, kept)
+}
+
+export function useKeepSentence() {
+  const queryClient = useQueryClient()
+
+  function change(update: (sentences: KeptSentence[]) => KeptSentence[]) {
+    queryClient.setQueryData<KeptSentence[]>(queryKey, (sentences = []) => update(sentences))
+  }
+
+  function refresh() {
+    void queryClient.invalidateQueries({ queryKey })
+  }
+
+  function keep(sentence: Sentence) {
+    const id = createUUID()
+    change((sentences) => [{ id, ...sentence }, ...sentences])
+    saveLater(`${path}/${id}`, 'PUT', sentence, refresh)
+  }
+
+  function drop(id: string) {
+    change((sentences) => sentences.filter((sentence) => sentence.id !== id))
+    saveLater(`${path}/${id}`, 'DELETE', undefined, refresh)
+  }
+
+  return { keep, drop }
+}
+
+export function sentencesNamed(sentences: KeptSentence[], text: string) {
+  const typed = text.trim().toLowerCase()
+  if (typed.length < 2) return []
+  return sentences.filter((sentence) => [sentence.text, sentence.translation, sentence.source].some((part) => part.toLowerCase().includes(typed)))
+}
