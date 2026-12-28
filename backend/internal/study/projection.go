@@ -84,12 +84,12 @@ func (s *Service) FinishOptions(ctx context.Context, daysPerWeek float64, target
 		words += len(section.WordIDs)
 	}
 	options := FinishOptions{}
-	for _, count := range newPerDayOptions {
+	for _, count := range withChosen(newPerDayOptions, current.settings.newPerDay) {
 		other := current
 		other.settings.newPerDay = count
 		options.NewPerDay = append(options.NewPerDay, other.option(count, words))
 	}
-	for _, count := range reviewsPerRoundOptions {
+	for _, count := range withChosen(reviewsPerRoundOptions, current.settings.reviewsPerRound) {
 		other := current
 		other.settings.reviewsPerRound = count
 		options.ReviewsPerRound = append(options.ReviewsPerRound, other.option(count, words))
@@ -99,6 +99,15 @@ func (s *Service) FinishOptions(ctx context.Context, daysPerWeek float64, target
 		options.Both = current.smallestPairInTime()
 	}
 	return options, nil
+}
+
+func withChosen(options []int, chosen int) []int {
+	if chosen == 0 || slices.Contains(options, chosen) {
+		return options
+	}
+	all := append(slices.Clone(options), chosen)
+	slices.Sort(all)
+	return all
 }
 
 func (p projection) smallestPairInTime() *FinishPair {
