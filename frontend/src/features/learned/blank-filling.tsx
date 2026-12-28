@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Check, X } from 'lucide-react'
 import { Link } from 'react-router'
+import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { splitTrailingMarks } from '@/lib/book'
 import { useCloseOnBack } from '@/lib/use-close-on-back'
@@ -10,6 +11,7 @@ import { useWayBack } from '@/lib/use-way-back'
 import { cn } from '@/lib/utils'
 import { emptyPlaces } from './blanks'
 
+const mostKeys = 4
 const footerButton = 'h-auto min-h-14 flex-1 basis-32 px-2 py-2 text-lg whitespace-normal'
 const resultButton = 'h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal'
 
@@ -195,6 +197,18 @@ function OptionPanel<T extends Value>({ ref, options, placeOf, answers, blank, o
   const unlessDoubleTap = useDoubleTapGuard(`${blank} ${answers.join()}`)
   useCloseOnBack(onClose)
   useCloseOnEscape(onClose)
+  const hasKeys = options.length <= mostKeys
+
+  useEffect(() => {
+    if (!hasKeys) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+      const option = options[Number(event.key) - 1]
+      if (option) onChosen(option.value)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
@@ -221,7 +235,7 @@ function OptionPanel<T extends Value>({ ref, options, placeOf, answers, blank, o
           </Button>
         </div>
         <ul className="flex flex-wrap gap-2 pt-1">
-          {options.map(({ value, form }) => {
+          {options.map(({ value, form }, index) => {
             const place = placeOf(value)
             return (
               <li key={value} className="max-w-full">
@@ -231,6 +245,7 @@ function OptionPanel<T extends Value>({ ref, options, placeOf, answers, blank, o
                   aria-pressed={place === blank}
                   onClick={unlessDoubleTap(() => onChosen(place === blank ? null : value))}
                 >
+                  {hasKeys && <KeyHint>{index + 1}</KeyHint>}
                   <span lang="en" className="min-w-0 wrap-anywhere">
                     {form}
                   </span>

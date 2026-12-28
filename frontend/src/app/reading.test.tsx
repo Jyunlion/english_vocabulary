@@ -521,6 +521,22 @@ test('blanks started again are kept when the words of the last try are scheduled
   expect(screen.getAllByRole('button', { name: /還沒填$/ })).toHaveLength(5)
 }, 15_000)
 
+test('a passage can be filled with the number keys', async () => {
+  const gaps = [
+    { paragraph: 1, answer: 'late', distractors: ['lately', 'later', 'lateness'], explanation: '說明開門的時間。' },
+    { paragraph: 2, answer: 'a', distractors: ['an', 'any', 'some'], explanation: '後面是子音開頭。' },
+  ]
+  replies['GET /api/readings/3'] = [{ status: 200, body: { ...clozeStory, gaps } }]
+  open('/readings/3/gaps')
+  await userEvent.click(await screen.findByRole('button', { name: '第 1 格，還沒填' }))
+  await userEvent.keyboard('9')
+  expect(screen.getByRole('heading', { name: '第 1 格' })).toBeInTheDocument()
+  const second = within(screen.getByRole('region', { name: '第 1 格' })).getAllByRole('button', { name: /^late/ })[1].textContent!.replace(/^\d/, '')
+  await userEvent.keyboard('2')
+  expect(screen.getByRole('button', { name: `第 1 格，填了 ${second}` })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '第 2 格' })).toHaveFocus()
+})
+
 test('a passage is offered before reading, filled blank by blank, left, and explained once checked', async () => {
   const gaps = [
     { paragraph: 1, answer: 'late', distractors: ['lately', 'later', 'lateness'], explanation: '說明開門的時間。' },
