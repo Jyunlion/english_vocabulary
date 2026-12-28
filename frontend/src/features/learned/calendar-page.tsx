@@ -9,15 +9,17 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { withCopy } from '@/lib/copies'
 import { savedFirst } from '@/lib/outbox'
+import { studyDay } from '@/lib/kept-today'
 import { cn } from '@/lib/utils'
 import { dayLabel } from './day-label'
+import { useExamResults } from './exam-api'
 import { practiceLeft } from './kept-practice'
 import { describeForgottenLately, useLearned, type Learned } from './api'
 import { RecallShare } from './recall-summary'
 import { UseStandings } from './use-standings'
 import { daysOf, monthOf, monthTitle, neighborMonth } from './months'
 
-type StudiedDay = { date: string; learned: number; reviewed: number; practiced?: number; read?: number }
+type StudiedDay = { date: string; learned: number; known?: number; reviewed: number; practiced?: number; read?: number }
 type History = { today: string; days: StudiedDay[] }
 
 const weekdays = ['日', '一', '二', '三', '四', '五', '六']
@@ -40,6 +42,7 @@ export function CalendarPage() {
           <>
             <div className="mt-10 empty:hidden">
               <RecallShare {...learned.data} />
+              <LastExam />
               <UseStandings />
             </div>
             <LastSevenDays learned={learned.data} />
@@ -47,6 +50,19 @@ export function CalendarPage() {
         )}
       </Steady>
     </>
+  )
+}
+
+function LastExam() {
+  const { data: [last] = [] } = useExamResults()
+  if (!last) return null
+  return (
+    <p className="mb-8">
+      最近一次小考（{dayLabel(last.date, studyDay())}）{last.total} 題答對 {last.correct} 題。
+      <Link to="/exam" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
+        看之前的成績
+      </Link>
+    </p>
   )
 }
 
@@ -157,9 +173,10 @@ function Calendar({ today, days }: History) {
   )
 }
 
-function describe({ learned, reviewed, practiced = 0, read = 0 }: StudiedDay) {
+function describe({ learned, known = 0, reviewed, practiced = 0, read = 0 }: StudiedDay) {
   const parts = [
     learned > 0 && `學了 ${learned} 個新單字`,
+    known > 0 && `挑出早就會的 ${known} 個`,
     reviewed > 0 && `複習 ${reviewed} 個`,
     practiced > 0 && `練習 ${practiced} 題`,
     read > 0 && `讀完 ${read} 篇短文`,
@@ -170,5 +187,6 @@ function describe({ learned, reviewed, practiced = 0, read = 0 }: StudiedDay) {
 function describeMonth(days: StudiedDay[]) {
   if (days.length === 0) return '這個月還沒有紀錄。'
   const learned = days.reduce((sum, day) => sum + day.learned, 0)
-  return `這個月來了 ${days.length} 天，學了 ${learned} 個新單字。點有顏色的日期看那一天。`
+  const known = days.reduce((sum, day) => sum + (day.known ?? 0), 0)
+  return `這個月來了 ${days.length} 天，學了 ${learned} 個新單字${known > 0 ? `，另外挑出早就會的 ${known} 個` : ''}。點有顏色的日期看那一天。`
 }
