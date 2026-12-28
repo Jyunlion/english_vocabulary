@@ -146,9 +146,10 @@ type Queue struct {
 
 type SectionProgress struct {
 	book.Section
-	WordCount    int `json:"wordCount"`
-	LearnedCount int `json:"learnedCount"`
-	FirmCount    int `json:"firmCount"`
+	WordCount    int  `json:"wordCount"`
+	LearnedCount int  `json:"learnedCount"`
+	FirmCount    int  `json:"firmCount"`
+	IsTaught     bool `json:"-"`
 }
 
 type WordProgress struct {
@@ -660,10 +661,16 @@ func (s *Service) Sections(ctx context.Context) ([]SectionProgress, error) {
 	if err != nil {
 		return nil, err
 	}
+	known, err := s.store.knownWordIDs(ctx)
+	if err != nil {
+		return nil, err
+	}
 	progress := make([]SectionProgress, 0, len(sections))
 	for _, section := range sections {
 		item := SectionProgress{Section: section, WordCount: len(section.WordIDs)}
 		for _, id := range section.WordIDs {
+			_, isIntroduced := cards[id]
+			item.IsTaught = item.IsTaught || isIntroduced && !known[id]
 			switch status(cards, id) {
 			case "firm":
 				item.FirmCount++
@@ -672,6 +679,7 @@ func (s *Service) Sections(ctx context.Context) ([]SectionProgress, error) {
 				item.LearnedCount++
 			}
 		}
+		item.IsTaught = item.IsTaught || item.LearnedCount == item.WordCount
 		progress = append(progress, item)
 	}
 	return progress, nil

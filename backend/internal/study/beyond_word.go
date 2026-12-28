@@ -66,7 +66,7 @@ func (s *Service) BeyondWords(ctx context.Context) (BeyondWords, error) {
 		if _, isListed := placeOf[section.Affix]; !isListed {
 			placeOf[section.Affix] = place
 		}
-		isMet[section.Affix] = isMet[section.Affix] || section.LearnedCount > 0
+		isMet[section.Affix] = isMet[section.Affix] || section.IsTaught
 	}
 	beyond := BeyondWords{Words: []BeyondWord{}}
 	again, waiting := []BeyondWord{}, []BeyondWord{}

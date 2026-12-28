@@ -7,6 +7,7 @@ import (
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book/booktest"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
 
 func beyondHeadwords(t *testing.T, f *fixture) []string {
@@ -55,5 +56,29 @@ func TestWordsBeyondTheBookWaitForTheirAffixes(t *testing.T) {
 	}
 	if beyond, err := f.service.BeyondWords(ctx); err != nil || beyond.Remembered != 0 || beyond.Waiting != 2 {
 		t.Fatalf("got %+v, %v", beyond, err)
+	}
+}
+
+func TestAWordKnownBeforehandDoesNotTeachItsAffix(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 1)
+	prefix := booktest.File("lantern", "harbor")
+	prefix.Sections[0].Affix = "post-"
+	if err := book.NewStore(f.pool).Import(ctx, prefix); err != nil {
+		t.Fatal(err)
+	}
+	var words []study.QueueItem
+	for _, item := range f.queue() {
+		if item.Section.Affix == "post-" {
+			words = append(words, item)
+		}
+	}
+	f.markKnown(words[0].Word.ID)
+	if got := beyondHeadwords(t, f); len(got) != 0 {
+		t.Fatalf("got %v after only marking a word known", got)
+	}
+	f.learn(words[1].Word.ID)
+	if got := beyondHeadwords(t, f); !slices.Equal(got, []string{"postdate", "postwar"}) {
+		t.Fatalf("got %v", got)
 	}
 }
