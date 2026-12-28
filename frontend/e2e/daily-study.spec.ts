@@ -218,5 +218,6 @@ test('a round goes on without a connection and is saved afterwards', async ({ pa
   await page.getByRole('searchbox', { name: '搜尋單字' }).fill('samplef')
   await page.getByText('早就會', { exact: true }).click()
   await page.getByRole('button', { name: '其實不會，明天考我' }).click()
+  await page.getByRole('button', { name: '好，明天考我' }).click()
   await expect(page.getByText('明天會考你這個單字。')).toBeVisible()
 })
