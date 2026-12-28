@@ -77,6 +77,7 @@ export const fromStudy = { from: 'study' }
 export type ReadingOrigin = { from?: string; focus?: string; resumes?: boolean }
 export const fromQuestions = { from: 'questions' }
 export const fromListening = { from: 'listening' }
+export const fromReading = { from: 'reading' }
 
 export function useReadings(isWanted = true) {
   useKeptReadings(isWanted)

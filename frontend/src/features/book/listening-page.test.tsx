@@ -27,6 +27,8 @@ const { spoken, cancel, release, requestLock } = vi.hoisted(() => {
 const { ListeningPage } = await import('./listening-page')
 const { QuestionsPage } = await import('@/features/learned/questions-page')
 
+const pastDoubleTap = () => new Promise((resolve) => setTimeout(resolve, 450))
+
 const story = {
   id: 3,
   title: 'A Blue Pen',
@@ -38,14 +40,14 @@ const story = {
   finished: true,
 }
 
-beforeEach(() => {
+function open(path: string, state?: { from: string }) {
   window.scrollTo = vi.fn() as typeof window.scrollTo
   Element.prototype.scrollIntoView = vi.fn<typeof Element.prototype.scrollIntoView>()
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
   queryClient.setQueryData(['readings', '3'], story)
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/readings/3/listening']}>
+      <MemoryRouter initialEntries={[{ pathname: path, state }]}>
         <Routes>
           <Route path="/readings/:readingId/listening" element={<ListeningPage />} />
           <Route path="/readings/:readingId/questions" element={<QuestionsPage />} />
@@ -53,7 +55,9 @@ beforeEach(() => {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-})
+}
+
+beforeEach(() => open('/readings/3/listening'))
 
 afterEach(() => {
   cleanup()
@@ -72,6 +76,7 @@ test('a story can be heard without seeing it, slower, and with the screen kept o
   expect(screen.getByRole('button', { name: '從頭聽' })).toBeInTheDocument()
   expect(release).toHaveBeenCalledOnce()
   await userEvent.click(screen.getByRole('button', { name: '念慢一點' }))
+  expect(spoken).toEqual([])
   await userEvent.click(screen.getByRole('button', { name: '聽這段，第 2 段' }))
   expect(spoken).toMatchObject([{ text: 'It fell under the desk.', rate: 0.7 }])
   await userEvent.click(screen.getByRole('button', { name: '看文字，第 1 段' }))
@@ -86,4 +91,37 @@ test('the questions after listening lead back to listening, not to the text', as
   expect(screen.getByRole('heading', { name: 'What color is the pen?' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('link', { name: '再聽一次' }))
   expect(screen.getByRole('button', { name: '從頭聽' })).toBeInTheDocument()
+})
+
+test('listening goes on from the paragraph where it stopped, even after leaving, and stays slow', async () => {
+  await userEvent.click(screen.getByRole('button', { name: '從頭聽' }))
+  act(() => spoken[2].onstart?.())
+  await userEvent.click(screen.getByRole('button', { name: '念慢一點' }))
+  expect(spoken).toMatchObject([{ text: 'It fell under the desk.', rate: 0.7 }])
+  await userEvent.click(screen.getByRole('button', { name: '停止' }))
+  expect(screen.getByRole('button', { name: '從頭聽' })).toBeInTheDocument()
+  cleanup()
+  open('/readings/3/listening')
+  await userEvent.click(screen.getByRole('button', { name: '從第 2 段接著聽' }))
+  expect(spoken).toMatchObject([{ text: 'It fell under the desk.', rate: 0.7 }])
+  act(() => spoken[0].onend?.())
+  expect(screen.queryByRole('button', { name: /接著聽/ })).not.toBeInTheDocument()
+})
+
+test('questions begun by ear stay by ear from today, and what was missed can be heard again', async () => {
+  await userEvent.click(screen.getByRole('link', { name: '聽完了，做 1 題' }))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: /Red/ }))
+  await userEvent.click(screen.getByRole('button', { name: '再聽這一段' }))
+  expect(spoken.map(({ text }) => text)).toEqual(['My pen is blue.', 'I like it.'])
+  cleanup()
+  open('/readings/3/questions', { from: 'today' })
+  expect(screen.getByRole('link', { name: '再聽一次' })).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '看結果' }))
+  expect(screen.getByRole('button', { name: '再聽這一段' })).toBeInTheDocument()
+  expect(screen.getByText('看原文這一段')).toBeInTheDocument()
+  cleanup()
+  open('/readings/3/questions', { from: 'reading' })
+  expect(screen.queryByRole('button', { name: '再聽這一段' })).not.toBeInTheDocument()
 })

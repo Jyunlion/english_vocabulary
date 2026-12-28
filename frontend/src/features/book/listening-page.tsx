@@ -1,12 +1,22 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Square, Volume2 } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { readingPath } from '@/features/learned/kept-practice'
 import { LeaveLink } from '@/features/study/leave-link'
-import { canReadAloud, readingRate, slowRate, useReadAloud } from '@/lib/use-read-aloud'
+import { keep, kept } from '@/lib/kept-today'
+import { canReadAloud, readingRate, readsSlowly, setReadsSlowly, slowRate, useReadAloud } from '@/lib/use-read-aloud'
 import { fromListening, useReading, type Reading } from './api'
+
+const storageKey = 'heard-reading'
+
+type Place = { readingId: number; paragraph: number }
+
+function keptParagraph(readingId: number) {
+  const place = kept<Place>(storageKey)
+  return place?.readingId === readingId ? place.paragraph : 0
+}
 
 export function ListeningPage() {
   const { readingId = '' } = useParams()
@@ -23,13 +33,32 @@ export function ListeningPage() {
 
 function Listening({ reading: { id, title, paragraphs, questions = [] } }: { reading: Reading }) {
   const { read, stop, reading: playing, failed } = useReadAloud()
-  const [isSlow, setIsSlow] = useState(false)
+  const [isSlow, setIsSlow] = useState(readsSlowly)
+  const [resumeAt, setResumeAt] = useState(() => keptParagraph(id))
+  const lastToRead = useRef(0)
   const [shown, setShown] = useState<number[]>([])
   const texts = paragraphs.map(({ text }) => text)
   const isPlaying = playing !== null
+  const end = texts.length - 1
+  const canResume = !isPlaying && resumeAt > 0 && resumeAt <= end
 
-  function play(first: number, last: number) {
-    read(texts, first, last, isSlow ? slowRate : readingRate)
+  useEffect(() => keep(storageKey, { readingId: id, paragraph: playing ?? resumeAt } satisfies Place), [id, playing, resumeAt])
+
+  function play(first: number, last = end, slowly = isSlow) {
+    lastToRead.current = last
+    setResumeAt(last < end ? last + 1 : 0)
+    read(texts, first, last, slowly ? slowRate : readingRate)
+  }
+
+  function pause() {
+    setResumeAt(playing ?? resumeAt)
+    stop()
+  }
+
+  function changeSpeed() {
+    setIsSlow(!isSlow)
+    setReadsSlowly(!isSlow)
+    if (playing !== null) play(playing, lastToRead.current, !isSlow)
   }
 
   function toggleShown(index: number) {
@@ -45,19 +74,16 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
           </h1>
           <p className="mt-3 text-lg">先不看文章，用聽的。聽不懂可以重聽，或打開那一段來看。</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Button className="h-14 min-w-36 px-8 text-lg" disabled={!canReadAloud} onClick={() => (isPlaying ? stop() : play(0, texts.length - 1))}>
+            <Button className="h-14 min-w-36 px-8 text-lg" disabled={!canReadAloud} onClick={() => (isPlaying ? pause() : play(canResume ? resumeAt : 0))}>
               {isPlaying ? <Square className="size-5" /> : <Volume2 className="size-5" />}
-              {isPlaying ? '停止' : '從頭聽'}
+              {isPlaying ? '停止' : canResume ? `從第 ${resumeAt + 1} 段接著聽` : '從頭聽'}
             </Button>
-            <Button
-              variant="outline"
-              className="h-14 px-6 text-lg"
-              aria-pressed={isSlow}
-              onClick={() => {
-                stop()
-                setIsSlow(!isSlow)
-              }}
-            >
+            {canResume && (
+              <Button variant="outline" className="h-14 px-6 text-lg" disabled={!canReadAloud} onClick={() => play(0)}>
+                從頭聽
+              </Button>
+            )}
+            <Button variant="outline" className="h-14 px-6 text-lg" aria-pressed={isSlow} onClick={changeSpeed}>
               {isSlow ? '改回原來的速度' : '念慢一點'}
             </Button>
           </div>
@@ -78,7 +104,7 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
                   {shown.includes(index) ? '收起' : '看文字'}
                   <span className="sr-only">，第 {index + 1} 段</span>
                 </Button>
-                <Button variant="ghost" className="h-12 text-base" disabled={!canReadAloud} onClick={() => (playing === index ? stop() : play(index, index))}>
+                <Button variant="ghost" className="h-12 text-base" disabled={!canReadAloud} onClick={() => (playing === index ? pause() : play(index, index))}>
                   {playing === index ? <Square className="size-5" /> : <Volume2 className="size-5" />}
                   {playing === index ? '停止' : '聽這段'}
                   <span className="sr-only">，第 {index + 1} 段</span>
