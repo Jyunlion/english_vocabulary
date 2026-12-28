@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
 type ListedAffix struct {
@@ -18,19 +19,16 @@ type ListedAffix struct {
 const affixTermPrefix = "affix:"
 
 func (s *Service) Affixes(ctx context.Context) ([]ListedAffix, error) {
-	affixes, err := s.book.Affixes(ctx)
-	if err != nil {
-		return nil, err
-	}
-	sections, err := s.Sections(ctx)
-	if err != nil {
-		return nil, err
-	}
-	forgotten, err := s.store.forgottenBySection(ctx)
-	if err != nil {
-		return nil, err
-	}
-	remembered, err := s.store.rememberedTerms(ctx)
+	var affixes []book.Affix
+	var sections []SectionProgress
+	var forgotten map[int64]int
+	var remembered map[string]RememberedTerm
+	err := concurrent.Run(ctx,
+		concurrent.Into(&affixes, s.book.Affixes),
+		concurrent.Into(&sections, s.Sections),
+		concurrent.Into(&forgotten, s.store.forgottenBySection),
+		concurrent.Into(&remembered, s.store.rememberedTerms),
+	)
 	if err != nil {
 		return nil, err
 	}

@@ -653,15 +653,12 @@ func (s *Service) AddExtraWords(ctx context.Context, count int) error {
 }
 
 func (s *Service) Sections(ctx context.Context) ([]SectionProgress, error) {
-	sections, err := s.book.Sections(ctx)
-	if err != nil {
-		return nil, err
-	}
-	cards, err := s.store.cards(ctx)
-	if err != nil {
-		return nil, err
-	}
-	known, err := s.store.knownWordIDs(ctx)
+	var sections []book.Section
+	var standings standings
+	err := concurrent.Run(ctx,
+		concurrent.Into(&sections, s.book.Sections),
+		concurrent.Into(&standings, s.standings),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -669,9 +666,9 @@ func (s *Service) Sections(ctx context.Context) ([]SectionProgress, error) {
 	for _, section := range sections {
 		item := SectionProgress{Section: section, WordCount: len(section.WordIDs)}
 		for _, id := range section.WordIDs {
-			_, isIntroduced := cards[id]
-			item.IsTaught = item.IsTaught || isIntroduced && !known[id]
-			switch status(cards, id) {
+			_, isIntroduced := standings.cards[id]
+			item.IsTaught = item.IsTaught || isIntroduced && !standings.known[id]
+			switch status(standings.cards, id) {
 			case "firm":
 				item.FirmCount++
 				item.LearnedCount++
@@ -694,11 +691,12 @@ func (s *Service) Section(ctx context.Context, id int64) (SectionDetail, error) 
 		if section.ID != id {
 			continue
 		}
-		words, err := s.book.Words(ctx, section.WordIDs)
-		if err != nil {
-			return SectionDetail{}, err
-		}
-		standings, err := s.standings(ctx)
+		var words []book.Word
+		var standings standings
+		err := concurrent.Run(ctx,
+			concurrent.IntoWith(&words, s.book.Words, section.WordIDs),
+			concurrent.Into(&standings, s.standings),
+		)
 		if err != nil {
 			return SectionDetail{}, err
 		}
@@ -790,19 +788,14 @@ func (s *Service) forgottenLatelySince() time.Time {
 }
 
 func (s *Service) ReadingWords(ctx context.Context, readingID int64) ([]ReadingWord, error) {
-	ids, err := s.book.ReadingWordIDs(ctx, readingID)
-	if err != nil {
-		return nil, err
-	}
-	words, err := s.book.Words(ctx, ids)
-	if err != nil {
-		return nil, err
-	}
-	standings, err := s.standings(ctx)
-	if err != nil {
-		return nil, err
-	}
-	forgotten, err := s.store.headwordsForgottenSince(ctx, s.forgottenLatelySince())
+	var words []book.Word
+	var standings standings
+	var forgotten []string
+	err := concurrent.Run(ctx,
+		concurrent.IntoWith(&words, s.wordsOfReading, readingID),
+		concurrent.Into(&standings, s.standings),
+		concurrent.IntoWith(&forgotten, s.store.headwordsForgottenSince, s.forgottenLatelySince()),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -812,6 +805,14 @@ func (s *Service) ReadingWords(ctx context.Context, readingID int64) ([]ReadingW
 		results = append(results, ReadingWord{WordProgress: standings.of(word), ForgottenLately: isForgotten})
 	}
 	return results, nil
+}
+
+func (s *Service) wordsOfReading(ctx context.Context, readingID int64) ([]book.Word, error) {
+	ids, err := s.book.ReadingWordIDs(ctx, readingID)
+	if err != nil {
+		return nil, err
+	}
+	return s.book.Words(ctx, ids)
 }
 
 func (s *Service) searchResults(ctx context.Context, text string, ids []int64) ([]SearchResult, error) {

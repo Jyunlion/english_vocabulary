@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
 const (
@@ -53,11 +54,12 @@ func (s *Service) BeyondWords(ctx context.Context) (BeyondWords, error) {
 	if err != nil {
 		return BeyondWords{}, err
 	}
-	sections, err := s.Sections(ctx)
-	if err != nil {
-		return BeyondWords{}, err
-	}
-	remembered, err := s.store.rememberedTerms(ctx)
+	var sections []SectionProgress
+	var remembered map[string]RememberedTerm
+	err = concurrent.Run(ctx,
+		concurrent.Into(&sections, s.Sections),
+		concurrent.Into(&remembered, s.store.rememberedTerms),
+	)
 	if err != nil {
 		return BeyondWords{}, err
 	}
