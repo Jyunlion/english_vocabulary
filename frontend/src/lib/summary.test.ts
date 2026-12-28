@@ -16,15 +16,17 @@ test('there is no finish estimate without new words', () => {
 
 test('the finish at the recent pace is told when it is later than planned', () => {
   const slower = { ...base, daysToFinishAtPace: 45, activeLately: 17, latelyDays: 23 }
-  expect(finishAtRecentPace(slower)).toBe('到昨天為止的 23 天來了 17 天，照這樣大約還要 1 個半月學完。')
-  expect(finishAtRecentPace({ ...slower, unfinishedLately: 9 })).toBe('到昨天為止的 23 天來了 17 天，照這樣的天數和份量，大約還要 1 個半月學完。')
+  expect(finishAtRecentPace(slower)).toBe('到昨天為止的 23 天來了 17 天。照這樣，大約 2027 年 2 月上旬學完。')
+  expect(finishAtRecentPace({ ...slower, unfinishedLately: 9 })).toBe('到昨天為止的 23 天來了 17 天，其中 9 天沒做完一輪。照這樣，大約 2027 年 2 月上旬學完。')
   const everyDay = { ...slower, activeLately: 23, unfinishedLately: 9 }
-  for (const daysToFinishAtPace of [73, 76]) expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace })).toBe('照最近做的份量，大約還要 2 個半月學完。')
-  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 255 })).toBe('照最近做的份量，大約 2027 年 9 月前後學完。')
-  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 480 })).toBe('照最近做的份量，大約 2028 年初學完。')
-  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 619 })).toBe('照最近做的份量，大約 2028 年底學完。')
+  const pace = '到昨天為止的 23 天來了 23 天，其中 9 天沒做完一輪。照這樣，'
+  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 76 })).toBe(pace + '大約 2027 年 3 月前後學完。')
+  expect(finishAtRecentPace({ ...everyDay, unfinishedLately: 0, daysToFinishAtPace: 76 })).toBe('照最近做的份量，大約 2027 年 3 月前後學完。')
+  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 255 })).toBe(pace + '大約 2027 年 9 月前後學完。')
+  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 480 })).toBe(pace + '大約 2028 年初學完。')
+  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 619 })).toBe(pace + '大約 2028 年底學完。')
   expect(finishAtRecentPace({ ...slower, daysToFinish: 42 })).toBeNull()
-  expect(finishAtRecentPace({ ...everyDay, daysToFinish: 900, daysToFinishAtPace: 480, daysPerWeek: 3 })).toBe('照最近做的份量，大約 2028 年初學完。')
+  expect(finishAtRecentPace({ ...everyDay, daysToFinish: 900, daysToFinishAtPace: 480, daysPerWeek: 3 })).toBe(pace + '大約 2028 年初學完。')
   expect(finishAtRecentPace({ ...slower, newPerDay: 0 })).toBeNull()
   expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 1095 })).toBeNull()
 })

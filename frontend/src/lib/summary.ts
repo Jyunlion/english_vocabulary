@@ -234,12 +234,13 @@ export function finishEstimate({ date, newPerDay, daysToFinish, notIntroduced }:
 export function finishAtRecentPace({ date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace, activeLately, latelyDays, unfinishedLately }: Summary) {
   if (newPerDay === 0 || notIntroduced === 0 || daysToFinishAtPace >= farthestProjectedDay) return null
   if (Math.min(daysToFinish, daysToFinishAtPace) >= Math.max(daysToFinish, daysToFinishAtPace) * nearlyAsPlanned) return null
-  return `${describeRecentDays({ activeLately, latelyDays, unfinishedLately })}大約${roughFinish(date, daysToFinishAtPace)}學完。`
+  return `${describeRecentDays({ activeLately, latelyDays, unfinishedLately })}大約 ${roughFinish(date, daysToFinishAtPace)}學完。`
 }
 
 function describeRecentDays({ activeLately, latelyDays, unfinishedLately = 0 }: Pick<Summary, 'activeLately' | 'latelyDays' | 'unfinishedLately'>) {
-  if (activeLately === latelyDays) return '照最近做的份量，'
-  return `到昨天為止的 ${latelyDays} 天來了 ${activeLately} 天，${unfinishedLately > 0 ? '照這樣的天數和份量，' : '照這樣'}`
+  if (activeLately === latelyDays && unfinishedLately === 0) return '照最近做的份量，'
+  const partial = unfinishedLately > 0 ? `，其中 ${unfinishedLately} 天沒做完一輪` : ''
+  return `到昨天為止的 ${latelyDays} 天來了 ${activeLately} 天${partial}。照這樣，`
 }
 
 const fewestDaysSaved = 30
@@ -271,12 +272,14 @@ export function describeReturn({ days, learnedCount, reviewsDue, reviewsInRound,
   return `${days.at(-3)?.active ? '昨天' : '沒來那幾天'}沒做的複習也排在今天，做完就跟上了。最容易忘的排在前面，先做五分鐘也有用。`
 }
 
+const fewDaysLeft = 45
+
 function roughFinish(date: string, daysLater: number) {
-  if (daysLater <= mostDaysByHalfMonth) return `還要 ${roughly(daysLater)}`
+  if (daysLater <= fewDaysLeft) return partOfMonth(date, daysLater)
   const finish = dayAfter(date, daysLater)
   const [year, month] = [finish.getUTCFullYear(), finish.getUTCMonth() + 1]
-  if (daysLater < daysPerYear) return ` ${year} 年 ${month} 月前後`
-  return ` ${year} 年${month <= 4 ? '初' : month <= 8 ? '中' : '底'}`
+  if (daysLater < daysPerYear) return `${year} 年 ${month} 月前後`
+  return `${year} 年${month <= 4 ? '初' : month <= 8 ? '中' : '底'}`
 }
 
 function dayAfter(date: string, days: number) {

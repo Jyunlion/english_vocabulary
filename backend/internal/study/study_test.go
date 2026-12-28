@@ -1024,6 +1024,24 @@ func TestFinishOptionsAgreeWithTheSummary(t *testing.T) {
 	}
 }
 
+func TestFinishOptionsIncludeTheChosenAmounts(t *testing.T) {
+	f := newFixture(t, 200)
+	if err := f.service.SetNewPerDay(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+	options, err := f.service.FinishOptions(context.Background(), 7, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := make([]int, 0, len(options.NewPerDay))
+	for _, option := range options.NewPerDay {
+		counts = append(counts, option.Count)
+	}
+	if !slices.Equal(counts, []int{5, 8, 10, 15, 20, 30}) || options.NewPerDay[1].Days != f.summary().DaysToFinish {
+		t.Fatalf("got %+v", options.NewPerDay)
+	}
+}
+
 func TestTheForecastDoesNotCountASecondRoundToday(t *testing.T) {
 	f := newFixture(t, 40)
 	if err := f.service.SetNewPerDay(context.Background(), 40); err != nil {

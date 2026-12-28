@@ -43,13 +43,13 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
   return (
     <div className="mt-6 space-y-6">
       <h3 className="font-bold">比較不同個數多久學完</h3>
-      <div className="flex items-center gap-3">
-        <Label htmlFor="days-per-week" className="text-base font-normal">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Label htmlFor="days-per-week" className="shrink-0 text-base font-normal">
           我打算
         </Label>
         <select
           id="days-per-week"
-          className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="h-11 max-w-full border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           value={planned ?? (recentDays ? recently : everyDay)}
           onChange={(event) => chooseDays(Number(event.target.value))}
         >
