@@ -48,9 +48,9 @@ function Picker({ words }: { words: UnlearnedWord[] }) {
 
   return (
     <>
-      <p className="mt-3">看到英文就知道意思的，勾起來。勾了會出現書上的意思，不一樣就取消。勾起來的不用再學，兩個星期後起會慢慢問你一次確認。</p>
+      <p className="mt-3">看到英文就知道意思的，勾起來。勾了會出現書上的意思，不一樣就取消。勾起來的不用再學，兩個星期後起會慢慢問你一次確認。常見的字排在前面，看到大多不會時就可以停。</p>
       <p ref={list} tabIndex={-1} className="mt-6 scroll-mt-4 outline-none">
-        還沒學的第 {start + 1} 到 {start + shown.length} 個，共 {words.length} 個
+        還沒學的第 {start + 1} 到 {start + shown.length} 個，共 {words.length} 個。書裡重複的只列一次。
       </p>
       <ul className="mt-3 border-t">
         {shown.map((word) => (

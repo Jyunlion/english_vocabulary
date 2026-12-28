@@ -85,6 +85,15 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
     <div className="space-y-10">
       {isFinishDay && <BookProgress summary={summary} />}
       <Assignment summary={summary} />
+      {summary.learnedCount === 0 && (
+        <p>
+          裡面有早就會的字？可以先
+          <Link to="/book/known" className="inline-flex min-h-11 items-center underline underline-offset-4">
+            挑出早就會的
+          </Link>
+          ，不用再學。
+        </p>
+      )}
       {summary.learnedCount === 0 && <TextSizeSelect />}
       <Steady until={loading} className="space-y-10">
         <NextReading summary={summary} />

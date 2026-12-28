@@ -76,6 +76,7 @@ type Summary struct {
 	WordCount          int           `json:"wordCount"`
 	LearnedCount       int           `json:"learnedCount"`
 	KnownCount         int           `json:"knownCount"`
+	ExpectsKnown       bool          `json:"expectsKnown"`
 	NotIntroduced      int           `json:"notIntroduced"`
 	LearnedThroughPage int           `json:"learnedThroughPage"`
 	BackupOverdue      bool          `json:"backupOverdue"`
@@ -403,6 +404,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	}
 	summary.DueTomorrow = tomorrow[0].Count
 	summary.KnownCount = len(known)
+	summary.ExpectsKnown = projected.knownShare >= noticeableKnownShare
 	summary.WeekLearned, summary.WeekFirm = week.learned, week.firm
 	summary.MonthLearned, summary.MonthFirm = month.learned, month.firm
 	summary.ForgottenCount = len(often)
