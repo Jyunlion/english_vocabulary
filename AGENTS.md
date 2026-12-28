@@ -30,6 +30,7 @@ Run Go commands in `backend/`, npm commands in `frontend/`. `docker compose up -
 - This repository is public and the book is copyrighted. Never commit book text, page images, audio or the PDF, including in tests, docs, plans, commit messages and PRs. Fixtures use sentences written for this project.
 - Book content reaches the app only through the signed-in import page or the import command, and is served only to a signed-in owner.
 - `develop` is not deployed anywhere; only `main` deploys (docs/deploy.md). Migrations must keep the previous app version working.
+- The owner's 「上線」 approves merging that release PR into `main`: merge it yourself with a merge commit once every check has passed and nothing the owner must do first is left (approved 2026-12-28). Without 「上線」, never merge into `main`.
 - Involvement default: autonomous <!-- autonomous | involved -->
 <!-- ai-workflow:project:end -->
 
