@@ -4,7 +4,7 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { allMeanings } from '@/lib/book'
 import { useOutbox, waitingText } from '@/lib/outbox'
-import { keepPlace, keptPlaceIn, useMarkKnown, useUnlearnedWords, wordsAtATime, type UnlearnedWord } from './known-words'
+import { keepPlace, keepUnlearnedWords, keptPlaceIn, useMarkKnown, useUnlearnedWords, wordsAtATime, type UnlearnedWord } from './known-words'
 
 export function KnownWordsPage() {
   const words = useUnlearnedWords()
@@ -43,7 +43,9 @@ function Picker({ words }: { words: UnlearnedWord[] }) {
   function toggle({ id }: UnlearnedWord) {
     const { [id]: reviewId, ...others } = marked
     if (reviewId) unmark(id, reviewId)
-    setMarked(reviewId ? others : { ...marked, [id]: mark(id) })
+    const next = reviewId ? others : { ...marked, [id]: mark(id) }
+    setMarked(next)
+    keepUnlearnedWords(words.filter((word) => next[word.id] === undefined))
   }
 
   return (
