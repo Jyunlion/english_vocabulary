@@ -87,7 +87,6 @@
 - `pattern`：單字常接的介系詞，有 `phrase`、`meaning`、`text`、`translation`、`focus`（只有一個，就是正確的介系詞）、`wrong`（三個錯的介系詞）與可以省略的 `again`（答錯再問時換的第二句，答案相同），沒有就是 null。舊的離線資料沒有這個欄位。
 - `collocation`：單字常和哪個字一起用，格式和 `pattern` 相同，`focus` 是搭配的字。
 - `wordForm`：同一個字的詞性變化題，有 `text`、`translation`、`focus`（只有一個，就是答案）、`forms`（四個拼法，各有 `term`、`partOfSpeech`、`meaning`）、`reason`（為什麼用這個詞性）與可以省略的 `again`（答錯再問時換的第二句，欄位和第一句相同，選項共用 `forms`），沒有就是 null。舊的離線資料沒有這個欄位。
-- `collocation`：單字常和哪個字一起用，格式和 `pattern` 相同，`focus` 是搭配的字。
 - `nearSynonym`：和意思相近的單字差在哪，有 `difference`、`text`、`translation`、`focus`、可以省略的 `again`（答錯再問時換的第二句）與 `others`（同組其他字的 `headword`、`meaning`、`difference`），沒有就是 null；`text` 是空的代表這一組不出題。
 - `origin`：拆解的意思怎麼變成單字的意思，一句話，沒有就省略。
 - `mixUps`：拼法很像的單字怎麼分，每筆有 `tip` 與 `others`（`headword`、`meaning`）。同組其他字都還沒複習過時不附，沒有就省略。
@@ -146,5 +145,5 @@
 
 - 用章節與單字辨識單字，用標題辨識讀過的短文。包含設定、評分紀錄、自己的文章、記法、配對、記得的衍生字與字首字根、練習紀錄、用法題與閱讀題的作答、小考成績和自己收的字；不含書的內容與音檔。
 - 有單字還沒匯入或內容不正確時，整份不還原。
-- 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities`、`savedWords` 或 `examResults` 時，保留現有的；沒有考試日期（`targetOn`）或一週來幾天（`daysPerWeek`）時也一樣；沒有 `reviewsPerRound` 時還原成 40。
+- 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities`、`savedWords`、`examResults`、`useAnswers` 或 `readingAnswers` 時，保留現有的；沒有考試日期（`targetOn`）或一週來幾天（`daysPerWeek`）時也一樣；沒有 `reviewsPerRound` 時還原成 40。
 - 下載與還原都會記下日期。加上 `?automatic=true` 時不記，給裝置每週自動留一份用。
