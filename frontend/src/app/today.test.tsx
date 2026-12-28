@@ -196,11 +196,20 @@ test('the calendar tells what was learned on a day', async () => {
   await userEvent.click(screen.getByRole('button', { name: '8 日，練習 34 題，讀完 1 篇短文' }))
   expect(screen.getByRole('button', { name: '下個月' })).toBeDisabled()
   await userEvent.click(screen.getByRole('button', { name: '上個月' }))
-  expect(screen.getByRole('status')).toHaveTextContent('這個月來了 1 天，學了 4 個新單字，另外挑出早就會的 3 個。')
+  expect(screen.getByRole('status')).toHaveTextContent('2 月來了 1 天，學了 4 個新單字，另外挑出早就會的 3 個。')
   expect(screen.getByRole('button', { name: '上個月' })).toBeDisabled()
   expect(screen.getByRole('link', { name: /re-.*新學 6 個/ })).toHaveAttribute('href', '/book/3')
   await userEvent.click(screen.getByRole('link', { name: '練習這 1 個' }))
   expect(await screen.findByRole('link', { name: '離開，進度已保留' })).toHaveAttribute('href', '/calendar')
+})
+
+test('the calendar opens at the last month with records, so the first of a month is not empty', async () => {
+  replies['GET /api/history'] = [{ status: 200, body: { today: '2027-01-01', days: [{ date: '2026-12-31', learned: 10, reviewed: 0 }] } }]
+  open('/calendar')
+  expect(await screen.findByRole('heading', { name: '2026 年 12 月' })).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('12 月來了 1 天，學了 10 個新單字。')
+  await userEvent.click(screen.getByRole('button', { name: '下個月' }))
+  expect(screen.getByRole('status')).toHaveTextContent('這個月還沒有紀錄。')
 })
 
 test('a phone is told how to keep the site on its home screen until that is turned down', async () => {
