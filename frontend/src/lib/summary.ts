@@ -259,8 +259,14 @@ export function isSlowedByReviews({ newPerDay, daysToFinish, notIntroduced, days
   return newPerDay > 0 && (daysToFinish * daysPerWeek) / everyDay > (notIntroduced / newPerDay) * noticeablyLater
 }
 
-export function describeReturn({ days, reviewsDue, reviewsInRound, reviewedToday, introducedToday }: Summary) {
-  if (reviewsInRound === 0 || reviewsDue !== reviewsInRound || reviewedToday + introducedToday > 0 || days.at(-2)?.active !== false) return null
+const longBreak = 7
+
+export function describeReturn({ days, learnedCount, reviewsDue, reviewsInRound, reviewedToday, introducedToday }: Summary) {
+  if (reviewsInRound === 0 || reviewedToday + introducedToday > 0 || days.at(-2)?.active !== false) return null
+  if (reviewsDue > reviewsInRound) {
+    const hasBeenAway = days.slice(-1 - longBreak).every(({ active }) => !active)
+    return `${hasBeenAway ? `隔了一陣子也沒關係，學過的 ${learnedCount} 個都還留著。` : ''}先做五分鐘也有用。`
+  }
   return `${days.at(-3)?.active ? '昨天' : '沒來那幾天'}的複習都排在今天，做完就跟上了。最容易忘的排在前面，先做五分鐘也有用。`
 }
 
