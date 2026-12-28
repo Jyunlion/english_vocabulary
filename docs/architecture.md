@@ -75,7 +75,7 @@ erDiagram
 | `book` | `new_sentences` | 練習用的新句子 |
 | `book` | `word_forms`、`word_patterns`、`word_collocations` | 詞性變化題、單字常接的介系詞、常一起用的字 |
 | `book` | `near_synonyms`、`mix_ups` | 意思相近的單字、拼法很像的單字怎麼分；同一組的 `group_number` 相同 |
-| `book` | `word_origins` | 拆解的意思怎麼變成單字的意思 |
+| `book` | `word_origins`、`word_usage_notes` | 拆解的意思怎麼變成單字的意思、語氣和場合的提醒 |
 | `book` | `glosses` | 常用字的簡單意思 |
 | `book` | `word_frequencies` | 常見字與少見字 |
 | `book` | `last_import` | 只有一列，單字檔上次全部傳完的時間，和最後一次有檔案傳上來的時間；後者比較晚代表沒有傳完 |
@@ -94,7 +94,7 @@ erDiagram
 - `words.detail` 是 JSONB，放音標、構詞、意義、例句與音檔起訖秒數。它們永遠跟著單字一起讀寫，不單獨查詢，所以不拆表。`readings.paragraphs`、`readings.questions`（閱讀測驗題）與 `readings.gaps`（段落填空），後兩者預設空陣列，也是同樣的理由。
 - `cards` 有資料列代表已經看過，`last_reviewed_on` 有值才算學過；`already_known` 是自己說早就會的，不佔每天的新單字個數。
 - 音檔和頁面圖片用 `bytea`。音檔的雜湊由資料庫計算，用來略過沒變動的上傳和當作 ETag。
-- `affixes`、`new_sentences`、`word_patterns`、`word_collocations`、`word_forms`、`near_synonyms`、`mix_ups`、`word_origins`、`word_frequencies` 和 `remembered_terms` 用拼法對應單字或章節，不設外鍵，所以匯入先後沒有關係，重新匯入也不受影響。`remembered_terms` 的主鍵前面加 `affix:` 代表字首字根，加 `beyond:` 代表書外的字。
+- `affixes`、`new_sentences`、`word_patterns`、`word_collocations`、`word_forms`、`near_synonyms`、`mix_ups`、`word_origins`、`word_usage_notes`、`word_frequencies` 和 `remembered_terms` 用拼法對應單字或章節，不設外鍵，所以匯入先後沒有關係，重新匯入也不受影響。`remembered_terms` 的主鍵前面加 `affix:` 代表字首字根，加 `beyond:` 代表書外的字。
 - `word_pairs` 小的 id 放前面，同一對只存一筆。
 
 ## 資料庫規範

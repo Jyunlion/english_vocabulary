@@ -92,6 +92,7 @@
 - `wordForm`：同一個字的詞性變化題，有 `text`、`translation`、`focus`（只有一個，就是答案）、`forms`（四個拼法，各有 `term`、`partOfSpeech`、`meaning`）、`reason`（為什麼用這個詞性）與可以省略的 `again`（答錯再問時換的第二句，欄位和第一句相同，選項共用 `forms`），沒有就是 null。舊的離線資料沒有這個欄位。
 - `nearSynonym`：和意思相近的單字差在哪，有 `difference`、`text`、`translation`、`focus`、可以省略的 `again`（答錯再問時換的第二句）與 `others`（同組其他字的 `headword`、`meaning`、`difference`），沒有就是 null；`text` 是空的代表這一組不出題。
 - `origin`：拆解的意思怎麼變成單字的意思，一句話，沒有就省略。
+- `usageNote`：語氣和場合的提醒，例如很正式、會冒犯人，一句話，沒有就省略。
 - `mixUps`：拼法很像的單字怎麼分，每筆有 `tip` 與 `others`（`headword`、`meaning`）。同組其他字都還沒複習過時不附，沒有就省略。
 - `related` 缺中文意思時（書上的同義字），用 `glosses` 補上。
 - 構詞的 `translation` 是自己寫的中文意思，可以省略；沒有的話畫面只顯示英文。
@@ -138,6 +139,7 @@
 | `wordForms` | 同一個字的詞性變化，每個單字最多一題。`forms` 剛好 4 個、拼法都不同，`focus` 要是其中一個，`reason` 必填；有 `again` 時規則相同 | 整份取代 |
 | `nearSynonyms` | 意思相近的單字，每組 `words` 有 2 到 4 個，每個有 `headword`、`difference`、`text`、`translation` 與 `focus`（只有一個，就是單字本身），可以再有 `again`（答錯再問時換的第二句，欄位和第一句相同）。句子裡常常換哪個都對的一組，整組只寫 `headword` 和 `difference`，不出題。一個單字最多在一組裡 | 整份取代 |
 | `origins` | 拆解的意思怎麼變成單字的意思，每筆有 `headword` 與 `text`，每個單字最多一句 | 整份取代 |
+| `usageNotes` | 語氣和場合的提醒，格式與規則同 `origins` | 整份取代 |
 | `mixUps` | 拼法很像的單字怎麼分，每筆有 `headwords`（2 到 4 個）與 `tip`。同一個單字可以在好幾筆裡 | 整份取代 |
 | `glosses` | 常用字的簡單意思，字一律小寫 | 整份取代 |
 | `frequencies` | 單字的常見程度，`level` 是 `common` 或 `rare`，其他不列 | 整份取代 |

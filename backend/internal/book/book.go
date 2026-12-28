@@ -68,6 +68,7 @@ type Word struct {
 	NearSynonym  *NearSynonym    `json:"nearSynonym"`
 	MixUps       []MixUp         `json:"mixUps,omitempty"`
 	Origin       string          `json:"origin,omitempty"`
+	UsageNote    string          `json:"usageNote,omitempty"`
 	OwnSentences []StorySentence `json:"ownSentences"`
 	Detail
 }

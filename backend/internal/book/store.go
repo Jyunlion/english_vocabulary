@@ -67,8 +67,11 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 		if err := importMixUps(ctx, tx, file.MixUps); err != nil {
 			return fmt.Errorf("mix-ups: %w", err)
 		}
-		if err := importOrigins(ctx, tx, file.Origins); err != nil {
+		if err := importWordTexts(ctx, tx, originTable, file.Origins); err != nil {
 			return fmt.Errorf("word origins: %w", err)
+		}
+		if err := importWordTexts(ctx, tx, usageNoteTable, file.UsageNotes); err != nil {
+			return fmt.Errorf("usage notes: %w", err)
 		}
 		if err := importGlosses(ctx, tx, file.Glosses); err != nil {
 			return fmt.Errorf("glosses: %w", err)
@@ -168,7 +171,7 @@ func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 	additions := []concurrent.Task{}
 	for _, add := range []func(context.Context, []Word) error{
 		s.addStorySentences, s.addOwnSentences, s.addNewSentences, s.addPatterns, s.addWordForms,
-		s.addNearSynonyms, s.addMixUps, s.addOrigins, s.addFrequencies, s.addRelatedMeanings,
+		s.addNearSynonyms, s.addMixUps, s.addOrigins, s.addUsageNotes, s.addFrequencies, s.addRelatedMeanings,
 	} {
 		additions = append(additions, func(ctx context.Context) error { return add(ctx, words) })
 	}

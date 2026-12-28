@@ -20,7 +20,8 @@ type ImportFile struct {
 	WordForms    []ImportWordForm     `json:"wordForms"`
 	NearSynonyms []ImportNearSynonyms `json:"nearSynonyms"`
 	MixUps       []ImportMixUp        `json:"mixUps"`
-	Origins      []ImportOrigin       `json:"origins"`
+	Origins      []ImportWordText     `json:"origins"`
+	UsageNotes   []ImportWordText     `json:"usageNotes"`
 	Glosses      []Gloss              `json:"glosses"`
 	Frequencies  []ImportFrequency    `json:"frequencies"`
 }
@@ -66,7 +67,7 @@ func (f ImportFile) WordCount() int {
 }
 
 func (f ImportFile) validate() error {
-	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 && len(f.Guides) == 0 && len(f.Sentences) == 0 && len(f.Patterns) == 0 && len(f.Collocations) == 0 && len(f.WordForms) == 0 && len(f.NearSynonyms) == 0 && len(f.MixUps) == 0 && len(f.Origins) == 0 && len(f.Glosses) == 0 && len(f.Frequencies) == 0 {
+	if len(f.Sections) == 0 && len(f.Readings) == 0 && len(f.Affixes) == 0 && len(f.Guides) == 0 && len(f.Sentences) == 0 && len(f.Patterns) == 0 && len(f.Collocations) == 0 && len(f.WordForms) == 0 && len(f.NearSynonyms) == 0 && len(f.MixUps) == 0 && len(f.Origins) == 0 && len(f.UsageNotes) == 0 && len(f.Glosses) == 0 && len(f.Frequencies) == 0 {
 		return errors.New("content has no sections, readings, affixes, guides, sentences, patterns, collocations, word forms, near synonyms, glosses or frequencies")
 	}
 	var problems []error
@@ -147,6 +148,11 @@ func (f ImportFile) validate() error {
 	for number, origin := range f.Origins {
 		if err := origin.validate(); err != nil {
 			problems = append(problems, fmt.Errorf("word origin %d: %w", number+1, err))
+		}
+	}
+	for number, note := range f.UsageNotes {
+		if err := note.validate(); err != nil {
+			problems = append(problems, fmt.Errorf("usage note %d: %w", number+1, err))
 		}
 	}
 	seenGlosses := map[string]bool{}
