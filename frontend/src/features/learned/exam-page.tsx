@@ -17,7 +17,7 @@ import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useReviewTomorrow } from './api'
 import { TranslationOnDemand } from '@/components/word/translation-on-demand'
 import { dayLabel } from './day-label'
-import { choose, drawQuestions, examSize, gainOverLast, goTo, keepExam, keptExam, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type Question } from './exam'
+import { choose, drawQuestions, examSize, gainOverLast, goTo, isFarBelow, keepExam, keptExam, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type Question } from './exam'
 import { useExamResults, useExamWords, useSubmitExam } from './exam-api'
 import { forgetPractice } from './kept-practice'
 
@@ -280,6 +280,9 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
   const right = answers.filter(({ isRight }) => isRight)
   const wrong = answers.filter(({ isRight }) => !isRight)
   const remembered = rememberedBetween(right.length, exam)
+  const { data: summary } = useSummary()
+  const firmCount = summary?.firmCount ?? 0
+  const expectsMore = summary !== undefined && remembered !== null && isFarBelow(remembered.most / (exam.learnedCount ?? 1), summary)
   const review = useReviewTomorrow(onScheduled)
   const position = results.findIndex(({ id }) => id === exam.id)
   const gain = position < 0 ? null : gainOverLast(results.slice(position))
@@ -294,6 +297,11 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
         {remembered && (
           <p className="mt-3">
             只考 {answers.length} 題抓不準，學過的 {exam.learnedCount} 個大約記得 {remembered.fewest} 到 {remembered.most} 個。
+          </p>
+        )}
+        {expectsMore && (
+          <p className="mt-3">
+            「已經記牢」寫 {firmCount} 個，比這次考的多，因為那是照你每次按的推算的。不太確定卻按「想起來了」時就會算得太多，之後沒把握的按「忘了」會更準。
           </p>
         )}
         {wrong.length > 0 && (

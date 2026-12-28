@@ -1,3 +1,4 @@
+import type { Summary } from '@/lib/summary'
 import type { StudiedWord } from '@/features/book/api'
 import { allMeanings, type Option, type Word } from '@/lib/book'
 import { keep, kept } from '@/lib/kept-today'
@@ -91,6 +92,12 @@ export function rememberedBetween(correct: number, { questions, learnedCount = 0
   const highest = Math.floor((learnedCount - (total - correct)) / step) * step
   const [fewest, most] = [words(share - error), Math.min(highest, words(share + error))]
   return fewest > 0 && fewest < most ? { fewest, most } : null
+}
+
+const clearlyFewer = 0.1
+
+export function isFarBelow(share: number, { firmCount, learnedCount }: Pick<Summary, 'firmCount' | 'learnedCount'>) {
+  return share + clearlyFewer < firmCount / learnedCount
 }
 
 export function missedWordIds(exam: Exam | null) {
