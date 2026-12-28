@@ -3,7 +3,7 @@ import { isUseClue } from './missed-uses'
 import { useSyncedUses } from './synced-uses'
 import { allStandings, describeScore, usePaths } from './use-results'
 
-const fewestShown = 3
+const fewestShown = 1
 
 export function UseStandings({ className }: { className?: string }) {
   useSyncedUses()
@@ -11,7 +11,7 @@ export function UseStandings({ className }: { className?: string }) {
   if (standings.length === 0) return null
   return (
     <div className={className}>
-      <p>各種題目最近第一次就答對的：</p>
+      <p>各種題目第一次就答對的：</p>
       <ul>
         {standings.map((standing) => (
           <li key={standing.clue} className="tabular-nums">

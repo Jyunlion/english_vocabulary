@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ReadingTitle } from './api'
-import { afterPassing, awaitedEpisode, missedPassage, nextFromWork, nextStory, scoredExercisesIn, splitByKind, storiesNamed, storySharedBy, suggestedStories } from './stories'
+import { afterPassing, awaitedEpisode, missedPassage, nextFromWork, nextStory, scoredExercisesIn, splitByKind, storiesLike, storiesNamed, storySharedBy, suggestedStories } from './stories'
 
 function story(id: number, page: number, finished = false): ReadingTitle {
   return { id, page, finished, title: `Story ${id}`, translation: '', extra: true, own: false }
@@ -95,6 +95,13 @@ test('the next letter or notice is the latest unread one within what was learned
   const readings = [notice(1, 2), notice(2, 5), notice(3, 6, true), notice(4, 9), { ...story(5, 6), translation: '小狗（簡單）' }]
   expect(nextFromWork(readings, 6)?.id).toBe(2)
   expect(nextFromWork(readings, 1)).toBeUndefined()
+})
+
+test('after a letter or notice, another one comes before the other stories', () => {
+  const notice = { ...story(1, 2), translation: '停水（公告）' }
+  const others = [story(2, 5), { ...story(3, 4), translation: '搬家（內部信）' }]
+  expect(storiesLike(notice, others).map(({ id }) => id)).toEqual([3, 2])
+  expect(storiesLike(story(4, 1), others).map(({ id }) => id)).toEqual([2, 3])
 })
 
 test('a story lists its exercises with how many were right the first time', () => {

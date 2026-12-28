@@ -109,6 +109,10 @@ export function storySharedBy(words: Pick<Word, 'headword' | 'story' | 'storyIds
   return best && best.headwords.length >= fewestShared ? best : null
 }
 
+export function storiesLike(finished: ReadingTitle, stories: ReadingTitle[]) {
+  return isFromWork(finished) ? stories.toSorted((a, b) => Number(isFromWork(b)) - Number(isFromWork(a))) : stories
+}
+
 export function nextStory(stories: ReadingTitle[], passed: number[]) {
   return stories.find(({ id }) => !passed.includes(id)) ?? stories[0]
 }

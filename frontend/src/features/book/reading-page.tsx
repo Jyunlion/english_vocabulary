@@ -23,7 +23,7 @@ import { fromLearned, fromQuestions, fromStudy, fromToday, useMarkFinished, useR
 import { rememberStarted, savedPlace, savePlace } from './reading-place'
 import { ForgottenWords } from './forgotten-words'
 import { AwaitedEpisode } from './awaited-episode'
-import { episodeBefore, episodeOf, isEpisode, nextStory, passedStories, suggestedStories } from './stories'
+import { episodeBefore, episodeOf, isEpisode, nextStory, passedStories, storiesLike, suggestedStories } from './stories'
 import { savedIn, useSavedWords, waitingWords } from './saved-words'
 import { LookupText } from './lookup-text'
 import { WordLookup, type Tapped } from './word-lookup'
@@ -234,7 +234,7 @@ function FinishReading({ reading, onLookup, onFinished }: { reading: Reading; on
         </div>
         {stuck && <p className="mt-2">現在連不上網站，紀錄先存在這台裝置，連上後會自動儲存。</p>}
         <ForgottenWords readingId={reading.id} title="再看一眼這兩週忘過的：" onLookup={onLookup} withMeanings className="mt-4" />
-        {isEpisode(reading) && <NextStory isAfterEpisode />}
+        {isEpisode(reading) && <NextStory after={reading} />}
         <div className="mt-6 flex flex-wrap gap-3">
           <WordPracticeLink reading={reading} />
           <QuestionsLink reading={reading} />
@@ -244,7 +244,7 @@ function FinishReading({ reading, onLookup, onFinished }: { reading: Reading; on
             <Link to="/">回今天</Link>
           </Button>
         </div>
-        {!isEpisode(reading) && <NextStory />}
+        {!isEpisode(reading) && <NextStory after={reading} />}
       </div>
     )
   }
@@ -338,11 +338,12 @@ function PreviousEpisode({ episode }: { episode: ReadingTitle }) {
   )
 }
 
-function NextStory({ isAfterEpisode = false }: { isAfterEpisode?: boolean }) {
+function NextStory({ after }: { after: Reading }) {
+  const isAfterEpisode = isEpisode(after)
   const { data: readings = [] } = useReadings()
   const { data: summary } = useSummary()
   if (!summary) return null
-  const next = nextStory(suggestedStories(readings, summary), passedStories())
+  const next = nextStory(storiesLike(after, suggestedStories(readings, summary)), passedStories())
   return (
     <>
       {isAfterEpisode && <AwaitedEpisode readings={readings} learnedThroughPage={summary.learnedThroughPage} className="mt-6 text-lg" />}
