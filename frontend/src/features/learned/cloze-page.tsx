@@ -67,7 +67,8 @@ function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) 
     return (
       <div className="px-5 py-6">
         <LeaveLink to={leaveTo} />
-        <p className="mt-6 text-lg">這篇裡學過的單字還湊不出 {material.fewest} 格。再多學幾個就可以做。</p>
+        <h1 className="mt-6 text-3xl font-bold">文意選填</h1>
+        <p className="mt-3 text-lg">這篇裡學過的單字還湊不出 {material.fewest} 格。再多學幾個就可以做。</p>
       </div>
     )
   }
