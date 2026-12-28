@@ -47,6 +47,8 @@ test('the days left say whether the book can be finished', () => {
   expect(describeTimeLeft(plan, '2027-03-31')).toBe('離 2027/3/31 還有 386 天，照這樣學得完整本。')
   expect(describeTimeLeft(plan, '')).toBeNull()
   expect(describeTimeLeft(plan, plan.date)).toBeNull()
+  expect(describeTimeLeft(plan, '2026-03-08')).toMatch(/^3\/8 過了。/)
+  expect(describeTimeLeft(plan, '2026-02-01')).toBeNull()
 })
 
 test('says so when no change is enough', () => {
