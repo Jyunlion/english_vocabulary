@@ -20,7 +20,7 @@
 - 維運與品質：備份、安全、測試、文件
 
 ## 需求清單
-#1 到 #634 都已結案（#585 到 #634 見第 69 到 76 輪試用與 PR 283 到 305），下表只列還沒做的。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
+#1 到 #636 都已結案（#585 到 #636 見第 69 到 76 輪試用與 PR 283 到 306），下表只列還沒做的。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
 - [#1 到 #239](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#需求清單)
 - [#240 到 #287](https://github.com/Jyunlion/english_vocabulary/blob/31c824c2755842c81878a41229669c5a1b6a6d6f/docs/autopilot.md#需求清單)（#281、#285 到 #287 在 [PR 156](https://github.com/Jyunlion/english_vocabulary/pull/156) 完成）
@@ -30,8 +30,10 @@
 
 | # | 類別 | 類型 | 需求 | 價值 | 成本 | 狀態 | PR |
 |---|------|------|------|------|------|------|----|
-| 635 | 書的內容 | 內容 | 身為準備多益的人，我要剩下 71 篇長文也有段落填空 | 高 | 高 | 進行中 | `feat/passage-gaps-in-long-stories` |
-| 636 | 手機與上線 | 效能 | 身為每天用手機打開的人，我不要每天重新下載沒變的 1.8 MB 內容 | 中 | 中 | 進行中 | `feat/passage-gaps-in-long-stories` |
+| 637 | 學習體驗 | 修正 | 身為幾乎天天來的人，我要看懂為什麼兩個學完日期差兩個月 | 高 | 低 | 進行中 | `feat/clearer-finish-date` |
+| 638 | 學習體驗 | 修正 | 身為怕按錯的人，我要知道「明天考我」按下去會怎樣，記牢的個數為什麼變少 | 中 | 低 | 進行中 | `feat/clearer-finish-date` |
+| 639 | 學習體驗 | 修正 | 身為把字調到最大的人，我要看得到全部選項，排版不擠在一起 | 中 | 低 | 進行中 | `feat/clearer-finish-date` |
+| 640 | 書的內容 | 內容 | 身為準備多益的人，我要更多常考的單字有詞性題 | 中 | 高 | 等待中 | |
 
 ### 評估後不做的
 再想到同樣的點子時，先看當時的理由。
@@ -89,7 +91,7 @@
 | 2026-12-24 到 12-25 | 第三次自主開發：#240 到 #401，PR 144 到 192 | 2026-12-25 上線（[PR 193](https://github.com/Jyunlion/english_vocabulary/pull/193)） |
 | 2026-12-25 | 第四次自主開發：#402 到 #490，PR 194 到 224 | 第 51 到 72 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
 | 2026-12-26 | 第五次自主開發：#491 到 #587，PR 225 到 276 | 第 73 到 105 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
-| 2026-12-28 | 第六次自主開發：第 106 到 128 批，#585 到 #634，PR 283 到 305 | 還沒上線；[PR 283](https://github.com/Jyunlion/english_vocabulary/pull/283)：挑出早就會的單字、首頁說明、學完日期估算；[PR 284](https://github.com/Jyunlion/english_vocabulary/pull/284)：早就會的不混進最近學的；[PR 285](https://github.com/Jyunlion/english_vocabulary/pull/285)：挑字時常見字在前；[PR 286](https://github.com/Jyunlion/english_vocabulary/pull/286)：確認早就會的字時說明原因；[PR 288](https://github.com/Jyunlion/english_vocabulary/pull/288)：沒有網路也能挑早就會的；[PR 289](https://github.com/Jyunlion/english_vocabulary/pull/289)：學完日期、猜書外的字、小考個數前後一致；[PR 293](https://github.com/Jyunlion/english_vocabulary/pull/293)：全書與短文單字更快；[PR 294](https://github.com/Jyunlion/english_vocabulary/pull/294)：小考個數一致、考試計畫的說明、填空數字鍵；[PR 295](https://github.com/Jyunlion/english_vocabulary/pull/295)：多 357 個字查得到意思、月初的學習紀錄；[PR 296](https://github.com/Jyunlion/english_vocabulary/pull/296)：停很久才回來、考試日期過了的說明；[PR 297](https://github.com/Jyunlion/english_vocabulary/pull/297)：學到一半跨過凌晨 4 點；[PR 298](https://github.com/Jyunlion/english_vocabulary/pull/298)：各頁個數與無障礙自動檢查；[PR 299](https://github.com/Jyunlion/english_vocabulary/pull/299)、[PR 300](https://github.com/Jyunlion/english_vocabulary/pull/300)：再 292 個單字有搭配題；[PR 301](https://github.com/Jyunlion/english_vocabulary/pull/301)、[PR 302](https://github.com/Jyunlion/english_vocabulary/pull/302)：再 137 個單字有詞性題；[PR 303](https://github.com/Jyunlion/english_vocabulary/pull/303)：再 39 篇短文有段落填空；[PR 304](https://github.com/Jyunlion/english_vocabulary/pull/304)：做完當天先重做答錯的、考前先出考試題型；[PR 305](https://github.com/Jyunlion/english_vocabulary/pull/305)：用法題的成績和之前比、選搭配的選項更難分辨 |
+| 2026-12-28 | 第六次自主開發：第 106 到 129 批，#585 到 #636，PR 283 到 306 | 還沒上線；[PR 283](https://github.com/Jyunlion/english_vocabulary/pull/283)：挑出早就會的單字、首頁說明、學完日期估算；[PR 284](https://github.com/Jyunlion/english_vocabulary/pull/284)：早就會的不混進最近學的；[PR 285](https://github.com/Jyunlion/english_vocabulary/pull/285)：挑字時常見字在前；[PR 286](https://github.com/Jyunlion/english_vocabulary/pull/286)：確認早就會的字時說明原因；[PR 288](https://github.com/Jyunlion/english_vocabulary/pull/288)：沒有網路也能挑早就會的；[PR 289](https://github.com/Jyunlion/english_vocabulary/pull/289)：學完日期、猜書外的字、小考個數前後一致；[PR 293](https://github.com/Jyunlion/english_vocabulary/pull/293)：全書與短文單字更快；[PR 294](https://github.com/Jyunlion/english_vocabulary/pull/294)：小考個數一致、考試計畫的說明、填空數字鍵；[PR 295](https://github.com/Jyunlion/english_vocabulary/pull/295)：多 357 個字查得到意思、月初的學習紀錄；[PR 296](https://github.com/Jyunlion/english_vocabulary/pull/296)：停很久才回來、考試日期過了的說明；[PR 297](https://github.com/Jyunlion/english_vocabulary/pull/297)：學到一半跨過凌晨 4 點；[PR 298](https://github.com/Jyunlion/english_vocabulary/pull/298)：各頁個數與無障礙自動檢查；[PR 299](https://github.com/Jyunlion/english_vocabulary/pull/299)、[PR 300](https://github.com/Jyunlion/english_vocabulary/pull/300)：再 292 個單字有搭配題；[PR 301](https://github.com/Jyunlion/english_vocabulary/pull/301)、[PR 302](https://github.com/Jyunlion/english_vocabulary/pull/302)：再 137 個單字有詞性題；[PR 303](https://github.com/Jyunlion/english_vocabulary/pull/303)：再 39 篇短文有段落填空；[PR 304](https://github.com/Jyunlion/english_vocabulary/pull/304)：做完當天先重做答錯的、考前先出考試題型；[PR 305](https://github.com/Jyunlion/english_vocabulary/pull/305)：用法題的成績和之前比、選搭配的選項更難分辨；[PR 306](https://github.com/Jyunlion/english_vocabulary/pull/306)：剩下的長文有段落填空、每天少下載 1.8 MB |
 
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
