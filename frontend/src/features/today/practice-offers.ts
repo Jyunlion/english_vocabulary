@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
 import { useAffixes, useReadings } from '@/features/book/api'
-import { episodeOf, exercisesIn, missedPassage, nextEpisode, nextFromWork } from '@/features/book/stories'
+import { episodeOf, exercisesIn, isDialogue, missedPassage, nextEpisode, nextFromWork } from '@/features/book/stories'
 import { startedReading } from '@/features/book/reading-place'
 import { useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { affixRound } from '@/features/learned/affix-practice'
@@ -114,10 +114,9 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
 
   const isPreparing = isPreparingExam({ date, targetDate })
   const isLetterDay = Number(date.slice(-2)) % daysBetweenLetters === 0
-  const letterExercises = letter && exercisesIn(letter)
   const working = letter !== undefined && letter.id !== startedReading() && {
     name: 'work-reading',
-    lead: `英文考試常考的信件、公告和對話：「${letter.translation}」${letterExercises ? `，讀完可以做${letterExercises}` : ''}。`,
+    lead: letterLead(letter),
     action: '讀這一篇',
     to: `/readings/${letter.id}`,
   }
@@ -198,4 +197,11 @@ function onPass(update: () => void) {
 export function usePassedOffers() {
   useSyncExternalStore(onPass, () => localStorage.getItem(storageKey))
   return passedOffers()
+}
+
+export function letterLead(letter: Parameters<typeof exercisesIn>[0] & Parameters<typeof isDialogue>[0]) {
+  const exercises = exercisesIn(letter)
+  const afterwards = exercises ? `，讀完可以做${exercises}` : ''
+  const byEar = isDialogue(letter) ? '方便開聲音的話，打開後按「先不看，用聽的」，每個人的聲音不一樣。' : ''
+  return `英文考試常考的信件、公告和對話：「${letter.translation}」${afterwards}。${byEar}`
 }
