@@ -3,7 +3,7 @@ export type PartKind = 'prefix' | 'root' | 'suffix'
 export type WordPart = { form: string; meaning: string; translation?: string; kind: PartKind }
 export type Sense = { partOfSpeech: string; meaning: string }
 export type Related = Sense & { relation: 'derivative' | 'synonym' | 'antonym'; term: string }
-export type Example = { text: string; translation: string; focus: string[] | null; audio: Clip | null }
+export type Example = { text: string; translation: string; focus: string[] | null; senses?: Record<string, string>; audio: Clip | null }
 
 export type AffixSample = { headword: string; parts: WordPart[]; senses: Sense[] }
 export type SameSpelling = { spelling: string; affix: string; meaning: string }
@@ -36,7 +36,7 @@ export type Word = {
   story: { readingId: number; title: string; text: string; focus: string[]; senses?: Record<string, string>; paragraphTranslation: string; isEpisode?: boolean } | null
   storyIds?: number[]
   frequency?: 'common' | 'rare' | ''
-  newSentence?: Pick<Example, 'text' | 'translation' | 'focus'> | null
+  newSentence?: Pick<Example, 'text' | 'translation' | 'focus' | 'senses'> | null
   pattern?: Pattern | null
   collocation?: Pattern | null
   wordForm?: WordForm | null
