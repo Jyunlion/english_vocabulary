@@ -96,7 +96,7 @@ export function Assignment({ summary }: { summary: Summary }) {
         )}
         {!started && summary.learnedCount > 0 && summary.reviewsDue + summary.toRecall === 0 && <p>今天沒有要複習的。{askedAgainLater}</p>}
         {recalledToday > 0 && <p>今天已經回想 {recalledToday} 個。</p>}
-        {summary.newInRound > 0 && <p>新單字{summary.reviewsInRound > reviewsBetweenNewWords && '穿插在複習之間，'}先看一遍，最後再回想一遍。</p>}
+        {summary.newInRound > 0 && <p>新單字{summary.reviewsInRound > reviewsBetweenNewWords && '穿插在複習之間，'}先看一遍，等一下再回想一遍。</p>}
       </div>
     </section>
   )

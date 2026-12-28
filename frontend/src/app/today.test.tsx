@@ -32,14 +32,14 @@ test('a growing backlog explains why there are fewer new words', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, newPerDay: 10, reviewsDue: 90, reviewsInRound: 30, newInRound: 5, newGoal: 5 } }]
   open('/')
   expect(await screen.findByText('等著複習的比較多，今天的新單字從 10 個減為 5 個。')).toBeInTheDocument()
-  expect(screen.getByText('新單字穿插在複習之間，先看一遍，最後再回想一遍。')).toBeInTheDocument()
+  expect(screen.getByText('新單字穿插在複習之間，先看一遍，等一下再回想一遍。')).toBeInTheDocument()
 })
 
 test('reviews beyond the finished round wait until the new words are done', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 7, reviewsInRound: 0, newInRound: 8, reviewedToday: 30 } }]
   open('/')
   expect(await screen.findByRole('heading', { name: '學 8 個新單字' })).toBeInTheDocument()
-  expect(screen.getByText('新單字先看一遍，最後再回想一遍。')).toBeInTheDocument()
+  expect(screen.getByText('新單字先看一遍，等一下再回想一遍。')).toBeInTheDocument()
   expect(screen.getByText('複習今天做滿一輪了。其他的之後幾天會輪到，不用一次補完。')).toBeInTheDocument()
 })
 
@@ -255,7 +255,7 @@ test('the finish dates of other settings can be compared', async () => {
   open('/')
   expect(await screen.findByText('每天新單字 10 個，每輪複習 40 個')).toBeInTheDocument()
   expect(requests.some(({ key }) => key.includes('finish-options'))).toBe(false)
-  await userEvent.click(await screen.findByText('調整每天的份'))
+  await userEvent.click(await screen.findByText('調整每天的份、填考試日期'))
   expect(await screen.findByRole('row', { name: '5 個 三年以上 13 分鐘' })).toBeInTheDocument()
   expect(screen.getByRole('row', { name: /10 個 2026 年 4 月中旬/ })).toHaveAttribute('aria-current', 'true')
   expect(screen.getByText(/每天學更多新單字，學完的時間也差不多/)).toBeInTheDocument()
@@ -270,7 +270,7 @@ test('a day to aim for shows how many words are learned before it', async () => 
   replies['GET /api/finish-options?daysPerWeek=7&target=2026-04-01'] = [{ status: 200, body }]
   replies['PUT /api/settings'] = [{ status: 204 }]
   open('/')
-  await userEvent.click(await screen.findByText('調整每天的份'))
+  await userEvent.click(await screen.findByText('調整每天的份、填考試日期'))
   fireEvent.change(await screen.findByLabelText('有考試或目標日期'), { target: { value: '2026-04-01' } })
   expect(await screen.findByRole('row', { name: /^20 個 整本學完/ })).toBeInTheDocument()
   expect(screen.getAllByRole('columnheader', { name: '4/1 前學過' })).toHaveLength(2)
@@ -296,7 +296,7 @@ test('the comparison starts from how often someone really came', async () => {
   replies['GET /api/finish-options?daysPerWeek=6'] = [{ status: 200, body }]
   replies['PUT /api/settings'] = [{ status: 204 }]
   open('/')
-  await userEvent.click(await screen.findByText('調整每天的份'))
+  await userEvent.click(await screen.findByText('調整每天的份、填考試日期'))
   expect(await screen.findByRole('option', { name: '照最近這樣（56 天來 34 天）' })).toHaveProperty('selected', true)
   expect(await screen.findAllByRole('columnheader', { name: '學完（照最近來的天數）' })).toHaveLength(2)
   await userEvent.selectOptions(screen.getByLabelText('我打算'), '一週來 6 天')
