@@ -4,8 +4,8 @@ import { api } from '@/lib/api'
 
 export type LastImport = { glossCount: number; importedAt: string | null; unfinished?: boolean }
 
-const contentRevisedAt = '2026-12-28T08:44:00Z'
-export const contentNews = ['再 244 個單字有一句說明，講拆開的部分怎麼變成這個意思，前面幾章補得最多', '連載小說前面排得比較密，剛開始學的兩週，一兩天就有下一集', '再 357 個字查得到意思，例如 currently、quarterly']
+const contentRevisedAt = '2026-12-28T09:32:00Z'
+export const contentNews = ['再 198 個常用的單字有搭配題可以練，例如 ancient、survive、annual', '再 244 個單字有一句說明，講拆開的部分怎麼變成這個意思，前面幾章補得最多', '連載小說前面排得比較密，剛開始學的兩週，一兩天就有下一集', '再 357 個字查得到意思，例如 currently、quarterly']
 const storageKey = 'content-revision-seen'
 
 function rememberSeen() {
