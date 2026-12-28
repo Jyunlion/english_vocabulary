@@ -407,7 +407,7 @@ func (s *Store) markUnsure(ctx context.Context, wordIDs []int64, today time.Time
 		for _, c := range cards {
 			unsure := c.after(Forgot, today)
 			batch.Queue(`
-				UPDATE cards SET due_on = $2, stability = $3, difficulty = $4, last_reviewed_on = $5, already_known = false
+				UPDATE cards SET due_on = $2, stability = $3, difficulty = $4, last_reviewed_on = $5
 				WHERE word_id = $1`, c.WordID, tomorrow, unsure.Stability, unsure.Difficulty, today)
 		}
 		return tx.SendBatch(ctx, batch).Close()

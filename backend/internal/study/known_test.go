@@ -91,14 +91,21 @@ func TestAKnownWordCanBeTakenBackOrQuestioned(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if got := f.standing(doubted.Headword); got.Known || *got.DueInDays != 1 {
+	if got := f.standing(doubted.Headword); !got.Known || *got.DueInDays != 1 {
 		t.Fatalf("got %+v", got)
+	}
+	if history, err := f.service.History(ctx); err != nil || history.Days[0].Learned != 0 || history.Days[0].Known != 1 {
+		t.Fatalf("got %+v, %v after doubting a known word", history, err)
 	}
 	f.now = f.now.AddDate(0, 0, 1)
 	for _, item := range f.queue() {
-		if item.Word.ID == doubted.ID && (item.Next.Recalled < 2 || item.Next.Recalled > 10) {
-			t.Fatalf("comes back after %d days", item.Next.Recalled)
+		if item.Word.ID == doubted.ID && (!item.ConfirmsKnown || item.Next.Recalled < 2 || item.Next.Recalled > 10) {
+			t.Fatalf("got %+v", item)
 		}
+	}
+	f.review(doubted.ID, study.Forgot)
+	if got := f.standing(doubted.Headword); got.Known {
+		t.Fatalf("got %+v after it was forgotten", got)
 	}
 }
 
