@@ -5,48 +5,61 @@ import { WordDetail } from '@/components/word/word-detail'
 import { WordFrequency } from '@/components/word/word-frequency'
 import { WordParts } from '@/components/word/word-parts'
 import { allMeanings, relationLabel, type Related } from '@/lib/book'
+import { sensesOf } from '@/lib/sense-here'
 import type { useClipPlayer } from '@/lib/use-clip-player'
 import type { StudiedWord } from './api'
 import { standingLabel } from './standing'
 import { WordStanding } from './word-standing'
 
-type WordItemProps = { word: StudiedWord; affix?: string; note?: string; showsPage?: boolean; via?: Related | null; player: ReturnType<typeof useClipPlayer> }
+type WordItemProps = { word: StudiedWord; here?: string | null; affix?: string; note?: string; showsPage?: boolean; via?: Related | null; player: ReturnType<typeof useClipPlayer> }
 
 function isLetter(affix: string) {
   return affix.length === 1
 }
 
-export function WordItem({ word, affix, note, showsPage, via, player }: WordItemProps) {
+function otherMeanings({ senses }: StudiedWord, here: string) {
+  return sensesOf(allMeanings(senses))
+    .filter((sense) => sense !== here)
+    .join('；')
+}
+
+export function WordItem({ word, here, affix, note, showsPage, via, player }: WordItemProps) {
   return (
-    <KeptDetails name={`word ${word.id}`} className="group">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="min-w-0 flex-[1_1_8rem]">
-            <span lang="en" className="block text-xl font-bold break-words">
-              {word.headword}
+    <KeptDetails
+      name={`word ${word.id}`}
+      className="group"
+      summary={
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="max-w-full min-w-min flex-[1_1_8rem]">
+              <span lang="en" className="block text-xl font-bold break-words">
+                {word.headword}
+              </span>
+              {via && (
+                <span className="mt-1 block">
+                  {relationLabel[via.relation]}{' '}
+                  <span lang="en" className="font-bold">
+                    {via.term}
+                  </span>{' '}
+                  {via.meaning}
+                </span>
+              )}
+              <span className="mt-1 line-clamp-2 text-muted-foreground group-open:hidden">
+                {here && <strong className="text-foreground">{here}</strong>}
+                {here ? `，也有「${otherMeanings(word, here)}」的意思` : allMeanings(word.senses)}
+              </span>
             </span>
-            {via && (
-              <span className="mt-1 block">
-                {relationLabel[via.relation]}{' '}
-                <span lang="en" className="font-bold">
-                  {via.term}
-                </span>{' '}
-                {via.meaning}
+            {affix && !isLetter(affix) && (
+              <span lang="en" className="shrink-0 text-muted-foreground">
+                {affix}
               </span>
             )}
-            <span className="mt-1 line-clamp-2 text-muted-foreground group-open:hidden">
-              {allMeanings(word.senses)}
-            </span>
+            <span className="max-w-full shrink-0">{showsPage && `第 ${word.page} 頁，`}{note ?? standingLabel(word)}</span>
           </span>
-          {affix && !isLetter(affix) && (
-            <span lang="en" className="shrink-0 text-muted-foreground">
-              {affix}
-            </span>
-          )}
-          <span className="max-w-full shrink-0">{showsPage && `第 ${word.page} 頁，`}{note ?? standingLabel(word)}</span>
-        </span>
-        <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
-      </summary>
+          <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
+        </summary>
+      }
+    >
       <div className="space-y-6 pt-2 pb-8">
         <div className="flex flex-wrap items-center gap-1">
           <span className="text-lg">{word.pronunciations.map((ipa) => `[${ipa}]`).join(' ')}</span>

@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { readBackup, type BackupFile } from '@/lib/backup-file'
-import { deviceBackup } from '@/lib/device-backup'
+import { useSavedBackup } from '@/lib/device-backup'
 
 export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
   const queryClient = useQueryClient()
   const picker = useRef<HTMLInputElement>(null)
   const question = useRef<HTMLDivElement>(null)
-  const { data: automatic } = useQuery({ queryKey: ['device-backup'], queryFn: deviceBackup, networkMode: 'always' })
+  const { data: automatic } = useSavedBackup()
   const [backup, setBackup] = useState<BackupFile | null>(null)
   const [downloaded, setDownloaded] = useState(false)
   const [unreadable, setUnreadable] = useState(false)

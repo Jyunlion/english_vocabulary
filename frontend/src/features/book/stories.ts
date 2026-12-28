@@ -28,29 +28,71 @@ export function forgottenIn({ forgottenCount = 0 }: Pick<ReadingTitle, 'forgotte
   return forgottenCount >= fewestForgotten ? forgottenCount : 0
 }
 
-export function suggestedStories(readings: ReadingTitle[], { learnedThroughPage, learnedCount, date }: Pick<Summary, 'learnedThroughPage' | 'learnedCount' | 'date'>) {
-  const stories = readings.filter(({ extra, finished, page }) => extra && !finished && page <= learnedThroughPage).toSorted((a, b) => forgottenIn(b) - forgottenIn(a) || b.page - a.page || b.id - a.id)
-  if (learnedCount < fewestForLongStories) return stories.toSorted((a, b) => Number(isEasy(b)) - Number(isEasy(a)))
-  return isPreparingExam(date) ? stories.toSorted((a, b) => Number(isFromWork(b)) - Number(isFromWork(a))) : stories
+export function suggestedStories(readings: ReadingTitle[], { learnedThroughPage, learnedCount, ...plan }: Pick<Summary, 'learnedThroughPage' | 'learnedCount' | 'date' | 'targetDate'>) {
+  const stories = readings
+    .filter((story) => story.extra && !story.finished && story.page <= learnedThroughPage && !isEpisode(story))
+    .toSorted((a, b) => forgottenIn(b) - forgottenIn(a) || b.page - a.page || b.id - a.id)
+  const episode = nextEpisode(readings)
+  const comesFirst = learnedCount < fewestForLongStories ? isEasy : isPreparingExam(plan) ? isFromWork : () => false
+  return [...(episode && episode.page <= learnedThroughPage ? [episode] : []), ...stories.toSorted((a, b) => Number(comesFirst(b)) - Number(comesFirst(a)))]
 }
 
 const easyEnding = '（簡單）'
+export const serialTitle = '連載小說'
+const serialEnding = '（連載）'
 const workEnding = /（[^）]+）$/
+const episodeNumber = /(\d+)：/
 
 export function isEasy({ translation }: Pick<ReadingTitle, 'translation'>) {
   return translation.endsWith(easyEnding)
 }
 
 function isFromWork(story: ReadingTitle) {
-  return !isEasy(story) && workEnding.test(story.translation)
+  return !isEasy(story) && !isEpisode(story) && workEnding.test(story.translation)
+}
+
+export function isEpisode({ translation }: Pick<ReadingTitle, 'translation'>) {
+  return translation.endsWith(serialEnding)
+}
+
+export function episodeOf({ translation }: Pick<ReadingTitle, 'translation'>) {
+  return Number(episodeNumber.exec(translation)?.[1] ?? 0)
+}
+
+export function nextEpisode(readings: ReadingTitle[]) {
+  return readings.filter((story) => isEpisode(story) && !story.finished).toSorted((a, b) => episodeOf(a) - episodeOf(b))[0] as ReadingTitle | undefined
+}
+
+export function nextFromWork(readings: ReadingTitle[], learnedThroughPage: number) {
+  return readings.filter((story) => isFromWork(story) && !story.finished && story.page <= learnedThroughPage).toSorted((a, b) => b.page - a.page || b.id - a.id)[0] as ReadingTitle | undefined
+}
+
+export function episodeBefore(readings: ReadingTitle[], episode: ReadingTitle) {
+  return readings.find((story) => isEpisode(story) && episodeOf(story) === episodeOf(episode) - 1)
+}
+
+export function shownEpisodes(readings: ReadingTitle[]) {
+  const next = nextEpisode(readings)
+  return readings.filter((story) => story.finished || story === next)
+}
+
+export function awaitedEpisode(readings: ReadingTitle[], learnedThroughPage: number) {
+  const next = nextEpisode(readings)
+  const hasStarted = readings.some((story) => isEpisode(story) && story.finished)
+  return next && hasStarted && next.page > learnedThroughPage ? next : null
 }
 
 export function splitByKind(stories: ReadingTitle[]) {
   return [
+    { title: serialTitle, stories: stories.filter(isEpisode).toSorted((a, b) => episodeOf(a) - episodeOf(b)) },
     { title: '簡單的短文', stories: stories.filter(isEasy) },
-    { title: '信件、公告與對話', stories: stories.filter(isFromWork) },
-    { title: '延伸短文', stories: stories.filter((story) => !isEasy(story) && !isFromWork(story)) },
+    { title: '信件、公告與對話', note: '英文考試常考', stories: stories.filter(isFromWork) },
+    { title: '延伸短文', stories: stories.filter((story) => !isEasy(story) && !isFromWork(story) && !isEpisode(story)) },
   ]
+}
+
+export function exercisesIn({ questionCount = 0, gapCount = 0 }: Pick<ReadingTitle, 'questionCount' | 'gapCount'>) {
+  return [questionCount > 0 && `閱讀測驗 ${questionCount} 題`, gapCount > 0 && `段落填空 ${gapCount} 格`].filter(Boolean).join('、')
 }
 
 const fewestShared = 2
@@ -74,13 +116,15 @@ export function afterPassing(stories: ReadingTitle[], passed: number[], id: numb
 export function storiesNamed(readings: ReadingTitle[], text: string) {
   const typed = text.trim().toLowerCase()
   if (typed.length < 2) return []
-  return readings.filter(({ title, translation }) => title.toLowerCase().includes(typed) || translation.includes(typed))
+  return readings.filter((story) => story.finished || !isEpisode(story)).filter(({ title, translation }) => title.toLowerCase().includes(typed) || translation.includes(typed))
 }
 
 export const daysBeforeRedoing = 3
 const dayMs = 86_400_000
 
-export function missedPassage(readings: ReadingTitle[], today: string) {
+export type MissedPassage = { id: number; title: string; kind: string; missed: number; unit: string; path: string }
+
+export function missedPassage(readings: ReadingTitle[], today: string): MissedPassage | undefined {
   const [longest] = readings
     .flatMap((reading) => (reading.missedOn && Date.parse(today) - Date.parse(reading.missedOn) >= daysBeforeRedoing * dayMs ? [{ ...reading, missedOn: reading.missedOn }] : []))
     .toSorted((a, b) => a.missedOn.localeCompare(b.missedOn))

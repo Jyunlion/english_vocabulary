@@ -3,7 +3,7 @@ import { keep, kept } from '@/lib/kept-today'
 import { shuffled } from './kept-practice'
 
 type Answer = { option: number; answerId: string }
-export type Attempt = { orders: number[][]; answers: Answer[]; current: number; seconds?: number }
+export type Attempt = { orders: number[][]; answers: Answer[]; current: number; seconds?: number; isAgain?: boolean }
 type AllAttempts = Record<string, Attempt>
 
 const storageKey = 'reading-questions'
@@ -16,6 +16,17 @@ function stored() {
 export function keptAttempt(readingId: number, questionCount: number): Attempt | null {
   const attempt = stored()[readingId]
   return attempt?.orders.length === questionCount ? attempt : null
+}
+
+export function startedQuestions() {
+  return Object.entries(stored()).flatMap(([readingId, { orders, answers, isAgain }]) => {
+    const left = orders.length - answers.length
+    return !isAgain && answers.length > 0 && left > 0 ? [{ readingId: Number(readingId), left }] : []
+  })
+}
+
+export function isAnswering(readingId: number) {
+  return startedQuestions().some((quiz) => quiz.readingId === readingId)
 }
 
 export function keepAttempt(readingId: number, attempt: Attempt) {

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
 const (
@@ -23,12 +24,13 @@ var daysUntilAskedAgain = []int{30, 120}
 var ErrInvalidTerm = errors.New("term is empty or too long")
 
 type RelatedTerms struct {
-	Size       book.Size           `json:"size"`
-	Remembered int                 `json:"remembered"`
-	Waiting    int                 `json:"waiting"`
-	Terms      []string            `json:"terms"`
-	Words      []WordProgress      `json:"words"`
-	Choices    map[string][]Choice `json:"choices"`
+	Size        book.Size           `json:"size"`
+	Remembered  int                 `json:"remembered"`
+	Waiting     int                 `json:"waiting"`
+	Terms       []string            `json:"terms"`
+	Words       []WordProgress      `json:"words"`
+	Choices     map[string][]Choice `json:"choices"`
+	NextChoices map[string][]Choice `json:"nextChoices"`
 }
 
 type RememberedTerm struct {
@@ -50,23 +52,20 @@ func validTerm(term string) bool {
 }
 
 func (s *Service) RelatedTerms(ctx context.Context) (RelatedTerms, error) {
-	size, err := s.book.Size(ctx)
+	related := RelatedTerms{Terms: []string{}, Words: []WordProgress{}, Choices: map[string][]Choice{}, NextChoices: map[string][]Choice{}}
+	var all []book.RelatedTerm
+	var remembered map[string]RememberedTerm
+	var standings standings
+	err := concurrent.Run(ctx,
+		concurrent.Into(&related.Size, s.book.Size),
+		concurrent.Into(&all, s.book.RelatedTerms),
+		concurrent.Into(&remembered, s.store.rememberedTerms),
+		concurrent.Into(&standings, s.standings),
+	)
 	if err != nil {
 		return RelatedTerms{}, err
 	}
-	all, err := s.book.RelatedTerms(ctx)
-	if err != nil {
-		return RelatedTerms{}, err
-	}
-	remembered, err := s.store.rememberedTerms(ctx)
-	if err != nil {
-		return RelatedTerms{}, err
-	}
-	cards, err := s.store.cards(ctx)
-	if err != nil {
-		return RelatedTerms{}, err
-	}
-	related := RelatedTerms{Size: size, Terms: []string{}, Words: []WordProgress{}, Choices: map[string][]Choice{}}
+	cards := standings.cards
 	again, waiting := []book.RelatedTerm{}, []book.RelatedTerm{}
 	seen := map[string]bool{}
 	for _, term := range byLatestWord(all, cards) {
@@ -94,14 +93,14 @@ func (s *Service) RelatedTerms(ctx context.Context) (RelatedTerms, error) {
 			ids = append(ids, term.WordID)
 		}
 	}
-	if related.Choices, err = s.choices(ctx, related.Terms, cards); err != nil {
-		return RelatedTerms{}, err
-	}
-	words, err := s.book.Words(ctx, ids)
-	if err != nil {
-		return RelatedTerms{}, err
-	}
-	standings, err := s.standings(ctx)
+	var words []book.Word
+	err = concurrent.Run(ctx,
+		func(ctx context.Context) (err error) {
+			related.Choices, related.NextChoices, err = s.choices(ctx, related.Terms, cards)
+			return err
+		},
+		concurrent.IntoWith(&words, s.book.Words, ids),
+	)
 	if err != nil {
 		return RelatedTerms{}, err
 	}
@@ -111,22 +110,25 @@ func (s *Service) RelatedTerms(ctx context.Context) (RelatedTerms, error) {
 	return related, nil
 }
 
-func (s *Service) choices(ctx context.Context, terms []string, cards map[int64]card) (map[string][]Choice, error) {
-	choices := map[string][]Choice{}
+func (s *Service) choices(ctx context.Context, terms []string, cards map[int64]card) (first, next map[string][]Choice, err error) {
+	first, next = map[string][]Choice{}, map[string][]Choice{}
 	if len(terms) == 0 {
-		return choices, nil
+		return first, next, nil
 	}
 	explained, err := s.book.Explained(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	isLearned := func(wordID int64) bool { return status(cards, wordID) != "new" }
-	for _, term := range terms {
-		if wrong := wrongChoices(term, s.Today().Format(time.DateOnly), explained, isLearned); wrong != nil {
-			choices[term] = wrong
+	used := map[string]bool{}
+	for _, choices := range []map[string][]Choice{first, next} {
+		for _, term := range terms {
+			if wrong := wrongChoices(term, s.Today().Format(time.DateOnly), explained, isLearned, used); wrong != nil {
+				choices[term] = wrong
+			}
 		}
 	}
-	return choices, nil
+	return first, next, nil
 }
 
 func byLatestWord(terms []book.RelatedTerm, cards map[int64]card) []book.RelatedTerm {
@@ -201,12 +203,10 @@ func restoreTerms(ctx context.Context, tx pgx.Tx, terms []RememberedTerm) error 
 	if _, err := tx.Exec(ctx, `DELETE FROM remembered_terms`); err != nil {
 		return err
 	}
+	batch := &pgx.Batch{}
 	for _, term := range terms {
-		_, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO remembered_terms (term, remembered_at, times) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, term.Term, term.RememberedAt, max(term.Times, 1))
-		if err != nil {
-			return err
-		}
 	}
-	return nil
+	return tx.SendBatch(ctx, batch).Close()
 }

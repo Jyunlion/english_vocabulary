@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/study"
 )
 
@@ -41,6 +42,33 @@ func TestPracticeAndReadingCountAsComing(t *testing.T) {
 	}
 	want := []study.StudiedDay{{Date: "2026-03-10", Learned: 1}, {Date: "2026-03-11", Practiced: 2}, {Date: "2026-03-12", Read: 1}}
 	if !slices.Equal(history.Days, want) {
+		t.Fatalf("got %+v", history.Days)
+	}
+}
+
+func TestReopenedReadingDoesNotCount(t *testing.T) {
+	f := newFixture(t, 1)
+	ctx := context.Background()
+	store, kept := f.addReading()
+	mistaken, err := store.AddArticle(ctx, book.Article{Title: "Mine", Text: "Some text."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []int64{kept, mistaken} {
+		if err := f.service.FinishReading(ctx, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range 2 {
+		if err := f.service.ReopenReading(ctx, mistaken); err != nil {
+			t.Fatal(err)
+		}
+	}
+	history, err := f.service.History(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []study.StudiedDay{{Date: "2026-03-10", Read: 1}}; !slices.Equal(history.Days, want) {
 		t.Fatalf("got %+v", history.Days)
 	}
 }

@@ -6,13 +6,18 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
 const (
-	fewestWords = 10
-	mostWords   = 30
+	fewestWords  = 10
+	mostWords    = 30
+	easyEnding   = "（簡單）"
+	serialEnding = "（連載）"
 )
 
 type StorySentence struct {
@@ -21,28 +26,56 @@ type StorySentence struct {
 	Text                 string   `json:"text"`
 	Focus                []string `json:"focus"`
 	ParagraphTranslation string   `json:"paragraphTranslation"`
+	IsEpisode            bool     `json:"isEpisode,omitempty"`
 	Page                 int      `json:"-"`
+	Easy                 bool     `json:"-"`
 }
 
 func (s *Store) addStorySentences(ctx context.Context, words []Word) error {
 	if len(words) == 0 {
 		return nil
 	}
-	stories, err := s.readStories(ctx)
+	var stories *markedStories
+	var finished []int64
+	err := concurrent.Run(ctx,
+		concurrent.Into(&stories, s.readStories),
+		concurrent.Into(&finished, s.finishedEpisodes),
+	)
 	if err != nil {
 		return err
 	}
-	for i, word := range words {
-		found := stories.sentences[strings.ToLower(word.Headword)]
+	for i := range words {
+		word := &words[i]
+		var found, episodes []StorySentence
+		for _, sentence := range stories.sentences[strings.ToLower(word.Headword)] {
+			if !sentence.IsEpisode {
+				found = append(found, sentence)
+			} else if slices.Contains(finished, sentence.ReadingID) {
+				episodes = append(episodes, sentence)
+			}
+		}
+		word.EpisodesRead = fromOtherReadings(episodes, 0)
 		if len(found) == 0 {
 			continue
 		}
 		next := max(0, slices.IndexFunc(found, func(sentence StorySentence) bool { return sentence.Page >= word.Page }))
-		words[i].Story = &found[next]
-		words[i].LaterStories = fromOtherReadings(found[next+1:], found[next].ReadingID)
-		words[i].StoryIDs = readingIDsOf(found)
+		word.Story = &found[next]
+		word.LaterStories = fromOtherReadings(found[next+1:], found[next].ReadingID)
+		word.StoryIDs = readingIDsOf(found)
 	}
 	return nil
+}
+
+func (s *Store) finishedEpisodes(ctx context.Context) ([]int64, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id FROM readings WHERE finished_at IS NOT NULL AND right(translation, $1) = $2`, utf8.RuneCountInString(serialEnding), serialEnding)
+	if err != nil {
+		return nil, fmt.Errorf("list finished episodes: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, fmt.Errorf("read finished episodes: %w", err)
+	}
+	return ids, nil
 }
 
 type storyCache struct {
@@ -59,7 +92,7 @@ type markedStories struct {
 func (s *Store) readStories(ctx context.Context) (*markedStories, error) {
 	var version string
 	err := s.pool.QueryRow(ctx, `
-		SELECT coalesce(md5(string_agg(md5(row(id, title, page, paragraphs)::text), '' ORDER BY id)), '')
+		SELECT coalesce(md5(string_agg(md5(row(id, title, translation, page, paragraphs)::text), '' ORDER BY id)), '')
 		FROM readings WHERE is_extra`).Scan(&version)
 	if err != nil {
 		return nil, fmt.Errorf("check for new stories: %w", err)
@@ -69,13 +102,13 @@ func (s *Store) readStories(ctx context.Context) (*markedStories, error) {
 	if s.stories.stories != nil && s.stories.version == version {
 		return s.stories.stories, nil
 	}
-	rows, err := s.pool.Query(ctx, `SELECT id, title, page, paragraphs FROM readings WHERE is_extra ORDER BY page, id`)
+	rows, err := s.pool.Query(ctx, `SELECT id, title, translation, page, paragraphs FROM readings WHERE is_extra ORDER BY page, id`)
 	if err != nil {
 		return nil, fmt.Errorf("list stories: %w", err)
 	}
 	stories, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Reading, error) {
 		var story Reading
-		err := row.Scan(&story.ID, &story.Title, &story.Page, &story.Paragraphs)
+		err := row.Scan(&story.ID, &story.Title, &story.Translation, &story.Page, &story.Paragraphs)
 		return story, err
 	})
 	if err != nil {
@@ -136,7 +169,9 @@ func markedSentences(stories []Reading) map[string][]StorySentence {
 					Text:                 readableSentence(sentences, at),
 					Focus:                []string{focus},
 					ParagraphTranslation: paragraph.Translation,
+					IsEpisode:            strings.HasSuffix(story.Translation, serialEnding),
 					Page:                 story.Page,
+					Easy:                 strings.HasSuffix(story.Translation, easyEnding),
 				}
 				for _, form := range lookupForms(focus) {
 					marked[form] = append(marked[form], sentence)

@@ -28,6 +28,27 @@ func TestProjectionCountsTheReviewsThatSlowNewWordsDown(t *testing.T) {
 	}
 }
 
+func TestBothAmountsAreRaisedWhenThatIsWhatItTakes(t *testing.T) {
+	today := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	current := projection{today: today, settings: settings{10, 30}, memory: 1, attendance: 1, newNow: 10, unseen: 1898, fresh: 1709}
+	largest := current
+	largest.settings = settings{30, 50}
+	fastest := largest.daysToFinish()
+
+	current.target = fastest + 20
+	pair := current.smallestPairInTime()
+	if pair == nil || pair.Days >= current.target || pair.NewPerDay <= 10 || pair.ReviewsPerRound <= 30 || pair.steps() >= 110 {
+		t.Fatalf("got %+v, want less than 30 and 50 within %d days", pair, current.target)
+	}
+	current.target = 10
+	if pair := current.smallestPairInTime(); pair == nil || *pair != (FinishPair{NewPerDay: 30, ReviewsPerRound: 50, Days: fastest}) {
+		t.Fatalf("got %+v, want the largest amounts and %d days", pair, fastest)
+	}
+	if pair := largest.smallestPairInTime(); pair != nil {
+		t.Fatalf("got %+v from the largest amounts", pair)
+	}
+}
+
 func TestProjectionStartsAfterTheWordsLearnedToday(t *testing.T) {
 	today := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
 	done := projection{today: today, settings: settings{10, 30}, memory: 1, attendance: 1, unseen: 20, fresh: 20}

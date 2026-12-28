@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -23,6 +24,7 @@ type ReadingTitle struct {
 	Own             bool    `json:"own"`
 	Finished        bool    `json:"finished"`
 	GapCount        int     `json:"gapCount"`
+	QuestionCount   int     `json:"questionCount"`
 	GapsRight       *int    `json:"gapsRight"`
 	GapsMissed      int     `json:"gapsMissed"`
 	QuestionsMissed int     `json:"questionsMissed"`
@@ -68,7 +70,15 @@ func (r ImportReading) validate() error {
 	return validateGaps(r.Gaps, r.Paragraphs)
 }
 
-func importReading(ctx context.Context, tx pgx.Tx, reading ImportReading) error {
+func importReadings(ctx context.Context, tx pgx.Tx, readings []ImportReading) error {
+	batch := &pgx.Batch{}
+	for _, reading := range readings {
+		queueReading(batch, reading)
+	}
+	return tx.SendBatch(ctx, batch).Close()
+}
+
+func queueReading(batch *pgx.Batch, reading ImportReading) {
 	questions := reading.Questions
 	if questions == nil {
 		questions = []Question{}
@@ -77,16 +87,13 @@ func importReading(ctx context.Context, tx pgx.Tx, reading ImportReading) error 
 	if gaps == nil {
 		gaps = []Gap{}
 	}
-	_, err := tx.Exec(ctx, `
+	named("reading", reading.Title, batch.Queue(`
 		DELETE FROM reading_answers USING readings
 		WHERE readings.id = reading_id AND title = $1 AND NOT is_own
 		  AND CASE kind WHEN 'passage-gap' THEN gaps -> (place - 1) IS DISTINCT FROM $3::jsonb -> (place - 1)
 		      ELSE questions -> (place - 1) IS DISTINCT FROM $2::jsonb -> (place - 1) END`,
-		reading.Title, questions, gaps)
-	if err != nil {
-		return err
-	}
-	_, err = tx.Exec(ctx, `
+		reading.Title, questions, gaps))
+	named("reading", reading.Title, batch.Queue(`
 		INSERT INTO readings (title, translation, page, is_extra, paragraphs, questions, gaps)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		ON CONFLICT (title) DO UPDATE
@@ -94,12 +101,11 @@ func importReading(ctx context.Context, tx pgx.Tx, reading ImportReading) error 
 		    is_extra = excluded.is_extra, paragraphs = excluded.paragraphs,
 		    questions = excluded.questions, gaps = excluded.gaps
 		WHERE NOT readings.is_own`,
-		reading.Title, reading.Translation, reading.Page, reading.Extra, reading.Paragraphs, questions, gaps)
-	return err
+		reading.Title, reading.Translation, reading.Page, reading.Extra, reading.Paragraphs, questions, gaps))
 }
 
 const (
-	titleColumns = `id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, jsonb_array_length(gaps),
+	titleColumns = `id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, jsonb_array_length(gaps), jsonb_array_length(questions),
 	gaps_right, coalesce(gaps_missed, 0), coalesce(questions_missed, 0), missed_on`
 	readingsWithAnswers = `readings LEFT JOIN (
 		SELECT reading_id,
@@ -112,7 +118,7 @@ const (
 )
 
 func (t *ReadingTitle) columns() []any {
-	return []any{&t.ID, &t.Title, &t.Translation, &t.Page, &t.Extra, &t.Own, &t.Finished, &t.GapCount, &t.GapsRight, &t.GapsMissed, &t.QuestionsMissed, &t.MissedOn}
+	return []any{&t.ID, &t.Title, &t.Translation, &t.Page, &t.Extra, &t.Own, &t.Finished, &t.GapCount, &t.QuestionCount, &t.GapsRight, &t.GapsMissed, &t.QuestionsMissed, &t.MissedOn}
 }
 
 func (s *Store) Readings(ctx context.Context) ([]ReadingTitle, error) {
@@ -147,8 +153,8 @@ func (s *Store) Reading(ctx context.Context, id int64) (Reading, error) {
 	return reading, nil
 }
 
-func (s *Store) FinishReading(ctx context.Context, id int64) (isFirstTime bool, err error) {
-	tag, err := s.pool.Exec(ctx, `UPDATE readings SET finished_at = now() WHERE id = $1 AND finished_at IS NULL`, id)
+func (s *Store) FinishReading(ctx context.Context, id int64, at time.Time) (isFirstTime bool, err error) {
+	tag, err := s.pool.Exec(ctx, `UPDATE readings SET finished_at = $2 WHERE id = $1 AND finished_at IS NULL`, id, at)
 	if err != nil {
 		return false, fmt.Errorf("finish reading %d: %w", id, err)
 	}
@@ -163,6 +169,21 @@ func (s *Store) FinishReading(ctx context.Context, id int64) (isFirstTime bool, 
 		return false, ErrNotFound
 	}
 	return false, nil
+}
+
+func (s *Store) ReopenReading(ctx context.Context, tx pgx.Tx, id int64) (finishedAt *time.Time, err error) {
+	err = tx.QueryRow(ctx, `
+		UPDATE readings SET finished_at = NULL
+		FROM (SELECT id, finished_at FROM readings WHERE id = $1 FOR UPDATE) AS before
+		WHERE readings.id = before.id
+		RETURNING before.finished_at`, id).Scan(&finishedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reopen reading %d: %w", id, err)
+	}
+	return finishedAt, nil
 }
 
 func (s *Store) ReadingWordIDs(ctx context.Context, id int64) ([]int64, error) {

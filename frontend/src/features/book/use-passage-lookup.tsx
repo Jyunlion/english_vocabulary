@@ -3,10 +3,9 @@ import { WordGloss } from '@/components/word/word-gloss'
 import { meaningOf, useGlosses } from '@/lib/glosses'
 import type { Paragraph } from './api'
 import { LookupText } from './lookup-text'
-import { sentenceWith } from './saved-words'
-import { WordLookup } from './word-lookup'
+import { WordLookup, type Tapped } from './word-lookup'
 
-type Lookup = { text: string; sentence?: string }
+type Lookup = { text: string; passage?: Paragraph; tapped?: Tapped }
 
 export function usePassageLookup() {
   const glosses = useGlosses()
@@ -18,15 +17,18 @@ export function usePassageLookup() {
       <LookupText
         paragraph={paragraph}
         glosses={glosses}
-        onLookup={(text) => setLookup({ text })}
-        onPlainLookup={(text) => setLookup({ text, sentence: sentenceWith(paragraph.text, text) })}
+        onLookup={(text, spelled) => setLookup({ text, tapped: { spelled, passage: paragraph } })}
+        onPlainLookup={(text) => setLookup({ text, passage: paragraph })}
       />
     )
   }
 
-  const panel = lookup && (lookup.sentence === undefined
-    ? <WordLookup key={lookup.text} text={lookup.text} onClose={close} />
-    : <WordGloss word={lookup.text} meaning={meaningOf(glosses, lookup.text)} sentence={lookup.sentence} onClose={close} />)
+  function panelOf({ text, passage, tapped }: Lookup) {
+    if (passage === undefined) return <WordLookup key={text} text={text} tapped={tapped} onClose={close} />
+    return <WordGloss word={text} meaning={meaningOf(glosses, text)} passage={passage} onBookWord={(headword) => setLookup({ text: headword.toLowerCase(), tapped: { spelled: text, passage } })} onClose={close} />
+  }
+
+  const panel = lookup && panelOf(lookup)
 
   return [withLookup, panel, close] as const
 }

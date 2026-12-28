@@ -5,6 +5,8 @@ export type Recording = { samples: Int16Array<ArrayBuffer>; sampleRate: number }
 const decodedSampleRate = 32_000
 const wavHeaderBytes = 44
 const loudest = 0x7fff
+const secondsBefore = 0.15
+const secondsAfter = 0.1
 
 export async function decodeRecording(content: ArrayBuffer): Promise<Recording> {
   const decoded = await new OfflineAudioContext(1, 1, decodedSampleRate).decodeAudioData(content)
@@ -18,12 +20,13 @@ export async function decodeRecording(content: ArrayBuffer): Promise<Recording> 
   return { samples, sampleRate: decoded.sampleRate }
 }
 
-export function cutClip({ samples, sampleRate }: Recording, { start, end }: Clip) {
-  return toWav(samples.subarray(Math.floor(start * sampleRate), Math.ceil(end * sampleRate)), sampleRate)
+export function cutClip(recording: Recording, clip: Clip) {
+  return toWav(samplesAround(recording, clip), recording.sampleRate)
 }
 
-export function joinClips({ samples, sampleRate }: Recording, clips: Clip[], pauseSeconds: number) {
-  const parts = clips.map(({ start, end }) => samples.subarray(Math.floor(start * sampleRate), Math.ceil(end * sampleRate)))
+export function joinClips(recording: Recording, clips: Clip[], pauseSeconds: number) {
+  const { sampleRate } = recording
+  const parts = clips.map((clip) => samplesAround(recording, clip))
   const pause = Math.round(pauseSeconds * sampleRate)
   const joined = new Int16Array(parts.reduce((length, part) => length + part.length + pause, 0))
   let offset = 0
@@ -32,6 +35,11 @@ export function joinClips({ samples, sampleRate }: Recording, clips: Clip[], pau
     offset += part.length + pause
   }
   return toWav(joined, sampleRate)
+}
+
+function samplesAround({ samples, sampleRate }: Recording, { start, end }: Clip) {
+  const first = Math.max(0, Math.round((start - secondsBefore) * sampleRate))
+  return samples.subarray(first, Math.round((end + secondsAfter) * sampleRate))
 }
 
 export function silence() {

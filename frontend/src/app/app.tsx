@@ -16,7 +16,7 @@ import { ClozePage } from '@/features/learned/cloze-page'
 import { ExamPage } from '@/features/learned/exam-page'
 import { LearnedPage } from '@/features/learned/learned-page'
 import { ListenPage, SectionListenPage } from '@/features/learned/listen-page'
-import { AffixPracticePage, ExamPracticePage, ListeningPracticePage, MissedUsesPage, MixedUsesPage, RelatedTermsPage, PracticePage, ReadingPracticePage, SavedWordsPage, SectionRelatedTermsPage, SectionPracticePage } from '@/features/learned/practice-page'
+import { AffixPracticePage, BeyondWordsPage, ExamPracticePage, ListeningPracticePage, MissedUsesPage, MixedUsesPage, RelatedTermsPage, PracticePage, ReadingPracticePage, SavedWordsPage, SectionRelatedTermsPage, SectionPracticePage } from '@/features/learned/practice-page'
 import { GapsPage } from '@/features/learned/gaps-page'
 import { QuestionsPage } from '@/features/learned/questions-page'
 import { keptSession } from '@/features/study/kept-session'
@@ -94,6 +94,7 @@ function Gate() {
       <Route path="/study" element={<StudyPage />} />
       <Route path="/exam" element={<ExamPage />} />
       <Route path="/practice/related" element={<RelatedTermsPage />} />
+      <Route path="/practice/beyond" element={<BeyondWordsPage />} />
       <Route path="/practice/affixes" element={<AffixPracticePage />} />
       <Route path="/practice/saved" element={<SavedWordsPage />} />
       <Route path="/practice/listening" element={<ListeningPracticePage />} />

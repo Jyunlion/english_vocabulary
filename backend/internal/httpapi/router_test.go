@@ -102,6 +102,7 @@ func TestBookContentNeedsSignIn(t *testing.T) {
 	c.expect(http.StatusUnauthorized, "PUT", "/api/backup", "{}")
 	c.expect(http.StatusUnauthorized, "PUT", "/api/practice-answers/0191f8a4-0000-7000-8000-000000000001", "")
 	c.expect(http.StatusUnauthorized, "PUT", "/api/readings/1/finished", "")
+	c.expect(http.StatusUnauthorized, "DELETE", "/api/readings/1/finished", "")
 	c.expect(http.StatusUnauthorized, "POST", "/api/imports", booktest.JSON("unlockable", "root"))
 	c.expect(http.StatusOK, "GET", "/api/health", "")
 }
@@ -168,7 +169,7 @@ func TestSettingsAreValidated(t *testing.T) {
 	for _, body := range []string{`{}`, `{"newPerDay":-1}`, `{"newPerDay":51}`} {
 		c.expect(http.StatusUnprocessableEntity, "PUT", "/api/settings", body)
 	}
-	for _, body := range []string{`{"reviewsPerRound":9}`, `{"reviewsPerRound":101}`, `{"reviewsPerRound":30,"newPerDay":10}`} {
+	for _, body := range []string{`{"reviewsPerRound":9}`, `{"reviewsPerRound":101}`, `{"reviewsPerRound":30,"newPerDay":10}`, `{"daysPerWeek":0}`, `{"daysPerWeek":8}`, `{"targetDate":"soon"}`} {
 		c.expect(http.StatusUnprocessableEntity, "PUT", "/api/settings", body)
 	}
 	c.expect(http.StatusNoContent, "PUT", "/api/settings", `{"reviewsPerRound":20}`)
@@ -236,6 +237,27 @@ func TestPracticeAnswersCanBeSentTwiceAndUndone(t *testing.T) {
 		c.expect(http.StatusNoContent, method, path, "")
 	}
 	c.expect(http.StatusBadRequest, "PUT", "/api/practice-answers/first", "")
+}
+
+func TestARecordSentLateCountsOnItsOwnDay(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	earlier := time.Now().AddDate(0, 0, -2).Format(time.DateOnly)
+	for i, day := range []string{earlier, "yesterday"} {
+		path := fmt.Sprintf("/api/practice-answers/0191f8a4-0000-7000-8000-00000000000%d", i)
+		if response := c.do("PUT", path, "", "Study-Day", day); response.Code != http.StatusNoContent {
+			t.Fatalf("got %d %s", response.Code, response.Body)
+		}
+	}
+	var history struct {
+		Days []struct{ Date string }
+	}
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/history", "").Body.Bytes(), &history); err != nil {
+		t.Fatal(err)
+	}
+	if len(history.Days) != 2 || !slices.ContainsFunc(history.Days, func(day struct{ Date string }) bool { return day.Date == earlier }) {
+		t.Fatalf("got %+v", history)
+	}
 }
 
 func TestUseAnswersAreRecordedAndListed(t *testing.T) {
@@ -341,11 +363,41 @@ func TestUploadAudio(t *testing.T) {
 	}
 }
 
+func TestLastImportSaysWhetherEveryFileArrived(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	lastImport := func() book.LastImport {
+		t.Helper()
+		var last book.LastImport
+		if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/imports", "").Body.Bytes(), &last); err != nil {
+			t.Fatal(err)
+		}
+		return last
+	}
+	started := time.Now().Add(-time.Minute)
+	const glosses = `{"glosses": [{"word": "harbor", "meaning": "港口"}]}`
+	c.expect(http.StatusOK, "POST", "/api/imports", glosses)
+	if last := lastImport(); !last.Unfinished {
+		t.Fatalf("got %+v before the last file", last)
+	}
+	c.expect(http.StatusNoContent, "POST", "/api/imports/finished", "")
+	finished := lastImport()
+	if finished.Unfinished || finished.ImportedAt == nil || finished.ImportedAt.Before(started) {
+		t.Fatalf("got %+v after the last file", finished)
+	}
+	c.expect(http.StatusOK, "POST", "/api/imports", glosses)
+	again := lastImport()
+	if !again.Unfinished || again.ImportedAt == nil || !again.ImportedAt.Equal(*finished.ImportedAt) {
+		t.Fatalf("got %+v after another import stopped halfway", again)
+	}
+}
+
 func TestLastImportSaysWhenContentChanged(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
 	started := time.Now().Add(-time.Minute)
 	c.expect(http.StatusOK, "POST", "/api/imports", `{"glosses": [{"word": "harbor", "meaning": "港口"}, {"word": "boat", "meaning": "船"}]}`)
+	c.expect(http.StatusNoContent, "POST", "/api/imports/finished", "")
 	var last book.LastImport
 	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", "/api/imports", "").Body.Bytes(), &last); err != nil {
 		t.Fatal(err)
@@ -381,6 +433,26 @@ func TestStaticFallsBackToApp(t *testing.T) {
 		t.Fatalf("got %q", response.Body)
 	}
 	c.expect(http.StatusNotFound, "GET", "/assets/missing.js", "")
+}
+
+func TestPageFollowsARollbackToAnOlderVersion(t *testing.T) {
+	c := newClient(t)
+	page := filepath.Join(c.staticDir, "index.html")
+	opened := c.expect(http.StatusOK, "GET", "/", "").Header()
+	revalidate := []string{"If-None-Match", opened.Get("ETag"), "If-Modified-Since", opened.Get("Last-Modified")}
+	if response := c.do("GET", "/", "", revalidate...); response.Code != http.StatusNotModified {
+		t.Fatalf("unchanged page: got %d", response.Code)
+	}
+	if err := os.WriteFile(page, []byte("<title>older</title>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	lastYear := time.Now().AddDate(-1, 0, 0)
+	if err := os.Chtimes(page, lastYear, lastYear); err != nil {
+		t.Fatal(err)
+	}
+	if response := c.do("GET", "/", "", revalidate...); !strings.Contains(response.Body.String(), "older") {
+		t.Fatalf("got %d %q", response.Code, response.Body)
+	}
 }
 
 func TestPagesOnlyLoadContentFromThisSite(t *testing.T) {
@@ -442,11 +514,14 @@ func TestFinishedReadingSurvivesReimport(t *testing.T) {
 	const file = `{"readings":[{"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"paragraphs":[{"text":"A pen.","translation":"一枝筆。"}]}]}`
 	c.expect(http.StatusOK, "POST", "/api/imports", file)
 	c.expect(http.StatusNotFound, "PUT", "/api/readings/999/finished", "")
+	c.expect(http.StatusNotFound, "DELETE", "/api/readings/999/finished", "")
+	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
+	c.expect(http.StatusNoContent, "DELETE", "/api/readings/1/finished", "")
 	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
 	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
 	c.expect(http.StatusOK, "POST", "/api/imports", file)
 	got := strings.TrimSpace(c.expect(http.StatusOK, "GET", "/api/readings", "").Body.String())
-	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"finished":true,"gapCount":0,"gapsRight":null,"gapsMissed":0,"questionsMissed":0,"missedOn":null,"forgottenCount":0}]}`
+	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"finished":true,"gapCount":0,"questionCount":0,"gapsRight":null,"gapsMissed":0,"questionsMissed":0,"missedOn":null,"forgottenCount":0,"wordsLeft":2}]}`
 	if got != want {
 		t.Fatalf("got %s", got)
 	}
@@ -555,6 +630,10 @@ func TestRelatedTermsAreRemembered(t *testing.T) {
 	c.expect(http.StatusNoContent, "DELETE", "/api/related-terms/locksmith", "")
 	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/related-terms/"+strings.Repeat("a", 101), "")
 	c.expect(http.StatusOK, "GET", "/api/related-terms", "")
+	c.expect(http.StatusOK, "GET", "/api/beyond-words", "")
+	c.expect(http.StatusOK, "GET", "/api/split-words", "")
+	c.expect(http.StatusNoContent, "PUT", "/api/beyond-words/unwrap/remembered", "")
+	c.expect(http.StatusNoContent, "DELETE", "/api/beyond-words/unwrap/remembered", "")
 	c.expect(http.StatusNoContent, "PUT", "/api/affixes/re-/remembered", "")
 	c.expect(http.StatusNoContent, "DELETE", "/api/affixes/re-/remembered", "")
 }

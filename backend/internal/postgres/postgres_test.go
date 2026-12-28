@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
@@ -56,7 +57,8 @@ func (p *silentProxy) silence() {
 	}
 }
 
-func forward(to io.Writer, from io.Reader, silent *atomic.Bool) {
+func forward(to io.WriteCloser, from io.Reader, silent *atomic.Bool) {
+	defer func() { _ = to.Close() }()
 	buffer := make([]byte, 32<<10)
 	for {
 		n, err := from.Read(buffer)
@@ -72,7 +74,7 @@ func forward(to io.Writer, from io.Reader, silent *atomic.Bool) {
 	}
 }
 
-func TestAConnectionThatWentSilentIsReplaced(t *testing.T) {
+func TestConnectionsThatWentSilentAreReplacedTogether(t *testing.T) {
 	source := os.Getenv("TEST_DATABASE_URL")
 	if source == "" {
 		t.Fatal("TEST_DATABASE_URL is not set; run `docker compose up -d db` and see AGENTS.md")
@@ -96,11 +98,26 @@ func TestAConnectionThatWentSilentIsReplaced(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var used []*pgxpool.Conn
+	for range pool.Config().MaxConns {
+		conn, err := pool.Acquire(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		used = append(used, conn)
+	}
+	for _, conn := range used {
+		conn.Release()
+	}
 	proxy.silence()
 	time.Sleep(1100 * time.Millisecond)
+	startedAt := time.Now()
 	var one int
 	if err := pool.QueryRow(ctx, `SELECT 1`).Scan(&one); err != nil {
 		t.Fatal(err)
+	}
+	if waited := time.Since(startedAt); waited > 2*time.Second {
+		t.Fatalf("waited %s for a working connection", waited)
 	}
 	pool.Reset()
 }

@@ -35,10 +35,7 @@ func importOrigins(ctx context.Context, tx pgx.Tx, origins []ImportOrigin) error
 }
 
 func (s *Store) addOrigins(ctx context.Context, words []Word) error {
-	headwords := make([]string, len(words))
-	for i, word := range words {
-		headwords[i] = word.Headword
-	}
+	headwords := headwordsOfWords(words)
 	rows, err := s.pool.Query(ctx, `SELECT headword, text FROM word_origins WHERE headword = ANY ($1)`, headwords)
 	if err != nil {
 		return fmt.Errorf("list word origins: %w", err)

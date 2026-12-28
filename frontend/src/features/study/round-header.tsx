@@ -19,7 +19,7 @@ export function RoundHeader({ leaveTo = '/', label, done, total, remaining, undo
   return (
     <header className="flex flex-wrap items-center gap-x-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:gap-x-4 sm:px-5">
       <LeaveLink to={leaveTo} />
-      <div className="flex flex-[1_1_1.5rem]">
+      <div className="flex flex-[1_1_0.5rem]">
         <progress className="book-progress" aria-label={label} max={Math.max(total, 1)} value={done} />
       </div>
       {remaining && <p className="shrink-0 px-2 tabular-nums">{remaining}</p>}

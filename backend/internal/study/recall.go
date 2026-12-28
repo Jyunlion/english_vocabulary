@@ -11,6 +11,8 @@ import (
 const (
 	recallDays   = 30
 	upcomingDays = 7
+
+	fewestToCompare = 10
 )
 
 type Recall struct {
@@ -44,19 +46,25 @@ func (s *Store) firmCount(ctx context.Context) (int, error) {
 	return count, nil
 }
 
-func (s *Store) gainsSince(ctx context.Context, since time.Time) (learned, firm int, err error) {
-	err = s.pool.QueryRow(ctx, `
+type gains struct {
+	learned int
+	firm    int
+}
+
+func (s *Store) gainsSince(ctx context.Context, since time.Time) (gains, error) {
+	var gained gains
+	err := s.pool.QueryRow(ctx, `
 		WITH first_reviews AS (
 			SELECT DISTINCT ON (word_id) word_id, coalesce(prior_stability, 0) AS stability_before
 			FROM reviews WHERE reviewed_on >= $1 ORDER BY word_id, reviewed_at
 		)
-		SELECT count(*) FILTER (WHERE introduced_on >= $1 AND last_reviewed_on IS NOT NULL),
+		SELECT count(*) FILTER (WHERE introduced_on >= $1 AND last_reviewed_on IS NOT NULL AND NOT already_known),
 		       count(*) FILTER (WHERE stability >= $2 AND stability_before < $2)
-		FROM cards LEFT JOIN first_reviews USING (word_id)`, since, firmStability).Scan(&learned, &firm)
+		FROM cards LEFT JOIN first_reviews USING (word_id)`, since, firmStability).Scan(&gained.learned, &gained.firm)
 	if err != nil {
-		return 0, 0, fmt.Errorf("count recent gains: %w", err)
+		return gains{}, fmt.Errorf("count recent gains: %w", err)
 	}
-	return learned, firm, nil
+	return gained, nil
 }
 
 func (s *Store) lastFirstRecall(ctx context.Context) (time.Time, error) {
@@ -67,6 +75,55 @@ func (s *Store) lastFirstRecall(ctx context.Context) (time.Time, error) {
 		return time.Time{}, fmt.Errorf("find the day the book was finished: %w", err)
 	}
 	return day, nil
+}
+
+type FirstWeek struct {
+	Learned    int `json:"learned"`
+	Reviewed   int `json:"reviewed"`
+	Remembered int `json:"remembered"`
+}
+
+func (s *Store) firstWeek(ctx context.Context, today time.Time) (*FirstWeek, error) {
+	var week FirstWeek
+	err := s.pool.QueryRow(ctx, `
+		WITH started AS (
+			SELECT min(introduced_on) AS day FROM cards
+		), learned AS (
+			SELECT word_id FROM cards, started
+			WHERE introduced_on < day + 7 AND day + 7 <= $1 AND last_reviewed_on IS NOT NULL AND NOT already_known
+		), latest AS (
+			SELECT DISTINCT ON (word_id) rating
+			FROM reviews JOIN learned USING (word_id)
+			WHERE prior_last_reviewed_on < reviewed_on
+			ORDER BY word_id, reviewed_on DESC, reviewed_at
+		)
+		SELECT (SELECT count(*) FROM learned), count(*), count(*) FILTER (WHERE rating <> 'forgot') FROM latest`, today).
+		Scan(&week.Learned, &week.Reviewed, &week.Remembered)
+	if err != nil {
+		return nil, fmt.Errorf("count remembered words of the first week: %w", err)
+	}
+	if week.Reviewed < fewestToCompare {
+		return nil, nil
+	}
+	return &week, nil
+}
+
+type missedToday struct {
+	recovered int
+	stillOut  int
+}
+
+func (s *Store) missedOn(ctx context.Context, day time.Time) (missedToday, error) {
+	var missed missedToday
+	err := s.pool.QueryRow(ctx, `
+		SELECT count(*) FILTER (WHERE last <> 'forgot'), count(*) FILTER (WHERE last = 'forgot') FROM (
+			SELECT (array_agg(rating ORDER BY reviewed_at DESC))[1] AS last FROM reviews WHERE reviewed_on = $1
+			GROUP BY word_id HAVING bool_or(rating = 'forgot')
+		) missed`, day).Scan(&missed.recovered, &missed.stillOut)
+	if err != nil {
+		return missedToday{}, fmt.Errorf("count words missed on a day: %w", err)
+	}
+	return missed, nil
 }
 
 type RecalledAgain struct {
@@ -144,7 +201,7 @@ func (s *Service) History(ctx context.Context) (History, error) {
 func (s *Store) studiedDays(ctx context.Context) ([]StudiedDay, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT to_char(day, 'YYYY-MM-DD'), COALESCE(learned, 0), COALESCE(reviewed, 0), COALESCE(practiced, 0), COALESCE(finished, 0)
-		FROM (SELECT introduced_on AS day, count(*) FILTER (WHERE NOT already_known) AS learned FROM cards GROUP BY day) new_words
+		FROM (SELECT introduced_on AS day, count(*) FILTER (WHERE NOT already_known AND last_reviewed_on IS NOT NULL) AS learned FROM cards GROUP BY day) new_words
 		FULL JOIN (
 			SELECT reviewed_on AS day, count(DISTINCT word_id) FILTER (WHERE prior_last_reviewed_on < reviewed_on) AS reviewed
 			FROM reviews GROUP BY day

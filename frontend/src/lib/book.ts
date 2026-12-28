@@ -17,11 +17,13 @@ type FilledSentence = { text: string; translation: string; focus: string[] }
 
 export type Pattern = FilledSentence & { phrase: string; meaning: string; wrong: string[]; tip?: string; again?: FilledSentence }
 
-export type FormQuestion = FilledSentence & { reason: string }
+type FormQuestion = FilledSentence & { reason: string }
 
 export type WordForm = FormQuestion & { forms: (Sense & { term: string })[]; again?: FormQuestion }
 
 export type NearSynonym = FilledSentence & { difference: string; again?: FilledSentence; others: { headword: string; meaning: string; difference: string }[] }
+
+export type BeyondQuestion = { sentence: Pick<Example, 'text' | 'translation' | 'focus'>; wrong: string[] }
 
 export type Word = {
   id: number
@@ -31,7 +33,7 @@ export type Word = {
   track: number
   note: string
   ownSentences?: { readingId: number; title: string; text: string; focus: string[] }[]
-  story: { readingId: number; title: string; text: string; focus: string[]; paragraphTranslation: string } | null
+  story: { readingId: number; title: string; text: string; focus: string[]; paragraphTranslation: string; isEpisode?: boolean } | null
   storyIds?: number[]
   frequency?: 'common' | 'rare' | ''
   newSentence?: Pick<Example, 'text' | 'translation' | 'focus'> | null
@@ -47,8 +49,10 @@ export type Word = {
   senses: Sense[]
   related: Related[] | null
   examples: Example[]
-  relatedTo?: Pick<Word, 'headword' | 'senses'> & Pick<Related, 'relation'> & { example: Marked | null; parts: WordPart[] | null }
+  relatedTo?: Pick<Word, 'headword' | 'senses'> & Pick<Related, 'relation'> & { example: Marked | null; parts: WordPart[] | null; origin?: string }
   options?: Option[]
+  nextOptions?: Option[]
+  beyond?: BeyondQuestion
   isSaved?: true
   listedAffix?: AffixDetail & { sameSpelling: SameSpelling[] }
 }
@@ -57,6 +61,12 @@ export const relationLabel: Record<Related['relation'], string> = {
   derivative: '衍生',
   synonym: '同義',
   antonym: '反義',
+}
+
+export const relationText: Record<Related['relation'], string> = {
+  derivative: '同一組的單字',
+  synonym: '意思相近的',
+  antonym: '意思相反的',
 }
 
 export type Section = {
@@ -79,6 +89,10 @@ const mostMeanings = 2
 export function shortMeaning(senses: Pick<Sense, 'meaning'>[]) {
   const meanings = senses.flatMap(({ meaning }) => meaning.replace(/（書上[^）]*）/g, '').split('；'))
   return [...new Set(meanings)].slice(0, mostMeanings).join('；')
+}
+
+export function withoutSpellings(meaning: string) {
+  return meaning.replace(/（[^（）]*[A-Za-z][^（）]*）/g, '') || meaning
 }
 
 export function allMeanings(senses: Pick<Sense, 'meaning'>[]) {

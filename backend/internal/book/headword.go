@@ -33,6 +33,14 @@ func (s *Store) headwords(ctx context.Context) (headwordIndex, error) {
 	return index, nil
 }
 
+func headwordsOfWords(words []Word) []string {
+	headwords := make([]string, len(words))
+	for i := range words {
+		headwords[i] = words[i].Headword
+	}
+	return headwords
+}
+
 func (i headwordIndex) has(headword string) bool {
 	return len(i[headword]) > 0
 }

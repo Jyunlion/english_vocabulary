@@ -4,6 +4,7 @@ import { baseForms } from '@/lib/glosses'
 import { keep, kept } from '@/lib/kept-today'
 import { sentences } from '@/lib/use-read-aloud'
 import { createUUID } from '@/lib/uuid'
+import { emptyPlaces } from './blanks'
 import { shuffled } from './kept-practice'
 import { sharesMeaning } from './meaning-options'
 
@@ -11,11 +12,12 @@ type Filled = { word: StudiedWord; form: string }
 type Marked = Filled & { paragraph: number; sentence: number }
 type BankWord = { id: number; form: string }
 export type Cloze = { blanks: Marked[]; bank: BankWord[] }
-export type Attempt = { blanks: number[]; bank: number[]; answers: (number | null)[]; answerIds: string[]; checked: boolean }
+export type Attempt = { blanks: number[]; bank: number[]; answers: (number | null)[]; answerIds: string[]; checked: boolean; isScheduled?: boolean; isAgain?: boolean }
 type AllAttempts = Record<string, Attempt>
 
 const storageKey = 'word-bank-clozes'
 const fewestBlanks = 5
+const fewestInOwnArticle = 3
 const mostBlanks = 8
 const mostPerParagraph = 2
 const extraWords = 2
@@ -40,7 +42,11 @@ function formsIn(paragraphs: Paragraph[]) {
   return paragraphs.flatMap(({ text }) => text.toLowerCase().match(/[a-z]+(?:-[a-z]+)*/g) ?? [])
 }
 
-export function drawCloze(paragraphs: Paragraph[], words: StudiedWord[], others: StudiedWord[] = []): Cloze | null {
+export function fewestBlanksIn({ own }: { own: boolean }) {
+  return own ? fewestInOwnArticle : fewestBlanks
+}
+
+export function drawCloze(paragraphs: Paragraph[], words: StudiedWord[], others: StudiedWord[] = [], fewest = fewestBlanks): Cloze | null {
   const marked = markedWords(paragraphs, words)
   const learned = marked.filter(({ word }) => isLearned(word))
   const mostPossible = Math.min(mostBlanks, learned.length)
@@ -49,7 +55,7 @@ export function drawCloze(paragraphs: Paragraph[], words: StudiedWord[], others:
     const drawn = drawBlanks(learned)
     if (drawn.length > blanks.length) blanks = drawn
   }
-  if (blanks.length < fewestBlanks) return null
+  if (blanks.length < fewest) return null
   const ordered = marked.filter((candidate) => blanks.includes(candidate))
   const extras = extraWordsFor(ordered, paragraphs, others)
   return { blanks: ordered, bank: shuffled([...ordered, ...extras].map(({ word, form }) => ({ id: word.id, form }))) }
@@ -141,6 +147,13 @@ function stored() {
 
 export function keptCloze(readingId: number): Attempt | null {
   return stored()[readingId] ?? null
+}
+
+export function startedClozes() {
+  return Object.entries(stored()).flatMap(([readingId, { answers, checked, isAgain }]) => {
+    const left = emptyPlaces(answers).length
+    return !isAgain && !checked && left < answers.length ? [{ readingId: Number(readingId), left }] : []
+  })
 }
 
 export function keepCloze(readingId: number, attempt: Attempt) {

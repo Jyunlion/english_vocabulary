@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { isApplePhone } from '@/lib/home-screen'
 
+export const preferencesId = 'preferences'
+const timeInputId = 'reminder-time'
 const usualTime = '08:00'
 const timeKey = 'reminder-time'
 const daysKey = 'reminder-days'
@@ -42,6 +44,24 @@ function describe({ time, days }: Reminder) {
   return `每週${week.flatMap(({ name, code }) => (days.includes(code) ? [name] : [])).join('、')} ${time}`
 }
 
+export function ReminderLink() {
+  const [isSet] = useState(() => rememberedReminder() !== null)
+  if (isSet) return null
+  return (
+    <Button variant="ghost" className="h-11 text-base text-muted-foreground" onClick={showReminder}>
+      每天提醒我
+    </Button>
+  )
+}
+
+function showReminder() {
+  const preferences = document.getElementById(preferencesId)
+  if (preferences instanceof HTMLDetailsElement) preferences.open = true
+  const time = document.getElementById(timeInputId)
+  time?.scrollIntoView({ block: 'center' })
+  time?.focus({ preventScroll: true })
+}
+
 export function DailyReminder() {
   const [previous] = useState(rememberedReminder)
   const [time, setTime] = useState(previous?.time ?? usualTime)
@@ -57,31 +77,20 @@ export function DailyReminder() {
   return (
     <div className="mb-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Label htmlFor="reminder-time" className="text-base font-normal">
+        <Label htmlFor={timeInputId} className="text-base font-normal">
           提醒我
         </Label>
         <input
-          id="reminder-time"
+          id={timeInputId}
           type="time"
           required
           className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           value={time}
           onChange={(event) => setTime(event.target.value || usualTime)}
         />
-        <Button asChild variant="outline" className="h-11 text-base">
-          <a
-            href={`/api/reminder.ics?time=${time}${isEveryDay ? '' : `&days=${days.join(',')}`}`}
-            onClick={() => {
-              rememberReminder({ time, days })
-              setAdded({ time, days })
-            }}
-          >
-            加進行事曆
-          </a>
-        </Button>
       </div>
       <fieldset className="mt-3 flex flex-wrap gap-1">
-        <legend className="sr-only">星期幾提醒</legend>
+        <legend className="mb-1">星期幾提醒</legend>
         {week.map(({ name, code }) => (
           <label key={code} className="relative flex size-11 items-center justify-center border has-checked:bg-primary has-checked:font-bold has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
             <input type="checkbox" aria-label={`星期${name}`} className="absolute inset-0 opacity-0" checked={days.includes(code)} onChange={() => toggle(code)} />
@@ -89,6 +98,17 @@ export function DailyReminder() {
           </label>
         ))}
       </fieldset>
+      <Button asChild variant="outline" className="mt-3 h-11 text-base">
+        <a
+          href={`/api/reminder.ics?time=${time}${isEveryDay ? '' : `&days=${days.join(',')}`}`}
+          onClick={() => {
+            rememberReminder({ time, days })
+            setAdded({ time, days })
+          }}
+        >
+          加進行事曆
+        </a>
+      </Button>
       {!added && previous && <p className="mt-3">這台裝置加過{describe(previous)} 的提醒，要改時間或取消，在行事曆裡改。</p>}
       {added && (
         <p role="status" className="mt-3">

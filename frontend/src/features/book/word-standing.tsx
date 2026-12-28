@@ -8,25 +8,29 @@ import { nextReviewText } from './standing'
 
 const changedQueries = ['sections', 'summary', 'learned', 'affixes']
 
+type Choice = { label: string; save: (wordId: number) => Promise<unknown> }
+
+const learnToday: Choice = { label: '今天就學', save: (wordId) => api(`/words/${wordId}/card`, 'PUT') }
+const alreadyKnown: Choice = { label: '早就會了，不用學', save: (wordId) => api(`/words/${wordId}/known/${createUUID()}`, 'PUT') }
+const askTomorrow: Choice = { label: '其實不會，明天考我', save: (wordId) => api('/reviews/tomorrow', 'POST', { wordIds: [wordId] }) }
+
 export function WordStanding({ word }: { word: StudiedWord }) {
   const queryClient = useQueryClient()
   const isNew = word.status === 'new'
   const change = useMutation({
-    mutationFn: () =>
-      savedFirst(() =>
-        isNew ? api(`/words/${word.id}/known/${createUUID()}`, 'PUT') : api('/reviews/tomorrow', 'POST', { wordIds: [word.id] }),
-      ),
+    mutationFn: (choice: Choice) => savedFirst(() => choice.save(word.id)),
     onSuccess: () => Promise.all(changedQueries.map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
   })
-  const canChange = isNew || (word.dueInDays ?? 0) > 1
+  const isAwaited = isNew && word.dueInDays === null
+  const choices = isNew ? [...(isAwaited ? [learnToday] : []), alreadyKnown] : (word.dueInDays ?? 0) > 1 ? [askTomorrow] : []
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-      <p role="status">{isNew ? '這個單字還沒輪到。' : nextReviewText(word)}</p>
-      {canChange && (
-        <Button variant="outline" className="h-auto min-h-12 max-w-full px-5 py-2 text-base whitespace-normal" disabled={change.isPending} onClick={() => change.mutate()}>
-          {isNew ? '早就會了，不用學' : '其實不會，明天考我'}
+      <p role="status">{isAwaited ? '這個單字還沒輪到。' : nextReviewText(word)}</p>
+      {choices.map((choice) => (
+        <Button key={choice.label} variant="outline" className="h-auto min-h-12 max-w-full px-5 py-2 text-base whitespace-normal" disabled={change.isPending} onClick={() => change.mutate(choice)}>
+          {choice.label}
         </Button>
-      )}
+      ))}
       {change.error && (
         <p role="alert" className="w-full text-destructive">
           {change.error.message}

@@ -1,28 +1,38 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { QueryState } from '@/components/query-state'
+import { Steady } from '@/components/steady'
+import { ContentNews } from '@/components/content-news'
 import { ProblemReport } from '@/components/problem-report'
 import { Button } from '@/components/ui/button'
 import { renewOfflineCopy } from '@/features/book/offline-copy'
 import { api } from '@/lib/api'
+import { useLastImport, type LastImport } from '@/lib/content-revision'
 import { forgetOldGlosses } from '@/lib/glosses'
+import { useSavedBackup } from '@/lib/device-backup'
 import { useSummary } from '@/lib/summary'
+import { useScreenAwake } from '@/lib/use-screen-awake'
 import { openArchives } from './archives'
 import { ProgressBackup } from './progress-backup'
 import { runUploads, sortFiles, type Upload } from './uploads'
 
 type AudioTrack = { track: number; hash: string }
-type LastImport = { glossCount: number; importedAt: string | null }
 type Failure = { upload: Upload; message: string }
-type Run = { isUpdate: boolean; total: number; finished: number; words: number; readings: number; affixes: number; guides: number; sentences: number; patterns: number; collocations: number; wordForms: number; nearSynonyms: number; mixUps: number; origins: number; glosses: number; frequencies: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
+type Run = { ending: 'waiting' | 'recorded' | 'unrecorded'; isUpdate: boolean; total: number; finished: number; words: number; readings: number; affixes: number; guides: number; sentences: number; patterns: number; collocations: number; wordForms: number; nearSynonyms: number; mixUps: number; origins: number; glosses: number; frequencies: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
 
 const maxListedFiles = 20
+const recordAttempts = 3
+const recordAgainAfterMs = 2000
 const importDay = new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 export function ImportPage() {
   const summary = useSummary()
+  const audio = useQuery({ queryKey: ['audio'], queryFn: () => api<{ tracks: AudioTrack[] }>('/audio') })
+  const lastImport = useLastImport()
+  const { state } = useLocation()
+  const loading = [summary, audio, lastImport, useSavedBackup()]
   return (
     <>
       <Link to="/" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
@@ -30,27 +40,29 @@ export function ImportPage() {
         今天
       </Link>
       <h1 className="text-3xl font-bold">匯入與備份</h1>
-      <div className="mt-8 space-y-10 [&>*+*]:border-t [&>*+*]:pt-8">
-        <QueryState query={summary}>
-          {({ wordCount, learnedCount }) => {
-            const backup = <ProgressBackup key="backup" learnedCount={learnedCount} />
-            const content = <ContentImport key="content" wordCount={wordCount} />
-            return learnedCount > 0 ? [backup, content] : [content, backup]
-          }}
-        </QueryState>
-        <section>
-          <h2 className="text-xl font-bold">網站怪怪的時候</h2>
-          <p className="mt-3 mb-5">出錯時會在這台裝置記下時間和原因，不含你的密碼、記法和文章。複製後貼給幫你維護網站的人，比較容易查到原因。</p>
-          <ProblemReport />
-        </section>
-      </div>
+      <Steady until={loading}>
+        <div className="mt-8 space-y-10 [&>*+*]:border-t [&>*+*]:pt-8">
+          <QueryState query={summary}>
+            {({ wordCount, learnedCount }) => {
+              const backup = <ProgressBackup key={`backup ${lastImport.data?.importedAt}`} learnedCount={learnedCount} />
+              const content = <ContentImport key="content" wordCount={wordCount} audio={audio} last={lastImport.data} />
+              return learnedCount > 0 && !state?.isImporting ? [backup, content] : [content, backup]
+            }}
+          </QueryState>
+          <section>
+            <h2 className="text-xl font-bold">網站怪怪的時候</h2>
+            <p className="mt-3 mb-5">出錯時會在這台裝置記下時間和原因，不含你的密碼、記法和文章。複製後貼給幫你維護網站的人，比較容易查到原因。</p>
+            <ProblemReport />
+          </section>
+        </div>
+      </Steady>
     </>
   )
 }
 
-function ContentImport({ wordCount }: { wordCount: number }) {
-  const audio = useQuery({ queryKey: ['audio'], queryFn: () => api<{ tracks: AudioTrack[] }>('/audio') })
-  const { data: last } = useQuery({ queryKey: ['imports'], queryFn: () => api<LastImport>('/imports') })
+type ContentImportProps = { wordCount: number; audio: UseQueryResult<{ tracks: AudioTrack[] }, Error>; last?: LastImport }
+
+function ContentImport({ wordCount, audio, last }: ContentImportProps) {
   return (
     <section>
       <h2 className="text-xl font-bold">匯入內容</h2>
@@ -61,9 +73,9 @@ function ContentImport({ wordCount }: { wordCount: number }) {
             <>
               <p className="mb-6 text-lg">
                 目前有 {describeContent(wordCount, tracks.length, last?.glossCount ?? 0)}。
-                {last?.importedAt && <span className="block text-base text-muted-foreground">單字檔上次在 {importDay.format(new Date(last.importedAt))} 匯入。</span>}
+                {last?.importedAt && !last.unfinished && <span className="block text-base text-muted-foreground">單字檔上次在 {importDay.format(new Date(last.importedAt))} 匯入。</span>}
               </p>
-              <Uploader tracks={tracks} isFirstImport={wordCount === 0} />
+              <Uploader tracks={tracks} isFirstImport={wordCount === 0} isUnfinished={last?.unfinished === true} />
             </>
           )}
         </QueryState>
@@ -72,13 +84,16 @@ function ContentImport({ wordCount }: { wordCount: number }) {
   )
 }
 
-function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImport: boolean }) {
+type UploaderProps = { tracks: AudioTrack[]; isFirstImport: boolean; isUnfinished: boolean }
+
+function Uploader({ tracks, isFirstImport, isUnfinished }: UploaderProps) {
   const queryClient = useQueryClient()
   const picker = useRef<HTMLInputElement>(null)
   const leaving = useRef(new AbortController())
   const [run, setRun] = useState<Run | null>(null)
   const [opening, setOpening] = useState(false)
-  const uploading = run !== null && run.finished < run.total
+  const uploading = run?.ending === 'waiting'
+  useScreenAwake(opening || uploading)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -94,9 +109,13 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
   }, [uploading])
 
   async function start(uploads: Upload[], ignored: string[] = []) {
-    setRun({ isUpdate: !isFirstImport, total: uploads.length, finished: 0, words: 0, readings: 0, affixes: 0, guides: 0, sentences: 0, patterns: 0, collocations: 0, wordForms: 0, nearSynonyms: 0, mixUps: 0, origins: 0, glosses: 0, frequencies: 0, audio: 0, unchanged: 0, failures: [], ignored })
+    setRun({ ending: 'waiting', isUpdate: !isFirstImport, total: uploads.length, finished: 0, words: 0, readings: 0, affixes: 0, guides: 0, sentences: 0, patterns: 0, collocations: 0, wordForms: 0, nearSynonyms: 0, mixUps: 0, origins: 0, glosses: 0, frequencies: 0, audio: 0, unchanged: 0, failures: [], ignored })
     const savedHashes = new Map(tracks.map(({ track, hash }) => [track, hash]))
-    await runUploads(uploads, savedHashes, leaving.current.signal, (upload, outcome) =>
+    const { signal } = leaving.current
+    const hasWords = uploads.some(({ kind }) => kind !== 'audio')
+    let hasFailed = false
+    await runUploads(uploads, savedHashes, signal, (upload, outcome) => {
+      hasFailed ||= outcome.status === 'failed'
       setRun((previous) => {
         if (!previous) return previous
         const next = { ...previous, finished: previous.finished + 1 }
@@ -119,11 +138,13 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
           next.frequencies += outcome.frequencyCount ?? 0
         }
         return next
-      }),
-    )
-    if (uploads.some(({ kind }) => kind !== 'audio')) await forgetOldGlosses()
+      })
+    })
+    const isRecorded = !hasWords || hasFailed || signal.aborted || (await recordFinished())
+    if (hasWords) await forgetOldGlosses()
+    setRun((previous) => previous && { ...previous, ending: isRecorded ? 'recorded' : 'unrecorded' })
     for (const key of ['summary', 'sections', 'readings', 'affixes', 'guides', 'audio', 'imports', 'glosses']) void queryClient.invalidateQueries({ queryKey: [key] })
-    if (uploads.some(({ kind }) => kind !== 'audio')) void renewOfflineCopy().catch(() => undefined)
+    if (hasWords) void renewOfflineCopy().catch(() => undefined)
   }
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
@@ -139,6 +160,7 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
 
   return (
     <>
+      {isUnfinished && !run && <p className="mb-6 text-lg font-bold">上次傳到一半就停了，有些內容還沒有。再選一次同一個檔案就好。</p>}
       <input
         ref={picker}
         type="file"
@@ -163,9 +185,21 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
           <p role="status" className="mt-3">
             {uploading ? `已處理 ${run.finished} 個，共 ${run.total} 個。請先不要離開這個畫面。` : describe(run)}
           </p>
+          {run.ending === 'unrecorded' && <p role="alert" className="mt-3 text-lg font-bold">最後一步沒有連上網路。請再選一次同一個檔案。</p>}
           {!uploading && run.isUpdate && run.words > 0 && <p className="mt-3 text-lg font-bold">學習紀錄和設定都沒有變。</p>}
           {!uploading && isFirstImport && run.words === 0 && run.audio + run.unchanged > 0 && (
             <p className="mt-3 text-lg font-bold">還缺單字檔，傳完才能開始學。請再選一次單字檔。</p>
+          )}
+          {!uploading && run.isUpdate && run.origins > 0 && (
+            <div className="mt-5">
+              <h2 className="text-lg font-bold">最近的單字檔加了什麼</h2>
+              <ContentNews className="mt-2" />
+            </div>
+          )}
+          {!uploading && run.isUpdate && hasUses(run) && (
+            <p className="mt-3 text-lg">
+              新的練習在<Link to="/learned" state={{ opensKinds: true }} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">其他種類的練習</Link>，用學過的單字出題。
+            </p>
           )}
           {!uploading && run.words > 0 && (
             <Button asChild className="mt-5 h-14 w-full text-lg sm:w-56">
@@ -194,6 +228,19 @@ function Uploader({ tracks, isFirstImport }: { tracks: AudioTrack[]; isFirstImpo
   )
 }
 
+async function recordFinished() {
+  for (let attempt = 1; attempt <= recordAttempts; attempt += 1) {
+    if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, recordAgainAfterMs))
+    try {
+      await api('/imports/finished', 'POST')
+      return true
+    } catch {
+      continue
+    }
+  }
+  return false
+}
+
 function FileList({ items }: { items: string[] }) {
   return (
     <ul className="mt-2 space-y-1 break-words">
@@ -209,21 +256,20 @@ function describeContent(words: number, tracks: number, glosses: number) {
   return [`${words} 個單字`, `${tracks} 個音檔`, glosses > 0 && `${glosses} 個常用字的意思`].filter(Boolean).join('、')
 }
 
+function hasUses({ patterns, collocations, wordForms, nearSynonyms }: Run) {
+  return patterns + collocations + wordForms + nearSynonyms > 0
+}
+
 function describe(run: Run) {
+  const exercises = run.sentences + run.patterns + run.collocations + run.wordForms + run.nearSynonyms
   const saved = [
     run.words > 0 && `${run.words} 個單字`,
     run.readings > 0 && `${run.readings} 篇短文`,
     run.affixes > 0 && `${run.affixes} 個字首字根`,
     run.guides > 0 && `${run.guides} 篇說明`,
-    run.sentences > 0 && `${run.sentences} 個練習用的新句子`,
-    run.patterns > 0 && `${run.patterns} 個介系詞搭配`,
-    run.collocations > 0 && `${run.collocations} 個常用搭配`,
-    run.wordForms > 0 && `${run.wordForms} 題詞性變化`,
-    run.nearSynonyms > 0 && `${run.nearSynonyms} 組意思相近的單字`,
-    run.mixUps > 0 && `${run.mixUps} 組拼法很像的單字怎麼分`,
-    run.origins > 0 && `${run.origins} 個單字的拆解說明`,
+    exercises > 0 && `${exercises} 個練習用的句子和題目`,
+    run.mixUps + run.origins + run.frequencies > 0 && '單字的說明',
     run.glosses > 0 && `${run.glosses} 個常用字的意思`,
-    run.frequencies > 0 && `${run.frequencies} 個單字的常見程度`,
     run.audio > 0 && `${run.audio} 個音檔`,
   ].filter(Boolean)
   const sentences = [

@@ -65,14 +65,14 @@ test('the round loaded earlier today shows while the server is still waking up',
 })
 
 test('a finished day still opens without a connection', async () => {
-  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, introducedToday: 10 } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: studyDay(), reviewsDue: 0, reviewsInRound: 0, introducedToday: 10 } }]
   const first = open('/')
   await screen.findByRole('heading', { name: '今天的份做完了' })
   first.unmount()
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
   open('/')
   expect(screen.getByRole('heading', { name: '今天的份做完了' })).toBeInTheDocument()
-  expect(await screen.findByText('現在連不上，先顯示上次連線時的內容。')).toBeInTheDocument()
+  expect(await screen.findByText('現在連不上網站，先顯示上次連線時的內容。')).toBeInTheDocument()
 })
 
 test('the site opens without a network when a round was kept today', async () => {
@@ -107,7 +107,7 @@ test('an article sent without a connection says that it is kept here', async () 
 })
 
 test('a finished day does not ask for more when opened offline', async () => {
-  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 18, reviewsInRound: 18, roundFinished: true, reviewedToday: 40 } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: studyDay(), reviewsDue: 18, reviewsInRound: 18, roundFinished: true, reviewedToday: 40 } }]
   open('/')
   await screen.findByRole('heading', { name: '今天的一輪做完了' })
   await vi.waitFor(() => expect(localStorage.getItem('study-round')).toContain('refillable'))
@@ -115,10 +115,36 @@ test('a finished day does not ask for more when opened offline', async () => {
   keep('practices', { 'mixed-uses': { clue: 'mixed-use', total: 2, pending: [7], missed: [], steps: [] } })
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
   open('/')
-  expect(await screen.findByText(/現在連不上/)).toBeInTheDocument()
+  expect(await screen.findByText(/現在連不上網站/)).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '今天的一輪做完了' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /混著考.*接著練習，還剩 1 個/ })).toHaveAttribute('href', '/practice/mixed-uses')
   expect(screen.queryByRole('heading', { name: /還是可以學/ })).not.toBeInTheDocument()
+})
+
+test('a page left open since yesterday offers the new day when there is no connection', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-04', reviewsDue: 18, reviewsInRound: 18, roundFinished: true, reviewedToday: 40 } }]
+  open('/')
+  await screen.findByRole('heading', { name: '今天的一輪做完了' })
+  await vi.waitFor(() => expect(localStorage.getItem('study-round')).toContain('refillable'))
+  localStorage.removeItem('summary')
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
+  window.dispatchEvent(new Event('visibilitychange'))
+  expect(await screen.findByText(/現在連不上網站/)).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: '今天的一輪做完了' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: '再做一輪' })).not.toBeInTheDocument()
+})
+
+test('an answer about yesterday that arrives after the day has changed does not count as today', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-04', reviewsDue: 18, reviewsInRound: 18, roundFinished: true, reviewedToday: 40 } }]
+  replies['GET /api/queue'] = [{ status: 200, body: { date: '2026-03-04', items: [], learnedToday: 0, recalledToday: 40, spare: [], knownToday: 0 } }]
+  open('/')
+  await screen.findByRole('heading', { name: '今天的一輪做完了' })
+  await vi.waitFor(() => expect(localStorage.getItem('study-round')).toContain('2026-03-04'))
+  cleanup()
+  keep('tomorrow-round', startSession({ date: studyDay(), items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }))
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
+  open('/')
+  expect(await screen.findByRole('heading', { name: '現在連不上網站，還是可以學' })).toBeInTheDocument()
 })
 
 test('texts, their practice and the search work offline without being opened before', async () => {
@@ -132,11 +158,22 @@ test('texts, their practice and the search work offline without being opened bef
   replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days: [] } }]
   replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [known], readings: [{ ...reading, wordIds: [7] }] } }]
   replies['GET /api/backup?automatic=true'] = [{ status: 200, body: { createdAt: '2026-03-10T01:00:00Z', cards: [] } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [reading] } }]
+  localStorage.setItem('reading-started', '4')
   open('/')
   await screen.findByRole('link', { name: '開始' })
   await vi.waitFor(() => expect([...stored.keys()]).toContain('/copies/offline-copy'))
+  expect(requests.filter(({ key }) => key === 'GET /api/sections')).toHaveLength(1)
+  cleanup()
+  vi.stubGlobal('fetch', () => new Promise(() => undefined))
+  open('/')
+  expect(await screen.findByRole('link', { name: /A Long Walk/ })).toBeInTheDocument()
   cleanup()
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
+  open('/')
+  await screen.findByText(/現在連不上網站/)
+  expect(await screen.findByRole('link', { name: /A Long Walk/ })).toHaveAttribute('href', '/readings/4')
+  cleanup()
   open('/readings/4')
   await userEvent.click(await screen.findByRole('button', { name: 'refillable' }))
   expect(await screen.findAllByText('可重新裝填的')).not.toHaveLength(0)

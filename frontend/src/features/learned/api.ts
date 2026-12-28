@@ -4,10 +4,11 @@ import { api } from '@/lib/api'
 import { shortMeaning, type Option } from '@/lib/book'
 import { withCopy } from '@/lib/copies'
 import { isWaiting, savedFirst } from '@/lib/outbox'
+import type { FirstWeek } from '@/lib/summary'
 import { relatedTermsOf } from './related-terms'
 
 export type ForgottenWord = StudiedWord & { times: number }
-export type LookalikeWord = StudiedWord & { looksLike: string }
+type LookalikeWord = StudiedWord & { looksLike: string }
 export type Learned = {
   today: string
   days: { date: string; words: StudiedWord[] }[]
@@ -23,6 +24,7 @@ export type Learned = {
   recall: { reviewed: number; remembered: number }
   recallBefore: { reviewed: number; remembered: number }
   firmCount: number
+  firstWeek?: FirstWeek
   upcoming: { date: string; count: number }[]
 }
 
@@ -47,31 +49,38 @@ export function allLearned({ days, oftenForgotten, forgottenLately, lookalikes }
   return [...days.flatMap(({ words }) => words), ...(oftenForgotten ?? []), ...(forgottenLately ?? []), ...(lookalikes ?? [])]
 }
 
-type WaitingTerms = {
+export type TermCounts = {
   size: { headwords: number; derivatives: number; synonyms: number }
   remembered: number
+}
+type WaitingTerms = TermCounts & {
   waiting: number
   terms: string[]
   words: StudiedWord[]
   choices?: Record<string, Option[]>
+  nextChoices?: Record<string, Option[]>
 }
 
 export function relatedTermPath(term: string) {
   return `/related-terms/${encodeURIComponent(term)}`
 }
 
-function withOptions(word: StudiedWord, wrong: Option[] | undefined): StudiedWord {
+function withOptions(word: StudiedWord, wrong: Option[] | undefined, nextWrong: Option[] | undefined): StudiedWord {
   if (!wrong) return word
-  const explained = [{ term: word.headword, senses: word.senses }, ...wrong.map(({ term, meaning }) => ({ term, senses: [{ meaning }] }))]
-  return { ...word, options: explained.map(({ term, senses }) => ({ term, meaning: shortMeaning(senses) })) }
+  return { ...word, options: optionsAmong(word, wrong), nextOptions: nextWrong && optionsAmong(word, nextWrong) }
+}
+
+function optionsAmong({ headword, senses }: StudiedWord, wrong: Option[]) {
+  const explained = [{ term: headword, senses }, ...wrong.map(({ term, meaning }) => ({ term, senses: [{ meaning }] }))]
+  return explained.map(({ term, senses }) => ({ term, meaning: shortMeaning(senses) }))
 }
 
 export function useRelatedTerms(enabled = true) {
   return useQuery({
     queryKey: ['related-terms'],
     queryFn: async () => {
-      const { terms, words, choices = {}, ...counts } = await withCopy<WaitingTerms>('/related-terms', { load: () => savedFirst(() => api<WaitingTerms>('/related-terms')) })
-      const related = relatedTermsOf(words).filter(({ headword }) => terms.includes(headword) && !isWaiting(relatedTermPath(headword))).map((term) => withOptions(term, choices[term.headword]))
+      const { terms, words, choices = {}, nextChoices = {}, ...counts } = await withCopy<WaitingTerms>('/related-terms', { load: () => savedFirst(() => api<WaitingTerms>('/related-terms')) })
+      const related = relatedTermsOf(words).filter(({ headword }) => terms.includes(headword) && !isWaiting(relatedTermPath(headword))).map((term) => withOptions(term, choices[term.headword], nextChoices[term.headword]))
       return { ...counts, related }
     },
     enabled,

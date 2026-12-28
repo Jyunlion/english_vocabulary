@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Section, Word } from '@/lib/book'
-import { addStep, afterKnown, afterLearning, afterRating, progress, isLastTry, replacementFor, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Session, type Step } from './session'
+import { addStep, afterKnown, afterLearning, afterRating, continueFrom, progress, isLastTry, replacementFor, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Session, type Step } from './session'
 
 const next = { recalled: 2, easy: 8 }
 
@@ -59,9 +59,10 @@ test('only the latest steps are kept', () => {
 })
 
 test('progress continues after an interruption', () => {
-  const resumed = startSession({ date: '2026-03-05', items: [item(3, 'learn'), item(1, 'review')], learnedToday: 2, recalledToday: 1, spare: [], knownToday: 0 })
+  const resumed = startSession({ date: '2026-03-05', items: [item(3, 'learn'), item(1, 'review')], learnedToday: 2, repeatedToday: 1, recalledToday: 1, spare: [], knownToday: 0 })
   expect(stepsLeft(resumed)).toBe(3)
   expect(progress(resumed)).toBe(0.5)
+  expect(resumed.repeated).toBe(1)
 })
 
 test('each rating tells when the word returns', () => {
@@ -70,6 +71,8 @@ test('each rating tells when the word returns', () => {
   expect(returnsIn('recalled', later)).toBe('59 天後')
   expect(returnsIn('easy', later)).toBe('約 3 個月後')
   expect(returnsIn('recalled', { recalled: 1, easy: 4 })).toBe('明天再來')
+  const alike = { recalled: 82, easy: 95 }
+  expect([returnsIn('recalled', alike), returnsIn('easy', alike)]).toEqual(['82 天後', '95 天後'])
 })
 
 test('a forgotten repeated word comes back as a plain review', () => {
@@ -116,4 +119,13 @@ test('a word that appears again in the book is counted once, and not after undoi
   const recalled = afterRating(forgotten, 'recalled', 'b')
   expect([forgotten.repeated, recalled.repeated]).toEqual([1, 1])
   expect(undoStep(forgotten, { item: opening.pending[0], rating: 'forgot', reviewPath: 'a' }).repeated).toBe(0)
+})
+
+test('a round loaded again continues with the card that was on the screen', () => {
+  const loaded = start(item(1, 'review'), item(2, 'review'), item(3, 'review'))
+  const order = (left?: QueueItem) => continueFrom(loaded, left).pending.map(({ word }) => word.id)
+  expect(order(item(3, 'review'))).toEqual([3, 1, 2])
+  expect(order(item(3, 'learn'))).toEqual([1, 2, 3])
+  expect(order(item(9, 'review'))).toEqual([1, 2, 3])
+  expect(order()).toEqual([1, 2, 3])
 })

@@ -35,7 +35,7 @@ export function drawQuestions(words: StudiedWord[], askedBefore: number[] = []):
   let fillIns = 0
   for (const word of drawn) {
     if (questions.length === examSize) break
-    const asked = [learned, words].map((pool) => withMeaningOptions([word], pool)[0]).find(({ options }) => options)
+    const asked = withOptionsAmong(word, learned) ?? withOptionsAmong(word, words)
     if (!asked?.options) continue
     const sentence = fillIns < mostFillIns ? (fillIn(asked) ?? null) : null
     if (sentence) fillIns += 1
@@ -43,6 +43,11 @@ export function drawQuestions(words: StudiedWord[], askedBefore: number[] = []):
     questions.push({ wordId: word.id, headword: word.headword, meaning, sentence, options: shuffled(asked.options) })
   }
   return shuffled(questions)
+}
+
+function withOptionsAmong(word: StudiedWord, pool: StudiedWord[]) {
+  const [asked] = withMeaningOptions([word], pool)
+  return asked.options ? asked : null
 }
 
 export function startExam(questions: Question[], learnedCount?: number): Exam {
@@ -74,13 +79,17 @@ export function marked({ questions, answers }: Exam) {
   }))
 }
 
+const fewestForTens = 200
+
 export function rememberedBetween(correct: number, { questions, learnedCount = 0 }: Exam) {
   const total = questions.length
   if (learnedCount <= total) return null
   const share = correct / total
   const error = Math.sqrt((share * (1 - share)) / total)
-  const words = (part: number) => Math.round((Math.min(1, Math.max(0, part)) * learnedCount) / 10) * 10
-  const [fewest, most] = [words(share - error), Math.min(learnedCount, words(share + error))]
+  const step = learnedCount < fewestForTens ? 5 : 10
+  const words = (part: number) => Math.round((Math.min(1, Math.max(0, part)) * learnedCount) / step) * step
+  const highest = Math.floor((learnedCount - (total - correct)) / step) * step
+  const [fewest, most] = [words(share - error), Math.min(highest, words(share + error))]
   return fewest > 0 && fewest < most ? { fewest, most } : null
 }
 

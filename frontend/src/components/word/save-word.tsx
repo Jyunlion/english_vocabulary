@@ -1,14 +1,16 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useSavedWords, useSaveWord } from '@/features/book/saved-words'
 
-type SaveWordProps = { term: string; focus: string; meaning: string | null; sentence: string }
+export type WordToSave = { term: string; focus: string; meaning: string | null; sentence: string }
+
+type SaveWordProps = WordToSave & { children?: ReactNode }
 
 const longestMeaning = 200
 
-export function SaveWord({ term, focus, meaning, sentence }: SaveWordProps) {
+export function SaveWord({ term, focus, meaning, sentence, children }: SaveWordProps) {
   const { data: words } = useSavedWords()
   const { save, remove } = useSaveWord()
   const [own, setOwn] = useState('')
@@ -24,6 +26,7 @@ export function SaveWord({ term, focus, meaning, sentence }: SaveWordProps) {
       </p>
     )
   }
+  if (children) return children
   if (meaning) {
     return (
       <Button variant="outline" className="mb-2 h-12 text-base" onClick={() => save(term, meaning, sentence, focus)}>

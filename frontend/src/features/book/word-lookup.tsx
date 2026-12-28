@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { QueryState } from '@/components/query-state'
+import { allMeanings } from '@/lib/book'
+import { senseHere, type Passage } from '@/lib/sense-here'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { searchQuery, type SearchResult } from './api'
 import { LookupPanel } from '@/components/word/lookup-panel'
@@ -7,7 +9,9 @@ import { WordItem } from './word-item'
 
 const mostShown = 3
 
-export function WordLookup({ text, onClose }: { text: string; onClose: () => void }) {
+export type Tapped = { spelled: string; passage: Passage }
+
+export function WordLookup({ text, tapped, onClose }: { text: string; tapped?: Tapped; onClose: () => void }) {
   const player = useClipPlayer()
   const results = useQuery(searchQuery(text))
   return (
@@ -20,7 +24,7 @@ export function WordLookup({ text, onClose }: { text: string; onClose: () => voi
             <ul className="border-t">
               {oncePerHeadword(words).slice(0, mostShown).map((word) => (
                 <li key={word.id} className="border-b last:border-b-0">
-                  <WordItem word={word} affix={word.affix} via={word.via} player={player} />
+                  <WordItem word={word} here={tapped && senseHere(tapped.spelled, allMeanings(word.senses), tapped.passage)} affix={word.affix} via={word.via} player={player} />
                 </li>
               ))}
             </ul>

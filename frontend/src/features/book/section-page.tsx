@@ -5,11 +5,12 @@ import { relatedTermsOf } from '@/features/learned/related-terms'
 import { relatedTermsPath, practiceLeft, sectionPath } from '@/features/learned/kept-practice'
 import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
+import { Steady } from '@/components/steady'
 import { affixColor } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { cn } from '@/lib/utils'
 import { AffixSample } from '@/components/word/affix-sample'
-import { learnedWords, useAffixes, useSection, type SectionDetail } from './api'
+import { learnedWords, useAffixes, useReadings, useSection, type SectionDetail } from './api'
 import { groupLink } from './groups'
 import { OtherSections } from './other-sections'
 import { SharedStory } from './shared-story'
@@ -17,44 +18,47 @@ import { WordItem } from './word-item'
 
 export function SectionPage() {
   const { sectionId } = useParams()
-  const player = useClipPlayer()
   const section = useSection(sectionId ?? '')
-  const { data: affixes } = useAffixes()
-  const listed = affixes?.find(({ affix }) => affix === section.data?.affix)
   return (
     <>
       <BackLink to={section.data ? groupLink(section.data) : '/book'} label="全書" />
-      <QueryState query={section}>
-        {(data) => (
-          <>
-            <h1 lang="en" className={cn('text-4xl font-bold', affixColor(data.part))}>
-              {data.affix}
-            </h1>
-            <p lang="en" className="mt-2 text-lg">
-              {data.meaning}
-              {data.variants.length > 0 && <span className="ml-3 text-muted-foreground">{data.variants.join(', ')}</span>}
-            </p>
-            {listed?.translation && <p className="mt-1 text-lg">{listed.translation}</p>}
-            {listed && <AffixSample sample={listed.sample} />}
-            <SectionPractice section={data} />
-            <SharedStory words={learnedWords(data)} label="同一篇短文用到" origin={{ from: `/book/${data.id}` }} className="mt-4 mb-0" />
-            <ul className="mt-6 border-t">
-              {data.words.map((word) => (
-                <li key={word.id} className="border-b">
-                  <WordItem word={word} player={player} />
-                </li>
-              ))}
-            </ul>
-            <OtherSections section={data} />
-            {player.failure && (
-              <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
-                {player.failure}
-              </p>
-            )}
-          </>
-        )}
-      </QueryState>
+      <QueryState query={section}>{(data) => <Section section={data} />}</QueryState>
     </>
+  )
+}
+
+function Section({ section }: { section: SectionDetail }) {
+  const player = useClipPlayer()
+  const affixes = useAffixes()
+  const loading = [affixes, useReadings()]
+  const listed = affixes.data?.find(({ affix }) => affix === section.affix)
+  return (
+    <Steady until={loading}>
+      <h1 lang="en" className={cn('text-4xl font-bold', affixColor(section.part))}>
+        {section.affix}
+      </h1>
+      <p lang="en" className="mt-2 text-lg">
+        {section.meaning}
+        {section.variants.length > 0 && <span className="ml-3 text-muted-foreground">{section.variants.join(', ')}</span>}
+      </p>
+      {listed?.translation && <p className="mt-1 text-lg">{listed.translation}</p>}
+      {listed && <AffixSample sample={listed.sample} />}
+      <SectionPractice section={section} />
+      <SharedStory words={learnedWords(section)} label="同一篇短文用到" origin={{ from: `/book/${section.id}` }} className="mt-4 mb-0" />
+      <ul className="mt-6 border-t">
+        {section.words.map((word) => (
+          <li key={word.id} className="border-b">
+            <WordItem word={word} player={player} />
+          </li>
+        ))}
+      </ul>
+      <OtherSections section={section} />
+      {player.failure && (
+        <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
+          {player.failure}
+        </p>
+      )}
+    </Steady>
   )
 }
 

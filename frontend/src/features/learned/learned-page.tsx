@@ -9,13 +9,14 @@ import { fromLearned, useAffixes } from '@/features/book/api'
 import { useSavedWords, useSaveWord } from '@/features/book/saved-words'
 import { SharedStory } from '@/features/book/shared-story'
 import { WordItem } from '@/features/book/word-item'
-import { allMeanings, relationLabel } from '@/lib/book'
+import { allMeanings, relationText } from '@/lib/book'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { describeForgottenLately, useRelatedTerms, useLearned } from './api'
+import { useBeyondWords } from './beyond-words'
 import { affixRound, waitingAffixes } from './affix-practice'
 import { dayLabel } from './day-label'
-import { practiceLeft } from './kept-practice'
+import { listeningPath, practiceLeft } from './kept-practice'
 import { canListen } from './clips'
 import { examSize, keptExam } from './exam'
 import { listeningCount, listeningKey } from './listening-words'
@@ -33,7 +34,7 @@ export function LearnedPage() {
       <BackLink to="/" label="今天" />
       <h1 className="mb-6 text-3xl font-bold">學過的單字</h1>
       <QueryState query={learned}>
-        {({ today, days, oftenForgotten, forgottenLately = [], forgottenLatelyCount, lookalikes, nearSynonyms = [], patterns = [], collocations = [], wordForms = [], recall, recallBefore, firmCount, upcoming }) =>
+        {({ today, days, oftenForgotten, forgottenLately = [], forgottenLatelyCount, lookalikes, nearSynonyms = [], patterns = [], collocations = [], wordForms = [], recall, recallBefore, firmCount, firstWeek, upcoming }) =>
           days.length === 0 ? (
             <>
               <p className="mb-6">還沒有學過的單字。</p>
@@ -41,7 +42,7 @@ export function LearnedPage() {
             </>
           ) : (
             <>
-              <RecallShare recall={recall} recallBefore={recallBefore} firmCount={firmCount} />
+              <RecallShare recall={recall} recallBefore={recallBefore} firmCount={firmCount} firstWeek={firstWeek} />
               {summary && summary.learnedCount >= examSize && (
                 <Button asChild variant="outline" className="mr-3 mb-8 h-auto min-h-12 py-2 text-base whitespace-normal">
                   <Link to="/exam">{isExamStarted ? '接著小考' : `小考 ${examSize} 題`}</Link>
@@ -49,7 +50,7 @@ export function LearnedPage() {
               )}
               {days.length > 1 && canListen(days.flatMap(({ words }) => words)) && (
                 <Button asChild variant="outline" className="mb-8 h-auto min-h-12 py-2 text-base whitespace-normal">
-                  <Link to="/listen/recent">連續播放最近學的 {days.reduce((sum, { words }) => sum + words.length, 0)} 個</Link>
+                  <Link to={listeningPath('recent')}>連續播放最近學的 {days.reduce((sum, { words }) => sum + words.length, 0)} 個</Link>
                 </Button>
               )}
               {oftenForgotten.length + forgottenLately.length + lookalikes.length + nearSynonyms.length + patterns.length + collocations.length + wordForms.length > 0 && <h2 className="mb-3 text-xl font-bold">想多練一點</h2>}
@@ -60,10 +61,10 @@ export function LearnedPage() {
                     count={oftenForgotten.length}
                     practice="forgotten"
                     hasSound={canListen(oftenForgotten)}
-                    hint="總共忘過兩次以上，還沒記牢的。"
+                    hint="在兩天以上忘過，還沒記牢的。"
                   >
                     {oftenForgotten.map((word) => (
-                      <WordItem key={word.id} word={word} note={`忘過 ${word.times} 次`} player={player} />
+                      <WordItem key={word.id} word={word} note={`有 ${word.times} 天忘過`} player={player} />
                     ))}
                   </Fold>
                 )}
@@ -115,6 +116,7 @@ export function LearnedPage() {
                   )}
                   <RelatedTerms />
                   <LearnedAffixes />
+                  <BeyondWords />
                 </MoreKinds>
                 <h2 className="mt-10 border-b pb-3 text-xl font-bold">照學的日子</h2>
                 {days.map(({ date, words }, index) => (
@@ -173,16 +175,28 @@ function SavedWords() {
 function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNode }) {
   const { data: terms } = useRelatedTerms()
   const { data: affixes = [] } = useAffixes()
+  const { data: beyond } = useBeyondWords()
   const state = useLocation().state as { opensKinds?: boolean } | null
-  if (!hasMore && !terms?.related.length && affixRound(affixes).length === 0) return null
+  if (!hasMore && !terms?.related.length && !terms?.remembered && !beyond?.words.length && affixRound(affixes).length === 0) return null
   return (
-    <KeptDetails name="kinds" startsOpen={state?.opensKinds} className="group/kinds border-b">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <h3 className="flex-1 text-lg group-open/kinds:font-bold">其他種類的練習</h3>
-        <ChevronDown aria-hidden className="size-5 shrink-0 group-open/kinds:rotate-180" />
-      </summary>
+    <KeptDetails
+      name="kinds"
+      startsOpen={state?.opensKinds}
+      className="group/kinds border-b"
+      summary={
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <h3 className="flex-1 text-lg group-open/kinds:font-bold">其他種類的練習</h3>
+          <ChevronDown aria-hidden className="size-5 shrink-0 group-open/kinds:rotate-180" />
+        </summary>
+      }
+    >
       <p className="mb-4 ml-4">考的是單字怎麼用，或想換口味時打開。沒練也不影響每天的份。</p>
       <UseStandings className="mb-4 ml-4" />
+      {terms && terms.remembered > 0 && (
+        <p className="mb-4 ml-4">
+          衍生字和同義字記得 {terms.remembered} 個，整本書有 {terms.size.derivatives + terms.size.synonyms} 個。
+        </p>
+      )}
       <div className="ml-4 border-t">{children}</div>
     </KeptDetails>
   )
@@ -201,6 +215,12 @@ function ListeningPractice() {
   return <Fold title="聽句子" count={count} practice={listeningKey} hasSound={false} hint="聽一句例句，選出聽到的單字。從最近學的和常忘記的單字出題，要開聲音。" />
 }
 
+function BeyondWords() {
+  const { data } = useBeyondWords()
+  if (!data || data.words.length === 0) return null
+  return <Fold title="猜書外的字" count={data.words.length} practice="beyond" hasSound={false} hint={`書裡沒有的字，用你學過的字首字根就猜得出意思。${data.guessed > 0 ? `已經猜對 ${data.guessed} 個。` : ''}${data.waiting > data.words.length ? `目前有 ${data.waiting} 個猜得出來，先猜這些。` : '學得越多，猜得出來的越多。'}`} />
+}
+
 function RelatedTerms() {
   const { data } = useRelatedTerms()
   if (!data || data.related.length === 0) return null
@@ -214,7 +234,7 @@ function RelatedTerms() {
           </span>
           {allMeanings(senses)}
           <span className="block text-muted-foreground">
-            {relatedTo && relationLabel[relatedTo.relation]} <span lang="en">{relatedTo?.headword}</span>
+            {relatedTo && relationText[relatedTo.relation]} <span lang="en">{relatedTo?.headword}</span>
           </span>
         </p>
       ))}
@@ -246,12 +266,18 @@ type FoldProps = { title: string; count: number; practiceCount?: number; startsO
 function Fold({ title, count, practiceCount = count, startsOpen = false, practice, hasSound, hint, extra, children = [] }: FoldProps) {
   const left = practiceLeft(practice)
   return (
-    <KeptDetails name={practice} startsOpen={startsOpen} className="group/fold border-b">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <h3 className="flex-1 text-lg group-open/fold:font-bold">{title}</h3>
-        <span className="text-muted-foreground">{count} 個</span>
-        <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
-      </summary>
+    <KeptDetails
+      name={practice}
+      startsOpen={startsOpen}
+      className="group/fold border-b"
+      summary={
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <h3 className="flex-1 text-lg group-open/fold:font-bold">{title}</h3>
+          <span className="text-muted-foreground">{count} 個</span>
+          <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
+        </summary>
+      }
+    >
       <div className="mb-4 ml-4 flex flex-wrap gap-3">
         {practiceCount > 0 && (
           <Button asChild variant="outline" className="h-12 text-base">
@@ -260,7 +286,7 @@ function Fold({ title, count, practiceCount = count, startsOpen = false, practic
         )}
         {hasSound && (
           <Button asChild variant="outline" className="h-12 text-base">
-            <Link to={`/listen/${practice}`}>連續播放</Link>
+            <Link to={listeningPath(practice)}>連續播放</Link>
           </Button>
         )}
       </div>

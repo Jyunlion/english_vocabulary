@@ -100,6 +100,14 @@ func (h contentHandler) importWords(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (h contentHandler) finishImport(w http.ResponseWriter, r *http.Request) {
+	if err := h.book.FinishImport(r.Context()); err != nil {
+		writeInternalError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (h contentHandler) lastImport(w http.ResponseWriter, r *http.Request) {
 	last, err := h.book.LastImport(r.Context())
 	respond(w, r, last, err)

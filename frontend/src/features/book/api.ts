@@ -1,18 +1,19 @@
+import { useEffect } from 'react'
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import { withCopy, withFallback } from '@/lib/copies'
+import { savedCopy, withCopy, withFallback } from '@/lib/copies'
 import { isWaiting, savedFirst, saveLater } from '@/lib/outbox'
 import { offlineReading, offlineReadingWords, offlineSearch, offlineSection } from './offline-copy'
 import type { AffixDetail, Related, Section, Word } from '@/lib/book'
 
 export type SectionProgress = Section & { wordCount: number; learnedCount: number; firmCount: number }
-export type WordStatus = 'new' | 'learning' | 'firm'
+type WordStatus = 'new' | 'learning' | 'firm'
 export type StudiedWord = Word & { status: WordStatus; known: boolean; dueInDays: number | null }
 export type ReadingWord = StudiedWord & { forgottenLately?: boolean }
 export type SectionDetail = Section & { words: StudiedWord[] }
 export type SearchResult = StudiedWord & { affix: string; via: Related | null }
 export type SearchResults = { words: SearchResult[]; similar: boolean }
-export type ReadingTitle = { id: number; title: string; translation: string; page: number; extra: boolean; own: boolean; finished: boolean; gapCount?: number; gapsRight?: number | null; gapsMissed?: number; questionsMissed?: number; missedOn?: string | null; forgottenCount?: number }
+export type ReadingTitle = { id: number; title: string; translation: string; page: number; extra: boolean; own: boolean; finished: boolean; gapCount?: number; questionCount?: number; gapsRight?: number | null; gapsMissed?: number; questionsMissed?: number; missedOn?: string | null; forgottenCount?: number; wordsLeft?: number }
 export type Paragraph = { text: string; translation: string; focus: string[] | null }
 export type Question = { question: string; answer: string; distractors: string[]; paragraph: number; explanation: string }
 export type Gap = { paragraph: number; answer: string; distractors: string[]; explanation: string }
@@ -73,17 +74,30 @@ export function useGuides() {
 export const fromToday = { from: 'today' }
 export const fromLearned = { from: 'learned' }
 export const fromStudy = { from: 'study' }
-export type ReadingOrigin = { from?: string; focus?: string }
+export type ReadingOrigin = { from?: string; focus?: string; resumes?: boolean }
 export const fromQuestions = { from: 'questions' }
 export const fromListening = { from: 'listening' }
 
 export function useReadings(isWanted = true) {
+  useKeptReadings(isWanted)
   return useQuery({
     enabled: isWanted,
     queryKey: ['readings'],
     queryFn: async () => (await withCopy<{ readings: ReadingTitle[] }>('/readings')).readings.map(withWaitingFinish),
     networkMode: 'always',
   })
+}
+
+function useKeptReadings(isWanted: boolean) {
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    const isLoaded = () => queryClient.getQueryData(['readings']) !== undefined
+    if (!isWanted || isLoaded()) return
+    void savedCopy<{ readings: ReadingTitle[] }>('/readings').then(
+      (copy) => copy && !isLoaded() && queryClient.setQueryData(['readings'], copy.readings.map(withWaitingFinish), { updatedAt: 0 }),
+      () => undefined,
+    )
+  }, [queryClient, isWanted])
 }
 
 export function useReading(id: string) {
@@ -104,16 +118,16 @@ export function useReadingWords(id: string, isWanted = true) {
   })
 }
 
-export function finishPath(id: number) {
+function finishPath(id: number) {
   return `/readings/${id}/finished`
 }
 
 export function useMarkFinished() {
   const queryClient = useQueryClient()
-  return (id: number) => {
-    queryClient.setQueryData<Reading>(['readings', String(id)], (current) => current && { ...current, finished: true })
-    queryClient.setQueryData<ReadingTitle[]>(['readings'], (titles) => titles?.map((title) => (title.id === id ? { ...title, finished: true } : title)))
-    saveLater(finishPath(id), 'PUT', undefined, () => queryClient.invalidateQueries({ queryKey: ['readings'] }))
+  return (id: number, finished = true) => {
+    queryClient.setQueryData<Reading>(['readings', String(id)], (current) => current && { ...current, finished })
+    queryClient.setQueryData<ReadingTitle[]>(['readings'], (titles) => titles?.map((title) => (title.id === id ? { ...title, finished } : title)))
+    saveLater(finishPath(id), finished ? 'PUT' : 'DELETE', undefined, () => queryClient.invalidateQueries({ queryKey: ['readings'] }))
   }
 }
 

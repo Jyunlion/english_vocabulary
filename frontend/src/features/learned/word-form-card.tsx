@@ -8,7 +8,7 @@ export function WordFormCard({ wordForm, isAskedAgain, ...card }: BlankCardProps
   const [answer] = question.focus
   const options = wordForm.forms.map(({ term, partOfSpeech, meaning }) => ({ term, meaning: `${fullName[partOfSpeech] ?? partOfSpeech}，${meaning}` }))
   return (
-    <BlankCard sentence={question} question="空格裡要用哪一個詞性？" options={options} answer={answer} {...card}>
+    <BlankCard sentence={question} question="空格裡要填哪一種變化？" options={options} answer={answer} {...card}>
       <p className="text-lg">{question.reason}</p>
     </BlankCard>
   )

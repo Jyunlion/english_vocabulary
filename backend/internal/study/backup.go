@@ -39,6 +39,8 @@ type Backup struct {
 	CreatedAt       time.Time             `json:"createdAt"`
 	NewPerDay       int                   `json:"newPerDay"`
 	ReviewsPerRound int                   `json:"reviewsPerRound"`
+	TargetOn        *time.Time            `json:"targetOn,omitempty"`
+	DaysPerWeek     *int                  `json:"daysPerWeek,omitempty"`
 	Cards           []BackupCard          `json:"cards"`
 	Readings        []BackupReading       `json:"readings"`
 	Articles        []book.Article        `json:"articles"`
@@ -84,6 +86,9 @@ func (b Backup) validate() error {
 		return ErrInvalidBackup
 	}
 	if b.ReviewsPerRound != 0 && (b.ReviewsPerRound < MinReviewsPerRound || b.ReviewsPerRound > MaxReviewsPerRound) {
+		return ErrInvalidBackup
+	}
+	if b.DaysPerWeek != nil && (*b.DaysPerWeek < 1 || *b.DaysPerWeek > 7) {
 		return ErrInvalidBackup
 	}
 	words := make(map[WordKey]bool, len(b.Cards))
@@ -194,7 +199,7 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 	backup := Backup{Cards: []BackupCard{}}
 	snapshot := pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}
 	err := pgx.BeginTxFunc(ctx, s.pool, snapshot, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, `SELECT new_per_day, reviews_per_round FROM study_settings`).Scan(&backup.NewPerDay, &backup.ReviewsPerRound); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT new_per_day, reviews_per_round, target_on, days_per_week FROM study_settings`).Scan(&backup.NewPerDay, &backup.ReviewsPerRound, &backup.TargetOn, &backup.DaysPerWeek); err != nil {
 			return err
 		}
 		positions := map[int64]int{}
@@ -374,14 +379,16 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 		if _, err := tx.Exec(ctx, `UPDATE readings SET finished_at = NULL`); err != nil {
 			return err
 		}
+		finished := &pgx.Batch{}
 		for _, reading := range backup.Readings {
-			if _, err := tx.Exec(ctx, `UPDATE readings SET finished_at = $2 WHERE title = $1`, reading.Title, reading.FinishedAt); err != nil {
-				return err
-			}
+			finished.Queue(`UPDATE readings SET finished_at = $2 WHERE title = $1`, reading.Title, reading.FinishedAt)
+		}
+		if err := tx.SendBatch(ctx, finished).Close(); err != nil {
+			return err
 		}
 		_, err = tx.Exec(ctx, `
-			UPDATE study_settings SET new_per_day = $1, reviews_per_round = $2`,
-			backup.NewPerDay, cmp.Or(backup.ReviewsPerRound, defaultReviewsPerRound))
+			UPDATE study_settings SET new_per_day = $1, reviews_per_round = $2, target_on = coalesce($3, target_on), days_per_week = coalesce($4, days_per_week)`,
+			backup.NewPerDay, cmp.Or(backup.ReviewsPerRound, defaultReviewsPerRound), backup.TargetOn, backup.DaysPerWeek)
 		return err
 	})
 	if err != nil {

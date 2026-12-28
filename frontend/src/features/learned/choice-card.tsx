@@ -8,7 +8,8 @@ import { RelatedOrigin } from '@/components/word/related-prompt'
 import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
-import { allMeanings, type Example, type Option, type Word } from '@/lib/book'
+import { allMeanings, withoutSpellings, type Example, type Option, type Word } from '@/lib/book'
+import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
 import { useChoiceCard } from './use-choice-card'
@@ -24,11 +25,12 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
   const asksTerm = Boolean(sentence || relation)
   const isRight = chosen === word.headword
   const heading = useChoiceCard({ terms: shown.map(({ term }) => term), chosen, onChosen, onNext: () => onAnswered(isRight) })
+  const unlessDoubleTap = useDoubleTapGuard(chosen)
 
   return (
     <>
-      <div className="flex-1">
-        <section className="bg-field px-5 py-8 sm:px-8">
+      <div className="flex-1 sideways:grid sideways:grid-cols-2 sideways:content-start">
+        <section className="min-w-0 bg-field px-5 py-8 sideways:py-4 sm:px-8">
           {sentence && (
             <div className="mb-6">
               <BlankedSentence example={sentence} />
@@ -62,22 +64,22 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
             </Button>
           )}
         </section>
-        <ul className="grid gap-3 px-5 py-6 sm:px-8">
+        <ul className="grid content-start gap-3 px-5 py-6 sideways:grid-cols-[minmax(0,1fr)] sideways:gap-2 sideways:py-3 sm:px-8">
           {shown.map(({ term, meaning }, index) => (
             <li key={term}>
               {chosen ? (
                 <AnsweredOption term={term} meaning={sentence && term === word.headword ? allMeanings(word.senses) : meaning} isAnswer={term === word.headword} isChosen={term === chosen} />
               ) : (
-                <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 text-left text-lg whitespace-normal" lang={asksTerm ? 'en' : undefined} onClick={() => onChosen(term)}>
+                <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 sideways:min-h-12 sideways:py-2 text-left text-lg whitespace-normal" lang={asksTerm ? 'en' : undefined} onClick={unlessDoubleTap(() => onChosen(term))}>
                   <KeyHint>{index + 1}</KeyHint>
-                  {asksTerm ? term : meaning}
+                  {asksTerm ? term : withoutSpellings(meaning)}
                 </Button>
               )}
             </li>
           ))}
         </ul>
         {chosen && (
-          <div className="px-5 pb-7 sm:px-8">
+          <div className="col-span-full px-5 pb-7 sideways:pt-4 sm:px-8">
             <p role="status" className="mb-3 text-xl font-bold">
               {isRight ? '答對了' : '答錯了，等一下再問一次'}
             </p>
@@ -88,7 +90,7 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
       </div>
       {chosen && (
         <footer className="sticky bottom-0 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
-          <Button className="h-14 w-full text-lg" onClick={() => onAnswered(isRight)}>
+          <Button className="h-14 w-full text-lg" onClick={unlessDoubleTap(() => onAnswered(isRight))}>
             下一個
           </Button>
         </footer>

@@ -97,6 +97,23 @@ func (s *Store) missesOn(ctx context.Context, day time.Time) (map[int64]int, err
 		SELECT word_id, count(*) FROM reviews WHERE reviewed_on = $1 AND rating = $2 GROUP BY word_id`, day, Forgot)
 }
 
+func (s *Store) askedForReview(ctx context.Context, day time.Time) (map[int64]int, error) {
+	return s.countByWord(ctx, `
+		SELECT same.id, count(*) FROM reviews
+		JOIN cards ON cards.word_id = reviews.word_id
+		JOIN words word ON word.id = reviews.word_id
+		JOIN words same ON lower(same.headword) = lower(word.headword)
+		WHERE reviewed_on = $1 AND prior_last_reviewed_on < $1 AND introduced_on < $1
+		GROUP BY same.id`, day)
+}
+
+func (s *Store) repeatedOnOtherPages(ctx context.Context, wordIDs []int64) (map[int64]int, error) {
+	return s.countByWord(ctx, `
+		SELECT same.id, count(*) FROM words word
+		JOIN words same ON lower(same.headword) = lower(word.headword) AND same.id <> word.id
+		WHERE word.id = ANY($1) GROUP BY same.id`, wordIDs)
+}
+
 func (s *Store) daysForgotten(ctx context.Context, wordIDs []int64) (map[int64]int, error) {
 	return s.countByWord(ctx, `
 		SELECT word_id, count(DISTINCT reviewed_on) FROM reviews
@@ -143,14 +160,15 @@ func (s *Store) countsOn(ctx context.Context, day time.Time) (dayCounts, error) 
 	err := s.pool.QueryRow(ctx, `
 		SELECT (SELECT count(*) FROM cards WHERE introduced_on = $1),
 		       (SELECT count(DISTINCT word_id) FROM reviews WHERE reviewed_on = $1),
-		       (SELECT count(*) FROM cards WHERE last_reviewed_on = $1 AND due_on > $1 AND EXISTS (
-		           SELECT 1 FROM reviews WHERE reviews.word_id = cards.word_id AND reviewed_on = $1)),
+		       (SELECT count(*) FROM (
+		           SELECT DISTINCT ON (word_id) rating FROM reviews
+		           WHERE reviewed_on = $1 ORDER BY word_id, reviewed_at DESC) latest WHERE rating <> $2),
 		       `+countCarriedOver+`,
 		       (SELECT count(*) FROM cards WHERE last_reviewed_on = $1 AND due_on > $1 AND introduced_on < $1 AND EXISTS (
 		           SELECT 1 FROM reviews
 		           WHERE reviews.word_id = cards.word_id AND reviewed_on = $1 AND prior_last_reviewed_on < $1)),
 		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND `+bornFromReview+`),
-		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND already_known)`, day,
+		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND already_known)`, day, Forgot,
 	).Scan(&counts.introduced, &counts.reviewed, &counts.recalled, &counts.carriedOver, &counts.reviewsDone, &counts.repeats, &counts.known)
 	if err != nil {
 		return counts, fmt.Errorf("count day: %w", err)
@@ -176,8 +194,31 @@ func (s *Store) settings(ctx context.Context) (settings, error) {
 	return saved, nil
 }
 
-func (s *Store) setReviewsPerRound(ctx context.Context, count int) error {
-	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET reviews_per_round = $1`, count); err != nil {
+func (s *Store) examPlan(ctx context.Context) (examPlan, error) {
+	var saved examPlan
+	err := s.pool.QueryRow(ctx, `SELECT target_on, days_per_week FROM study_settings`).Scan(&saved.targetOn, &saved.daysPerWeek)
+	if err != nil {
+		return examPlan{}, fmt.Errorf("read exam plan: %w", err)
+	}
+	return saved, nil
+}
+
+func (s *Store) setTarget(ctx context.Context, day *time.Time) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET target_on = $1`, day); err != nil {
+		return fmt.Errorf("save target: %w", err)
+	}
+	return nil
+}
+
+func (s *Store) setDaysPerWeek(ctx context.Context, count int) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET days_per_week = $1`, count); err != nil {
+		return fmt.Errorf("save days per week: %w", err)
+	}
+	return nil
+}
+
+func (s *Store) setReviewsPerRound(ctx context.Context, count int, today time.Time) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET reviews_per_round = $1, amounts_changed_on = $2 WHERE reviews_per_round <> $1`, count, today); err != nil {
 		return fmt.Errorf("save settings: %w", err)
 	}
 	return nil
@@ -194,8 +235,22 @@ func (s *Store) learnedThroughPage(ctx context.Context) (int, error) {
 	return page, nil
 }
 
-func (s *Store) setNewPerDay(ctx context.Context, count int) error {
-	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET new_per_day = $1`, count); err != nil {
+func (s *Store) pagesNotLearned(ctx context.Context) ([]int, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT page FROM words w LEFT JOIN cards c ON c.word_id = w.id
+		WHERE c.last_reviewed_on IS NULL ORDER BY page`)
+	if err != nil {
+		return nil, fmt.Errorf("list pages not learned: %w", err)
+	}
+	pages, err := pgx.CollectRows(rows, pgx.RowTo[int])
+	if err != nil {
+		return nil, fmt.Errorf("read pages not learned: %w", err)
+	}
+	return pages, nil
+}
+
+func (s *Store) setNewPerDay(ctx context.Context, count int, today time.Time) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET new_per_day = $1, amounts_changed_on = $2 WHERE new_per_day <> $1`, count, today); err != nil {
 		return fmt.Errorf("save settings: %w", err)
 	}
 	return nil
@@ -253,6 +308,7 @@ func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, ra
 			reviewed = current
 			return nil
 		}
+		today = current.earliestReviewOn(today)
 		if current.DueOn.After(today) && !repeats {
 			return ErrNotDue
 		}
@@ -339,16 +395,14 @@ func (s *Store) markUnsure(ctx context.Context, wordIDs []int64, today time.Time
 		if err != nil {
 			return err
 		}
+		batch := &pgx.Batch{}
 		for _, c := range cards {
 			unsure := c.after(Forgot, today)
-			_, err := tx.Exec(ctx, `
+			batch.Queue(`
 				UPDATE cards SET due_on = $2, stability = $3, difficulty = $4, last_reviewed_on = $5, already_known = false
 				WHERE word_id = $1`, c.WordID, tomorrow, unsure.Stability, unsure.Difficulty, today)
-			if err != nil {
-				return err
-			}
 		}
-		return nil
+		return tx.SendBatch(ctx, batch).Close()
 	})
 	if err != nil {
 		return fmt.Errorf("mark words unsure: %w", err)

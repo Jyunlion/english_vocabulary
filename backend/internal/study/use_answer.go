@@ -59,7 +59,7 @@ func (s *Service) RecordUse(ctx context.Context, id uuid.UUID, answer UseAnswer)
 		_, err := tx.Exec(ctx, `
 			INSERT INTO use_answers (id, word_id, clue, is_right, answered_on, answered_at)
 			SELECT $1, id, $3, $4, $5, $6 FROM words WHERE id = $2`,
-			id, answer.WordID, answer.Clue, answer.IsRight, s.Today(), s.now())
+			id, answer.WordID, answer.Clue, answer.IsRight, s.dayOf(ctx), s.momentOf(ctx))
 		return err
 	})
 	if err != nil {
@@ -71,7 +71,7 @@ func (s *Service) RecordUse(ctx context.Context, id uuid.UUID, answer UseAnswer)
 func (s *Service) recordAnswer(ctx context.Context, id uuid.UUID, record func(pgx.Tx) error) error {
 	return pgx.BeginFunc(ctx, s.store.pool, func(tx pgx.Tx) error {
 		added, err := tx.Exec(ctx, `
-			INSERT INTO activities (id, kind, done_on) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, id, Practice, s.Today())
+			INSERT INTO activities (id, kind, done_on) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, id, Practice, s.dayOf(ctx))
 		if err != nil || added.RowsAffected() == 0 {
 			return err
 		}

@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { keep, kept, studyDay } from './kept-today'
+import { keep, kept, rememberTimeZone, studyDay } from './kept-today'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -9,6 +9,21 @@ afterEach(() => {
 test('a study day starts at four in the morning', () => {
   expect(studyDay(new Date(2026, 2, 5, 3, 59))).toBe('2026-03-04')
   expect(studyDay(new Date(2026, 2, 5, 4, 0))).toBe('2026-03-05')
+})
+
+test('the study day follows the time zone of the website, wherever the phone is', () => {
+  const evening = new Date('2026-03-04T19:59:00Z')
+  rememberTimeZone('Asia/Taipei')
+  expect(studyDay(evening)).toBe('2026-03-04')
+  expect(studyDay(new Date('2026-03-04T20:00:00Z'))).toBe('2026-03-05')
+  rememberTimeZone('America/New_York')
+  expect(studyDay(new Date('2026-03-04T20:00:00Z'))).toBe('2026-03-04')
+})
+
+test('an unknown time zone falls back to the clock of the phone', () => {
+  rememberTimeZone('Asia/Taipei')
+  rememberTimeZone('Nowhere/City')
+  expect(studyDay(new Date(2026, 2, 5, 3, 59))).toBe('2026-03-04')
 })
 
 test('something kept for tomorrow is only there tomorrow', () => {

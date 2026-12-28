@@ -53,7 +53,7 @@ func (s *Service) RecordReadingAnswer(ctx context.Context, id uuid.UUID, answer 
 			ON CONFLICT (reading_id, kind, place) DO UPDATE
 			SET redone_on = excluded.answered_on, redone_right = excluded.is_right, redone_id = excluded.id
 			WHERE NOT reading_answers.is_right AND reading_answers.answered_on < excluded.answered_on`,
-			id, answer.ReadingID, answer.Kind, answer.Place, answer.IsRight, s.Today(), s.now())
+			id, answer.ReadingID, answer.Kind, answer.Place, answer.IsRight, s.dayOf(ctx), s.momentOf(ctx))
 		return err
 	})
 	if err != nil {
@@ -89,15 +89,13 @@ func restoreReadingAnswers(ctx context.Context, tx pgx.Tx, answers []BackupReadi
 	if _, err := tx.Exec(ctx, `DELETE FROM reading_answers`); err != nil {
 		return err
 	}
+	batch := &pgx.Batch{}
 	for _, a := range answers {
-		_, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO reading_answers (id, reading_id, kind, place, is_right, answered_on, answered_at, redone_on, redone_right)
 			SELECT $1, id, $3, $4, $5, $6, $7, $8, $9 FROM readings WHERE title = $2
 			ON CONFLICT DO NOTHING`,
 			a.ID, a.Title, a.Kind, a.Place, a.IsRight, a.AnsweredOn, a.AnsweredAt, a.RedoneOn, a.RedoneRight)
-		if err != nil {
-			return err
-		}
 	}
-	return nil
+	return tx.SendBatch(ctx, batch).Close()
 }

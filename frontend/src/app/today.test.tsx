@@ -1,6 +1,6 @@
-import { fireEvent, cleanup, screen } from '@testing-library/react'
+import { fireEvent, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
+import { expect, onTestFinished, test, vi } from 'vitest'
 import { answer, keepPractice, startPractice } from '@/features/learned/kept-practice'
 import { section, word, summary, replies, requests, open } from './app-test-kit'
 
@@ -13,7 +13,7 @@ test('signing in shows why a password was refused, then opens today', async () =
   expect(await screen.findByRole('alert')).toHaveTextContent('密碼不對')
   await userEvent.click(screen.getByRole('button', { name: '登入' }))
   expect(await screen.findByRole('heading', { name: '複習 1 個' })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: '連續 3 天' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: '連續 3 天' })).toBeInTheDocument()
 })
 
 test('a large backlog explains the round size', async () => {
@@ -25,19 +25,21 @@ test('a large backlog explains the round size', async () => {
 test('today shows what was gained in the last week', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, weekLearned: 12, weekFirm: 4 } }]
   open('/')
-  expect(await screen.findByText('最近 7 天新學 12 個，記牢 4 個，預計隔三個星期還想得起來。')).toBeInTheDocument()
+  expect(await screen.findByText('最近 7 天新學 12 個，新記牢 4 個，預計隔三個星期還想得起來。')).toBeInTheDocument()
 })
 
 test('a growing backlog explains why there are fewer new words', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, newPerDay: 10, reviewsDue: 90, reviewsInRound: 30, newInRound: 5, newGoal: 5 } }]
   open('/')
   expect(await screen.findByText('等著複習的比較多，今天的新單字從 10 個減為 5 個。')).toBeInTheDocument()
+  expect(screen.getByText('新單字穿插在複習之間，先看一遍，最後再回想一遍。')).toBeInTheDocument()
 })
 
 test('reviews beyond the finished round wait until the new words are done', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 7, reviewsInRound: 0, newInRound: 8, reviewedToday: 30 } }]
   open('/')
   expect(await screen.findByRole('heading', { name: '學 8 個新單字' })).toBeInTheDocument()
+  expect(screen.getByText('新單字先看一遍，最後再回想一遍。')).toBeInTheDocument()
   expect(screen.getByText('複習今天做滿一輪了。其他的之後幾天會輪到，不用一次補完。')).toBeInTheDocument()
 })
 
@@ -72,25 +74,46 @@ test('only the latest practices of the day are listed at first', async () => {
   open('/')
   expect(await screen.findByRole('link', { name: /字首字根/ })).toBeVisible()
   expect(screen.getByRole('link', { name: /選搭配/ })).toBeVisible()
-  expect(screen.getByText('選介系詞')).not.toBeVisible()
+  expect(screen.queryByText('選介系詞')).not.toBeInTheDocument()
   await userEvent.click(screen.getByText('更早的 1 個，不做也沒關係'))
-  expect(screen.getByText('選介系詞')).toBeVisible()
+  expect(await screen.findByText('選介系詞')).toBeVisible()
 })
 
 test('importing again shows what is there now and since when', async () => {
   replies['GET /api/audio'] = [{ status: 200, body: { tracks: [{ track: 1, hash: 'a' }] } }]
   replies['GET /api/imports'] = [
-    { status: 200, body: { glossCount: 0, importedAt: null } },
+    { status: 200, body: { glossCount: 0, importedAt: null, unfinished: true } },
     { status: 200, body: { glossCount: 8, importedAt: '2026-03-10T04:00:00Z' } },
   ]
-  replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 1, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 0, glossCount: 8 } }]
+  replies['POST /api/imports/finished'] = [{ status: 204 }]
+  replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 1, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 2, patternCount: 3, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, mixUpCount: 0, originCount: 5, glossCount: 8 } }]
   open('/import')
   expect(await screen.findByText(/目前有/)).toHaveTextContent('1 個音檔。')
   expect(screen.queryByText(/單字檔上次在/)).not.toBeInTheDocument()
+  expect(screen.getByText(/上次傳到一半就停了/)).toBeInTheDocument()
   await userEvent.upload(screen.getByLabelText('單字檔和音檔'), new File(['{}'], 'glosses.json', { type: 'application/json' }))
   expect(await screen.findByText(/單字檔上次在 3月10日/)).toBeInTheDocument()
+  expect(screen.queryByText(/上次傳到一半就停了/)).not.toBeInTheDocument()
+  expect(requests.map(({ key }) => key)).toContain('POST /api/imports/finished')
   expect(screen.getByText(/目前有/)).toHaveTextContent('8 個常用字的意思')
   expect(screen.getByText('學習紀錄和設定都沒有變。')).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('傳好了：1 個單字、5 個練習用的句子和題目、單字的說明、8 個常用字的意思。')
+  expect(screen.getByRole('heading', { name: '最近的單字檔加了什麼' })).toBeInTheDocument()
+})
+
+test('an import counts as done only after the server has written it down', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  onTestFinished(() => void vi.useRealTimers())
+  replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
+  replies['POST /api/imports/finished'] = [{ status: 503, body: { detail: '暫時沒有回應。' } }]
+  replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 1, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 0, patternCount: 0, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, mixUpCount: 0, originCount: 0, glossCount: 0 } }]
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  open('/import')
+  await user.upload(await screen.findByLabelText('單字檔和音檔'), new File(['{}'], 'words.json', { type: 'application/json' }))
+  expect(await screen.findByText(/已處理 1 個，共 1 個。請先不要離開/)).toBeInTheDocument()
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(await screen.findByRole('alert')).toHaveTextContent('請再選一次同一個檔案')
+  expect(requests.filter(({ key }) => key === 'POST /api/imports/finished')).toHaveLength(3)
 })
 
 test('restoring a backup asks first, then replaces the progress', async () => {
@@ -118,10 +141,18 @@ test('an expired session returns to sign in', async () => {
 })
 
 test('extra words left for later do not undo a finished day', async () => {
-  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 5, introducedToday: 10, reviewedToday: 10 } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 5, extraRound: true, introducedToday: 10, reviewedToday: 10 } }]
   open('/')
   expect(await screen.findByRole('heading', { name: '今天的份做完了' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: '學這 5 個' })).toBeInTheDocument()
+})
+
+test('extra words left halfway do not undo a finished day either', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 2, toRecall: 3, extraRound: true, introducedToday: 13, reviewedToday: 10 } }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '今天的份做完了' })).toBeInTheDocument()
+  expect(screen.getByText('多學的還剩 7 步，想做再做；不做的話，看過的明天會再問。')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '接著學' })).toHaveAttribute('href', '/study')
 })
 
 test('ratings that lead to the same day are not both offered', async () => {
@@ -131,6 +162,14 @@ test('ratings that lead to the same day are not both offered', async () => {
   await userEvent.keyboard(' ')
   expect(screen.getByRole('button', { name: /想起來了/ })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /很熟/ })).not.toBeInTheDocument()
+})
+
+test('the records also tell how the exam-like questions went', async () => {
+  localStorage.setItem('use-results', JSON.stringify({ 'word-form': [true, false, true, true] }))
+  replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', learned: 2, reviewed: 0 }] } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [], sectionsLately: [], forgottenLately: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
+  open('/calendar')
+  expect(await screen.findByRole('link', { name: /詞性：4 題對 3 題/ })).toHaveAttribute('href', '/practice/word-forms')
 })
 
 test('the calendar tells what was learned on a day', async () => {
@@ -143,12 +182,13 @@ test('the calendar tells what was learned on a day', async () => {
   replies['GET /api/learned'] = [
     {
       status: 200,
-      body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], sectionsLately: [{ id: 3, affix: 're-', count: 6 }], forgottenLately: [{ ...word, status: 'learning', known: false, dueInDays: 7, times: 1 }] },
+      body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], recall: { reviewed: 40, remembered: 34 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, sectionsLately: [{ id: 3, affix: 're-', count: 6 }], forgottenLately: [{ ...word, status: 'learning', known: false, dueInDays: 7, times: 1 }] },
     },
   ]
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: '看每個月的紀錄' }))
   expect(await screen.findByRole('heading', { name: '2026 年 3 月' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '最近 30 天記得 85%' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '9 日，學了 10 個新單字，複習 18 個' }))
   expect(screen.getByRole('status')).toHaveTextContent('昨天學了 10 個新單字，複習 18 個。')
   await userEvent.click(screen.getByRole('button', { name: '8 日，練習 34 題，讀完 1 篇短文' }))
@@ -201,8 +241,10 @@ test('the finish dates of other settings can be compared', async () => {
   ]
   replies['GET /api/finish-options?daysPerWeek=3'] = [{ status: 200, body: { newPerDay: [{ count: 10, days: 95 }], reviewsPerRound: [{ count: 40, days: 95 }] } }]
   open('/')
-  await userEvent.click(await screen.findByText('比較不同個數，或填考試日期'))
-  expect(await screen.findByRole('row', { name: '5 個 三年以上 8 分鐘' })).toBeInTheDocument()
+  expect(await screen.findByText('每天新單字 10 個，每輪複習 40 個')).toBeInTheDocument()
+  expect(requests.some(({ key }) => key.includes('finish-options'))).toBe(false)
+  await userEvent.click(await screen.findByText('調整每天的份'))
+  expect(await screen.findByRole('row', { name: '5 個 三年以上 13 分鐘' })).toBeInTheDocument()
   expect(screen.getByRole('row', { name: /10 個 2026 年 4 月中旬/ })).toHaveAttribute('aria-current', 'true')
   expect(screen.getByText(/每天學更多新單字，學完的時間也差不多/)).toBeInTheDocument()
   await userEvent.selectOptions(screen.getByLabelText('我打算'), '一週來 3 天')
@@ -214,22 +256,83 @@ test('a day to aim for shows how many words are learned before it', async () => 
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-10', newPerDay: 10, reviewsPerRound: 40, notIntroduced: 300, daysToFinish: 40 } }]
   replies['GET /api/finish-options?daysPerWeek=7'] = [{ status: 200, body: { newPerDay: [{ count: 10, days: 40 }], reviewsPerRound: [{ count: 40, days: 40 }] } }]
   replies['GET /api/finish-options?daysPerWeek=7&target=2026-04-01'] = [{ status: 200, body }]
+  replies['PUT /api/settings'] = [{ status: 204 }]
   open('/')
-  await userEvent.click(await screen.findByText('比較不同個數，或填考試日期'))
+  await userEvent.click(await screen.findByText('調整每天的份'))
   fireEvent.change(await screen.findByLabelText('有考試或目標日期'), { target: { value: '2026-04-01' } })
   expect(await screen.findByRole('row', { name: /^20 個 整本學完/ })).toBeInTheDocument()
   expect(screen.getAllByRole('columnheader', { name: '4/1 前學過' })).toHaveLength(2)
   expect(screen.getAllByRole('row', { name: /約 850 個/ })).toHaveLength(2)
-  expect(screen.getByText(/^照現在的個數，4\/1 前大約學過 850 個，還差 .*每天新單字改成 20 個就學得完整本。$/)).toBeInTheDocument()
-  replies['PUT /api/settings'] = [{ status: 204 }]
+  expect(screen.getByText(/^照現在的個數，4\/1 前大約學過 850 個，還差 .*每天新單字改成 20 個，就學得完整本。$/)).toBeInTheDocument()
+  expect(screen.getByText('改了以後，複習排滿時一輪大約 20 分鐘，現在是 15 分鐘。')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '每天新單字改成 20 個' }))
-  expect(requests.find(({ key }) => key === 'PUT /api/settings')?.body).toEqual({ newPerDay: 20 })
+  expect(requests.filter(({ key }) => key === 'PUT /api/settings').map(({ body }) => body)).toEqual([{ targetDate: '2026-04-01' }, { newPerDay: 20 }])
   cleanup()
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-10', newPerDay: 10, reviewsPerRound: 40, notIntroduced: 300, daysToFinish: 40, targetDate: '2026-04-01' } }]
   open('/')
-  await userEvent.click(await screen.findByText('看 4/1 前學不學得完'))
+  await userEvent.click(await screen.findByText('調整每天的份，看 4/1 前學不學得完'))
   expect(await screen.findByLabelText('有考試或目標日期')).toHaveValue('2026-04-01')
   await userEvent.click(screen.getByRole('button', { name: '清除' }))
   expect(await screen.findByRole('row', { name: /10 個 2026 年 4 月中旬/ })).toBeInTheDocument()
+})
+
+test('the comparison starts from how often someone really came', async () => {
+  const body = { newPerDay: [{ count: 10, days: 70 }], reviewsPerRound: [{ count: 40, days: 70 }] }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, notIntroduced: 300, activeLately: 34, latelyDays: 56 } }]
+  replies['GET /api/finish-options?daysPerWeek=4'] = [{ status: 200, body }]
+  replies['GET /api/finish-options?daysPerWeek=6'] = [{ status: 200, body }]
+  replies['PUT /api/settings'] = [{ status: 204 }]
+  open('/')
+  await userEvent.click(await screen.findByText('調整每天的份'))
+  expect(await screen.findByRole('option', { name: '一週來 4 天（最近大約這樣）' })).toHaveProperty('selected', true)
+  await userEvent.selectOptions(screen.getByLabelText('我打算'), '一週來 6 天')
+  expect(requests.find(({ key }) => key === 'PUT /api/settings')?.body).toEqual({ daysPerWeek: 6 })
+})
+
+test('an exam date kept on one device is shared with the others', async () => {
+  localStorage.setItem('target-date', '2099-03-14')
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, notIntroduced: 300 } }]
+  replies['PUT /api/settings'] = [{ status: 204 }]
+  open('/')
+  expect(await screen.findByText('調整每天的份，看 2099/3/14 前學不學得完')).toBeInTheDocument()
+  await waitFor(() => expect(requests.find(({ key }) => key === 'PUT /api/settings')?.body).toEqual({ targetDate: '2099-03-14' }))
+  await waitFor(() => expect(localStorage.getItem('target-date')).toBeNull())
+})
+
+test('someone who mostly does part of a round is offered a smaller one', async () => {
+  const hurried = { ...summary, newPerDay: 10, reviewsPerRound: 40, notIntroduced: 900, daysToFinish: 100, daysToFinishAtPace: 300, activeLately: 20, latelyDays: 20, unfinishedLately: 18 }
+  replies['GET /api/summary'] = [{ status: 200, body: hurried }, { status: 200, body: { ...hurried, newPerDay: 5, reviewsPerRound: 20, unfinishedLately: 0 } }]
+  replies['PUT /api/settings'] = [{ status: 204 }]
+  open('/')
+  await userEvent.click(await screen.findByText(/想輕鬆一點，可以調少/))
+  expect(screen.getByText(/每天新單字改成 5 個、每輪複習改成 20 個的話，一輪大約 \d+ 分鐘/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '改成這樣' }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: '改成這樣' })).not.toBeInTheDocument())
+  expect(requests.filter(({ key }) => key === 'PUT /api/settings').map(({ body }) => body)).toEqual([{ reviewsPerRound: 20 }, { newPerDay: 5 }])
+})
+
+test('fewer new words than chosen are explained after some were learned', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, toRecall: 0, newInRound: 4, newGoal: 14, newPerDay: 15, introducedToday: 10, knownToday: 0, reviewedToday: 50, extraRound: false, roundFinished: false } }]
+  open('/')
+  expect(await screen.findByText('等著複習的比較多，今天的新單字從 15 個減為 14 個。')).toBeInTheDocument()
+})
+
+test('the daily reminder is offered until one is set', async () => {
+  const { unmount } = open('/')
+  await userEvent.click(await screen.findByRole('button', { name: '每天提醒我' }))
+  expect(screen.getByLabelText('提醒我')).toHaveFocus()
+  expect(screen.getByLabelText('提醒我').closest('details')).toHaveAttribute('open')
+  await userEvent.click(screen.getByRole('link', { name: '加進行事曆' }))
+  unmount()
+  open('/')
+  await screen.findByRole('link', { name: '看每個月的紀錄' })
+  expect(screen.queryByRole('button', { name: '每天提醒我' })).not.toBeInTheDocument()
+})
+
+test('a finished day says it is time to rest', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, toRecall: 0, newInRound: 0, introducedToday: 10, reviewedToday: 10, dueTomorrow: 12 } }]
+  open('/')
+  expect(await screen.findByText(/^可以休息了。明天要複習 12 個單字。/)).toBeInTheDocument()
 })
 
 test('a reminder can skip the days without time', async () => {
@@ -240,4 +343,39 @@ test('a reminder can skip the days without time', async () => {
   expect(screen.getByRole('link', { name: '加進行事曆' })).toHaveAttribute('href', '/api/reminder.ics?time=08:00&days=MO,TU,WE,TH,FR')
   await userEvent.click(screen.getByRole('link', { name: '加進行事曆' }))
   expect(await screen.findByText(/每週一、二、三、四、五 08:00 手機會自己提醒/)).toBeInTheDocument()
+})
+
+test('an import that stopped halfway is not taken for a finished one', async () => {
+  localStorage.setItem('content-revision-seen', '2026-12-26T04:01:00Z')
+  replies['GET /api/imports'] = [{ status: 200, body: { glossCount: 1, importedAt: '2100-01-01T00:00:00Z', unfinished: true } }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '單字檔還沒傳完' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '再傳一次' })).toHaveAttribute('href', '/import')
+})
+
+test('coming to import new content puts the import above the backup', async () => {
+  const sections = () => screen.getAllByRole('heading', { level: 2 }).map(({ textContent }) => textContent)
+  replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
+  replies['GET /api/imports'] = [{ status: 200, body: { glossCount: 1, importedAt: '2026-01-01T00:00:00Z' } }]
+  open('/')
+  await userEvent.click(await screen.findByRole('link', { name: '去匯入' }))
+  await screen.findByRole('button', { name: '選擇檔案' })
+  expect(sections().slice(0, 2)).toEqual(['匯入內容', '備份學習進度'])
+  cleanup()
+  open('/import')
+  await screen.findByRole('button', { name: '選擇檔案' })
+  expect(sections().slice(0, 2)).toEqual(['備份學習進度', '匯入內容'])
+})
+
+test('newer book content is announced until it is imported or turned down', async () => {
+  replies['GET /api/imports'] = [{ status: 200, body: { glossCount: 1, importedAt: '2026-01-01T00:00:00Z' } }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '單字檔有新內容' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '去匯入' })).toHaveAttribute('href', '/import')
+  await userEvent.click(screen.getByRole('button', { name: '先不用' }))
+  expect(screen.queryByRole('heading', { name: '單字檔有新內容' })).not.toBeInTheDocument()
+  cleanup()
+  open('/')
+  await screen.findByRole('link', { name: '開始' })
+  expect(screen.queryByRole('heading', { name: '單字檔有新內容' })).not.toBeInTheDocument()
 })

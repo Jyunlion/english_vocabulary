@@ -32,8 +32,8 @@ export function BlankCard({ sentence, question, options, answer, areShort = fals
 
   return (
     <>
-      <div className="flex-1">
-        <section className="bg-field px-5 py-8 sm:px-8">
+      <div className="flex-1 sideways:grid sideways:grid-cols-2 sideways:content-start">
+        <section className="min-w-0 bg-field px-5 py-8 sideways:py-4 sm:px-8">
           {chosen ? (
             <p lang="en" className="text-2xl leading-relaxed">
               <Highlighted example={sentence} />
@@ -50,13 +50,13 @@ export function BlankCard({ sentence, question, options, answer, areShort = fals
             {question}
           </h1>
         </section>
-        <ul className={cn('grid gap-3 px-5 py-6 sm:px-8', areShort ? 'grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] sm:grid-cols-2' : 'grid-cols-[minmax(0,1fr)]')}>
+        <ul className={cn('grid content-start gap-3 px-5 py-6 sideways:grid-cols-[minmax(0,1fr)] sideways:gap-2 sideways:py-3 sm:px-8', areShort ? 'grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] sm:grid-cols-2' : 'grid-cols-[minmax(0,1fr)]')}>
           {shown.map(({ term, meaning }, index) => (
             <li key={term}>
               {chosen ? (
                 <AnsweredOption term={term} meaning={meaning} isAnswer={term === answer} isChosen={term === chosen} />
               ) : (
-                <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 text-left text-lg whitespace-normal" lang="en" onClick={unlessDoubleTap(() => onChosen(term))}>
+                <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 sideways:min-h-12 sideways:py-2 text-left text-lg whitespace-normal" lang="en" onClick={unlessDoubleTap(() => onChosen(term))}>
                   <KeyHint>{index + 1}</KeyHint>
                   {term}
                 </Button>
@@ -65,7 +65,7 @@ export function BlankCard({ sentence, question, options, answer, areShort = fals
           ))}
         </ul>
         {chosen && (
-          <div className="px-5 pb-7 sm:px-8">
+          <div className="col-span-full px-5 pb-7 sideways:pt-4 sm:px-8">
             <p role="status" className="mb-3 text-xl font-bold">
               {isRight ? '答對了' : isLastTry ? '答錯了，明天再問一次' : '答錯了，等一下再問一次'}
             </p>

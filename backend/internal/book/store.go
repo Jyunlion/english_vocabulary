@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
 const foreignKeyViolation = "23503"
@@ -24,16 +26,17 @@ func NewStore(pool *pgxpool.Pool) *Store {
 }
 
 func (s *Store) Import(ctx context.Context, file ImportFile) error {
+	if err := s.recordChange(ctx); err != nil {
+		return err
+	}
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		for ordinal, section := range file.Sections {
 			if err := importSection(ctx, tx, ordinal, section); err != nil {
 				return fmt.Errorf("section %q: %w", section.Affix, err)
 			}
 		}
-		for _, reading := range file.Readings {
-			if err := importReading(ctx, tx, reading); err != nil {
-				return fmt.Errorf("reading %q: %w", reading.Title, err)
-			}
+		if err := importReadings(ctx, tx, file.Readings); err != nil {
+			return err
 		}
 		if err := importAffixes(ctx, tx, file.Affixes); err != nil {
 			return fmt.Errorf("affixes: %w", err)
@@ -70,9 +73,6 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 		if err := importFrequencies(ctx, tx, file.Frequencies); err != nil {
 			return fmt.Errorf("frequencies: %w", err)
 		}
-		if err := recordImport(ctx, tx); err != nil {
-			return fmt.Errorf("record import: %w", err)
-		}
 		return nil
 	})
 }
@@ -96,17 +96,18 @@ func importSection(ctx context.Context, tx pgx.Tx, ordinal int, section ImportSe
 		return err
 	}
 	headwords := make([]string, 0, len(section.Words))
+	batch := &pgx.Batch{}
 	for wordOrdinal, word := range section.Words {
 		headwords = append(headwords, word.Headword)
-		_, err := tx.Exec(ctx, `
+		named("word", word.Headword, batch.Queue(`
 			INSERT INTO words (section_id, ordinal, headword, page, track, detail)
 			VALUES ($1, $2, $3, $4, $5, $6)
 			ON CONFLICT (section_id, headword) DO UPDATE
 			SET ordinal = excluded.ordinal, page = excluded.page, track = excluded.track, detail = excluded.detail`,
-			sectionID, wordOrdinal, word.Headword, word.Page, word.Track, word.Detail)
-		if err != nil {
-			return fmt.Errorf("word %q: %w", word.Headword, err)
-		}
+			sectionID, wordOrdinal, word.Headword, word.Page, word.Track, word.Detail))
+	}
+	if err := tx.SendBatch(ctx, batch).Close(); err != nil {
+		return err
 	}
 	_, err = tx.Exec(ctx, `DELETE FROM words WHERE section_id = $1 AND headword <> ALL ($2)`, sectionID, headwords)
 	var pgErr *pgconn.PgError
@@ -114,6 +115,15 @@ func importSection(ctx context.Context, tx pgx.Tx, ordinal int, section ImportSe
 		return ErrWordInUse
 	}
 	return err
+}
+
+func named(kind, name string, query *pgx.QueuedQuery) {
+	query.Fn = func(results pgx.BatchResults) error {
+		if _, err := results.Exec(); err != nil {
+			return fmt.Errorf("%s %q: %w", kind, name, err)
+		}
+		return nil
+	}
 }
 
 func (s *Store) Sections(ctx context.Context) ([]Section, error) {
@@ -152,34 +162,14 @@ func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read words: %w", err)
 	}
-	if err := s.addStorySentences(ctx, words); err != nil {
-		return nil, err
+	additions := []concurrent.Task{}
+	for _, add := range []func(context.Context, []Word) error{
+		s.addStorySentences, s.addOwnSentences, s.addNewSentences, s.addPatterns, s.addWordForms,
+		s.addNearSynonyms, s.addMixUps, s.addOrigins, s.addFrequencies, s.addRelatedMeanings,
+	} {
+		additions = append(additions, func(ctx context.Context) error { return add(ctx, words) })
 	}
-	if err := s.addOwnSentences(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addNewSentences(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addPatterns(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addWordForms(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addNearSynonyms(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addMixUps(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addOrigins(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addFrequencies(ctx, words); err != nil {
-		return nil, err
-	}
-	if err := s.addRelatedMeanings(ctx, words); err != nil {
+	if err := concurrent.Run(ctx, additions...); err != nil {
 		return nil, err
 	}
 	slices.SortFunc(words, func(a, b Word) int {

@@ -7,7 +7,7 @@
 - 路由以 `/api` 開頭，資源用複數名詞，JSON 欄位用 camelCase。
 - 除了 `GET /api/health` 與 `POST`、`DELETE /api/session`，都要登入，音檔也是。
 - 錯誤一律用 RFC 9457 Problem Details（`application/problem+json`），`detail` 是可以直接顯示的繁體中文。
-- 記錄學習的 `PUT` 與 `DELETE`（評分、小考成績、練習、記住、收字、配對、讀完）重送的結果相同，斷網後可以放心重送。評分與練習的編號由前端產生，同一個編號只算一次。
+- 記錄學習的 `PUT` 與 `DELETE`（評分、小考成績、練習、記住、收字、配對、讀完）重送的結果相同，斷網後可以放心重送。評分與練習的編號由前端產生，同一個編號只算一次。隔天以後才補送時，前端用標頭 `Study-Day`（`YYYY-MM-DD`）寫出是哪一天做的，伺服器記在那一天；沒有這個標頭、日期在未來或超過 30 天前時，記在收到的那天。同一個單字之後在別台裝置複習過時，記在最後複習的那天。
 
 ## 登入
 
@@ -21,8 +21,8 @@
 
 | 路由 | 用途與規則 |
 |------|-----------|
-| `GET /api/summary` | 「今天」需要的個數、連續天數與進度。`learnedThroughPage` 是「這一頁以前的單字都學過」的最大頁碼，前端用它決定哪一篇延伸短文可以讀。`finished` 只在整本書學完後才有：學完那天、到那天為止來學了幾天、推算第 61 到 90 天平均每天複習幾個。`recalledAgain` 是今天問到、上次複習時忘記的單字：`asked` 幾個，其中第一次作答就想起來的 `recalled` 幾個。距離上次下載備份（沒有的話從第一天算起）滿 30 天時，`backupOverdue` 為 true |
-| `GET /api/queue` | 這一輪的單字，依序為複習、新單字、待回想。每個項目帶 `next`，是接下來評「想起來了」或「很熟」時幾天後再複習，用和實際排程相同的函式計算。`spare` 是備用的新單字，按「早就會了」時前端直接拿來補，沒有網路也能補。`daysForgotten` 是隔天以後複習時，有幾天沒想起來 |
+| `GET /api/summary` | 「今天」需要的個數、連續天數與進度。`learnedThroughPage` 是「這一頁以前的單字都學過」的最大頁碼，前端用它決定哪一篇延伸短文可以讀。`finished` 只在整本書學完後才有：學完那天、到那天為止來學了幾天、推算第 61 到 90 天平均每天複習幾個。`recalledAgain` 是今天問到、上次複習時忘記的單字：`asked` 幾個，其中第一次作答就想起來的 `recalled` 幾個。`firstWeek` 在開始滿 7 天後才有：第一週學了 `learned` 個，隔天以後再問過的 `reviewed` 幾個，最近一次第一次作答就想起來的 `remembered` 幾個（再問過不到 10 個時不給），`GET /api/learned` 也有。`recoveredToday` 是今天忘過、後來才想起來的個數，`stillOutToday` 是今天到最後都沒想起來的個數。`daysSavedByReviews` 是每輪複習多 10 個時，照最近步調大約早幾天學完；沒有被複習拖慢、已經是 50 個或要三年以上時是 0。距離上次下載備份（沒有的話從第一天算起）滿 30 天時，`backupOverdue` 為 true |
+| `GET /api/queue` | 這一輪的單字：複習（當天每做完 10 個，接 3 個新單字）、其餘的新單字、今天看過待回想的。每個項目帶 `next`，是接下來評「想起來了」或「很熟」時幾天後再複習，用和實際排程相同的函式計算。`spare` 是備用的新單字，按「早就會了」時前端直接拿來補，沒有網路也能補。`daysForgotten` 是隔天以後複習時，有幾天沒想起來 |
 | `GET /api/queue/tomorrow` | 用同一個函式算出明天的清單（`date` 是那一天），讓瀏覽器先存起來；隔天連得上時仍以 `GET /api/queue` 為準 |
 | `PUT /api/words/{id}/card` | 標記看過新單字 |
 | `PUT /api/words/{id}/reviews/{reviewID}` | 評分：`forgot`、`recalled`、`easy`。同一天第三次評「忘了」時，到期日改成明天；`missedToday` 是今天已經忘了幾次，讓畫面先算出同樣的結果 |
@@ -30,20 +30,20 @@
 | `PUT /api/words/{id}/known/{reviewID}` | 記下早就會的單字，等於看過加上一次「很熟」；用上面的 `DELETE` 復原 |
 | `POST /api/reviews/tomorrow` | 把 `wordIds` 裡還不熟的單字改到明天複習，記憶也照「忘了」重算，之後的間隔才會變短；不寫評分紀錄，已經到期的不動 |
 | `POST /api/extra-words` | 讓今天可以多學 1 到 30 個（`count`）新單字，只對當天有效；還沒學新的之前重複呼叫不會再增加 |
-| `PUT /api/settings` | 一次改一項：`newPerDay`（0 到 50）或 `reviewsPerRound`（10 到 100，預設 40） |
-| `GET /api/finish-options` | 推算改用其他個數時還要幾天學完，`daysPerWeek`（1 到 7，預設 7）是一週來幾天。加上 `target`（今天以後的日期）時，每個選項多一個 `learnedByTarget`，是那天以前大約學過幾個單字。要算九次，所以展開時才讀取，不放進 `summary` |
+| `PUT /api/settings` | 一次改一項：`newPerDay`（0 到 50）、`reviewsPerRound`（10 到 100，預設 40）、`targetDate`（考試或目標日期，空字串是清除）或 `daysPerWeek`（打算一週來幾天，1 到 7）。後兩項只用來推算，不影響每天排的份 |
+| `GET /api/finish-options` | 推算改用其他個數時還要幾天學完，`daysPerWeek`（1 到 7，預設 7）是一週來幾天。加上 `target`（今天以後的日期）時，每個選項多一個 `learnedByTarget`，是那天以前大約學過幾個單字；只調一個都來不及時，另外有 `both`（`newPerDay`、`reviewsPerRound`、`days`），是兩個都調時來得及的最小組合，都來不及時是最大的組合。要算九次以上，所以展開時才讀取，不放進 `summary` |
 | `GET /api/reminder.ics` | 每天重複的行事曆事件。`time=HH:MM`；加上 `days=MO,TU` 時只在那幾天。時間不帶時區，以手機所在地為準 |
 
 書裡重複出現的單字（同樣的 `headword`，不分大小寫）共用一份記憶狀態：
 
 - 評分或復原其中一個時，已學過的同字卡片一起更新；同一天到期只問其中一個，優先問較久沒問的那一頁。
-- 還沒學的單字如果在別頁學過，`GET /api/queue` 給 `mode: "review"` 與 `learnedOnPage`；第一次評分時才建立卡片，並從先前的記憶狀態往下算。它仍算在每天的新單字個數裡。
+- 還沒學的單字如果在別頁學過，`GET /api/queue` 給 `mode: "review"` 與 `learnedOnPage`；第一次評分時才建立卡片，並從先前的記憶狀態往下算。它仍算在每天的新單字個數裡，今天有幾個寫在 `repeatedToday`。今天才學、忘過的單字另外排在這一輪最後，不佔複習的個數。同一天先前那一頁也該複習時，只問新的這一頁，一次評分兩頁都更新。
 
 ## 回顧與練習
 
 | 路由 | 用途與規則 |
 |------|-----------|
-| `GET /api/learned` | 最近 7 個有學新單字的日子各學了哪些，以及忘過兩次以上、還沒記牢的單字（最多 20 個，次數多的在前）。`recall` 只算隔天以後的複習，每個單字每天看第一次的評分；`upcoming` 是接下來 7 天到期的個數，還沒做完的算在明天。`forgottenLately`（最多 20 個，`forgottenLatelyCount` 是總數）和 `sectionsLately` 算最近 7 天，第一次學的當天按忘了不算。`nearSynonyms` 是同一組至少學過兩個的單字，最近複習過的組在前，最多 10 組。`wordForms`、`patterns` 和 `collocations` 是複習過、有詞性題、介系詞題或搭配題的單字，最近複習的在前，各最多 20 個 |
+| `GET /api/learned` | 最近 7 個有學新單字的日子各學了哪些，以及在兩天以上忘過、還沒記牢的單字（最多 20 個，天數多的在前）。`recall` 只算隔天以後的複習，每個單字每天看第一次的評分；`upcoming` 是接下來 7 天到期的個數，還沒做完的算在明天。`forgottenLately`（最多 20 個，`forgottenLatelyCount` 是總數）和 `sectionsLately` 算最近 7 天，第一次學的當天按忘了不算。`nearSynonyms` 是同一組至少學過兩個的單字，最近複習過的組在前，最多 10 組。`wordForms`、`patterns` 和 `collocations` 是複習過、有詞性題、介系詞題或搭配題的單字，最近複習的在前，各最多 20 個 |
 | `GET /api/history` | 每個有學習的日子，各學了幾個新單字、複習了幾個以前學過的、練習幾題、讀完幾篇短文。前兩項由 `cards` 與 `reviews` 算出，後兩項來自 `activities` |
 | `PUT`、`DELETE /api/practice-answers/{id}` | 記下或收回練習的一題 |
 | `PUT /api/use-answers/{id}` | 記下用法題（選介系詞、選搭配、選詞性、意思相近的、聽句子）第一次作答的結果：`wordId`、`clue`、`isRight`，也算一題練習。重送不會重複；收回用 `DELETE /api/practice-answers/{id}` |
@@ -53,13 +53,16 @@
 | `PUT /api/exam-results/{id}` | 記下一次小考（`correct`、`total`，總題數 1 到 100），編號由前端產生。重送不會改變第一次的結果；日期是伺服器收到的學習日。第一次記下時，也在 `activities` 依題數加入練習紀錄 |
 | `GET /api/related-terms` | 書裡各種字的個數（`size`，不重複計算）、已經記得和還沒記得的衍生字與同義字個數，以及接下來要練的最多 20 個（`terms`）與所屬的單字；沒有中文意思的不列入 |
 | `PUT`、`DELETE /api/related-terms/{term}` | 記住或取消 |
+| `GET /api/beyond-words` | 書裡沒有、但用到的字首字根都已經學過的字，一次最多 10 個：先給隔 30 天或 120 天該再問的，再依字首字根在書裡的順序。附拆解、一句話、中文和三個錯的意思 |
+| `GET /api/split-words` | 書裡沒有的字怎麼拆：361 個常用字（`study/common_words.json`）加上「猜書外的字」的字，各附拆解和一句說明 |
+| `PUT`、`DELETE /api/beyond-words/{term}/remembered` | 記住或取消一個猜對的字 |
 | `PUT`、`DELETE /api/affixes/{term}/remembered` | 記住或取消一個字首字根 |
 | `GET /api/saved-words` | 讀文章時自己收的字 |
 | `PUT`、`DELETE /api/saved-words/{term}` | 收起來或不收 |
 | `PUT`、`DELETE /api/saved-words/{term}/remembered` | 記住或取消一個自己收的字 |
 
 - 衍生字、同義字、字首字根和自己收的字用同一套間隔：記得後滿 30 天、再滿 120 天各問一次，排在最前面；`times` 是記得過幾次，還沒到期時再記一次不會改變日期。`isWaiting` 是學過、還沒記得或該再問一次的。
-- 衍生字與同義字的 `choices` 是每題另外三個錯的選項：詞性相同、和正確答案及同一個單字的其他字沒有共用的中文字，優先用學過的，每天換一次；湊不滿三個就不給。
+- 衍生字與同義字的 `choices` 是每題另外三個錯的選項：詞性相同、和正確答案及同一個單字的其他字沒有共用的中文字，優先用學過的，最多兩個挑開頭或結尾拼法相近的，同一輪裡盡量不重複，每天換一次；湊不滿三個就不給。`nextChoices` 是答錯後再問時換用的另外三個。
 
 ## 單字與查閱
 
@@ -95,10 +98,11 @@
 
 | 路由 | 用途與規則 |
 |------|-----------|
-| `GET /api/readings` | 書裡的短文、延伸短文（`extra` 為 true）與自己貼的文章。`page` 是用到的單字最後在第幾頁，`gapCount` 是段落填空有幾格，`gapsRight` 是第一次做對幾格（還沒做是 null），`gapsMissed` 與 `questionsMissed` 是第一次錯、之後的日子還沒做對的格數與題數，`missedOn` 是最後錯的那天（沒有是 null），`forgottenCount` 是還沒讀的延伸短文裡，有幾個最近 14 天忘過的單字 |
+| `GET /api/readings` | 書裡的短文、延伸短文（`extra` 為 true）與自己貼的文章。`page` 是用到的單字最後在第幾頁，`wordsLeft` 是延伸短文還有幾個單字沒學會，`questionCount` 是閱讀測驗有幾題，`gapCount` 是段落填空有幾格，`gapsRight` 是第一次做對幾格（還沒做是 null），`gapsMissed` 與 `questionsMissed` 是第一次錯、之後的日子還沒做對的格數與題數，`missedOn` 是最後錯的那天（沒有是 null），`forgottenCount` 是還沒讀的延伸短文裡，有幾個最近 14 天忘過的單字 |
 | `GET /api/readings/{id}` | 全文、逐段翻譯、可以查的單字與閱讀測驗題（`questions`）與段落填空（`gaps`），沒有時都是空陣列。書裡有的單字在讀取時才比對，不存起來，網址裡的字不比對 |
 | `GET /api/readings/{id}/words` | 文章裡標出的單字。同一個字在書裡出現多次時，取這篇用到的頁碼以前最後一次。`forgottenLately` 是最近 14 天忘過 |
 | `PUT /api/readings/{id}/finished` | 記錄讀完，重送不會改變時間。第一次讀完時也在 `activities` 加一筆，刪掉文章後仍保留 |
+| `DELETE /api/readings/{id}/finished` | 按錯時改回還沒讀完，並拿掉那一天在 `activities` 的一筆；本來就沒讀完時不變 |
 | `POST /api/readings` | 存一篇自己貼的文章。標題空白時取第一行英文，重複就加編號 |
 | `DELETE /api/readings/{id}` | 只能刪自己貼的 |
 
@@ -107,7 +111,8 @@
 | 路由 | 用途與規則 |
 |------|-----------|
 | `POST /api/imports` | 匯入一個單字檔，上限 10 MB |
-| `GET /api/imports` | 上次匯入的時間與常用字的個數，匯入頁用來判斷要不要重新匯入 |
+| `POST /api/imports/finished` | 選的單字檔全部傳完後呼叫一次，記下匯入完成的時間 |
+| `GET /api/imports` | 上次匯入完成的時間、常用字的個數，以及 `unfinished`：有檔案傳上來之後還沒收到完成，代表傳到一半就停了 |
 | `GET /api/audio` | 已有的音檔與雜湊，用來略過沒變動的上傳 |
 | `GET`、`PUT /api/audio/{track}` | 讀取或儲存一個音檔，只收 MP3，上限 8 MB |
 | `GET`、`PUT /api/backup` | 下載學習進度，或用備份取代全部進度 |
@@ -141,5 +146,5 @@
 
 - 用章節與單字辨識單字，用標題辨識讀過的短文。包含設定、評分紀錄、自己的文章、記法、配對、記得的衍生字與字首字根、練習紀錄、用法題與閱讀題的作答、小考成績和自己收的字；不含書的內容與音檔。
 - 有單字還沒匯入或內容不正確時，整份不還原。
-- 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities`、`savedWords` 或 `examResults` 時，保留現有的；沒有 `reviewsPerRound` 時還原成 40。
+- 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities`、`savedWords` 或 `examResults` 時，保留現有的；沒有考試日期（`targetOn`）或一週來幾天（`daysPerWeek`）時也一樣；沒有 `reviewsPerRound` 時還原成 40。
 - 下載與還原都會記下日期。加上 `?automatic=true` 時不記，給裝置每週自動留一份用。

@@ -7,6 +7,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -47,6 +48,20 @@ func newFixture(t *testing.T, words int) *fixture {
 func (f *fixture) queue() []study.QueueItem {
 	f.t.Helper()
 	return f.fullQueue().Items
+}
+
+func (f *fixture) queuedReviews() []study.QueueItem {
+	f.t.Helper()
+	return slices.DeleteFunc(f.queue(), func(item study.QueueItem) bool { return item.Mode != "review" })
+}
+
+func (f *fixture) queuedModes() string {
+	f.t.Helper()
+	var modes strings.Builder
+	for _, item := range f.queue() {
+		modes.WriteString(item.Mode[:1])
+	}
+	return modes.String()
 }
 
 func (f *fixture) fullQueue() study.Queue {
@@ -152,7 +167,7 @@ func TestExtraWordsAddFiveBeyondTheDailyLimitForToday(t *testing.T) {
 	learnQueued(0)
 	addExtra()
 	addExtra()
-	if got := f.summary(); got.NewInRound != 5 || got.NotIntroduced != 20 {
+	if got := f.summary(); got.NewInRound != 5 || got.NotIntroduced != 20 || !got.ExtraRound {
 		t.Fatalf("got %+v", got)
 	}
 	learnQueued(5)
@@ -315,8 +330,7 @@ func TestLeavingInTheMiddleOfARoundDoesNotRefillIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	items := f.queue()
-	for i, item := range items[:12] {
+	for i, item := range f.queuedReviews()[:12] {
 		if i < 2 {
 			f.review(item.Word.ID, study.Forgot)
 		} else {
@@ -333,6 +347,28 @@ func TestLeavingInTheMiddleOfARoundDoesNotRefillIt(t *testing.T) {
 	}
 	if got := f.summary(); got.ReviewsInRound != 0 || got.ReviewsDue != 5 {
 		t.Fatalf("reviews finished: got %+v", got)
+	}
+}
+
+func TestNewWordsComeBetweenReviewsSoAShortDayStillHasSome(t *testing.T) {
+	f := newFixture(t, 50)
+	_, err := f.pool.Exec(context.Background(), `
+		INSERT INTO cards (word_id, introduced_on, due_on, stability, difficulty, last_reviewed_on)
+		SELECT id, '2026-02-01', '2026-02-10', 3, 5, '2026-02-01' FROM words WHERE ordinal < 25`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ten := strings.Repeat("r", 10)
+	if got := f.queuedModes(); got != ten+"lll"+ten+"lll"+"rrrrr"+"llll" {
+		t.Fatalf("got %s", got)
+	}
+	items := f.queue()
+	for _, item := range items[:10] {
+		f.review(item.Word.ID, study.Recalled)
+	}
+	f.introduce(items[10].Word.ID)
+	if got := f.queuedModes(); got != "ll"+ten+"lll"+"rrrrr"+"llll"+"r" {
+		t.Fatalf("after leaving in the middle: got %s", got)
 	}
 }
 
@@ -392,6 +428,33 @@ func TestWordsNotYetRecalledTakeThePlaceOfNewWordsTheNextDay(t *testing.T) {
 	}
 	if got := f.summary(); got.NewInRound != 5 {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestExtraWordsLeftHalfwayStayAnExtraRound(t *testing.T) {
+	f := newFixture(t, 30)
+	for _, item := range f.queue() {
+		f.introduce(item.Word.ID)
+		if f.summary().ExtraRound {
+			t.Fatal("the words of the day count as extra")
+		}
+	}
+	for _, item := range f.queue() {
+		f.review(item.Word.ID, study.Recalled)
+	}
+	if f.summary().ExtraRound {
+		t.Fatal("a finished day has an extra round left")
+	}
+	if err := f.service.AddExtraWords(context.Background(), 5); err != nil {
+		t.Fatal(err)
+	}
+	f.introduce(f.queue()[0].Word.ID)
+	if got := f.summary(); !got.ExtraRound || got.ToRecall != 1 || got.NewInRound != 4 {
+		t.Fatalf("got %+v", got)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if f.summary().ExtraRound {
+		t.Fatal("the next day starts as an extra round")
 	}
 }
 
@@ -532,7 +595,7 @@ func TestNewWordsShrinkWithTheBacklogTheDayStartedWith(t *testing.T) {
 	if summary := f.summary(); summary.NewGoal != 5 || summary.NewInRound != 5 || summary.ExtraWordsPaused {
 		t.Fatalf("got %+v", summary)
 	}
-	for _, item := range f.queue()[:30] {
+	for _, item := range f.queuedReviews()[:30] {
 		f.review(item.Word.ID, study.Recalled)
 	}
 	items := f.queue()
@@ -669,6 +732,78 @@ func TestReviewsShowTheReadableStoriesInTurn(t *testing.T) {
 	}
 }
 
+func TestEveryOtherReviewShowsAnEpisodeAlreadyRead(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 3)
+	file := booktest.File("word000", "word001", "word002")
+	for page, title := range []string{"Story", "Serial 1", "Serial 2"} {
+		translation := "短文"
+		if page > 0 {
+			translation = title + "（連載）"
+		}
+		file.Readings = append(file.Readings, book.ImportReading{Title: title, Translation: translation, Page: 1, Extra: true, Paragraphs: []book.Paragraph{
+			{Text: title + " time we saw word000 here.", Translation: "這裡。", Focus: []string{"word000"}},
+		}})
+	}
+	store := book.NewStore(f.pool)
+	if err := store.Import(ctx, file); err != nil {
+		t.Fatal(err)
+	}
+	readings, err := store.Readings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, reading := range readings {
+		if reading.Title == "Serial 1" {
+			if _, err := store.FinishReading(ctx, reading.ID, f.now); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	id := f.queue()[0].Word.ID
+	var titles []string
+	for range 4 {
+		items := f.queue()
+		at := slices.IndexFunc(items, func(item study.QueueItem) bool { return item.Word.ID == id })
+		titles = append(titles, items[at].Word.Story.Title)
+		for _, item := range items {
+			f.introduce(item.Word.ID)
+			f.review(item.Word.ID, study.Recalled)
+		}
+		f.now = f.now.AddDate(3, 0, 0)
+	}
+	if want := []string{"Story", "Serial 1", "Story", "Serial 1"}; !slices.Equal(titles, want) {
+		t.Fatalf("got %v, want %v", titles, want)
+	}
+}
+
+func TestTheFirstReviewShowsAnEasyStory(t *testing.T) {
+	f := newFixture(t, 3)
+	file := booktest.File("word000", "word001", "word002")
+	for page, translation := range []string{"第一篇", "第二篇", "第三篇（簡單）"} {
+		file.Readings = append(file.Readings, book.ImportReading{Title: translation, Translation: translation, Page: page + 1, Extra: true, Paragraphs: []book.Paragraph{
+			{Text: "One day we saw word000 here.", Translation: "這裡。", Focus: []string{"word000"}},
+		}})
+	}
+	if err := book.NewStore(f.pool).Import(context.Background(), file); err != nil {
+		t.Fatal(err)
+	}
+	item := f.queue()[0]
+	if item.Word.Story.Title != "第一篇" {
+		t.Fatalf("a new word shows a story with words not learned yet: %q", item.Word.Story.Title)
+	}
+	for _, next := range f.queue() {
+		f.introduce(next.Word.ID)
+		f.review(next.Word.ID, study.Recalled)
+	}
+	f.now = f.now.AddDate(3, 0, 0)
+	items := f.queue()
+	at := slices.IndexFunc(items, func(next study.QueueItem) bool { return next.Word.ID == item.Word.ID })
+	if title := items[at].Word.Story.Title; title != "第三篇（簡單）" {
+		t.Fatalf("the first review shows %q", title)
+	}
+}
+
 func (f *fixture) forgottenIn(title string) []string {
 	f.t.Helper()
 	readings, err := f.service.Readings(context.Background())
@@ -710,7 +845,7 @@ func TestStoriesCountTheWordsForgottenLately(t *testing.T) {
 		for _, reading := range readings {
 			found[reading.Title] = reading.ForgottenCount
 			if reading.Title == "Read" && !reading.Finished {
-				if _, err := store.FinishReading(ctx, reading.ID); err != nil {
+				if _, err := store.FinishReading(ctx, reading.ID, time.Now()); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -740,6 +875,33 @@ func TestStoriesCountTheWordsForgottenLately(t *testing.T) {
 	}
 	if got := counts(); got["Both"] != 0 {
 		t.Fatalf("two weeks later: %v", got)
+	}
+}
+
+func TestStoriesTellHowManyWordsAreLeft(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 3)
+	file := booktest.File("word000", "word001", "word002")
+	story := func(title string, page int, extra bool) book.ImportReading {
+		return book.ImportReading{Title: title, Translation: "短文", Page: page, Extra: extra, Paragraphs: []book.Paragraph{{Text: "We saw it.", Translation: "看到。"}}}
+	}
+	file.Readings = []book.ImportReading{story("First", 1, true), story("Second", 2, true), story("Third", 3, true), story("Book", 3, false)}
+	if err := book.NewStore(f.pool).Import(ctx, file); err != nil {
+		t.Fatal(err)
+	}
+	first := f.queue()[0].Word.ID
+	f.introduce(first)
+	f.review(first, study.Recalled)
+	readings, err := f.service.Readings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]int{}
+	for _, reading := range readings {
+		got[reading.Title] = reading.WordsLeft
+	}
+	if want := map[string]int{"First": 0, "Second": 1, "Third": 2, "Book": 0}; !maps.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
 	}
 }
 

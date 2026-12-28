@@ -4,7 +4,9 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { splitTrailingMarks } from '@/lib/book'
 import { useCloseOnBack } from '@/lib/use-close-on-back'
+import { useCloseOnEscape } from '@/lib/use-close-on-escape'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
+import { useWayBack } from '@/lib/use-way-back'
 import { cn } from '@/lib/utils'
 import { emptyPlaces } from './blanks'
 
@@ -192,20 +194,11 @@ function OptionPanel<T extends Value>({ ref, options, placeOf, answers, blank, o
   const heading = useRef<HTMLHeadingElement>(null)
   const unlessDoubleTap = useDoubleTapGuard(`${blank} ${answers.join()}`)
   useCloseOnBack(onClose)
+  useCloseOnEscape(onClose)
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
   }, [blank])
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return
-      event.preventDefault()
-      onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  })
 
   return (
     <section
@@ -262,9 +255,11 @@ type BlankResultProps = {
   leaveTo: string
   onRepeat: () => void
   renderMarked?: (text: string) => ReactNode
+  children?: ReactNode
 }
 
-export function BlankResult({ hint, paragraphs, right, chosen, leaveTo, onRepeat, renderMarked }: BlankResultProps) {
+export function BlankResult({ hint, paragraphs, right, chosen, leaveTo, onRepeat, renderMarked, children }: BlankResultProps) {
+  const goBack = useWayBack(leaveTo)
   const heading = useTopOfScreen()
   const unlessDoubleTap = useDoubleTapGuard(right.join())
   const total = right.length
@@ -291,11 +286,12 @@ export function BlankResult({ hint, paragraphs, right, chosen, leaveTo, onRepeat
         ))}
         <div className="mt-8 flex flex-wrap gap-3">
           <Button asChild className={resultButton}>
-            <Link to={leaveTo}>回到短文</Link>
+            <Link to={leaveTo} onClick={goBack}>回到短文</Link>
           </Button>
           <Button variant="outline" className={resultButton} onClick={unlessDoubleTap(onRepeat)}>
             再做一次
           </Button>
+          {children}
         </div>
       </div>
     </div>

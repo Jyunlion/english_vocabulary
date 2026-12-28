@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { section, word, noRelatedTerms, replies, requests, open } from './app-test-kit'
 
 test('searching replaces the section list and waits for typing to pause', async () => {
@@ -39,6 +39,29 @@ test('searching for a common word outside the book shows what it means', async (
   await waitFor(() => expect(requests.find(({ key }) => key === 'PUT /api/saved-words/lamp')?.body).toEqual({ meaning: '燈', sentence: '', focus: '' }))
 })
 
+test('a misspelt common word leads to the right spelling', async () => {
+  vi.mocked(Math.random).mockReturnValue(0.5)
+  replies['GET /api/glosses'] = [{ status: 200, body: { glosses: { friend: '朋友', lamp: '燈' } } }]
+  replies['GET /api/words?q=freind'] = [{ status: 200, body: { words: [], similar: false } }]
+  replies['GET /api/words?q=friend'] = [{ status: 200, body: { words: [], similar: false } }]
+  open('/book?q=freind')
+  await userEvent.click(await screen.findByRole('link', { name: /^friend ?朋友/ }))
+  expect(await screen.findByText('「friend」不是這本書的單字，一般的意思是：朋友')).toBeInTheDocument()
+  expect(screen.getByRole('searchbox', { name: '搜尋單字' })).toHaveValue('friend')
+})
+
+test('a common word outside the book is found by its Chinese meaning', async () => {
+  vi.mocked(Math.random).mockReturnValue(0.5)
+  const query = encodeURIComponent('冰箱')
+  replies['GET /api/glosses'] = [{ status: 200, body: { glosses: { fridge: '冰箱', lamp: '燈' } } }]
+  replies[`GET /api/words?q=${query}`] = [{ status: 200, body: { words: [], similar: false } }]
+  replies['GET /api/words?q=fridge'] = [{ status: 200, body: { words: [], similar: false } }]
+  open(`/book?q=${query}`)
+  expect(await screen.findByText('這本書沒有「冰箱」，意思裡有的常用字：')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: /^fridge ?冰箱/ }))
+  expect(await screen.findByText('「fridge」不是這本書的單字，一般的意思是：冰箱')).toBeInTheDocument()
+})
+
 test('coming back to the book keeps the search', async () => {
   replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', known: false, dueInDays: 7, affix: 're-' }] } }]
   open('/book?q=refill')
@@ -64,7 +87,7 @@ test('the book explains how all of its words are learned', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', wordCount: 1898, learnedCount: 0, firmCount: 0 }] } }]
   replies['GET /api/related-terms'] = [{ status: 200, body: { ...noRelatedTerms, size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 5 } }]
   open('/book')
-  await userEvent.click(await screen.findByText('書裡的 3,181 個字怎麼學'))
+  await userEvent.click(await screen.findByText('主要單字、衍生字和同義字怎麼學'))
   expect(screen.getByText('主要單字 1,704 個')).toBeInTheDocument()
   expect(screen.getByText(/進度算 1,898 個/)).toBeInTheDocument()
   expect(screen.getByText(/已經記得 5 個/)).toBeInTheDocument()
@@ -82,13 +105,26 @@ test('a word in the book can be marked as known and questioned again', async () 
   replies['POST /api/reviews'] = [{ status: 204 }]
   open('/book')
   await userEvent.type(await screen.findByRole('searchbox', { name: '搜尋單字' }), 'refill')
-  await userEvent.click(await screen.findByRole('button', { name: '早就會了，不用學', hidden: true }))
+  await userEvent.click(await screen.findByText('refillable'))
+  await userEvent.click(await screen.findByRole('button', { name: '早就會了，不用學' }))
   expect(await screen.findByText('16 天後會再考你。')).toBeInTheDocument()
   expect(screen.getByText('早就會')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '其實不會，明天考我', hidden: true }))
   expect(await screen.findByText('明天會考你這個單字。')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '其實不會，明天考我', hidden: true })).not.toBeInTheDocument()
   expect(requests.find(({ key }) => key === 'POST /api/reviews/tomorrow')?.body).toEqual({ wordIds: [7] })
+})
+
+test('a word that has not come up yet can be learned today', async () => {
+  const found = (dueInDays: number | null) => ({ status: 200, body: { words: [{ ...word, id: 8, affix: 're-', status: 'new', known: false, dueInDays }], similar: false } })
+  replies['GET /api/words?q=refill'] = [found(null), found(0)]
+  replies['PUT /api/words/8/card'] = [{ status: 204 }]
+  open('/book?q=refill')
+  await userEvent.click(await screen.findByText('refillable', { selector: 'summary span' }))
+  await userEvent.click(await screen.findByRole('button', { name: '今天就學' }))
+  expect(await screen.findByText('今天會考你這個單字。')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '今天就學' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '早就會了，不用學' })).toBeInTheDocument()
 })
 
 test('a group names the other groups of the same root', async () => {

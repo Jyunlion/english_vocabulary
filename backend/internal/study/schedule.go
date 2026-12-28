@@ -12,7 +12,7 @@ const (
 	desiredRetention = 0.85
 	maxIntervalDays  = 365
 	lastWords        = 100
-	firmStability    = 21
+	firmIntervalDays = 21
 	gainDays         = 7
 	monthlyGainDays  = 30
 	overcomeMisses   = 2
@@ -21,6 +21,16 @@ const (
 	longBreakDays    = 7
 	missesPerDay     = 3
 )
+
+var memoryModel = fsrs.DefaultParam()
+
+var firmStability = stabilityFor(firmIntervalDays)
+
+func stabilityFor(intervalDays float64) float64 {
+	params := memoryModel
+	first := params.NextState(nil, desiredRetention, 0, fsrs.Good)
+	return (intervalDays - 0.5) * first.Memory.Stability / first.Interval
+}
 
 type Rating string
 
@@ -63,7 +73,7 @@ func (c card) nextReview(today time.Time) NextReview {
 }
 
 func (c card) after(rating Rating, today time.Time) card {
-	params := fsrs.DefaultParam()
+	params := memoryModel
 	var memory *fsrs.MemoryState
 	var elapsed uint64
 	var promised int
@@ -89,6 +99,11 @@ func (c card) after(rating Rating, today time.Time) card {
 type settings struct {
 	newPerDay       int
 	reviewsPerRound int
+}
+
+type examPlan struct {
+	targetOn    *time.Time
+	daysPerWeek *int
 }
 
 func newWordGoal(s settings, backlog, unseen int) int {

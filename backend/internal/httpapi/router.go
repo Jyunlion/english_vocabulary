@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/klauspost/compress/gzhttp"
 
@@ -43,6 +44,10 @@ func NewRouter(options Options) http.Handler {
 	private.HandleFunc("GET /api/related-terms", studies.relatedTerms)
 	private.HandleFunc("PUT /api/related-terms/{term}", studies.term(options.Study.RememberTerm))
 	private.HandleFunc("DELETE /api/related-terms/{term}", studies.term(options.Study.ForgetTerm))
+	private.HandleFunc("GET /api/beyond-words", studies.beyondWords)
+	private.HandleFunc("GET /api/split-words", studies.splitWords)
+	private.HandleFunc("PUT /api/beyond-words/{term}/remembered", studies.term(options.Study.RememberBeyondWord))
+	private.HandleFunc("DELETE /api/beyond-words/{term}/remembered", studies.term(options.Study.ForgetBeyondWord))
 	private.HandleFunc("PUT /api/affixes/{term}/remembered", studies.term(options.Study.RememberAffix))
 	private.HandleFunc("DELETE /api/affixes/{term}/remembered", studies.term(options.Study.ForgetAffix))
 	private.HandleFunc("GET /api/saved-words", studies.savedWords)
@@ -80,9 +85,11 @@ func NewRouter(options Options) http.Handler {
 	private.HandleFunc("GET /api/readings/{id}", contents.reading)
 	private.HandleFunc("DELETE /api/readings/{id}", contents.deleteArticle)
 	private.HandleFunc("PUT /api/readings/{id}/finished", studies.finishReading)
+	private.HandleFunc("DELETE /api/readings/{id}/finished", studies.reopenReading)
 	private.HandleFunc("GET /api/readings/{id}/words", studies.readingWords)
 	private.HandleFunc("GET /api/imports", contents.lastImport)
 	private.HandleFunc("POST /api/imports", contents.importWords)
+	private.HandleFunc("POST /api/imports/finished", contents.finishImport)
 	private.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeProblem(w, http.StatusNotFound, "找不到這個功能。")
 	})
@@ -93,7 +100,7 @@ func NewRouter(options Options) http.Handler {
 	})
 	mux.HandleFunc("POST /api/session", sessions.signIn)
 	mux.HandleFunc("DELETE /api/session", sessions.signOut)
-	mux.Handle("/api/", sessions.require(private))
+	mux.Handle("/api/", sessions.require(onStudyDay(private)))
 	if options.StaticDir != "" {
 		mux.Handle("/", staticHandler(options.StaticDir))
 	}
@@ -102,6 +109,15 @@ func NewRouter(options Options) http.Handler {
 
 const contentSecurityPolicy = "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self' blob:; " +
 	"worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+
+func onStudyDay(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if day, err := time.Parse(time.DateOnly, r.Header.Get("Study-Day")); err == nil {
+			r = r.WithContext(study.OnDay(r.Context(), day))
+		}
+		next.ServeHTTP(w, r)
+	})
+}
 
 func secureHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

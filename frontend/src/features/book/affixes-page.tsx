@@ -23,19 +23,27 @@ function useKeptView() {
 
 export function AffixesPage() {
   const affixes = useAffixes()
-  const [{ text, covered, filter, revealed }, change] = useKeptView()
-  const filters = [
-    { value: 'all', label: '全部' },
-    { value: 'learned', label: '學過的' },
-    { value: 'forgotten', label: '常忘記的' },
-  ].filter(({ value }) => value === filter || value === 'all' || filterAffixes(affixes.data ?? [], value as AffixFilter).length > 0)
   return (
     <>
       <BackLink to="/book" label="全書" />
       <h1 className="text-3xl font-bold">字首字根一覽表</h1>
       <p className="mt-3">每個都附一個常見的單字，幫你記住它的意思。</p>
       <WordPartsGuide />
-      {affixes.data && <AffixPracticeLink affixes={affixes.data} />}
+      <QueryState query={affixes}>{(data) => <AffixList affixes={data} />}</QueryState>
+    </>
+  )
+}
+
+function AffixList({ affixes }: { affixes: ListedAffix[] }) {
+  const [{ text, covered, filter, revealed }, change] = useKeptView()
+  const filters = [
+    { value: 'all', label: '全部' },
+    { value: 'learned', label: '學過的' },
+    { value: 'forgotten', label: '常忘記的' },
+  ].filter(({ value }) => value === filter || value === 'all' || filterAffixes(affixes, value as AffixFilter).length > 0)
+  return (
+    <>
+      <AffixPracticeLink affixes={affixes} />
       <Input
         type="search"
         aria-label="找字首字根"
@@ -70,16 +78,12 @@ export function AffixesPage() {
       <Button variant="outline" aria-pressed={covered} className="mt-3 mb-8 h-auto min-h-12 max-w-full py-2 text-base whitespace-normal" onClick={() => change({ covered: !covered, revealed: [] })}>
         {covered ? '顯示全部意思' : '遮住意思，自己想想看'}
       </Button>
-      <QueryState query={affixes}>
-        {(data) => (
-          <Letters
-            byLetter={filter !== 'forgotten'}
-            affixes={matchingAffixes(filterAffixes(data, filter), text)}
-            isCovered={({ affix }) => covered && !revealed.includes(affix)}
-            onReveal={({ affix }) => change({ revealed: [...revealed, affix] })}
-          />
-        )}
-      </QueryState>
+      <Letters
+        byLetter={filter !== 'forgotten'}
+        affixes={matchingAffixes(filterAffixes(affixes, filter), text)}
+        isCovered={({ affix }) => covered && !revealed.includes(affix)}
+        onReveal={({ affix }) => change({ revealed: [...revealed, affix] })}
+      />
     </>
   )
 }

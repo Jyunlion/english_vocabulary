@@ -38,13 +38,21 @@ func TestLearnedWordsAreListedByDayStartingFromTheLatest(t *testing.T) {
 	}
 }
 
-func TestOnlyWordsForgottenMoreThanOnceAndNotYetFirmAreOftenForgotten(t *testing.T) {
+func TestOnlyWordsForgottenOnTwoDaysAndNotYetFirmAreOftenForgotten(t *testing.T) {
 	f := newFixture(t, 4)
 	items := f.queue()
-	for i, times := range []int{1, 2, 3, 3} {
+	for i := range items {
 		f.introduce(items[i].Word.ID)
-		for range times {
-			f.review(items[i].Word.ID, study.Forgot)
+	}
+	for day := range 3 {
+		for i, days := range []int{1, 2, 3, 3} {
+			if day < days {
+				f.review(items[i].Word.ID, study.Forgot)
+				f.review(items[i].Word.ID, study.Forgot)
+			}
+		}
+		if day < 2 {
+			f.now = f.now.AddDate(0, 0, 1)
 		}
 	}
 	if _, err := f.pool.Exec(context.Background(), `UPDATE cards SET stability = 30 WHERE word_id = $1`, items[3].Word.ID); err != nil {
@@ -98,6 +106,26 @@ func TestLearnedTellsWhatTheLastSevenDaysBrought(t *testing.T) {
 	got = f.learned()
 	if len(got.ForgottenLately) != 1 || got.ForgottenLately[0].ID != ids[1] || got.ForgottenLately[0].Times != 1 || len(got.SectionsLately) != 0 {
 		t.Fatalf("got %+v and %+v a week later", got.ForgottenLately, got.SectionsLately)
+	}
+}
+
+func TestRecentGainsLeaveOutWordsNotRecalledYetOrKnownBefore(t *testing.T) {
+	f := newFixture(t, 3)
+	items := f.queue()
+	f.markKnown(items[0].Word.ID)
+	f.introduce(items[1].Word.ID)
+	if got := f.learned().SectionsLately; len(got) != 0 {
+		t.Fatalf("got %+v before any new word was recalled", got)
+	}
+	if got := f.summary().WeekLearned; got != 0 {
+		t.Fatalf("got %d words learned before any new word was recalled", got)
+	}
+	f.review(items[1].Word.ID, study.Recalled)
+	if got := f.learned().SectionsLately; len(got) != 1 || got[0].Count != 1 {
+		t.Fatalf("got %+v after one was recalled", got)
+	}
+	if got := f.summary().WeekLearned; got != 1 {
+		t.Fatalf("got %d words learned after one was recalled", got)
 	}
 }
 

@@ -4,7 +4,7 @@ import { readBackup } from '@/lib/backup-file'
 export type Upload = { file: File; kind: 'words' } | { file: File; kind: 'audio'; track: number }
 export type Outcome = { status: 'saved'; wordCount: number; readingCount: number; affixCount: number; guideCount: number; sentenceCount: number; patternCount: number; collocationCount: number; wordFormCount: number; nearSynonymCount: number; mixUpCount: number; originCount: number; glossCount: number; frequencyCount: number } | { status: 'unchanged' } | { status: 'failed'; message: string }
 
-const parallelUploads = 3
+const parallelUploads = 6
 const audioFileName = /^(\d{3})\.mp3$/i
 const backupChosen = '這是學習進度的備份檔，請改按下面的「從備份還原」。'
 const unreadableFile = '讀不到這個檔案，請重新選擇。'

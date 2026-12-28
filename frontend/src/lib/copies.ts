@@ -1,10 +1,11 @@
 import { api, isUnreachable } from '@/lib/api'
+import { studyDay } from '@/lib/kept-today'
 
 const cacheName = 'content-copies'
 const savedOnHeader = 'X-Saved-On'
 const slowNetworkMs = 4000
 
-export async function saveCopy(path: string, value: unknown, day = '') {
+export async function saveCopy(path: string, value: unknown, day = studyDay()) {
   if (!('caches' in window)) return
   const cache = await caches.open(cacheName)
   await cache.put(keyOf(path), new Response(JSON.stringify(value), { headers: { [savedOnHeader]: day } }))

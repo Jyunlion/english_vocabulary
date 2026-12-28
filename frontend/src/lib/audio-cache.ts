@@ -2,12 +2,17 @@ import { ApiError } from './api'
 import { decodeRecording, type Recording } from './recording'
 
 const maxTracks = 8
+const longestDownloadMs = 30_000
+const listenerDays = 7
+const dayMs = 24 * 60 * 60 * 1000
+const storageKey = 'listened-at'
 
 const recordings = new Map<number, Promise<Recording>>()
 let upcoming: number[] = []
-let listening = false
+let listening = hasListenedLately()
 
 export function markListening() {
+  rememberListening()
   if (listening) return
   listening = true
   void loadUpcoming()
@@ -40,9 +45,28 @@ async function loadUpcoming() {
 }
 
 async function download(track: number) {
-  const response = await fetch(`/api/audio/${track}`).catch(() => {
+  const response = await fetch(`/api/audio/${track}`, { signal: AbortSignal.timeout(longestDownloadMs) }).catch(() => {
     throw new ApiError(0, `audio track ${track}: unreachable`)
   })
   if (!response.ok) throw new Error(`audio track ${track}: ${response.status}`)
-  return decodeRecording(await response.arrayBuffer())
+  const content = await response.arrayBuffer().catch(() => {
+    throw new ApiError(0, `audio track ${track}: interrupted`)
+  })
+  return decodeRecording(content)
+}
+
+function hasListenedLately() {
+  try {
+    return Date.now() - Number(localStorage.getItem(storageKey) ?? 0) < listenerDays * dayMs
+  } catch {
+    return false
+  }
+}
+
+function rememberListening() {
+  try {
+    localStorage.setItem(storageKey, String(Date.now()))
+  } catch {
+    return
+  }
 }

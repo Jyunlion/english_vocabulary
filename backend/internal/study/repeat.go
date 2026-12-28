@@ -93,7 +93,7 @@ func restoreMemory(ctx context.Context, tx pgx.Tx, wordID int64, reviewID uuid.U
 		return err
 	}
 	if prior.LastReviewedOn == nil {
-		_, err := tx.Exec(ctx, `UPDATE cards SET already_known = false WHERE word_id = $1`, wordID)
+		_, err := tx.Exec(ctx, `DELETE FROM cards WHERE word_id = $1 AND already_known`, wordID)
 		return err
 	}
 	_, err = tx.Exec(ctx, `

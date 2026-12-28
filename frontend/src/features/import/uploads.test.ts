@@ -29,7 +29,7 @@ test('unchanged audio is skipped and a failure does not stop the rest', async ()
   const requests: string[] = []
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     requests.push(`${init.method} ${url}`)
-    if (url === '/api/audio/2') return new Response(JSON.stringify({ detail: '這個檔案不是 MP3 音檔。' }), { status: 422 })
+    if (url === '/api/audio/2') return new Response(JSON.stringify({ detail: '這個檔案不是 MP3 音檔。' }), { status: 422, headers: { 'Content-Type': 'application/problem+json' } })
     return url === '/api/imports' ? Response.json({ wordCount: 4, readingCount: 1, affixCount: 0, guideCount: 0, sentenceCount: 0, patternCount: 0, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, mixUpCount: 0, originCount: 0, glossCount: 0, frequencyCount: 0 }) : new Response(null, { status: 204 })
   })
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ID3 same'))

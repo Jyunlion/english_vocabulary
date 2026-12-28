@@ -1,4 +1,4 @@
-import { useState, type Ref } from 'react'
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Highlighted } from '@/components/word/highlighted'
 import { PlayButton } from '@/components/word/play-button'
@@ -11,28 +11,30 @@ import { OtherStories } from '@/features/book/other-stories'
 import { keepCardOpen } from '@/features/study/kept-session'
 import { groupRelated, relationLabel, withoutRepeats, type Word } from '@/lib/book'
 import { meaningOf, useGlosses } from '@/lib/glosses'
+import type { Passage } from '@/lib/sense-here'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { useWordNote } from '@/lib/use-word-note'
 
-type Props = { word: Word; player: ClipPlayer; meaningRef?: Ref<HTMLUListElement>; showsMeaning?: boolean; newSentence?: Word['newSentence']; daysForgotten?: number }
+type Props = { word: Word; player: ClipPlayer; showsMeaning?: boolean; newSentence?: Word['newSentence']; daysForgotten?: number }
 
 const hardToKeepDays = 3
 
-export function WordDetail({ word, player, meaningRef, showsMeaning = true, newSentence, daysForgotten = 0 }: Props) {
+export function WordDetail({ word, player, showsMeaning = true, newSentence, daysForgotten = 0 }: Props) {
   const [note, setNote] = useWordNote(word)
   const { pathname } = useLocation()
   const glosses = useGlosses()
-  const [plain, setPlain] = useState<string | null>(null)
+  const [plain, setPlain] = useState<{ word: string; passage: Passage } | null>(null)
   const ownSentences = word.ownSentences?.filter(({ readingId }) => pathname !== `/readings/${readingId}`)
   const related = groupRelated(word.related)
   const isStudying = pathname === '/study'
   const needsAnotherWay = !note && daysForgotten >= hardToKeepDays
+  const lookUpIn = (passage: Passage) => (plainWord: string) => setPlain({ word: plainWord, passage })
   const phrases = [word.pattern, word.collocation].filter((pattern) => pattern != null)
   return (
     <div className="space-y-7">
       {(showsMeaning || word.origin) && (
         <div className="space-y-2">
-          {showsMeaning && <Meaning ref={meaningRef} senses={word.senses} />}
+          {showsMeaning && <Meaning senses={word.senses} />}
           {word.origin && <p className="leading-relaxed">{word.origin}</p>}
         </div>
       )}
@@ -60,7 +62,7 @@ export function WordDetail({ word, player, meaningRef, showsMeaning = true, newS
         {newSentence && (
           <li>
             <p lang="en" className="text-lg leading-relaxed">
-              <Highlighted example={newSentence} glosses={glosses} onLookup={setPlain} />
+              <Highlighted example={newSentence} glosses={glosses} onLookup={lookUpIn(newSentence)} />
             </p>
             <p className="mt-1 leading-relaxed text-muted-foreground">{newSentence.translation}</p>
             <ReadAloudButton text={newSentence.text} onStart={player.stop} />
@@ -70,7 +72,7 @@ export function WordDetail({ word, player, meaningRef, showsMeaning = true, newS
           <li key={index} className="flex items-start gap-1">
             <div className="min-w-0 flex-1">
               <p lang="en" className="text-lg leading-relaxed whitespace-pre-line">
-                <Highlighted example={example} glosses={glosses} onLookup={setPlain} />
+                <Highlighted example={example} glosses={glosses} onLookup={lookUpIn(example)} />
               </p>
               <p className="mt-1 leading-relaxed whitespace-pre-line text-muted-foreground">{example.translation}</p>
             </div>
@@ -80,15 +82,15 @@ export function WordDetail({ word, player, meaningRef, showsMeaning = true, newS
         {word.story && (
           <li>
             <p lang="en" className="text-lg leading-relaxed">
-              <Highlighted example={word.story} glosses={glosses} onLookup={setPlain} />
+              <Highlighted example={word.story} glosses={glosses} onLookup={lookUpIn({ text: word.story.text, translation: word.story.paragraphTranslation })} />
             </p>
             <Link
               to={`/readings/${word.story.readingId}`}
               state={{ ...(isStudying && fromStudy), focus: word.story.focus[0] }}
               onClick={() => isStudying && keepCardOpen(word.id)}
-              className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="inline-block min-h-11 py-2.5 text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
-              延伸短文：
+              {word.story.isEpisode ? '讀過的連載小說：' : '延伸短文：'}
               <span lang="en">{word.story.title}</span>
             </Link>
             <details>
@@ -103,7 +105,7 @@ export function WordDetail({ word, player, meaningRef, showsMeaning = true, newS
         {ownSentences?.map((sentence) => (
           <li key={sentence.readingId}>
             <p lang="en" className="text-lg leading-relaxed">
-              <Highlighted example={sentence} glosses={glosses} onLookup={setPlain} />
+              <Highlighted example={sentence} glosses={glosses} onLookup={lookUpIn(sentence)} />
             </p>
             <Link
               to={`/readings/${sentence.readingId}`}
@@ -172,14 +174,14 @@ export function WordDetail({ word, player, meaningRef, showsMeaning = true, newS
       )}
       {!note && !needsAnotherWay && <WordNote note="" onSave={setNote} />}
       <WordFamilies word={word} />
-      {plain && <WordGloss word={plain} meaning={meaningOf(glosses, plain)} onClose={() => setPlain(null)} />}
+      {plain && <WordGloss {...plain} meaning={meaningOf(glosses, plain.word)} onClose={() => setPlain(null)} />}
     </div>
   )
 }
 
-export function Meaning({ senses, ref }: { senses: Word['senses']; ref?: Ref<HTMLUListElement> }) {
+export function Meaning({ senses }: { senses: Word['senses'] }) {
   return (
-    <ul ref={ref} className="space-y-1 text-xl font-bold">
+    <ul className="space-y-1 text-xl font-bold">
       {senses.map((sense, index) => (
         <li key={index}>
           <PartOfSpeech value={sense.partOfSpeech} />

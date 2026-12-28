@@ -13,7 +13,9 @@
 
 | 文件 | 什麼時候看 |
 |------|-----------|
-| [design.md](design.md) | 每個畫面的行為規則與視覺設計 |
+| [design.md](design.md) | 共同規則、「今天」、學習、全書等畫面的行為，以及視覺設計 |
+| [design-practice.md](design-practice.md) | 學過的單字、各種練習與小考的規則 |
+| [design-reading.md](design-reading.md) | 短文、閱讀測驗、填空與自己貼的文章的規則 |
 | [architecture.md](architecture.md) | 資料夾、模組依賴、資料表、離線資料，以及技術決策的理由 |
 | [api.md](api.md) | 每個 API 路由的規則、匯入檔與備份檔的格式 |
 

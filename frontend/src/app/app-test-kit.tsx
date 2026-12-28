@@ -112,6 +112,8 @@ export const quizStory = {
   ],
 }
 
+const noWords = [{ status: 200, body: { words: [] } }]
+
 beforeEach(() => {
   requests = []
   replies = {
@@ -121,26 +123,31 @@ beforeEach(() => {
     'PUT /api/reading-answers': [{ status: 204 }],
     'DELETE /api/practice-answers': [{ status: 204 }],
     'GET /api/summary': [{ status: 200, body: summary }],
+    'GET /api/sections': [{ status: 200, body: { sections: [] } }],
     'GET /api/readings': [{ status: 200, body: { readings: [] } }],
+    'GET /api/imports': [{ status: 200, body: { glossCount: 1, importedAt: '2100-01-01T00:00:00Z' } }],
     'GET /api/glosses': [{ status: 200, body: { glosses: { pen: '筆' } } }],
     'GET /api/saved-words': [{ status: 200, body: { words: [] } }],
     'GET /api/exam-results': [{ status: 200, body: { results: [] } }],
     'GET /api/guides': [{ status: 200, body: { guides: [] } }],
-    'GET /api/learned': [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [] } }],
+    'GET /api/learned': [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], forgottenLately: [], sectionsLately: [], recall: { reviewed: 40, remembered: 34 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }],
     'GET /api/related-terms': [{ status: 200, body: noRelatedTerms }],
     'GET /api/affixes': [{ status: 200, body: { affixes: [] } }],
+    'GET /api/split-words': [{ status: 200, body: { words: [] } }],
+    'GET /api/beyond-words': [{ status: 200, body: { remembered: 0, waiting: 0, words: [] } }],
     'GET /api/queue': [{ status: 200, body: { items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }],
   }
   vi.stubGlobal('scrollTo', vi.fn())
   vi.spyOn(Math, 'random').mockReturnValue(0)
   Element.prototype.scrollIntoView = vi.fn()
-  vi.stubGlobal('fetch', async (url: string, init: RequestInit = { method: 'GET' }) => {
-    const key = `${init.method} ${url.replace(/(reviews|known|practice-answers|use-answers|reading-answers|exam-results)\/.+/, '$1')}`
-    requests.push({ key: `${init.method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
-    const queue = replies[key]
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+    const method = init.method ?? 'GET'
+    const key = `${method} ${url.replace(/(reviews|known|practice-answers|use-answers|reading-answers|exam-results)\/.+/, '$1')}`
+    requests.push({ key: `${method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
+    const queue = replies[key] ?? (/^GET .+\/readings\/\d+\/words$/.test(key) ? noWords : undefined)
     if (!queue) throw new Error(`unexpected request ${key}`)
     const reply = queue.length > 1 ? queue.shift()! : queue[0]
-    return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), { status: reply.status })
+    return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), { status: reply.status, headers: { 'Content-Type': reply.status < 400 ? 'application/json' : 'application/problem+json' } })
   })
 })
 

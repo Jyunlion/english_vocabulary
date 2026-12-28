@@ -90,12 +90,37 @@
   padding-left: 0.75rem;
 }
 
+.word-parts:has(> :nth-child(4)) > .word-part + .word-part {
+  margin-left: 0.375rem;
+  padding-left: 0.375rem;
+}
+
+@container (max-width: 20rem) {
+  .word-parts:has(> :nth-child(4)) .word-part-meaning {
+    font-size: 0.875rem;
+  }
+}
+
+@container (max-width: 17.5rem) {
+  .word-parts:has(> :nth-child(4)) .word-part-form {
+    font-size: 1.25rem;
+  }
+
+  .word-parts:has(> :nth-child(4)) .word-part-meaning {
+    font-size: 0.8125rem;
+  }
+}
+
 .word-parts .word-part {
   animation: part-out 280ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 .delayed {
   animation: appear 0s 300ms backwards;
+}
+
+.still-opening {
+  animation: appear 0s 5s backwards;
 }
 
 @keyframes part-out {

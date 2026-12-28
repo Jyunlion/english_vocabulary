@@ -9,7 +9,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/open-spaced-repetition/go-fsrs/v4"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
 const (
@@ -20,6 +21,16 @@ const (
 	worstMemoryQuality   = 0.7
 	steadyFromDay        = 60
 	steadyDays           = 30
+	moreReviews          = 10
+	mostReviewsPerRound  = 50
+	noticeablyLater      = 1.15
+	stepsPerNewWord      = 2
+	daysInWeek           = 7
+)
+
+var (
+	newPerDayOptions       = []int{5, 10, 15, 20, 30}
+	reviewsPerRoundOptions = []int{20, 30, 40, 50}
 )
 
 type projection struct {
@@ -28,6 +39,7 @@ type projection struct {
 	settings   settings
 	memory     float64
 	attendance float64
+	effort     effort
 	reviewsNow int
 	newNow     int
 	unseen     int
@@ -45,6 +57,13 @@ type FinishOption struct {
 type FinishOptions struct {
 	NewPerDay       []FinishOption `json:"newPerDay"`
 	ReviewsPerRound []FinishOption `json:"reviewsPerRound"`
+	Both            *FinishPair    `json:"both,omitempty"`
+}
+
+type FinishPair struct {
+	NewPerDay       int `json:"newPerDay"`
+	ReviewsPerRound int `json:"reviewsPerRound"`
+	Days            int `json:"days"`
 }
 
 func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int, target time.Time) (FinishOptions, error) {
@@ -56,7 +75,7 @@ func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int, target tim
 	if err != nil {
 		return FinishOptions{}, err
 	}
-	current.attendance = float64(daysPerWeek) / 7
+	current.attendance = float64(daysPerWeek) / daysInWeek
 	if !target.IsZero() {
 		current.target = daysBetween(p.today, target)
 	}
@@ -65,17 +84,49 @@ func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int, target tim
 		words += len(section.WordIDs)
 	}
 	options := FinishOptions{}
-	for _, count := range []int{5, 10, 15, 20, 30} {
+	for _, count := range newPerDayOptions {
 		other := current
 		other.settings.newPerDay = count
 		options.NewPerDay = append(options.NewPerDay, other.option(count, words))
 	}
-	for _, count := range []int{20, 30, 40, 50} {
+	for _, count := range reviewsPerRoundOptions {
 		other := current
 		other.settings.reviewsPerRound = count
 		options.ReviewsPerRound = append(options.ReviewsPerRound, other.option(count, words))
 	}
+	finishesInTime := func(option FinishOption) bool { return option.Days > 0 && option.Days < current.target }
+	if current.target > 0 && !slices.ContainsFunc(slices.Concat(options.NewPerDay, options.ReviewsPerRound), finishesInTime) {
+		options.Both = current.smallestPairInTime()
+	}
 	return options, nil
+}
+
+func (p projection) smallestPairInTime() *FinishPair {
+	var pairs []FinishPair
+	for _, words := range newPerDayOptions {
+		for _, reviews := range reviewsPerRoundOptions {
+			if words > p.settings.newPerDay && reviews > p.settings.reviewsPerRound {
+				pairs = append(pairs, FinishPair{NewPerDay: words, ReviewsPerRound: reviews})
+			}
+		}
+	}
+	slices.SortStableFunc(pairs, func(a, b FinishPair) int { return cmp.Compare(a.steps(), b.steps()) })
+	var last *FinishPair
+	for _, pair := range pairs {
+		p.settings.newPerDay, p.settings.reviewsPerRound = pair.NewPerDay, pair.ReviewsPerRound
+		if pair.Days = p.daysToFinish(); pair.Days == 0 {
+			return nil
+		}
+		last = &pair
+		if pair.Days < p.target {
+			break
+		}
+	}
+	return last
+}
+
+func (p FinishPair) steps() int {
+	return p.ReviewsPerRound + p.NewPerDay*stepsPerNewWord
 }
 
 func (p projection) option(count, words int) FinishOption {
@@ -93,17 +144,20 @@ func (p projection) option(count, words int) FinishOption {
 
 func (s *Service) projection(ctx context.Context, p plan) (projection, error) {
 	projected := projection{today: p.today, settings: p.settings, reviewsNow: p.reviewsExpected(), newNow: len(p.newWords), attendance: 1}
-	var err error
-	if projected.cards, projected.unseen, projected.fresh, err = s.store.distinctCards(ctx); err != nil {
-		return projection{}, err
-	}
-	known, err := s.store.knownWordIDs(ctx)
+	var known map[int64]bool
+	err := concurrent.Run(ctx,
+		func(ctx context.Context) (err error) {
+			projected.cards, projected.unseen, projected.fresh, err = s.store.distinctCards(ctx)
+			return err
+		},
+		concurrent.Into(&known, s.store.knownWordIDs),
+		concurrent.IntoWith(&projected.memory, s.store.memoryQuality, p.today.AddDate(0, 0, -memoryQualityDays)),
+	)
 	if err != nil {
 		return projection{}, err
 	}
 	projected.knownShare = float64(len(known)) / (float64(len(p.cards)) + assumedNewWords)
-	projected.memory, err = s.store.memoryQuality(ctx, p.today.AddDate(0, 0, -memoryQualityDays))
-	return projected, err
+	return projected, nil
 }
 
 func (s *Store) distinctCards(ctx context.Context) (cards []card, unseen, fresh int, err error) {
@@ -163,6 +217,18 @@ func (p projection) daysToFinish() int {
 	return p.forecast().daysToFinish
 }
 
+func (p projection) daysSavedByReviews(daysToFinish int) int {
+	p.settings.reviewsPerRound += moreReviews
+	if p.settings.reviewsPerRound > mostReviewsPerRound || daysToFinish >= farthestProjectedDay || !p.isSlowed(daysToFinish) {
+		return 0
+	}
+	return max(daysToFinish-p.daysToFinish(), 0)
+}
+
+func (p projection) isSlowed(daysToFinish int) bool {
+	return p.settings.newPerDay > 0 && float64(daysToFinish) > noticeablyLater*float64(p.unseen)/float64(p.settings.newPerDay)
+}
+
 func (p projection) forecast() forecast {
 	projected := forecast{daysToFinish: farthestProjectedDay, daysToCatchUp: farthestProjectedDay, unseenByTarget: p.unseen}
 	hasFinished := p.unseen == 0
@@ -177,6 +243,7 @@ func (p projection) forecast() forecast {
 	}
 	freshShare := float64(p.fresh) / float64(max(p.unseen, 1))
 	forgetting, added, known, attended := 0.0, 0.0, 0.0, 1-p.attendance
+	short := 0.0
 	steadyTotal := 0
 	for day := range farthestProjectedDay {
 		if attended += p.attendance; attended < 1 {
@@ -184,12 +251,16 @@ func (p projection) forecast() forecast {
 		}
 		attended--
 		today := p.today.AddDate(0, 0, day)
-		due := mostForgotten(cards, today)
-		reviews, introduced := min(len(due), p.settings.reviewsPerRound), newWordGoal(p.settings, len(due), p.unseen)
+		due, dueCount := mostForgotten(cards, today, max(p.settings.reviewsPerRound, p.reviewsNow))
+		reviews, introduced := min(dueCount, p.settings.reviewsPerRound), newWordGoal(p.settings, dueCount, p.unseen)
 		if day == 0 {
-			reviews, introduced = min(len(due), p.reviewsNow), p.newNow
+			reviews, introduced = min(dueCount, p.reviewsNow), p.newNow
 		}
-		if len(due) == reviews {
+		if short += p.effort.shortDaysShare; short >= 1 {
+			short--
+			reviews, introduced = p.effort.onShortDay(reviews, introduced)
+		}
+		if dueCount == reviews {
 			projected.daysToCatchUp = min(projected.daysToCatchUp, day)
 		}
 		if day >= steadyFromDay && day < steadyFromDay+steadyDays {
@@ -244,32 +315,40 @@ func recentAttendance(activeDays []time.Time, today time.Time) (attended, days i
 	return attended, daysBetween(start, today)
 }
 
-func mostForgotten(cards []card, today time.Time) []int {
-	type waiting struct {
-		index      int
-		isPromised bool
-		overdue    float64
+type waitingCard struct {
+	index      int
+	isPromised bool
+	overdue    float64
+}
+
+func compareUrgency(a, b waitingCard) int {
+	if a.isPromised != b.isPromised {
+		if a.isPromised {
+			return -1
+		}
+		return 1
 	}
-	var due []waiting
+	return cmp.Compare(b.overdue, a.overdue)
+}
+
+func mostForgotten(cards []card, today time.Time, limit int) (indexes []int, dueCount int) {
+	first := make([]waitingCard, 0, limit+1)
 	for i := range cards {
-		if !cards[i].DueOn.After(today) {
-			due = append(due, waiting{index: i, isPromised: daysBetween(*cards[i].LastReviewedOn, cards[i].DueOn) <= promisedDays, overdue: cards[i].overdue(today)})
+		if cards[i].DueOn.After(today) {
+			continue
+		}
+		dueCount++
+		waiting := waitingCard{index: i, isPromised: daysBetween(*cards[i].LastReviewedOn, cards[i].DueOn) <= promisedDays, overdue: cards[i].overdue(today)}
+		if place, _ := slices.BinarySearchFunc(first, waiting, compareUrgency); place < limit {
+			first = slices.Insert(first, place, waiting)
+			first = first[:min(len(first), limit)]
 		}
 	}
-	slices.SortFunc(due, func(a, b waiting) int {
-		if a.isPromised != b.isPromised {
-			if a.isPromised {
-				return -1
-			}
-			return 1
-		}
-		return cmp.Compare(b.overdue, a.overdue)
-	})
-	indexes := make([]int, len(due))
-	for i := range due {
-		indexes[i] = due[i].index
+	indexes = make([]int, len(first))
+	for i := range first {
+		indexes[i] = first[i].index
 	}
-	return indexes
+	return indexes, dueCount
 }
 
 func (c card) overdue(today time.Time) float64 {
@@ -278,6 +357,6 @@ func (c card) overdue(today time.Time) float64 {
 
 func (c card) recallChance(today time.Time) float64 {
 	elapsed := float64(max(0, daysBetween(*c.LastReviewedOn, today)))
-	params := fsrs.DefaultParam()
+	params := memoryModel
 	return params.ForgettingCurve(elapsed, math.Max(c.Stability, 0.1))
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { lookupText, useMarkFinished, useReading, useReadingWords, type Paragraph, type StudiedWord } from '@/features/book/api'
@@ -10,13 +10,14 @@ import { saveLater } from '@/lib/outbox'
 import { cn } from '@/lib/utils'
 import { BlankFilling, BlankResult, type Piece } from './blank-filling'
 import { emptyPlaces } from './blanks'
-import { clozeOf, drawCloze, fill, keepCloze, keptCloze, startAttempt, type Attempt, type Cloze } from './cloze'
+import { clozeOf, drawCloze, fewestBlanksIn, fill, keepCloze, keptCloze, startAttempt, type Attempt, type Cloze } from './cloze'
 import { useExamWords } from './exam-api'
+import { MissedTomorrow } from './missed-tomorrow'
 import { answerPath, readingPath } from './kept-practice'
 
 const lookupButton = 'min-w-0 max-w-full cursor-pointer rounded-sm text-left whitespace-normal font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
-type Material = { readingId: number; isFinished: boolean; paragraphs: Paragraph[]; words: StudiedWord[]; others: StudiedWord[] }
+type Material = { readingId: number; isFinished: boolean; paragraphs: Paragraph[]; words: StudiedWord[]; others: StudiedWord[]; fewest: number }
 type Round = { cloze: Cloze; attempt: Attempt }
 
 export function ClozePage() {
@@ -25,9 +26,9 @@ export function ClozePage() {
   const words = useReadingWords(readingId)
   const others = useExamWords()
   const leaveTo = readingPath(readingId)
-  const { id, own, finished = false, paragraphs = [] } = reading.data ?? {}
+  const { id, own = false, finished = false, paragraphs = [] } = reading.data ?? {}
   const isReady = id !== undefined && words.data && !others.isPending
-  const material = { readingId: id ?? 0, isFinished: finished, paragraphs, words: own ? [] : (words.data ?? []), others: others.data ?? [] }
+  const material = { readingId: id ?? 0, isFinished: finished, paragraphs, words: words.data ?? [], others: others.data ?? [], fewest: fewestBlanksIn({ own }) }
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       {isReady ? (
@@ -50,10 +51,10 @@ function resumed({ readingId, paragraphs, words, others }: Material): Round | nu
   return cloze && { cloze, attempt }
 }
 
-function started({ readingId, paragraphs, words, others }: Material): Round | null {
-  const cloze = drawCloze(paragraphs, words, others)
+function started({ readingId, paragraphs, words, others, fewest }: Material, isAgain = false): Round | null {
+  const cloze = drawCloze(paragraphs, words, others, fewest)
   if (!cloze) return null
-  const attempt = startAttempt(cloze)
+  const attempt = { ...startAttempt(cloze), isAgain }
   keepCloze(readingId, attempt)
   return { cloze, attempt }
 }
@@ -61,11 +62,12 @@ function started({ readingId, paragraphs, words, others }: Material): Round | nu
 function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) {
   const markFinished = useMarkFinished()
   const [round, setRound] = useState(() => resumed(material) ?? started(material))
+  const latest = useRef(round?.attempt)
   if (!round) {
     return (
       <div className="px-5 py-6">
         <LeaveLink to={leaveTo} />
-        <p className="mt-6 text-lg">這篇裡學過的單字還湊不出 5 格。再多學幾個就可以做。</p>
+        <p className="mt-6 text-lg">這篇裡學過的單字還湊不出 {material.fewest} 格。再多學幾個就可以做。</p>
       </div>
     )
   }
@@ -74,8 +76,17 @@ function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) 
   const left = attempt.checked ? 0 : emptyPlaces(attempt.answers).length
 
   function update(next: Attempt) {
-    setRound({ cloze, attempt: next })
+    show({ cloze, attempt: next })
     keepCloze(readingId, next)
+  }
+
+  function show(next: typeof round) {
+    latest.current = next?.attempt
+    setRound(next)
+  }
+
+  function markScheduled() {
+    if (latest.current === attempt) update({ ...attempt, isScheduled: true })
   }
 
   function check() {
@@ -95,7 +106,7 @@ function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) 
         onUndo={null}
       />
       {attempt.checked ? (
-        <Result cloze={cloze} attempt={attempt} paragraphs={paragraphs} leaveTo={leaveTo} onRepeat={() => setRound(started(material))} />
+        <Result cloze={cloze} attempt={attempt} paragraphs={paragraphs} leaveTo={leaveTo} onRepeat={() => show(started(material, true))} onScheduled={markScheduled} />
       ) : (
         <Answering cloze={cloze} attempt={attempt} paragraphs={paragraphs} onChanged={update} onChecked={check} />
       )}
@@ -134,11 +145,12 @@ function Answering({ cloze, attempt, paragraphs, onChanged, onChecked }: Answeri
   )
 }
 
-type ResultProps = { cloze: Cloze; attempt: Attempt; paragraphs: Paragraph[]; leaveTo: string; onRepeat: () => void }
+type ResultProps = { cloze: Cloze; attempt: Attempt; paragraphs: Paragraph[]; leaveTo: string; onRepeat: () => void; onScheduled: () => void }
 
-function Result({ cloze, attempt, paragraphs, leaveTo, onRepeat }: ResultProps) {
+function Result({ cloze, attempt, paragraphs, leaveTo, onRepeat, onScheduled }: ResultProps) {
   const [lookup, setLookup] = useState<string | null>(null)
   const forms = new Map(cloze.bank.map(({ id, form }) => [id, form]))
+  const missedIds = attempt.blanks.filter((id, blank) => attempt.answers[blank] !== id)
   return (
     <div className={cn(lookup && 'pb-[55dvh]')}>
       <BlankResult
@@ -153,7 +165,9 @@ function Result({ cloze, attempt, paragraphs, leaveTo, onRepeat }: ResultProps) 
             {text}
           </button>
         )}
-      />
+      >
+        {missedIds.length > 0 && <MissedTomorrow wordIds={missedIds} isScheduled={attempt.isScheduled === true} onScheduled={onScheduled} />}
+      </BlankResult>
       {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
     </div>
   )

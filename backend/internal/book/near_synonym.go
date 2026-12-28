@@ -109,10 +109,7 @@ func importNearSynonyms(ctx context.Context, tx pgx.Tx, groups []ImportNearSynon
 }
 
 func (s *Store) addNearSynonyms(ctx context.Context, words []Word) error {
-	headwords := make([]string, len(words))
-	for i, word := range words {
-		headwords[i] = word.Headword
-	}
+	headwords := headwordsOfWords(words)
 	rows, err := s.pool.Query(ctx, `
 		WITH meanings AS (
 			SELECT headword, string_agg(sense->>'meaning', '；') AS meaning

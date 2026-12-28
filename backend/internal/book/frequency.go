@@ -38,10 +38,7 @@ func importFrequencies(ctx context.Context, tx pgx.Tx, frequencies []ImportFrequ
 }
 
 func (s *Store) addFrequencies(ctx context.Context, words []Word) error {
-	headwords := make([]string, len(words))
-	for i, word := range words {
-		headwords[i] = word.Headword
-	}
+	headwords := headwordsOfWords(words)
 	rows, err := s.pool.Query(ctx, `SELECT headword, level FROM word_frequencies WHERE headword = ANY ($1)`, headwords)
 	if err != nil {
 		return fmt.Errorf("list word frequencies: %w", err)

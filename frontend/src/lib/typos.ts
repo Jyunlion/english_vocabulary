@@ -21,3 +21,21 @@ export function typosBetween(from: string, to: string) {
   }
   return previous[to.length]
 }
+
+const mostSuggested = 3
+
+function withoutDoubles(word: string) {
+  return word.replace(/(.)\1/g, '$1')
+}
+
+export function closestSpellings(words: string[], typed: string) {
+  const text = typed.toLowerCase()
+  if (allowedTypos(text) === 0) return []
+  const sameLetters = (word: string) => Number([...word].toSorted().join('') === [...text].toSorted().join(''))
+  const onlyDoublesDiffer = (word: string) => withoutDoubles(word) === withoutDoubles(text)
+  const sameStart = (word: string) => Number(word[0] === text[0])
+  return words
+    .filter((word) => word.length >= minSimilarLength && Math.abs(word.length - text.length) <= 1 && (typosBetween(text, word) === 1 || (word !== text && onlyDoublesDiffer(word))))
+    .toSorted((a, b) => sameLetters(b) - sameLetters(a) || sameStart(b) - sameStart(a) || a.localeCompare(b))
+    .slice(0, mostSuggested)
+}

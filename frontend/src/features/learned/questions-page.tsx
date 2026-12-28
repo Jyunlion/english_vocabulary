@@ -5,7 +5,7 @@ import { QueryState } from '@/components/query-state'
 import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { fromListening, fromQuestions, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
-import { isEasy as isEasyStory } from '@/features/book/stories'
+import { isEasy, isEpisode } from '@/features/book/stories'
 import { usePassageLookup } from '@/features/book/use-passage-lookup'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
@@ -13,6 +13,7 @@ import { saveLater } from '@/lib/outbox'
 import { isProceedKey } from '@/lib/shortcuts'
 import { useStopwatch } from '@/lib/use-stopwatch'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
+import { useWayBack } from '@/lib/use-way-back'
 import { cn } from '@/lib/utils'
 import { createUUID } from '@/lib/uuid'
 import { AnsweredOption } from './choice-card'
@@ -33,7 +34,7 @@ export function QuestionsPage() {
   return (
     <main className={cn('mx-auto flex min-h-dvh max-w-2xl flex-col', !isListening && 'lg:max-w-6xl')}>
       {id && questions.length > 0 ? (
-        <Quiz key={JSON.stringify(questions)} readingId={id} questions={questions} paragraphs={paragraphs} isFinished={finished} isListening={isListening} isEasy={isEasyStory({ translation })} leaveTo={leaveTo} />
+        <Quiz key={JSON.stringify(questions)} readingId={id} questions={questions} paragraphs={paragraphs} isFinished={finished} isListening={isListening} isForPleasure={isEasy({ translation }) || isEpisode({ translation })} leaveTo={leaveTo} />
       ) : (
         <div className="px-5 py-6">
           <LeaveLink to={leaveTo} />
@@ -46,9 +47,9 @@ export function QuestionsPage() {
   )
 }
 
-type QuizProps = { readingId: number; questions: Question[]; paragraphs: Paragraph[]; isFinished: boolean; isListening: boolean; isEasy: boolean; leaveTo: string }
+type QuizProps = { readingId: number; questions: Question[]; paragraphs: Paragraph[]; isFinished: boolean; isListening: boolean; isForPleasure: boolean; leaveTo: string }
 
-function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isEasy, leaveTo }: QuizProps) {
+function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isForPleasure, leaveTo }: QuizProps) {
   const [attempt, setAttempt] = useState(() => keptAttempt(readingId, questions.length) ?? startAttempt(questions))
   const [turn, setTurn] = useState(0)
   const [showsPassage, setShowsPassage] = useState(false)
@@ -119,7 +120,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isEas
           />
         </BesidePassage>
       ) : (
-        <Result total={total} seconds={isListening ? undefined : attempt.seconds} isEasy={isEasy} missed={missedQuestions(attempt, questions)} leaveTo={leaveTo} onRepeat={() => show(startAttempt(questions))} />
+        <Result total={total} seconds={isListening ? undefined : attempt.seconds} isForPleasure={isForPleasure} missed={missedQuestions(attempt, questions)} leaveTo={leaveTo} onRepeat={() => show({ ...startAttempt(questions), isAgain: true })} />
       )}
       {lookupPanel}
     </>
@@ -258,9 +259,10 @@ function QuestionCard({ question, order, evidence, isPassageBeside, chosen, isLa
   )
 }
 
-type ResultProps = { total: number; isEasy: boolean; seconds?: number; missed: Question[]; leaveTo: string; onRepeat: () => void }
+type ResultProps = { total: number; isForPleasure: boolean; seconds?: number; missed: Question[]; leaveTo: string; onRepeat: () => void }
 
-function Result({ total, isEasy, seconds, missed, leaveTo, onRepeat }: ResultProps) {
+function Result({ total, isForPleasure, seconds, missed, leaveTo, onRepeat }: ResultProps) {
+  const goBack = useWayBack(leaveTo)
   const heading = useRef<HTMLHeadingElement>(null)
   const unlessDoubleTap = useDoubleTapGuard(total)
 
@@ -274,7 +276,7 @@ function Result({ total, isEasy, seconds, missed, leaveTo, onRepeat }: ResultPro
       <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
         {missed.length === 0 ? `${total} 題都答對了` : `${total} 題答對 ${total - missed.length} 題`}
       </h1>
-      <TimeSpent seconds={seconds} count={total} unit="題" isEasy={isEasy} />
+      <TimeSpent seconds={seconds} count={total} unit="題" isForPleasure={isForPleasure} />
       {missed.length > 0 && (
         <>
           <p className="mt-3 text-lg">答錯的是：</p>
@@ -298,7 +300,7 @@ function Result({ total, isEasy, seconds, missed, leaveTo, onRepeat }: ResultPro
       )}
       <div className="mt-7 flex flex-wrap gap-3">
         <Button asChild className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
-          <Link to={leaveTo}>回到短文</Link>
+          <Link to={leaveTo} onClick={goBack}>回到短文</Link>
         </Button>
         <Button variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" onClick={unlessDoubleTap(onRepeat)}>
           再做一次

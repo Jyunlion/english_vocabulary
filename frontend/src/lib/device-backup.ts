@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { readBackup } from '@/lib/backup-file'
@@ -16,6 +17,16 @@ export function useDeviceBackup(isReady: boolean) {
     staleTime: Infinity,
     retry: false,
   })
+}
+
+export function useSavedBackup() {
+  return useQuery({ queryKey: ['device-backup'], queryFn: deviceBackup, networkMode: 'always' })
+}
+
+export function useLastingStorage(isWanted: boolean) {
+  useEffect(() => {
+    if (isWanted && 'storage' in navigator && 'persist' in navigator.storage) void navigator.storage.persist().catch(() => undefined)
+  }, [isWanted])
 }
 
 export async function deviceBackup() {

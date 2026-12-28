@@ -8,12 +8,12 @@ import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { preloadAudio } from '@/lib/audio-cache'
 import { hasChosenAutoPlay, isAutoPlayOn } from '@/lib/auto-play'
-import { saveLater, useOutbox } from '@/lib/outbox'
+import { saveLater, useOutbox, waitingText } from '@/lib/outbox'
 import { api } from '@/lib/api'
 import { recordStep } from '@/lib/pace'
 import { hasChosenReviewStyle, isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle } from '@/lib/review-style'
 import { useReturnAfterLongAway } from '@/lib/use-return'
-import { canLearnMore, describeBacklog, describeJourney, describeLaterReviews, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, overcomeWords, reviewsTomorrow, useSummary } from '@/lib/summary'
+import { canLearnMore, describeBacklog, describeFirstWeek, describeJourney, describeLaterReviews, describeMissed, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, looksBackToday, overcomeWords, reviewsTomorrow, useSummary, wordsLeft } from '@/lib/summary'
 import { PracticeOffer } from '@/features/today/practice-offer'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
@@ -173,7 +173,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
       />
       {outbox.stuck && (
         <p role="status" className="px-5 pb-3 sm:px-8">
-          現在連不上，{outbox.waiting} 筆紀錄先存在這台裝置，連上後會自動儲存。你可以繼續學。
+          {waitingText(outbox)}你可以繼續學。
         </p>
       )}
       {lastStep?.replacedBy !== undefined && (
@@ -228,17 +228,22 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
 
   const upToDate = waiting === 0 && summary.isSuccess && summary.fetchStatus === 'idle' ? summary.data : null
   const isOffline = stuck || summary.isError || summary.fetchStatus === 'paused'
+  const firstWeek = upToDate && looksBackToday(upToDate) && describeFirstWeek(upToDate.firstWeek)
+  const missed = upToDate && describeMissed(upToDate)
   const week = upToDate && describeWeek(upToDate)
   const recalledAgain = upToDate && describeRecalledAgain(upToDate)
   const overcome = upToDate && overcomeWords(upToDate)
   const remaining = upToDate ? inRound(upToDate) : 0
-  const [offersAutoPlay] = useState(() => hasSound && !hasChosenAutoPlay())
-  const [offersStyle] = useState(() => !hasChosenReviewStyle())
+  const [canChooseAutoPlay] = useState(() => hasSound && !hasChosenAutoPlay())
+  const [canChooseStyle] = useState(() => !hasChosenReviewStyle())
+  const offersStyle = canChooseStyle && upToDate !== null && upToDate.activeDayCount >= daysBeforeVariety
+  const offersAutoPlay = canChooseAutoPlay && (isOffline || upToDate !== null) && !offersStyle
+  const left = upToDate && learned > 0 ? wordsLeft(upToDate) : 0
   const finishedBook = learned + known > 0 && upToDate && hasFinishedBook(upToDate) ? upToDate : null
   const results = [learned > 0 && `學了 ${learned} 個新單字`, recalled > 0 && `想起 ${recalled} 個單字`, known > 0 && `${learned + recalled > 0 ? '另外' : '有'} ${known} 個早就會了`].filter(Boolean)
   const canRest = remaining === 0 || upToDate?.roundFinished === true
   const nextRound = remaining > 0 && (
-    <Button variant={canRest ? 'outline' : 'default'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" onClick={onNextRound}>
+    <Button variant={canRest ? 'outline' : 'default'} className="h-auto min-h-14 w-full px-8 py-3 text-lg whitespace-normal sm:w-auto" onClick={onNextRound}>
       再做一輪
     </Button>
   )
@@ -249,47 +254,51 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
       {finishedBook && <p className="mt-3 text-lg">接下來不用再學新的，每天打開做完複習就好{finishedBook.dueTomorrow > 0 && `，明天是 ${reviewsTomorrow(finishedBook)} 個`}。{describeLaterReviews(finishedBook)}</p>}
       {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
       {repeated > 0 && <p className="mt-3 text-lg">想起的單字裡，有 {repeated} 個在書裡又出現一次，也算進學過的個數。</p>}
-      {recalledAgain && !finishedBook && <p className="mt-3 text-lg">{recalledAgain}</p>}
-      {overcome && !finishedBook && (
-        <p className="mt-3 text-lg">
-          以前常忘的{' '}
-          <strong lang="en">{overcome.named.join(', ')}</strong>
-          {overcome.others > 0 && ` 和另外 ${overcome.others} 個`}，今天想起來了。
-        </p>
-      )}
-      {week && !overcome && !recalledAgain && !finishedBook && <p className="mt-3 text-lg">{week}</p>}
-      {upToDate && !finishedBook && upToDate.sectionsFinished.length > 0 && (
-        <FinishedSections affixes={upToDate.sectionsFinished} />
-      )}
-      {remaining > 0 && upToDate && !finishedBook && upToDate.reviewsDue > 0 && (
-        <p className="mt-3">{describeBacklog(upToDate)}</p>
-      )}
-      {offersAutoPlay && (
-        <div className="mt-5">
-          <AutoPlayToggle />
-        </div>
-      )}
-      {offersStyle && !offersAutoPlay && upToDate && upToDate.activeDayCount >= daysBeforeVariety && (
-        <div className="mt-5">
-          <p className="mb-2">每天都一樣會膩的話，可以換個問法：</p>
-          <ReviewStyleSelect />
-        </div>
-      )}
-      {canRest && upToDate && <PracticeOffer summary={upToDate} />}
       <div className="mt-7 flex flex-wrap gap-3">
-        {!canRest && nextRound}
-        <Button asChild variant={canRest ? 'default' : 'outline'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
+        <Button asChild variant={canRest ? 'default' : 'outline'} className="h-auto min-h-14 w-full px-8 py-3 text-lg whitespace-normal sm:w-auto">
           <Link to="/">回到今天</Link>
         </Button>
-        {canRest && nextRound}
+        {nextRound}
         {finishedBook && (
-          <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
+          <Button asChild variant="outline" className="h-auto min-h-14 w-full px-8 py-3 text-lg whitespace-normal sm:w-auto">
             <Link to="/learned">看記得多少</Link>
           </Button>
         )}
         {upToDate && canLearnMore(upToDate) && (
           <ExtraWordsButton summary={upToDate} onAdded={onNextRound} />
         )}
+      </div>
+      <div className="mt-6">
+        {left > 0 && <p className="mt-3 text-lg">整本書還剩 {left} 個單字。</p>}
+        {missed && !finishedBook && <p className="mt-3 text-lg">{missed}</p>}
+        {recalledAgain && !finishedBook && <p className="mt-3 text-lg">{recalledAgain}</p>}
+        {overcome && !finishedBook && (
+          <p className="mt-3 text-lg">
+            以前常忘的{' '}
+            <strong lang="en">{overcome.named.join(', ')}</strong>
+            {overcome.others > 0 && ` 和另外 ${overcome.others} 個`}，今天想起來了。
+          </p>
+        )}
+        {firstWeek && !finishedBook && <p className="mt-3 text-lg">{firstWeek}</p>}
+        {week && !firstWeek && !overcome && !recalledAgain && !finishedBook && <p className="mt-3 text-lg">{week}</p>}
+        {upToDate && !finishedBook && upToDate.sectionsFinished.length > 0 && (
+          <FinishedSections affixes={upToDate.sectionsFinished} />
+        )}
+        {remaining > 0 && upToDate && !finishedBook && upToDate.reviewsDue > 0 && (
+          <p className="mt-3">{describeBacklog(upToDate)}</p>
+        )}
+        {offersAutoPlay && (
+          <div className="mt-5">
+            <AutoPlayToggle />
+          </div>
+        )}
+        {offersStyle && (
+          <div className="mt-5">
+            <p className="mb-2">每天都一樣會膩的話，可以換個問法：</p>
+            <ReviewStyleSelect />
+          </div>
+        )}
+        {canRest && upToDate && <PracticeOffer summary={upToDate} />}
       </div>
     </section>
   )

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
@@ -41,7 +42,10 @@ func run(ctx context.Context, paths []string) error {
 		}
 		fmt.Printf("%s: %s\n", path, result)
 	}
-	return nil
+	if !slices.ContainsFunc(files, isWords) {
+		return nil
+	}
+	return store.FinishImport(ctx)
 }
 
 func contentFiles(paths []string) ([]string, error) {
@@ -66,8 +70,12 @@ func contentFiles(paths []string) ([]string, error) {
 	return files, nil
 }
 
+func isWords(path string) bool {
+	return strings.HasSuffix(path, ".json")
+}
+
 func isContent(path string) bool {
-	if strings.HasSuffix(path, ".json") {
+	if isWords(path) {
 		return true
 	}
 	_, err := book.TrackFromFileName(path)
@@ -75,7 +83,7 @@ func isContent(path string) bool {
 }
 
 func importFile(ctx context.Context, store *book.Store, path string) (string, error) {
-	if strings.HasSuffix(path, ".json") {
+	if isWords(path) {
 		return importWords(ctx, store, path)
 	}
 	track, err := book.TrackFromFileName(path)

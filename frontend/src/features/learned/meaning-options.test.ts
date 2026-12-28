@@ -50,6 +50,15 @@ test('a question asked again gets wrong ones chosen anew', () => {
   expect(withOtherOptions(asked, [])).toBe(asked)
 })
 
+test('a related term asked again gets the other set of wrong ones', () => {
+  const options = [{ term: 'vacancy', meaning: '空缺' }]
+  const nextOptions = [{ term: 'vacancy', meaning: '空缺' }, { term: 'infancy', meaning: '嬰兒期' }]
+  const related = { ...word(-1, 'vacancy', '空缺'), relatedTo: { headword: 'vacant' }, options, nextOptions } as unknown as StudiedWord
+  expect(withOtherOptions(related, pool)).toMatchObject({ options: nextOptions, nextOptions: options })
+  const withoutNext = { ...related, nextOptions: undefined }
+  expect(withOtherOptions(withoutNext, pool)).toBe(withoutNext)
+})
+
 test('wrong options share every part of speech when there are enough, and at least two are spelled alike', () => {
   const both = { ...word(9, 'proverse', '石頭'), senses: [{ partOfSpeech: '名', meaning: '石頭' }, { partOfSpeech: '動', meaning: '滾動' }] } as StudiedWord
   const pool = [both, word(2, 'progress', '前進'), word(3, 'prologue', '開場'), word(4, 'protract', '拉長'), word(5, 'lamp', '檯燈'), word(6, 'spoon', '湯匙')]
