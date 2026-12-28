@@ -38,3 +38,10 @@ test('a sentence cut out of a longer speech has no lone quotation mark', () => {
   expect(withoutLoneQuotes('“Then I paid.')).toBe('Then I paid.')
   expect(withoutLoneQuotes('“Come in,” she said.')).toBe('“Come in,” she said.')
 })
+
+test('a sense written for the passage comes before the one guessed from the translation', () => {
+  const passage = { text: 'It landed face down.', translation: '它面朝下落地。', senses: { face: '（face down）面朝下' } }
+  expect(senseHere('face', '（鐘錶的）面；臉', passage)).toBe('（face down）面朝下')
+  expect(senseHere('Face', '臉', passage)).toBe('（face down）面朝下')
+  expect(senseHere('landed', '降落；土地', passage)).toBeNull()
+})

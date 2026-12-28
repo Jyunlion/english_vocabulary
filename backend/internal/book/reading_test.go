@@ -229,3 +229,31 @@ func TestStoriesShowTheirLengthAndOpening(t *testing.T) {
 		}
 	}
 }
+
+func TestReadingKeepsTheSensesOfItsWords(t *testing.T) {
+	ctx := context.Background()
+	store := book.NewStore(postgrestest.New(t))
+	parse := func(senses string) (book.ImportFile, error) {
+		return book.Parse(strings.NewReader(`{"readings":[{"title":"A Card","translation":"一張卡片","page":1,"extra":true,"paragraphs":[{"text":"It landed face down.","translation":"它面朝下落地。","senses":` + senses + `}]}]}`))
+	}
+	for _, senses := range []string{`{"table":"桌子"}`, `{"face":""}`} {
+		if _, err := parse(senses); err == nil {
+			t.Errorf("%s was accepted", senses)
+		}
+	}
+	file, err := parse(`{"face":"面朝下"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Import(ctx, file); err != nil {
+		t.Fatal(err)
+	}
+	titles, err := store.Readings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reading, err := store.Reading(ctx, titles[0].ID)
+	if err != nil || reading.Paragraphs[0].Senses["face"] != "面朝下" {
+		t.Fatalf("got %+v, %v", reading, err)
+	}
+}

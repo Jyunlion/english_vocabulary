@@ -82,7 +82,7 @@ export function WordDetail({ word, player, showsMeaning = true, newSentence, day
         {word.story && (
           <li>
             <p lang="en" className="text-lg leading-relaxed">
-              <Highlighted example={word.story} glosses={glosses} onLookup={lookUpIn({ text: word.story.text, translation: word.story.paragraphTranslation })} />
+              <Highlighted example={word.story} glosses={glosses} onLookup={lookUpIn({ text: word.story.text, translation: word.story.paragraphTranslation, senses: word.story.senses })} />
             </p>
             <Link
               to={`/readings/${word.story.readingId}`}

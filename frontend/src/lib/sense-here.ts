@@ -1,6 +1,6 @@
 import { sentences } from '@/lib/use-read-aloud'
 
-export type Passage = { text: string; translation?: string }
+export type Passage = { text: string; translation?: string; senses?: Record<string, string> }
 
 const chineseSentence = /[^。！？]+[。！？]+[」』）]*/g
 const asides = /（[^）]*）/g
@@ -23,6 +23,8 @@ function translationOf(sentence: string, { text, translation = '' }: Passage) {
 }
 
 export function senseHere(word: string, meaning: string, passage: Passage) {
+  const chosen = passage.senses?.[word.toLowerCase()]
+  if (chosen) return chosen
   const senses = sensesOf(meaning)
   if (senses.length < 2 || withoutClearSense.includes(word.toLowerCase())) return null
   const { translation, isExact } = translationOf(sentenceWith(passage.text, word), passage)
