@@ -76,8 +76,8 @@ export function Assignment({ summary }: { summary: Summary }) {
           </span>
         ))}
       </h1>
+      {comeback && <p className="mt-3 text-lg font-bold">{comeback}</p>}
       <p className="mt-3 text-lg">共 {stepsInRound(summary)} 步，大約 {minutesFor(stepsInRound(summary))} 分鐘，隨時可以離開，下次接著學。</p>
-      {comeback && <p className="mt-3">{comeback}</p>}
       <StartButton>{started ? '繼續' : '開始'}</StartButton>
       <div className="mt-6 space-y-3 empty:hidden">
         {summary.reviewsDue > summary.reviewsInRound && (

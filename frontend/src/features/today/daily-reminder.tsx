@@ -5,7 +5,7 @@ import { isApplePhone } from '@/lib/home-screen'
 
 export const preferencesId = 'preferences'
 const timeInputId = 'reminder-time'
-const usualTime = '08:00'
+const halfHour = 30
 const timeKey = 'reminder-time'
 const daysKey = 'reminder-days'
 const week = [
@@ -20,6 +20,12 @@ const week = [
 const everyDay = week.map(({ code }) => code)
 
 type Reminder = { time: string; days: string[] }
+
+function thisHalfHour() {
+  const now = new Date()
+  const minutes = now.getMinutes() < halfHour ? '00' : `${halfHour}`
+  return `${String(now.getHours()).padStart(2, '0')}:${minutes}`
+}
 
 function rememberedReminder(): Reminder | null {
   try {
@@ -64,7 +70,8 @@ function showReminder() {
 
 export function DailyReminder() {
   const [previous] = useState(rememberedReminder)
-  const [time, setTime] = useState(previous?.time ?? usualTime)
+  const [suggested] = useState(() => previous?.time ?? thisHalfHour())
+  const [time, setTime] = useState(suggested)
   const [days, setDays] = useState(previous?.days ?? everyDay)
   const [added, setAdded] = useState<Reminder | null>(null)
   const isEveryDay = days.length === week.length
@@ -86,7 +93,7 @@ export function DailyReminder() {
           required
           className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           value={time}
-          onChange={(event) => setTime(event.target.value || usualTime)}
+          onChange={(event) => setTime(event.target.value || suggested)}
         />
       </div>
       <fieldset className="mt-3 flex flex-wrap gap-1">
