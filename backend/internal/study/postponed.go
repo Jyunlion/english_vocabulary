@@ -27,6 +27,21 @@ func (s *Service) StopPostponing(ctx context.Context, wordID int64) error {
 	return nil
 }
 
+func (s *Service) PostponedWords(ctx context.Context) ([]SearchResult, error) {
+	rows, err := s.store.pool.Query(ctx, `
+		SELECT min(word_id) FROM postponed_words JOIN words ON words.id = word_id
+		WHERE word_id NOT IN (SELECT word_id FROM cards)
+		GROUP BY lower(headword) ORDER BY min(word_id)`)
+	if err != nil {
+		return nil, fmt.Errorf("list postponed words: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, fmt.Errorf("read postponed words: %w", err)
+	}
+	return s.searchResults(ctx, "", ids)
+}
+
 func (s *Store) postponedWordIDs(ctx context.Context) (map[int64]bool, error) {
 	rows, err := s.pool.Query(ctx, `SELECT word_id FROM postponed_words`)
 	if err != nil {

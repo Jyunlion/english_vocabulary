@@ -7,6 +7,7 @@ import { AffixesPage } from '@/features/book/affixes-page'
 import { BookPage } from '@/features/book/book-page'
 import { GuidePage } from '@/features/book/guide-page'
 import { KnownWordsPage } from '@/features/book/known-words-page'
+import { PostponedWordsPage } from '@/features/book/postponed-words-page'
 import { EditArticlePage } from '@/features/book/edit-article-page'
 import { KeptSentencesPage } from '@/features/book/kept-sentences-page'
 import { NewArticlePage } from '@/features/book/new-article-page'
@@ -120,6 +121,7 @@ function Gate() {
         <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />
         <Route path="/book" element={<BookPage />} />
         <Route path="/book/known" element={<KnownWordsPage />} />
+        <Route path="/book/postponed" element={<PostponedWordsPage />} />
         <Route path="/book/:sectionId" element={<SectionPage />} />
         <Route path="/affixes" element={<AffixesPage />} />
         <Route path="/guides/:guideId" element={<GuidePage />} />

@@ -52,6 +52,12 @@ function isFromWork(story: ReadingTitle) {
   return !isEasy(story) && !isEpisode(story) && workEnding.test(story.translation)
 }
 
+const modelEnding = /（(道歉信|電子郵件|進度報告|回覆信|交接清單|歡迎信|婉拒信|感謝信|簡報稿|致詞|調查報告|提案)）$/
+
+export function isModel({ translation }: Pick<ReadingTitle, 'translation'>) {
+  return modelEnding.test(translation)
+}
+
 export function isDialogue({ translation }: Pick<ReadingTitle, 'translation'>) {
   return translation.endsWith('（對話）')
 }
@@ -110,7 +116,8 @@ export function splitByKind(stories: ReadingTitle[]) {
     { title: serialTitle, stories: stories.filter(isEpisode).toSorted((a, b) => episodeOf(a) - episodeOf(b)) },
     { title: '簡單的短文', stories: stories.filter(isEasy) },
     { title: '對話', note: '可以先用聽的', stories: stories.filter(isDialogue) },
-    { title: '信件與公告', note: '英文考試常考', stories: stories.filter((story) => isFromWork(story) && !isDialogue(story)) },
+    { title: '自己要寫的信和報告', note: '道歉、催款、請假，改幾個字就能用', stories: stories.filter(isModel), isModel: true },
+    { title: '信件與公告', note: '英文考試常考', stories: stories.filter((story) => isFromWork(story) && !isDialogue(story) && !isModel(story)) },
     { title: '延伸短文', stories: stories.filter((story) => !isEasy(story) && !isFromWork(story) && !isEpisode(story)) },
   ]
 }
@@ -154,7 +161,7 @@ export function storiesNamed(readings: ReadingTitle[], text: string) {
 
 export function rankedPassages(passages: StoryPassage[], readings: ReadingTitle[], learnedThroughPage: number) {
   const byID = new Map(readings.map((story) => [story.id, story]))
-  const rank = (story: ReadingTitle) => (story.own ? 0 : isFromWork(story) && !isDialogue(story) ? 1 : 2) + (story.own || story.page <= learnedThroughPage ? 0 : 3)
+  const rank = (story: ReadingTitle) => (story.own ? 0 : isModel(story) ? 1 : isFromWork(story) && !isDialogue(story) ? 2 : 3) + (story.own || story.page <= learnedThroughPage ? 0 : isModel(story) ? 0 : 4)
   return passages
     .flatMap((passage) => {
       const story = byID.get(passage.readingId)

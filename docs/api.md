@@ -30,10 +30,11 @@
 | `GET /api/unlearned-words` | 還沒學的單字，常見字在前、少見字在最後，同一級照書的順序；同一個字只列一次 |
 | `PUT /api/words/{id}/known/{reviewID}` | 記下早就會的單字，等於看過加上一次「很熟」；用上面的 `DELETE` 復原 |
 | `PUT`、`DELETE /api/words/{id}/postponement` | 把還沒學的單字放到最後再學，或放回原來的順序。只改新單字出現的順序，仍算在整本書裡；`learnedThroughPage` 不等它，免得短文一直打不開。單字帶 `postponed` 時就是放到最後的 |
+| `GET /api/postponed-words` | 放到最後、還沒學的單字，照書的順序 |
 | `POST /api/reviews/tomorrow` | 把 `wordIds` 裡還不熟的單字改到明天複習，記憶也照「忘了」重算，之後的間隔才會變短；不寫評分紀錄，已經到期的不動 |
 | `POST /api/extra-words` | 讓今天可以多學 1 到 30 個（`count`）新單字，只對當天有效；還沒學新的之前重複呼叫不會再增加 |
 | `PUT /api/settings` | 一次改一項：`newPerDay`（0 到 50）、`reviewsPerRound`（10 到 100，預設 40）、`targetDate`（考試或目標日期，空字串是清除）或 `daysPerWeek`（打算一週來幾天，1 到 7）。後兩項只用來推算，不影響每天排的份 |
-| `GET /api/finish-options` | 推算改用其他個數時還要幾天學完，`daysPerWeek`（大於 0，最多 7，可以有小數，預設 7）是一週來幾天。加上 `target`（今天以後的日期）時，每個選項多一個 `learnedByTarget`，是那天以前大約學過幾個單字；只調一個都來不及時，另外有 `both`（`newPerDay`、`reviewsPerRound`、`days`），是兩個都調時來得及的最小組合，都來不及時是最大的組合。要算九次以上，所以展開時才讀取，不放進 `summary` |
+| `GET /api/finish-options` | 推算改用其他個數時還要幾天學完，`daysPerWeek`（大於 0，最多 7，可以有小數，預設 7）是一週來幾天，`recent` 是照最近來的天數和做的份量，和 `summary` 的 `daysToFinishAtPace` 同一種算法。加上 `target`（今天以後的日期）時，每個選項多一個 `learnedByTarget`，是那天以前大約學過幾個單字；只調一個都來不及時，另外有 `both`（`newPerDay`、`reviewsPerRound`、`days`），是兩個都調時來得及的最小組合，都來不及時是最大的組合。要算九次以上，所以展開時才讀取，不放進 `summary` |
 | `GET /api/reminder.ics` | 每天重複的行事曆事件。`time=HH:MM`；加上 `days=MO,TU` 時只在那幾天。時間不帶時區，以手機所在地為準 |
 
 書裡重複出現的單字（同樣的 `headword`，不分大小寫）共用一份記憶狀態：

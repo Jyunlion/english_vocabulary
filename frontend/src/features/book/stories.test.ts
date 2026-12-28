@@ -41,7 +41,7 @@ test('only the next episode of the serial is suggested, before the other stories
   expect(awaitedEpisode(readings, 4)?.id).toBe(3)
   expect(awaitedEpisode(readings, 5)).toBeNull()
   expect(awaitedEpisode(readings.filter(({ finished }) => !finished), 4)).toBeNull()
-  expect(splitByKind(readings).map(({ stories }) => stories.map(({ id }) => id))).toEqual([[4, 3, 2], [], [], [5], [1]])
+  expect(splitByKind(readings).map(({ stories }) => stories.map(({ id }) => id))).toEqual([[4, 3, 2], [], [], [], [5], [1]])
 })
 
 test('passed stories come back after the others were offered', () => {
@@ -114,5 +114,11 @@ test('a story lists its exercises with how many were right the first time', () =
 test('sentences from own articles and letters come first, and unread episodes stay hidden', () => {
   const readings = [story(1, 2), { ...story(2, 9), translation: '晚到（電子郵件）' }, { ...story(3, 5), translation: '停水（公告）' }, { ...story(4, 1), extra: false, own: true }, { ...story(5, 1), translation: '第九個房間 5：信（連載）' }]
   const passages = readings.map(({ id }) => ({ readingId: id, text: '', translation: '' }))
-  expect(rankedPassages(passages, readings, 6).map(({ readingId }) => readingId)).toEqual([4, 3, 1, 2])
+  expect(rankedPassages(passages, readings, 6).map(({ readingId }) => readingId)).toEqual([4, 2, 3, 1])
+})
+
+test('letters to write yourself are kept apart from the ones exams use', () => {
+  const readings = [{ ...story(1, 9), translation: '晚到（道歉信）' }, { ...story(2, 5), translation: '停水（公告）' }, { ...story(3, 2), translation: '藥局（對話）' }]
+  const shown = splitByKind(readings).flatMap(({ title, stories }) => (stories.length > 0 ? [[title, stories.map(({ id }) => id)]] : []))
+  expect(shown).toEqual([['對話', [3]], ['自己要寫的信和報告', [1]], ['信件與公告', [2]]])
 })

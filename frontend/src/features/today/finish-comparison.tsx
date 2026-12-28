@@ -8,7 +8,7 @@ import { minutesFor } from '@/lib/pace'
 import { everyDay, finishDate, type Summary } from '@/lib/summary'
 import { targetDateOf } from '@/lib/target-date'
 import { cn } from '@/lib/utils'
-import { daysUntil, describeChange, describeTarget, exactDaysPerWeek, recentDaysPerWeek, shortDate, type Change, type FinishOptions, type Option } from './finish-target'
+import { daysUntil, describeChange, describeTarget, recentDaysPerWeek, shortDate, type Change, type FinishOptions, type Option } from './finish-target'
 import { useSaveExamPlan } from './use-exam-plan'
 
 const noticeableDays = 21
@@ -19,14 +19,16 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
   const { date, newPerDay, reviewsPerRound } = summary
   const recentDays = recentDaysPerWeek(summary)
   const [planned, setPlanned] = useState(summary.daysPerWeek)
-  const daysPerWeek = planned ?? exactDaysPerWeek(summary) ?? everyDay
+  const daysPerWeek = planned ?? everyDay
   const [target, setTarget] = useState(targetDateOf(summary))
-  const attendance = daysPerWeek >= everyDay ? null : planned === undefined ? '照最近來的天數' : `一週來 ${planned} 天`
+  const attendance = daysPerWeek < everyDay ? `一週來 ${planned} 天` : null
   const save = useSaveExamPlan()
   const upcoming = target > date ? target : ''
+  const isAsLately = planned === undefined && recentDays !== null
+  const pace = isAsLately ? 'recent' : daysPerWeek
   const options = useQuery({
-    queryKey: ['summary', 'finish-options', newPerDay, reviewsPerRound, daysPerWeek, upcoming],
-    queryFn: () => api<FinishOptions>(`/finish-options?daysPerWeek=${daysPerWeek}${upcoming && `&target=${upcoming}`}`),
+    queryKey: ['summary', 'finish-options', newPerDay, reviewsPerRound, pace, upcoming],
+    queryFn: () => api<FinishOptions>(`/finish-options?daysPerWeek=${pace}${upcoming && `&target=${upcoming}`}`),
     placeholderData: keepPreviousData,
   })
 
@@ -85,7 +87,7 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
         )}
         {target && !upcoming && <p className="w-full">這一天已經過了，可以選新的日期。</p>}
       </div>
-      <p>下面算的是來的那幾天都做完一輪{planned === undefined && (summary.unfinishedLately ?? 0) > 0 && '，所以比首頁照最近份量算的早'}。</p>
+      <p>{isAsLately ? '下面照你最近來的天數和做的份量算，和上面寫的一樣。' : '下面算的是來的那幾天都做完一輪。'}</p>
       <QueryState query={options}>
         {(data) => (
           <>

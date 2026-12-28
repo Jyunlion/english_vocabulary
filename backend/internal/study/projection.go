@@ -66,6 +66,8 @@ type FinishPair struct {
 	Days            int `json:"days"`
 }
 
+const RecentPace = 0
+
 func (s *Service) FinishOptions(ctx context.Context, daysPerWeek float64, target time.Time) (FinishOptions, error) {
 	p, err := s.plan(ctx, s.Today())
 	if err != nil {
@@ -75,7 +77,13 @@ func (s *Service) FinishOptions(ctx context.Context, daysPerWeek float64, target
 	if err != nil {
 		return FinishOptions{}, err
 	}
-	current.attendance = daysPerWeek / daysInWeek
+	if daysPerWeek == RecentPace {
+		if current, err = s.atRecentPace(ctx, p, current); err != nil {
+			return FinishOptions{}, err
+		}
+	} else {
+		current.attendance = daysPerWeek / daysInWeek
+	}
 	if !target.IsZero() {
 		current.target = daysBetween(p.today, target)
 	}
@@ -99,6 +107,28 @@ func (s *Service) FinishOptions(ctx context.Context, daysPerWeek float64, target
 		options.Both = current.smallestPairInTime()
 	}
 	return options, nil
+}
+
+func (s *Service) atRecentPace(ctx context.Context, p plan, projected projection) (projection, error) {
+	var recalls []dailyRecall
+	var known map[int64]bool
+	var studyDays []time.Time
+	var amountsChangedOn *time.Time
+	err := concurrent.Run(ctx,
+		concurrent.IntoWith(&recalls, s.store.dailyRecalls, p.today.AddDate(0, 0, -paceDays)),
+		concurrent.Into(&known, s.store.knownWordIDs),
+		concurrent.Into(&studyDays, s.store.studyDays),
+		concurrent.Into(&amountsChangedOn, s.store.amountsChangedOn),
+	)
+	if err != nil {
+		return projection{}, err
+	}
+	active, days := recentAttendance(studyDays, p.today)
+	recent := p.recentEffort(recalls, known, studyDays, amountsChangedOn)
+	if days >= enoughPaceDays && active > 0 && (active < days || recent.unfinishedDays > 0) {
+		projected.attendance, projected.effort = float64(active)/float64(days), recent
+	}
+	return projected, nil
 }
 
 func withChosen(options []int, chosen int) []int {

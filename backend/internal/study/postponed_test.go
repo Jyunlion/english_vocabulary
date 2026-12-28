@@ -34,6 +34,9 @@ func TestAPostponedWordIsLearnedLast(t *testing.T) {
 	if got := f.standing("word000"); !got.Postponed || got.Status != "new" {
 		t.Errorf("got %+v", got)
 	}
+	if got, err := f.service.PostponedWords(ctx); err != nil || len(got) != 1 || got[0].ID != first {
+		t.Errorf("got %+v, %v", got, err)
+	}
 	for _, item := range f.queue() {
 		f.introduce(item.Word.ID)
 		f.review(item.Word.ID, study.Recalled)

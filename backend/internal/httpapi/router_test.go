@@ -680,6 +680,8 @@ func TestFinishOptionsNeedAPossibleWeek(t *testing.T) {
 	c.signIn()
 	c.expect(http.StatusOK, "GET", "/api/finish-options?daysPerWeek=3", "")
 	c.expect(http.StatusOK, "GET", "/api/finish-options?daysPerWeek=2.45", "")
+	c.expect(http.StatusOK, "GET", "/api/finish-options?daysPerWeek=recent", "")
+	c.expect(http.StatusOK, "GET", "/api/postponed-words", "")
 	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?daysPerWeek=0", "")
 	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?daysPerWeek=NaN", "")
 	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?daysPerWeek=often", "")
