@@ -54,7 +54,7 @@ export function WordDetail({ word, player, showsMeaning = true, newSentence, day
       {note && <WordNote note={note} onSave={setNote} />}
       {needsAnotherWay && (
         <section aria-label="換個方法記">
-          <p className="leading-relaxed">這個單字有 {daysForgotten} 天沒想起來。換個方法記：寫下你聯想到的畫面、諧音，或在哪裡看過它。</p>
+          <p className="leading-relaxed">這個單字以前有 {daysForgotten} 天忘過。換個方法記：寫下你聯想到的畫面、諧音，或在哪裡看過它。</p>
           <WordNote note="" onSave={setNote} />
         </section>
       )}

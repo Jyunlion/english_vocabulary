@@ -489,7 +489,7 @@ test('a word forgotten on several days asks for another way to remember it until
   await screen.findByRole('heading', { name: 'refillable' })
   expect(screen.queryByText(/換個方法記/)).not.toBeInTheDocument()
   await userEvent.keyboard(' ')
-  expect(screen.getByText(/這個單字有 3 天沒想起來/)).toBeInTheDocument()
+  expect(screen.getByText(/這個單字以前有 3 天忘過/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '寫自己的記法' }))
   await userEvent.type(screen.getByRole('textbox', { name: '我的記法' }), '再倒滿一杯')
   await userEvent.click(screen.getByRole('button', { name: '存起來' }))
