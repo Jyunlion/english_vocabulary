@@ -49,7 +49,7 @@
 | `PUT`、`DELETE /api/practice-answers/{id}` | 記下或收回練習的一題 |
 | `PUT /api/use-answers/{id}` | 記下用法題（選介系詞、選搭配、選詞性、意思相近的、聽句子）第一次作答的結果：`wordId`、`clue`、`isRight`，也算一題練習。重送不會重複；收回用 `DELETE /api/practice-answers/{id}` |
 | `PUT /api/reading-answers/{id}` | 記下閱讀測驗（`kind` 是 `reading-question`）與段落填空（`passage-gap`）的作答：`readingId`、`kind`、`place`（第幾題，從 1 開始）、`isRight`，也算一題練習。成績只算第一次的對錯；第一次錯的，之後的日子重做時另外記下對不對；收回用 `DELETE /api/practice-answers/{id}` |
-| `GET /api/use-answers` | `missed` 是答錯後還沒在之後的日子答對的題目（最多 60 個），`results` 是每種最近 30 題第一次有沒有答對，舊的在前，包含閱讀測驗與段落填空 |
+| `GET /api/use-answers` | `missed` 是答錯後還沒在之後的日子答對的題目（最多 60 個），`results` 是每種最近 60 題第一次有沒有答對，舊的在前，包含閱讀測驗與段落填空 |
 | `GET /api/exam-results` | 最近 10 次小考的日期、答對題數與總題數，新的在前 |
 | `PUT /api/exam-results/{id}` | 記下一次小考（`correct`、`total`，總題數 1 到 100），編號由前端產生。重送不會改變第一次的結果；日期是伺服器收到的學習日。第一次記下時，也在 `activities` 依題數加入練習紀錄 |
 | `GET /api/related-terms` | 書裡各種字的個數（`size`，不重複計算）、已經記得和還沒記得的衍生字與同義字個數，以及接下來要練的最多 20 個（`terms`）與所屬的單字；沒有中文意思的不列入 |

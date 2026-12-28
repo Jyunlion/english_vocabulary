@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest'
-import { allStandings, countUseAnswer, replaceUseResults, standingsByUse, uncountUseAnswer, weakestUse } from './use-results'
+import { allStandings, countUseAnswer, describeScore, replaceUseResults, standingsByUse, uncountUseAnswer, weakestUse } from './use-results'
 
 beforeEach(() => localStorage.clear())
 
@@ -29,10 +29,24 @@ test('reading exercises are listed with the others but never offered as word pra
 
 test('only the latest answers count and an undone answer is taken back', () => {
   answer('preposition', 30, 5)
-  expect(standingsByUse()).toMatchObject([{ right: 30, total: 30 }])
+  const standings = standingsByUse()
+  expect(standings).toMatchObject([{ right: 30, total: 30 }])
   countUseAnswer('preposition', false)
+  expect(standingsByUse()).toMatchObject([{ right: 29, total: 30 }])
   uncountUseAnswer('preposition')
-  expect(standingsByUse()).toMatchObject([{ right: 29, total: 29 }])
+  expect(standingsByUse()).toEqual(standings)
+})
+
+test('the latest thirty are compared with those before once there are twenty of them', () => {
+  answer('word-form', 24, 6)
+  answer('word-form', 0, 19)
+  expect(allStandings(3).map(describeScore)).toEqual(['選詞性：30 題對 11 題'])
+  localStorage.clear()
+  answer('word-form', 10, 15)
+  answer('word-form', 24, 6)
+  expect(allStandings(3).map(describeScore)).toEqual(['選詞性：30 題對 24 題（80%），再前 25 題是 40%'])
+  answer('word-form', 60, 0)
+  expect(allStandings(3).map(describeScore)).toEqual(['選詞性：30 題對 30 題（100%），再前 30 題是 100%'])
 })
 
 test('the kind to work on is named once two kinds have a few answers and one has misses', () => {

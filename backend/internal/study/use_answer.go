@@ -13,7 +13,7 @@ import (
 
 const (
 	listedMissedUses = 60
-	listedUseResults = 30
+	listedUseResults = 60
 )
 
 var (
