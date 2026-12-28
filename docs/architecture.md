@@ -51,8 +51,8 @@ private/               書的內容與音檔（git 忽略）
 ## 依賴方向
 
 - 後端：`cmd` → `httpapi` → 領域模組（`auth`、`book`、`study`）。`study` 可以用 `book` 的 Go API，反過來不行。領域模組不可匯入 `httpapi`。
-- 資料表各有負責的模組，見下表，不可寫入別的模組的資料表。目前的例外：`study` 還原備份時會更新 `readings`；讀取時 `study` 會 join `words`、`sections` 與 `readings`，`book` 會 join `word_notes`。
-- 前端：`app` → `features` → `components`、`lib`。`features` 之間會共用彼此的 API hook 與小元件，主要是用到 `book` 和 `learned`；`components/word` 也用到 `book` 的 API。新增共用的東西時優先放 `components` 或 `lib`。
+- 資料表各有負責的模組，見下表，不可寫入別的模組的資料表。目前的例外：`study` 還原備份時會更新 `readings` 並換掉自己貼的文章，`book` 重新匯入時會刪掉題目已改的 `reading_answers`；讀取時 `study` 會 join `book` 的資料表，`book` 會 join `word_notes` 與 `reading_answers`。
+- 前端：`app` → `features` → `components`、`lib`。`features` 之間會共用彼此的 API hook 與小元件，主要是用到 `book` 和 `learned`；`components/word` 也用到 `book` 的 API 和 `study` 記住卡片打開的函式。新增共用的東西時優先放 `components` 或 `lib`。
 - 收合的清單用 `components/kept-details.tsx`：裡面的內容第一次打開才畫出來，離開再回來會保留開合。單字多的頁面靠這樣在慢的手機上也不卡。
 - 一頁的內容分好幾份載入時，用 `components/steady.tsx` 等會影響高低的都到齊再一起出現，最多等 1 秒。
 
@@ -115,7 +115,7 @@ erDiagram
 | Cache Storage 的 `content-copies` | 每天存一份全部單字與短文，加上其他頁面讀過的回應；當天已經存過的不再抓。匯入後重存。連不上時才用，見 `frontend/src/lib/copies.ts` | 登出時 |
 | Cache Storage 的 `device-backup` | 每 7 天自動留一份學習進度；學過的單字比原本那份少時不覆蓋 | 登入過期時保留，自己按「登出」才刪 |
 | Cache Storage 的 `shared-article` | 從別的 App 分享進來的文字，由 service worker 收下 | 打開貼文章的頁面時 |
-| `localStorage` | 還沒送出的評分、當天這一輪與隔天的份、當天的小考、練習進度、待考的用法題與各題型成績（打開時和伺服器對齊）、裝置設定 | 這一輪的內容和小考在登出時清掉；練習進度只存編號，登出後保留 |
+| `localStorage` | 還沒送出的評分、當天這一輪與隔天的份、當天的小考、練習進度、待考的用法題與各題型成績（打開時和伺服器對齊）、裝置設定 | 這一輪的內容、小考、待考的用法題與成績在登出時清掉；練習進度只存編號，登出後保留 |
 
 ## 設定、錯誤與日誌
 
