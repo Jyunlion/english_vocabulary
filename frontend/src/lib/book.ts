@@ -3,7 +3,7 @@ export type PartKind = 'prefix' | 'root' | 'suffix'
 export type WordPart = { form: string; meaning: string; translation?: string; kind: PartKind }
 export type Sense = { partOfSpeech: string; meaning: string }
 export type Related = Sense & { relation: 'derivative' | 'synonym' | 'antonym'; term: string }
-export type Example = { text: string; translation: string; focus: string[] | null; senses?: Record<string, string>; audio: Clip | null }
+export type Example = { text: string; translation: string; focus: string[] | null; senses?: Record<string, string>; underlines?: Clip[]; audio: Clip | null }
 
 export type AffixSample = { headword: string; parts: WordPart[]; senses: Sense[] }
 export type SameSpelling = { spelling: string; affix: string; meaning: string }
@@ -11,7 +11,7 @@ export type AffixDetail = { variants: string[]; meaning: string; translation: st
 
 export type Option = { term: string; meaning: string }
 
-export type Marked = Pick<Example, 'text' | 'focus'>
+export type Marked = Pick<Example, 'text' | 'focus' | 'underlines'>
 
 type FilledSentence = { text: string; translation: string; focus: string[] }
 
@@ -120,6 +120,11 @@ export function splitByFocus({ text, focus }: Marked) {
     .split(pattern)
     .filter(Boolean)
     .map((piece) => ({ text: piece, isFocus: focus.includes(piece) }))
+}
+
+export function splitByMarks({ text, focus, underlines = [] }: Marked) {
+  const edges = [0, ...underlines.flatMap(({ start, end }) => [start, end]), text.length]
+  return edges.slice(1).flatMap((end, index) => splitByFocus({ text: text.slice(edges[index], end), focus }).map((piece) => ({ ...piece, isUnderlined: index % 2 === 1 })).filter(({ text }) => text !== ''))
 }
 
 export function hideArticle(textBeforeBlank: string) {

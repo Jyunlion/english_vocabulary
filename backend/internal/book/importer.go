@@ -212,6 +212,9 @@ func (w ImportWord) validate() error {
 		if err := example.Senses.validate(example.Text); err != nil {
 			return err
 		}
+		if err := validateUnderlines(example.Underlines, example.Text); err != nil {
+			return err
+		}
 		if !example.Audio.valid() {
 			return errors.New("example audio clip must end after it starts")
 		}
