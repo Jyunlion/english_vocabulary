@@ -38,7 +38,9 @@ function wrongOptionsFor(word: Candidate, pool: Candidate[]): Option[] {
   const resembling = new Set(candidates.filter((candidate) => hasSameKind(candidate) && resembles(candidate.headword, word.headword)).slice(0, mostResembling))
   const ranked = candidates.toSorted((a, b) => rank(a) - rank(b))
   const sameTerm = [word, ...pool.filter(({ headword }) => isSameTerm(headword, word.headword))]
+  const nearSynonyms = new Set(sameTerm.flatMap(({ nearSynonym }) => nearSynonym?.others.map(({ headword }) => headword) ?? []))
   const isWrong = remembering((candidate: Candidate) => {
+    if (nearSynonyms.has(candidate.headword)) return false
     if (word.listedAffix && candidate.listedAffix) return candidate.headword !== word.headword && !meansAlike(word.listedAffix, candidate.listedAffix)
     const isAlsoRight = lookalikes.has(candidate.headword) ? saysTheSame : sharesMeaning
     return !isAlsoRight(optionOf(candidate).meaning, sameTerm)

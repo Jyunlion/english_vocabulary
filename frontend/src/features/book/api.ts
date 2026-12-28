@@ -8,7 +8,9 @@ import type { AffixDetail, Related, Section, Word } from '@/lib/book'
 
 export type SectionProgress = Section & { wordCount: number; learnedCount: number; firmCount: number }
 type WordStatus = 'new' | 'learning' | 'firm'
-export type StudiedWord = Word & { status: WordStatus; known: boolean; dueInDays: number | null }
+export type StudiedWord = Word & { status: WordStatus; known: boolean; dueInDays: number | null; postponed?: boolean }
+
+export const postponementPath = (wordId: number) => `/words/${wordId}/postponement`
 export type ReadingWord = StudiedWord & { forgottenLately?: boolean }
 export type SectionDetail = Section & { words: StudiedWord[] }
 export type SearchResult = StudiedWord & { affix: string; via: Related | null }

@@ -257,7 +257,7 @@ func (s *Store) oftenForgotten(ctx context.Context, days, limit int) ([]forgotte
 	rows, err := s.pool.Query(ctx, `
 		SELECT word_id, count(DISTINCT reviewed_on)
 		FROM reviews JOIN cards USING (word_id)
-		WHERE rating = 'forgot' AND stability < $1
+		WHERE rating = 'forgot' AND stability < $1 AND prior_last_reviewed_on < reviewed_on
 		GROUP BY word_id HAVING count(DISTINCT reviewed_on) >= $2
 		ORDER BY count(DISTINCT reviewed_on) DESC, max(reviewed_at) DESC, word_id
 		LIMIT $3`, firmStability, days, limit)

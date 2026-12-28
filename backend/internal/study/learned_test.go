@@ -38,20 +38,20 @@ func TestLearnedWordsAreListedByDayStartingFromTheLatest(t *testing.T) {
 	}
 }
 
-func TestOnlyWordsForgottenOnTwoDaysAndNotYetFirmAreOftenForgotten(t *testing.T) {
+func TestOnlyWordsForgottenOnTwoLaterDaysAndNotYetFirmAreOftenForgotten(t *testing.T) {
 	f := newFixture(t, 4)
 	items := f.queue()
 	for i := range items {
 		f.introduce(items[i].Word.ID)
 	}
-	for day := range 3 {
-		for i, days := range []int{1, 2, 3, 3} {
+	for day := range 4 {
+		for i, days := range []int{2, 3, 4, 4} {
 			if day < days {
 				f.review(items[i].Word.ID, study.Forgot)
 				f.review(items[i].Word.ID, study.Forgot)
 			}
 		}
-		if day < 2 {
+		if day < 3 {
 			f.now = f.now.AddDate(0, 0, 1)
 		}
 	}

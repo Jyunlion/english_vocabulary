@@ -84,6 +84,7 @@ erDiagram
 | `study` | `word_notes`、`word_pairs` | 自己的記法、會搞混的一對單字 |
 | `study` | `remembered_terms` | 記得的衍生字、同義字、字首字根（`affix:` 開頭）與猜對的書外的字（`beyond:` 開頭） |
 | `study` | `saved_words` | 讀文章時自己收的字 |
+| `study` | `postponed_words` | 自己放到最後再學的單字 |
 | `study` | `kept_sentences` | 從例句或短文留下來的句子 |
 | `study` | `activities` | 練習的每一題與讀完的每一篇 |
 | `study` | `use_answers` | 用法題每次第一次作答的結果，待考的題目和各題型成績由它算出來 |

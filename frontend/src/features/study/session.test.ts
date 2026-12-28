@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Section, Word } from '@/lib/book'
-import { addStep, afterKnown, afterLearning, afterRating, continueFrom, progress, isLastTry, replacementFor, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Session, type Step } from './session'
+import { addStep, afterKnown, afterLearning, afterPostponed, afterRating, continueFrom, progress, isLastTry, replacementFor, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Session, type Step } from './session'
 
 const next = { recalled: 2, easy: 8 }
 
@@ -139,4 +139,18 @@ test('a round loaded again continues with the card that was on the screen', () =
   expect(order(item(3, 'learn'))).toEqual([1, 2, 3])
   expect(order(item(9, 'review'))).toEqual([1, 2, 3])
   expect(order()).toEqual([1, 2, 3])
+})
+
+test('a postponed word makes room for another, which introduces the affix instead, and comes back with undo', () => {
+  const introduction = { translation: '再', wordCount: 5 }
+  const first = { ...item(1, 'learn'), introduction }
+  const session = { ...start(first, item(3, 'review')), spare: [item(2, 'learn')] }
+  const later = afterPostponed(session)
+  expect(later.pending.map(({ word }) => word.id)).toEqual([2, 3])
+  expect(later.pending[0].introduction).toEqual(introduction)
+  expect(later.known).toBe(0)
+  const undone = undoStep(later, { item: first, rating: null, reviewPath: null, replacedBy: 2, isPostponed: true })
+  expect(undone.pending.map(({ word }) => word.id)).toEqual([1, 3])
+  expect(undone.spare.map(({ word }) => word.id)).toEqual([2])
+  expect(undone.learned).toBe(0)
 })

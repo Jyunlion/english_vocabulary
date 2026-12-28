@@ -51,6 +51,7 @@ type Backup struct {
 	Activities      []Activity            `json:"activities"`
 	SavedWords      []SavedWord           `json:"savedWords"`
 	KeptSentences   []KeptSentence        `json:"keptSentences"`
+	PostponedWords  []WordKey             `json:"postponedWords"`
 	ExamResults     []ExamResult          `json:"examResults"`
 	UseAnswers      []BackupUseAnswer     `json:"useAnswers"`
 	ReadingAnswers  []BackupReadingAnswer `json:"readingAnswers"`
@@ -291,6 +292,9 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		if backup.KeptSentences, err = backupKeptSentences(ctx, tx); err != nil {
 			return err
 		}
+		if backup.PostponedWords, err = backupPostponed(ctx, tx); err != nil {
+			return err
+		}
 		if backup.ExamResults, err = backupExamResults(ctx, tx); err != nil {
 			return err
 		}
@@ -382,6 +386,9 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 			return err
 		}
 		if err := restoreKeptSentences(ctx, tx, backup.KeptSentences); err != nil {
+			return err
+		}
+		if err := restorePostponed(ctx, tx, backup.PostponedWords, wordIDs); err != nil {
 			return err
 		}
 		if err := restoreExamResults(ctx, tx, backup.ExamResults); err != nil {
