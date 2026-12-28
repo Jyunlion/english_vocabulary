@@ -59,6 +59,33 @@ func TestWordsBeyondTheBookWaitForTheirAffixes(t *testing.T) {
 	}
 }
 
+func TestPlainWordsBeyondTheBookComeLastAfterHalfTheBook(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 3)
+	prefix := booktest.File("lantern")
+	prefix.Sections[0].Affix = "sub-"
+	if err := book.NewStore(f.pool).Import(ctx, prefix); err != nil {
+		t.Fatal(err)
+	}
+	place := func(headword string) int { return slices.Index(beyondHeadwords(t, f), headword) }
+	learned := 0
+	for _, item := range f.queue() {
+		if item.Word.Headword == "lantern" {
+			f.learn(item.Word.ID)
+			learned++
+		}
+	}
+	if learned != 1 || place("subdivide") > place("submerge") {
+		t.Fatalf("early on the order is %v", beyondHeadwords(t, f))
+	}
+	for _, item := range f.queue() {
+		f.learn(item.Word.ID)
+	}
+	if place("subdivide") < place("submerge") || place("subdivide") < 0 {
+		t.Fatalf("past half the order is %v", beyondHeadwords(t, f))
+	}
+}
+
 func TestAWordKnownBeforehandDoesNotTeachItsAffix(t *testing.T) {
 	ctx := context.Background()
 	f := newFixture(t, 1)

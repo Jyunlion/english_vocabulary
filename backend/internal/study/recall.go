@@ -13,6 +13,7 @@ const (
 	upcomingDays = 7
 
 	fewestToCompare = 10
+	longGapDays     = 30
 )
 
 type Recall struct {
@@ -35,6 +36,32 @@ func (s *Store) recall(ctx context.Context, since, until time.Time) (Recall, err
 		return Recall{}, fmt.Errorf("count remembered reviews: %w", err)
 	}
 	return recall, nil
+}
+
+type LongRecall struct {
+	Words       int    `json:"words"`
+	Longest     string `json:"longest"`
+	LongestDays int    `json:"longestDays"`
+}
+
+func (s *Store) longRecall(ctx context.Context, days int) (LongRecall, error) {
+	var long LongRecall
+	err := s.pool.QueryRow(ctx, `
+		WITH latest AS (
+			SELECT DISTINCT ON (word_id) word_id, rating, reviewed_on - prior_last_reviewed_on AS gap
+			FROM reviews WHERE prior_last_reviewed_on < reviewed_on
+			ORDER BY word_id, reviewed_on DESC, reviewed_at
+		), kept AS (
+			SELECT word_id, gap FROM latest JOIN cards USING (word_id)
+			WHERE rating <> 'forgot' AND gap >= $1 AND NOT already_known
+		)
+		SELECT (SELECT count(*) FROM kept), coalesce(max(headword), ''), coalesce(max(gap), 0)
+		FROM (SELECT headword, gap FROM kept JOIN words ON words.id = word_id ORDER BY gap DESC, words.id LIMIT 1) longest`, days).
+		Scan(&long.Words, &long.Longest, &long.LongestDays)
+	if err != nil {
+		return LongRecall{}, fmt.Errorf("count words recalled after a long time: %w", err)
+	}
+	return long, nil
 }
 
 func (s *Store) firmCount(ctx context.Context) (int, error) {

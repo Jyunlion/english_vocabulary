@@ -26,6 +26,7 @@ export type Learned = {
   sectionsLately: { id: number; affix: string; count: number }[]
   recall: { reviewed: number; remembered: number }
   recallBefore: { reviewed: number; remembered: number }
+  longRecall?: { words: number; longest: string; longestDays: number }
   firmCount: number
   firstWeek?: FirstWeek
   upcoming: { date: string; count: number }[]

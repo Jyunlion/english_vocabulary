@@ -42,7 +42,7 @@ func TestARepeatedWordContinuesFromItsEarlierReviews(t *testing.T) {
 	if second.Mode != "review" || second.LearnedOnPage != 1 || second.Introduction == nil {
 		t.Fatalf("got %+v", second)
 	}
-	if summary := f.summary(); summary.NewInRound != 1 || summary.RepeatsInRound != 1 {
+	if summary := f.summary(); summary.NewInRound != 1 || summary.RepeatsInRound != 1 || summary.RepeatsLeft != 1 {
 		t.Fatalf("got %+v", summary)
 	}
 	reviewed := f.review(second.Word.ID, study.Recalled)
