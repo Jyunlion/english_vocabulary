@@ -16,15 +16,19 @@ type Paragraph struct {
 }
 
 type ReadingTitle struct {
-	ID              int64   `json:"id"`
-	Title           string  `json:"title"`
-	Translation     string  `json:"translation"`
-	Page            int     `json:"page"`
-	Extra           bool    `json:"extra"`
-	Own             bool    `json:"own"`
+	ID            int64  `json:"id"`
+	Title         string `json:"title"`
+	Translation   string `json:"translation"`
+	Page          int    `json:"page"`
+	Extra         bool   `json:"extra"`
+	Own           bool   `json:"own"`
+	GapCount      int    `json:"gapCount"`
+	QuestionCount int    `json:"questionCount"`
+	ReadingProgress
+}
+
+type ReadingProgress struct {
 	Finished        bool    `json:"finished"`
-	GapCount        int     `json:"gapCount"`
-	QuestionCount   int     `json:"questionCount"`
 	GapsRight       *int    `json:"gapsRight"`
 	QuestionsRight  *int    `json:"questionsRight"`
 	GapsMissed      int     `json:"gapsMissed"`
@@ -106,7 +110,7 @@ func queueReading(batch *pgx.Batch, reading ImportReading) {
 }
 
 const (
-	titleColumns = `id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, jsonb_array_length(gaps), jsonb_array_length(questions),
+	titleColumns = `id, title, translation, page, is_extra, is_own, jsonb_array_length(gaps), jsonb_array_length(questions), finished_at IS NOT NULL,
 	gaps_right, questions_right, coalesce(gaps_missed, 0), coalesce(questions_missed, 0), missed_on`
 	readingsWithAnswers = `readings LEFT JOIN (
 		SELECT reading_id,
@@ -120,7 +124,7 @@ const (
 )
 
 func (t *ReadingTitle) columns() []any {
-	return []any{&t.ID, &t.Title, &t.Translation, &t.Page, &t.Extra, &t.Own, &t.Finished, &t.GapCount, &t.QuestionCount, &t.GapsRight, &t.QuestionsRight, &t.GapsMissed, &t.QuestionsMissed, &t.MissedOn}
+	return []any{&t.ID, &t.Title, &t.Translation, &t.Page, &t.Extra, &t.Own, &t.GapCount, &t.QuestionCount, &t.Finished, &t.GapsRight, &t.QuestionsRight, &t.GapsMissed, &t.QuestionsMissed, &t.MissedOn}
 }
 
 func (s *Store) Readings(ctx context.Context) ([]ReadingTitle, error) {
