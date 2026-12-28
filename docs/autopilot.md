@@ -20,7 +20,7 @@
 - 維運與品質：備份、安全、測試、文件
 
 ## 需求清單
-#1 到 #601 都已結案（#585 到 #601 見第 69 到 71 輪試用與 PR 283 到 289），下表只列還沒做的。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
+#1 到 #602 都已結案（#585 到 #602 見第 69 到 71 輪試用與 PR 283 到 290），下表只列還沒做的。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
 - [#1 到 #239](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#需求清單)
 - [#240 到 #287](https://github.com/Jyunlion/english_vocabulary/blob/31c824c2755842c81878a41229669c5a1b6a6d6f/docs/autopilot.md#需求清單)（#281、#285 到 #287 在 [PR 156](https://github.com/Jyunlion/english_vocabulary/pull/156) 完成）
@@ -30,7 +30,7 @@
 
 | # | 類別 | 類型 | 需求 | 價值 | 成本 | 狀態 | PR |
 |---|------|------|------|------|------|------|----|
-| 602 | 書的內容 | 內容 | 身為從第一章開始學的人，我要每張拆開的卡都有一句「怎麼變成這個意思」，除非一看就懂 | 中 | 低 | 完成 | [PR 290](https://github.com/Jyunlion/english_vocabulary/pull/290) |
+| 603–606 | 學習體驗 | 改善 | 身為學完整本書的人，我要還積著幾天、小考與記牢、紀錄頁的個數都說得通，也不再看到學的途中才用得到的提示（第 72 輪） | 中 | 低 | 進行中 | [PR 291](https://github.com/Jyunlion/english_vocabulary/pull/291) |
 
 ### 評估後不做的
 再想到同樣的點子時，先看當時的理由。
