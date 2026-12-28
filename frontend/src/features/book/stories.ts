@@ -51,6 +51,10 @@ function isFromWork(story: ReadingTitle) {
   return !isEasy(story) && !isEpisode(story) && workEnding.test(story.translation)
 }
 
+export function isDialogue({ translation }: Pick<ReadingTitle, 'translation'>) {
+  return translation.endsWith('（對話）')
+}
+
 export function isEpisode({ translation }: Pick<ReadingTitle, 'translation'>) {
   return translation.endsWith(serialEnding)
 }
