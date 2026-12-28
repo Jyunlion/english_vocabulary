@@ -61,7 +61,9 @@ func (s *Store) cards(ctx context.Context) (map[int64]card, error) {
 }
 
 func (s *Store) knownWordIDs(ctx context.Context) (map[int64]bool, error) {
-	rows, err := s.pool.Query(ctx, `SELECT word_id FROM cards WHERE already_known`)
+	rows, err := s.pool.Query(ctx, `
+		SELECT word_id FROM cards WHERE already_known
+			AND NOT EXISTS (SELECT 1 FROM reviews WHERE reviews.word_id = cards.word_id AND rating = $1)`, Forgot)
 	if err != nil {
 		return nil, fmt.Errorf("list known words: %w", err)
 	}
