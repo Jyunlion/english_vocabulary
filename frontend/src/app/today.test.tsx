@@ -408,3 +408,15 @@ test('someone starting out can pick out the words known already', async () => {
   expect(await screen.findByText(/日期也算進了後面早就會的字，先照現在的比例估。/)).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: '挑出早就會的' })).not.toBeInTheDocument()
 })
+
+test('before an exam the page of learned words opens the questions about use, and always lists the missed ones', async () => {
+  localStorage.setItem('missed-uses', JSON.stringify([{ wordId: 7, clue: 'preposition', on: '2026-03-01' }]))
+  const noReviews = { reviewed: 0, remembered: 0 }
+  const forms = [{ ...word, status: 'learning', known: false, dueInDays: 7, wordForm: { text: 'A slow *change*.', translation: '緩慢的改變。', forms: [], explanation: '' } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: forms }], oftenForgotten: [], lookalikes: [], wordForms: forms, recall: noReviews, recallBefore: noReviews, firmCount: 0, upcoming: [] } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, targetDate: '2099-06-01' } }]
+  open('/')
+  await userEvent.click(await screen.findByRole('link', { name: '看學過的單字' }))
+  expect(await screen.findByRole('heading', { name: '上次答錯的' })).toBeInTheDocument()
+  expect(await screen.findByText(/考試常考單字怎麼用/)).toBeVisible()
+})

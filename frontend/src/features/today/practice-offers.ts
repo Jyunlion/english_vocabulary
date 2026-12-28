@@ -27,7 +27,7 @@ export type Offer = { name: string; lead: string; action: string; to: string }
 
 const storageKey = 'passed-offers'
 const passListeners = new Set<() => void>()
-export const episodeOffer = 'episode'
+const episodeOffer = 'episode'
 const fewestForUses = 30
 const fewestBeyond = 3
 const playlistPath = listeningPath('recent')
@@ -112,7 +112,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     to: '/practice/beyond',
   }
 
-  const isLetterFirst = isPreparingExam({ date, targetDate })
+  const isPreparing = isPreparingExam({ date, targetDate })
   const isLetterDay = Number(date.slice(-2)) % daysBetweenLetters === 0
   const letterExercises = letter && exercisesIn(letter)
   const working = letter !== undefined && letter.id !== startedReading() && {
@@ -122,24 +122,28 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     to: `/readings/${letter.id}`,
   }
 
+  const reading = episode !== undefined && episode.page <= learnedThroughPage && episode.id !== startedReading() && { name: episodeOffer, lead: `連載小說第 ${episodeOf(episode)} 集可以讀了。`, action: `讀第 ${episodeOf(episode)} 集`, to: `/readings/${episode.id}` }
+
   const offers = [
-    episode !== undefined && episode.page <= learnedThroughPage && episode.id !== startedReading() && { name: episodeOffer, lead: `連載小說第 ${episodeOf(episode)} 集可以讀了。`, action: `讀第 ${episodeOf(episode)} 集`, to: `/readings/${episode.id}` },
-    passage !== undefined && { name: 'missed-passage', lead: `前幾天做「${passage.title}」的${passage.kind}錯了 ${passage.missed} ${passage.unit}，再做一次看看。`, action: `再做一次${passage.kind}`, to: `/readings/${passage.id}/${passage.path}` },
-    isLetterFirst && isLetterDay && working,
+    missedUses > 0 && { name: 'missed-uses', lead: '上次選詞性、介系詞、搭配、相近的單字或聽句子時答錯的，再考一次。', action: `再考這 ${missedUses} 個`, to: '/practice/missed-uses' },
+    passage !== undefined && { name: 'missed-passage', lead: `前幾天做「${passage.title}」的${passage.kind}錯了 ${passage.missed} ${passage.unit}，再做一次看看。${passage.later > 0 ? `之後還有 ${passage.later} 篇。` : ''}`, action: `再做一次${passage.kind}`, to: `/readings/${passage.id}/${passage.path}` },
+    !isPreparing && reading,
+    isPreparing && isLetterDay && working,
     isGuessingFirst && guessing,
     hasStartedExam && { name: 'exam', lead: '小考還沒交卷。', action: '接著考', to: '/exam' },
-    missedUses > 0 && { name: 'missed-uses', lead: '上次選詞性、介系詞、搭配、相近的單字或聽句子時答錯的，再考一次。', action: `再考這 ${missedUses} 個`, to: '/practice/missed-uses' },
-    isLetterFirst && !isLetterDay && working,
     !isGuessingFirst && guessed === 0 && guessing,
     isPlayingFirst && playing,
     isMixFirst && mixed,
     weakest !== undefined && weakestUse !== undefined && { ...weakestUse, lead: `「${weakest.name}」最近錯得最多，${weakest.total} 題第一次就對 ${weakest.right} 題。` },
+    isPreparing && !isMixFirst && mixed,
+    isPreparing && !isLetterDay && working,
+    isPreparing && reading,
     savedCount > 0 && { name: 'saved', lead: wasPractised('saved') ? '自己收的單字，還沒記得的還有。' : '自己收的單字還沒練。', action: `練這 ${savedCount} 個`, to: '/practice/saved' },
     forgottenCount > 0 && { name: 'forgotten', lead: '有些單字在兩天以上忘過。', action: `練常忘的 ${forgottenCount} 個`, to: '/practice/forgotten' },
     isExamOffered && !hasStartedExam && { name: 'exam', lead: '想知道還記得多少？', action: `小考 ${examSize} 題`, to: '/exam' },
     !isGuessingFirst && guessed > 0 && guessing,
-    !isMixFirst && mixed,
-    !isLetterFirst && working,
+    !isPreparing && !isMixFirst && mixed,
+    !isPreparing && working,
     ...weakestFirst(uses.filter((use) => use !== weakestUse)),
     isHearingFirst && hearing,
     !isPlayingFirst && playing,
@@ -160,6 +164,12 @@ function weakestFirst<Use extends { clue: string }>(uses: Use[]): Use[] {
   const order = standingsByUse().map(({ clue }) => clue as string)
   const placeOf = ({ clue }: Use) => (order.includes(clue) ? order.indexOf(clue) : order.length)
   return uses.toSorted((a, b) => placeOf(a) - placeOf(b))
+}
+
+export function useIsEpisodeOffered(summary: Summary) {
+  const offers = usePracticeOffers(summary)
+  const passed = usePassedOffers()
+  return firstNotPassed(offers ?? [], passed)?.name === episodeOffer
 }
 
 export function firstNotPassed(offers: Offer[], passed: string[]) {

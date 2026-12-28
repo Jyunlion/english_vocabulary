@@ -7,6 +7,9 @@ import { keep } from '@/lib/kept-today'
 
 const wordPattern = { phrase: 'refillable at', meaning: '可以在……補充', text: 'The bottle is refillable at the station.', translation: '這個瓶子可以在車站補充。', focus: ['at'], wrong: ['into', 'among', 'over'], again: { text: 'The jug is refillable at home.', translation: '水壺可以在家補充。', focus: ['at'] } }
 
+const noReviews = { reviewed: 0, remembered: 0 }
+const learnedLately = { today: '2026-03-10', days: [{ date: '2026-03-09', words: [{ ...word, status: 'learning', known: false, dueInDays: 7 }] }], oftenForgotten: [], lookalikes: [], recall: noReviews, recallBefore: noReviews, firmCount: 0, upcoming: [] }
+
 async function pickClue(name: string) {
   await userEvent.click(await screen.findByRole('button', { name: /^其他 \d 種練法$/ }))
   await userEvent.click(screen.getByRole('button', { name }))
@@ -722,18 +725,37 @@ test('learned words with sound can be stepped through on the listening page', as
   expect(await screen.findByRole('heading', { name: 'remake' })).toBeInTheDocument()
 })
 
-test('before an exam, letters and notices lead every other day', async () => {
-  const letter = { id: 4, title: 'Lift Repairs', translation: '電梯維修（公告）', page: 1, extra: true, own: false, finished: false, questionCount: 4, gapCount: 3 }
-  replies['GET /api/readings'] = [{ status: 200, body: { readings: [letter] } }]
-  const done = { ...summary, targetDate: '2099-06-01', learnedThroughPage: 5, learnedCount: 12, forgottenCount: 6, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 }
+test('what was missed comes before the serial, which waits where stories are suggested', async () => {
+  const story = { title: 'The Lamp 1', translation: '燈 1：門（連載）', page: 1, extra: true, own: false, finished: false }
+  const missedPassage = { ...story, title: 'Lift Repairs', translation: '電梯維修（公告）', finished: true, gapCount: 4, gapsMissed: 2, missedOn: '2026-03-01' }
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [{ ...story, id: 3 }, { ...missedPassage, id: 4 }, { ...missedPassage, id: 5, missedOn: '2026-03-02' }] } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-12', learnedThroughPage: 5, learnedCount: 12, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 } }]
   localStorage.setItem('missed-uses', JSON.stringify([{ wordId: 7, clue: 'preposition', on: '2026-03-01' }]))
+  open('/')
+  expect(await screen.findByRole('link', { name: '再考這 1 個' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '連載小說，第 1 集' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '換一種練習' }))
+  expect(screen.getByText(/「Lift Repairs」的段落填空錯了 2 格，再做一次看看。之後還有 1 篇。/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '換一種練習' }))
+  expect(screen.getByRole('link', { name: '讀第 1 集' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: '連載小說，第 1 集' })).not.toBeInTheDocument()
+})
+
+test('before an exam, letters and questions about use take turns ahead of the serial', async () => {
+  const letter = { id: 4, title: 'Lift Repairs', translation: '電梯維修（公告）', page: 1, extra: true, own: false, finished: false, questionCount: 4, gapCount: 3 }
+  const episode = { ...letter, id: 3, title: 'The Lamp 1', translation: '燈 1：門（連載）', questionCount: 0, gapCount: 0 }
+  const forms = Array.from({ length: 12 }, (_, index) => ({ ...word, id: index + 1, status: 'learning', known: false, dueInDays: 7, wordForm: { text: 'A slow *change*.', translation: '緩慢的改變。', forms: [], explanation: '' } }))
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [episode, letter] } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { ...learnedLately, wordForms: forms, patterns: forms.map((item) => ({ ...item, pattern: { text: 'depend *on* it', translation: '靠它', distractors: [], explanation: '' } })) } }]
+  const done = { ...summary, targetDate: '2099-06-01', learnedThroughPage: 5, learnedCount: 40, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 }
   replies['GET /api/summary'] = [{ status: 200, body: { ...done, date: '2026-03-12' } }]
   open('/')
   expect(await screen.findByText(/電梯維修（公告）」，讀完可以做閱讀測驗 4 題、段落填空 3 格。/)).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '連載小說，第 1 集' })).toBeInTheDocument()
   cleanup()
-  replies['GET /api/summary'] = [{ status: 200, body: { ...done, date: '2026-03-11' } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...done, date: '2026-03-13' } }]
   open('/')
-  expect(await screen.findByRole('link', { name: '再考這 1 個' })).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: '混著考 10 題' })).toBeInTheDocument()
 })
 
 test('all recently learned words can be played in one go', async () => {
