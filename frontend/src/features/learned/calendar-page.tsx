@@ -58,7 +58,7 @@ function LastExam() {
   if (!last) return null
   return (
     <p className="mb-8">
-      最近一次小考（{dayLabel(last.date, studyDay())}）{last.total} 題答對 {last.correct} 題。
+      最近一次小考：{dayLabel(last.date, studyDay())}，{last.total} 題答對 {last.correct} 題。
       <Link to="/exam" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
         看之前的成績
       </Link>
@@ -109,7 +109,7 @@ function LastSevenDays({ learned }: { learned: Learned }) {
 }
 
 function Calendar({ today, days }: History) {
-  const [month, setMonth] = useState(monthOf(today))
+  const [month, setMonth] = useState(monthOf(days[days.length - 1].date))
   const [chosen, setChosen] = useState<StudiedDay | null>(null)
   const studied = new Map(days.map((day) => [day.date, day]))
   const inMonth = days.filter(({ date }) => monthOf(date) === month)
@@ -167,7 +167,7 @@ function Calendar({ today, days }: History) {
         })}
       </ol>
       <p role="status" className="mt-6 bg-field px-5 py-4 text-lg">
-        {chosen ? `${dayLabel(chosen.date, today)}${describe(chosen)}。` : describeMonth(inMonth)}
+        {chosen ? `${dayLabel(chosen.date, today)}${describe(chosen)}。` : describeMonth(inMonth, month === monthOf(today) ? '這個月' : `${Number(month.slice(5))} 月`)}
       </p>
     </section>
   )
@@ -184,9 +184,9 @@ function describe({ learned, known = 0, reviewed, practiced = 0, read = 0 }: Stu
   return parts.filter(Boolean).join('，') || '有來學習'
 }
 
-function describeMonth(days: StudiedDay[]) {
-  if (days.length === 0) return '這個月還沒有紀錄。'
+function describeMonth(days: StudiedDay[], name: string) {
+  if (days.length === 0) return name === '這個月' ? '這個月還沒有紀錄。' : `${name}沒有紀錄。`
   const learned = days.reduce((sum, day) => sum + day.learned, 0)
   const known = days.reduce((sum, day) => sum + (day.known ?? 0), 0)
-  return `這個月來了 ${days.length} 天，學了 ${learned} 個新單字${known > 0 ? `，另外挑出早就會的 ${known} 個` : ''}。點有顏色的日期看那一天。`
+  return `${name}來了 ${days.length} 天，學了 ${learned} 個新單字${known > 0 ? `，另外挑出早就會的 ${known} 個` : ''}。點有顏色的日期看那一天。`
 }
