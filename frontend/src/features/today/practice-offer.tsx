@@ -28,7 +28,7 @@ export function PracticeOffer({ summary }: { summary: Summary }) {
       {offers.length > 1 && (
         <div className="mt-2 -ml-4 flex flex-wrap">
           <Button variant="ghost" className="h-12 text-base" onClick={() => pass(offer.name)}>
-            換一種練習
+            推薦別的
           </Button>
           <Button asChild variant="ghost" className="h-12 text-base">
             <Link to="/learned" state={{ opensKinds: true }}>

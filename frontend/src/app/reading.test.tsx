@@ -175,7 +175,7 @@ test('a finished day announces the next episode and keeps the other story it sug
   expect(await screen.findByRole('link', { name: '讀第 1 集' })).toHaveAttribute('href', '/readings/3')
   expect(screen.getByRole('link', { name: /First Rain/ })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /The Lamp 1/ })).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '換一種練習' }))
+  await userEvent.click(screen.getByRole('button', { name: '推薦別的' }))
   expect(screen.getByRole('heading', { name: '連載小說，第 1 集' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /The Lamp 1/ })).toHaveAttribute('href', '/readings/3')
 })
