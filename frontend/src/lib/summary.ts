@@ -17,6 +17,7 @@ export type Summary = {
   newGoal: number
   introducedToday: number
   knownToday: number
+  carriedOverToday?: number
   reviewedToday: number
   dueTomorrow: number
   newPerDay: number
@@ -267,7 +268,7 @@ export function describeReturn({ days, learnedCount, reviewsDue, reviewsInRound,
     const hasBeenAway = days.slice(-1 - longBreak).every(({ active }) => !active)
     return `${hasBeenAway ? `隔了一陣子也沒關係，學過的 ${learnedCount} 個都還留著。` : ''}先做五分鐘也有用。`
   }
-  return `${days.at(-3)?.active ? '昨天' : '沒來那幾天'}的複習都排在今天，做完就跟上了。最容易忘的排在前面，先做五分鐘也有用。`
+  return `${days.at(-3)?.active ? '昨天' : '沒來那幾天'}沒做的複習也排在今天，做完就跟上了。最容易忘的排在前面，先做五分鐘也有用。`
 }
 
 function roughFinish(date: string, daysLater: number) {

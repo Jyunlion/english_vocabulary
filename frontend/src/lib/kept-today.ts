@@ -44,6 +44,14 @@ export function studyDay(now = new Date()) {
   return wall.toISOString().slice(0, 10)
 }
 
+const earlyHours = 2
+
+export function describeDayStart(wasHereYesterday: boolean, now = new Date()) {
+  const hour = wallClock(now, localStorage.getItem(zoneKey) ?? undefined).getUTCHours()
+  if (hour < dayStartHour) return '凌晨 4 點以後才算新的一天。'
+  return wasHereYesterday && hour < dayStartHour + earlyHours ? '過了凌晨 4 點，已經算新的一天。' : null
+}
+
 export function rememberTimeZone(zone: string) {
   try {
     wallClock(new Date(), zone)

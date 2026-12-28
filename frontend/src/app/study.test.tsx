@@ -270,6 +270,35 @@ test('coming back after a while shows the round as it is on the server', async (
   vi.useRealTimers()
 })
 
+test('a round that runs past four in the morning counts only what was done since', async () => {
+  vi.useFakeTimers({ now: new Date(2026, 2, 10, 3, 55), toFake: ['Date'] })
+  const items = [7, 8, 9].map((id) => ({ mode: 'review', word: { ...word, id, headword: `word${id}` }, section, next: { recalled: 3, easy: 9 } }))
+  replies['GET /api/queue'][0].body = { items, learnedToday: 5, recalledToday: 11, spare: [], knownToday: 0 }
+  for (const { word: { id } } of items) replies[`PUT /api/words/${id}/reviews`] = [reviewed]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 3, reviewsInRound: 3, newInRound: 5, reviewedToday: 2 } }]
+  open('/study')
+  await screen.findByRole('heading', { name: 'word7' })
+  await userEvent.keyboard(' 2')
+  vi.setSystemTime(new Date(2026, 2, 10, 4, 1))
+  await userEvent.keyboard(' 2')
+  expect(screen.getByText('還剩 1 步')).toBeInTheDocument()
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByText('今天想起 2 個單字。')).toBeInTheDocument()
+  expect(await screen.findByText('過了凌晨 4 點，已經算新的一天，4 點以前做的算前一天。新的這一天還有一輪，睡醒再做就好。')).toBeInTheDocument()
+  expect(screen.queryByText(/今天最該複習的都做完了/)).not.toBeInTheDocument()
+  vi.useRealTimers()
+})
+
+test('words seen the day before are said to be part of the new ones today', async () => {
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 3, recalledToday: 10, spare: [], knownToday: 0 }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 0, introducedToday: 3, reviewedToday: 11, carriedOverToday: 7 } }]
+  replies['PUT /api/words/7/reviews'] = [reviewed]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByText('之前看過、還沒回想的 7 個，也算在今天的新單字裡。')).toBeInTheDocument()
+})
+
 test('a review asked by sound can show the word instead', async () => {
   localStorage.setItem('review-with-sentences', 'mixed')
   const soundId = [1, 2, 3].find((id) => promptFor({ word: { id, audio: {} }, next: { recalled: 9 } }, 'mixed') === 'sound')!

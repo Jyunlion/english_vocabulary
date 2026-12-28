@@ -6,10 +6,18 @@ export type Introduction = { translation: string; wordCount: number }
 export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section; next: NextReview | null; introduction?: Introduction | null; learnedOnPage?: number; missedToday?: number; daysForgotten?: number; confirmsKnown?: boolean; awaiting?: string }
 
 export type Queue = { date: string; items: QueueItem[]; learnedToday: number; repeatedToday?: number; recalledToday: number; spare: QueueItem[]; knownToday: number }
-export type Session = { pending: QueueItem[]; learned: number; recalled: number; spare: QueueItem[]; known: number; repeated?: number }
+export type Session = { pending: QueueItem[]; learned: number; recalled: number; spare: QueueItem[]; known: number; repeated?: number; doneBefore?: number }
 
 export function startSession({ items, learnedToday, repeatedToday = 0, recalledToday, spare, knownToday }: Queue): Session {
   return { pending: items, learned: learnedToday, recalled: recalledToday, spare, known: knownToday, repeated: repeatedToday }
+}
+
+export function onNewDay(session: Session): Session {
+  return { ...session, learned: 0, recalled: 0, known: 0, repeated: 0, doneBefore: doneIn(session) }
+}
+
+function doneIn({ learned, recalled, known, doneBefore = 0 }: Session) {
+  return learned + recalled + known + doneBefore
 }
 
 export function continueFrom(session: Session, left: QueueItem | undefined): Session {
@@ -114,7 +122,7 @@ export function stepsLeft(session: Session) {
 }
 
 export function progress(session: Session) {
-  const done = session.learned + session.recalled + session.known
+  const done = doneIn(session)
   const total = done + stepsLeft(session)
   return total === 0 ? 1 : done / total
 }
