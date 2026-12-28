@@ -4,7 +4,8 @@ type Standing = Pick<StudiedWord, 'status' | 'known' | 'dueInDays'>
 
 const labels = { new: '還沒學', learning: '學習中', firm: '記牢了' }
 
-export function standingLabel({ status, known }: Standing) {
+export function standingLabel({ status, known, dueInDays }: Standing) {
+  if (status === 'new' && dueInDays !== null) return '還沒回想'
   return status === 'learning' && known ? '早就會' : labels[status]
 }
 

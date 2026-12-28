@@ -122,7 +122,7 @@ export function LearnedPage() {
                 {days.map(({ date, words }, index) => (
                   <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date} hasSound={canListen(words)}>
                     {words.map((word) => (
-                      <WordItem key={word.id} word={word} note={word.status === 'new' ? '還沒回想' : undefined} player={player} />
+                      <WordItem key={word.id} word={word} player={player} />
                     ))}
                   </Fold>
                 ))}
