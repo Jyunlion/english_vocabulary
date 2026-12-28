@@ -41,14 +41,14 @@
 
 ## 5. 上線
 
-1. 在專案裡說「上線」，AI 會開出合併進 `main` 的 PR，由你合併。
+1. 在專案裡說「上線」，AI 會開出合併進 `main` 的 PR，檢查全部通過後直接合併。
 2. 到 [deploy-production](https://github.com/Jyunlion/english_vocabulary/actions/workflows/deploy-production.yml) 等部署完成，摘要裡有網址。
 3. 第一次上線要用電腦登入，在「匯入內容」選好所有單字檔與音檔。之後只有單字檔更新時才要在「匯入與備份」重新匯入，學習進度會保留。
 4. 第一次上線後，用手機打開同一個網址，登入後加到主畫面：iPhone 用 Safari 的分享選單，Android 用 Chrome 的選單。
 
 ## 平常維護
 
-- 換登入密碼：在 [Secret Manager](https://console.cloud.google.com/security/secret-manager) 的 `owner-password` 新增版本，停用舊版本，再到 deploy-production 按 **Run workflow**。已登入的裝置不會因此登出，要在網站首頁最下面按「登出其他裝置」。手機遺失時也這樣處理。
+- 換登入密碼：在 [Secret Manager](https://console.cloud.google.com/security/secret-manager) 的 `owner-password` 新增版本，停用舊版本，再到 deploy-production 按 **Run workflow**。已登入的裝置不會因此登出，要到網站「今天」最下面打開「每天提醒、字的大小與設定」，按「登出其他裝置」。手機遺失時也這樣處理。
 - 備份進度：在網站「匯入與備份」下載備份檔，換資料庫時先匯入單字檔，再從備份還原。
 - 回到前一版：在 [Cloud Run](https://console.cloud.google.com/run) 的 `vocab` 服務，把流量切到前一個修訂版本。手機下次打開就是前一版，資料庫結構不會跟著還原。
 

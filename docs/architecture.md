@@ -54,6 +54,7 @@ private/               書的內容與音檔（git 忽略）
 - 資料表各有負責的模組，見下表，不可寫入別的模組的資料表。目前的例外：`study` 還原備份時會更新 `readings`；讀取時 `study` 會 join `words`、`sections` 與 `readings`，`book` 會 join `word_notes`。
 - 前端：`app` → `features` → `components`、`lib`。`features` 之間會共用彼此的 API hook 與小元件，主要是用到 `book` 和 `learned`；`components/word` 也用到 `book` 的 API。新增共用的東西時優先放 `components` 或 `lib`。
 - 收合的清單用 `components/kept-details.tsx`：裡面的內容第一次打開才畫出來，離開再回來會保留開合。單字多的頁面靠這樣在慢的手機上也不卡。
+- 一頁的內容分好幾份載入時，用 `components/steady.tsx` 等會影響高低的都到齊再一起出現，最多等 1 秒。
 
 ## 資料模型
 
@@ -71,7 +72,12 @@ erDiagram
 | `book` | `readings` | 書裡的短文、延伸短文與自己貼的文章（`is_own`） |
 | `book` | `affixes` | 附錄的字首字根表 |
 | `book` | `guides`、`guide_pages` | 書裡的說明，每頁一列圖片 |
-| `book` | `new_sentences`、`word_patterns`、`word_collocations`、`word_forms`、`near_synonyms`、`mix_ups`、`word_origins`、`glosses`、`word_frequencies` | 練習用的新句子、單字常接的介系詞、常一起用的字、詞性變化題、意思相近的單字、拼法很像的單字怎麼分（同組的 `group_number` 相同）、拆解的意思怎麼變成單字的意思、常用字的簡單意思 |
+| `book` | `new_sentences` | 練習用的新句子 |
+| `book` | `word_forms`、`word_patterns`、`word_collocations` | 詞性變化題、單字常接的介系詞、常一起用的字 |
+| `book` | `near_synonyms`、`mix_ups` | 意思相近的單字、拼法很像的單字怎麼分；同一組的 `group_number` 相同 |
+| `book` | `word_origins` | 拆解的意思怎麼變成單字的意思 |
+| `book` | `glosses` | 常用字的簡單意思 |
+| `book` | `word_frequencies` | 常見字與少見字 |
 | `book` | `last_import` | 只有一列，單字檔上次全部傳完的時間，和最後一次有檔案傳上來的時間；後者比較晚代表沒有傳完 |
 | `study` | `cards`、`reviews` | 學習狀態與每次評分 |
 | `study` | `study_settings` | 只有一列，每天個數、考試日期、打算一週來幾天與備份日期 |
@@ -87,7 +93,7 @@ erDiagram
 - `words.detail` 是 JSONB，放音標、構詞、意義、例句與音檔起訖秒數。它們永遠跟著單字一起讀寫，不單獨查詢，所以不拆表。`readings.paragraphs`、`readings.questions`（閱讀測驗題）與 `readings.gaps`（段落填空），後兩者預設空陣列，也是同樣的理由。
 - `cards` 有資料列代表已經看過，`last_reviewed_on` 有值才算學過；`already_known` 是自己說早就會的，不佔每天的新單字個數。
 - 音檔和頁面圖片用 `bytea`。音檔的雜湊由資料庫計算，用來略過沒變動的上傳和當作 ETag。
-- `affixes`、`new_sentences`、`word_patterns`、`word_collocations`、`word_forms`、`near_synonyms`、`mix_ups`、`word_origins`、`word_frequencies` 和 `remembered_terms` 用拼法對應單字或章節，不設外鍵，所以匯入先後沒有關係，重新匯入也不受影響。`remembered_terms` 的字首字根在主鍵前面加 `affix:`。
+- `affixes`、`new_sentences`、`word_patterns`、`word_collocations`、`word_forms`、`near_synonyms`、`mix_ups`、`word_origins`、`word_frequencies` 和 `remembered_terms` 用拼法對應單字或章節，不設外鍵，所以匯入先後沒有關係，重新匯入也不受影響。`remembered_terms` 的主鍵前面加 `affix:` 代表字首字根，加 `beyond:` 代表書外的字。
 - `word_pairs` 小的 id 放前面，同一對只存一筆。
 
 ## 資料庫規範
@@ -115,13 +121,13 @@ erDiagram
 
 ## 部署
 
-`audit.yml` 每週一檢查一次前後端套件的已知漏洞，有問題時 GitHub 會寄信。
-
 `main` 更新時，`deploy-production.yml` 建置映像檔，用 Cloud Run job 執行 migration，再更新 Cloud Run 服務。新舊版本會短暫共用同一個資料庫，所以 migration 必須讓前一版程式仍能運作；要刪除欄位或資料表時分兩次上線。設定步驟見 [deploy.md](deploy.md)。
+
+`audit.yml` 每週一檢查一次前後端套件的已知漏洞，有問題時 GitHub 會寄信。
 
 ## 測試
 
-單元測試放在程式碼旁。需要資料庫的測試連線到 `TEST_DATABASE_URL` 指定的真實 PostgreSQL；CI 沒有設定時必須失敗，不可默默略過。`frontend/e2e/` 用真的瀏覽器走一遍匯入、學習、播放、短文與斷網，CI 在 Chromium（Android 尺寸）與 WebKit（iPhone 尺寸）各跑一次，用 Playwright 官方映像檔執行，版本要和 `@playwright/test` 一致；測試會改資料，只能對空的資料庫執行。
+單元測試放在程式碼旁。需要資料庫的測試連線到 `TEST_DATABASE_URL` 指定的真實 PostgreSQL；CI 沒有設定時必須失敗，不可默默略過。後端測試在 CI 用 `-race` 跑，因為查詢會同時進行。`frontend/e2e/` 用真的瀏覽器走一遍匯入、學習、播放、短文與斷網，CI 在 Chromium（Android 尺寸）與 WebKit（iPhone 尺寸）各跑一次，用 Playwright 官方映像檔執行，版本要和 `@playwright/test` 一致；測試會改資料，只能對空的資料庫執行。
 
 ## 本專案的架構規則
 
@@ -135,7 +141,6 @@ erDiagram
 | 2026-12-22 | repo 公開，書的內容只放資料庫 | 改成私人 repo | 擁有者的選擇 | 內容要另外備份 |
 | 2026-12-22 | PostgreSQL | SQLite | 要能從手機每天使用，部署時硬碟不一定能長期保存檔案，資料庫獨立較安全 | 本機開發需要 Docker |
 | 2026-12-22 | 用 FSRS | 自訂固定間隔、SM-2 | 有維護中的 Go 套件，依每個單字的記憶狀態調整 | 多一個依賴 |
-| 2026-12-23 | 複習安排在還記得 85% 的時候 | 90% | 模擬每輪 40 個、常忘的人，學完從 613 天降到 288 天，一年後記得的單字也比較多 | 每次複習比較常忘 |
 | 2026-12-22 | 一位使用者，用環境變數的密碼登入 | 帳號系統、第三方登入 | 只有擁有者使用 | 要給別人用時得改資料模型 |
 | 2026-12-22 | Cloud Run（台灣）加 Neon（新加坡） | Render 免費版、Render 付費版 | 擁有者選定；幾乎免費，閒置後也能很快打開 | 要綁信用卡；閒置後第一次打開要等服務與資料庫啟動 |
 | 2026-12-22 | 不設測試環境，`develop` 不部署 | 另外部署一套 staging | 只有一位使用者，多一套要多管一份資料庫與內容 | 上線前要在本機完整驗證 |
@@ -143,13 +148,14 @@ erDiagram
 | 2026-12-22 | 音檔照原檔保存，只記錄每段的起訖秒數 | 切成單獨的檔案 | 不必產生上千個檔案，改錯也容易 | 播放時要由瀏覽器切出那一段 |
 | 2026-12-22 | 壓縮檔在瀏覽器解開（`fflate`） | 伺服器解壓縮 | 沿用逐檔上傳與重試，不必為大檔調整伺服器的大小與時間限制 | 前端多一個小型依賴，選到壓縮檔才載入 |
 | 2026-12-22 | 學習紀錄先存在瀏覽器（`localStorage`）再依序送出 | 每筆等伺服器回應才換下一個單字 | 斷網或伺服器剛啟動時不必等待；路由本來就能重送 | 載入今天的清單前要先送完未存的紀錄；記在做的那一天，隔天才補送也一樣（2026-12-26 改，原本以收到的那天計算） |
+| 2026-12-23 | 複習安排在還記得 85% 的時候 | 90% | 模擬每輪 40 個、常忘的人，學完從 613 天降到 288 天，一年後記得的單字也比較多 | 每次複習比較常忘 |
 | 2026-12-23 | 播放前在瀏覽器解碼整個音檔，切出那一段再播 | 用 `<audio>` 跳到起始秒數 | 在 WebKit（iPhone 的瀏覽器核心）跳秒數不可靠，第一次播放會中斷或沒有聲音 | 第一次播放要先下載完整音檔（約 0.6 MB）；之後同一個音檔不必再下載 |
 | 2026-12-23 | 延伸短文沿用書的匯入檔，內容不放進 repo | 隨程式一起發佈 | 文章依原書的選字與順序編寫，repo 是公開的 | 新增短文後要再上傳一次單字檔 |
-| 2026-12-25 | 「猜書外的字」的題目和常用字的拆解隨程式發佈（`study/beyond_words.json`、`study/common_words.json`） | 和短文一樣放在匯入檔 | 這些字和句子都不在書裡，也看不出書的選字與順序；上線就能用，不必重新匯入 | 改題目要改程式；只寫了約二百六十題、三百六十個常用字 |
 | 2026-12-23 | 短文用瀏覽器內建的語音合成（Web Speech API） | 事先產生音檔、雲端語音服務 | 不用花錢，也不必產生和下載音檔 | 聲音因裝置而異，沒有英文語音的裝置會說明念不出來 |
 | 2026-12-23 | 每天提醒用手機行事曆（`.ics`） | 網頁推播、寄信 | 推播要另外管理金鑰與定時工作，寄信要付費或另外的帳號；行事曆不必等伺服器醒來 | 網站不知道有沒有加入，改時間要到行事曆改 |
 | 2026-12-23 | 自己寫 service worker（`frontend/public/service-worker.js`），只存網頁外殼，不存 API 內容 | `vite-plugin-pwa` | 需求只有斷網時能打開，幾十行就夠，不必多一個依賴 | 打開網頁先問伺服器，超過 4 秒才用存起來的版本；伺服器有新版時自動換掉 |
 | 2026-12-23 | 斷網用的內容由網頁程式存進 Cache Storage，每天整份更新一次 | 由 service worker 攔截 API；只存最近看過的 | 不必先打開過就能用，登出時一次清掉；登入狀態與錯誤處理留在同一處 | 每天多下載約 1.1 MB；學習狀態最多晚一天 |
 | 2026-12-23 | 書裡的說明文章放原書頁面的圖片，加上自己寫的重點 | 逐字打成文字 | 文字辨識的錯字太多，圖片保證完整，重點可以用大字讀 | 圖片約 5.5 MB；內文不能搜尋，斷網時看不到 |
+| 2026-12-25 | 「猜書外的字」的題目和常用字的拆解隨程式發佈（`study/beyond_words.json`、`study/common_words.json`） | 和短文一樣放在匯入檔 | 這些字和句子都不在書裡，也看不出書的選字與順序；上線就能用，不必重新匯入 | 改題目要改程式；只寫了約二百六十題、三百六十個常用字 |
 | 2026-12-26 | 互不相依的查詢同時進行，匯入和還原備份整批送出 | 合併成一個大查詢；換成離台灣近的資料庫 | 資料庫在新加坡，來回一趟約 50 毫秒，「今天」要查二十多次。同時進行後從 1.4 到 2.8 秒縮短到約 0.5 秒，查詢本身不用改 | 一次最多開 10 條連線；同一批單字由多個查詢各填不同欄位，不可同時寫同一個欄位，測試要用 `-race` 跑 |
 | 2026-12-26 | 資料庫連線閒置超過 4 分鐘就不再用；一條連線沒有回應時，比它更早用過的也一起換掉 | 逐條確認有沒有回應 | 服務暫停後連線可能無聲失效，10 條逐條等會讓下一次打開卡 20 秒以上 | 隔幾分鐘再打開，要多花約 0.3 秒重新連線 |
