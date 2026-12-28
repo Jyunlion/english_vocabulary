@@ -130,7 +130,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
   function rate(word: StudiedWord, forgot: boolean) {
     const remembered = rememberedPath(word)
     if (remembered && forgot) saveLater(remembered, 'DELETE')
-    if (remembered && !forgot && !practice.missed.includes(word.id)) saveLater(remembered, 'PUT')
+    if (remembered && !forgot && !practice.isRepeat && !practice.missed.includes(word.id)) saveLater(remembered, 'PUT')
     const answerId = createUUID()
     const use = isUseClue(asked) ? asked : undefined
     const isFirstTry = use !== undefined && !practice.missed.includes(word.id)
@@ -156,7 +156,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     const step = steps.at(-1)
     const word = words.find(({ id }) => id === step?.wordId)
     const remembered = word && rememberedPath(word)
-    if (remembered && !step?.forgot && !step?.wasMissed) saveLater(remembered, 'DELETE')
+    if (remembered && !practice.isRepeat && !step?.forgot && !step?.wasMissed) saveLater(remembered, 'DELETE')
     if (step?.answerId) saveLater(answerPath(step.answerId), 'DELETE')
     if (step?.use && !step.wasMissed) uncountUseAnswer(step.use)
     if (step?.use && step.forgot && !step.wasMissed) forgetMissedUse(step.wordId, step.use)
@@ -234,9 +234,10 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
           isGuessing={isGuessing}
           clue={clue}
           canSchedule={words.length === 0 || (!areRelatedTerms && !areSaved && !areAffixes && !asksOnlyUse && !isGuessing)}
+          isRepeat={practice.isRepeat ?? false}
           isScheduled={practice.scheduled ?? false}
           onScheduled={() => markScheduled(chosen)}
-          onRepeat={(missed) => show({ ...startPractice(missed, clue), title, asks: practice.asks })}
+          onRepeat={(missed) => show({ ...startPractice(missed, clue), title, asks: practice.asks, isRepeat: true })}
         />
       )}
     </>

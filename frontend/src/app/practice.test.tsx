@@ -206,6 +206,14 @@ test('words that are not in the book are guessed from the parts that are known',
   expect(await screen.findByText(/3 個裡，一次就猜對 2 個/)).toBeInTheDocument()
   expect(await screen.findByText('到現在總共猜對 9 個沒背過的字。')).toBeInTheDocument()
   await waitFor(() => expect(changesSent().toSorted()).toEqual([`DELETE /api/beyond-words/${missed}/remembered`, ...words.filter(({ headword }) => headword !== missed).map(({ headword }) => `PUT /api/beyond-words/${headword}/remembered`)].toSorted()))
+  requests.length = 0
+  await userEvent.click(screen.getByRole('button', { name: '再練這 1 個' }))
+  await pastDoubleTap()
+  await userEvent.click(await screen.findByRole('button', { name: new RegExp(answerOf()) }))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(await screen.findByText('剛看過答案，這次猜對的不算，下次練習會再出現。')).toBeInTheDocument()
+  expect(changesSent()).toEqual([])
 })
 
 test('remembered related terms are saved and the others are asked again', async () => {
