@@ -46,8 +46,8 @@ test('a finish well after the plain count is explained', () => {
 
 test('the first round after a missed day explains why it is longer', () => {
   const missed = { ...base, reviewsDue: 25, reviewsInRound: 25, reviewedToday: 0, introducedToday: 0, days: [{ date: '2026-12-21', active: false }, { date: '2026-12-22', active: false }] }
-  expect(describeReturn(missed)).toMatch(/^沒來那幾天的複習/)
-  expect(describeReturn({ ...missed, days: [{ date: '2026-12-20', active: true }, ...missed.days] })).toMatch(/^昨天的複習/)
+  expect(describeReturn(missed)).toMatch(/^沒來那幾天沒做的複習/)
+  expect(describeReturn({ ...missed, days: [{ date: '2026-12-20', active: true }, ...missed.days] })).toMatch(/^昨天沒做的複習/)
   expect(describeReturn({ ...missed, reviewedToday: 1 })).toBeNull()
   expect(describeReturn({ ...missed, days: [{ date: '2026-12-21', active: true }, missed.days[1]] })).toBeNull()
   const backlog = { ...missed, reviewsDue: 40, learnedCount: 300, days: Array.from({ length: 14 }, (_, index) => ({ date: '', active: index < 8 })) }

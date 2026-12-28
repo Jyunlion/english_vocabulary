@@ -67,6 +67,7 @@ type Summary struct {
 	NewGoal            int           `json:"newGoal"`
 	IntroducedToday    int           `json:"introducedToday"`
 	KnownToday         int           `json:"knownToday"`
+	CarriedOverToday   int           `json:"carriedOverToday"`
 	ReviewedToday      int           `json:"reviewedToday"`
 	DueTomorrow        int           `json:"dueTomorrow"`
 	NewPerDay          int           `json:"newPerDay"`
@@ -463,6 +464,7 @@ func (p plan) summary(zone *time.Location) Summary {
 		NewGoal:          p.newGoal,
 		IntroducedToday:  p.counts.introduced,
 		KnownToday:       p.counts.known,
+		CarriedOverToday: p.counts.carriedOver,
 		ReviewedToday:    p.counts.reviewed,
 		NewPerDay:        p.settings.newPerDay,
 		ReviewsPerRound:  p.settings.reviewsPerRound,

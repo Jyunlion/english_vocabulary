@@ -420,7 +420,7 @@ func TestWordsNotYetRecalledTakeThePlaceOfNewWordsTheNextDay(t *testing.T) {
 		f.review(item.Word.ID, study.Forgot)
 		f.review(item.Word.ID, study.Recalled)
 	}
-	if got := f.summary(); got.ToRecall != 0 || got.NewInRound != 0 {
+	if got := f.summary(); got.ToRecall != 0 || got.NewInRound != 0 || got.CarriedOverToday != 7 {
 		t.Fatalf("new words came back after the recall: %+v", got)
 	}
 	if err := f.service.AddExtraWords(context.Background(), 5); err != nil {

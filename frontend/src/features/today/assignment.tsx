@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { Button } from '@/components/ui/button'
+import { describeDayStart } from '@/lib/kept-today'
 import { minutesFor } from '@/lib/pace'
 import { useEnterToOpen } from '@/lib/shortcuts'
 import { canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, describeReturn, inRound, reviewsTomorrow, stepsInRound, type Summary } from '@/lib/summary'
@@ -15,6 +16,7 @@ export function Assignment({ summary }: { summary: Summary }) {
   const comeback = describeReturn(summary)
   const started = summary.introducedToday + summary.reviewedToday > 0
   const recalledToday = summary.reviewedToday - summary.knownToday
+  const dayStart = describeDayStart(summary.days.at(-2)?.active === true)
   if (total === 0) {
     return (
       <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
@@ -23,6 +25,7 @@ export function Assignment({ summary }: { summary: Summary }) {
           {started && '可以休息了。'}
           {summary.dueTomorrow > 0 ? `明天要複習 ${reviewsTomorrow(summary)} 個單字。${describeLaterReviews(summary) ?? ''}` : `明天沒有要複習的單字。${summary.learnedCount > 0 ? askedAgainLater : ''}`}
         </p>
+        {dayStart && <p className="mt-3">{dayStart}</p>}
         {canLearnMore(summary) && (
           <div className="mt-7">
             <ExtraWordsButton summary={summary} onAdded={() => void navigate('/study')} />
@@ -37,6 +40,7 @@ export function Assignment({ summary }: { summary: Summary }) {
       <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
         <h1 className="text-3xl leading-snug font-bold sm:text-4xl">今天的一輪做完了</h1>
         <p className="mt-3 text-lg">{describeBacklog(summary)}</p>
+        {dayStart && <p className="mt-3">{dayStart}</p>}
         <Button asChild variant="outline" className="mt-7 h-14 w-full text-lg sm:w-56">
           <Link to="/study">再複習 {summary.reviewsInRound} 個</Link>
         </Button>
@@ -80,6 +84,7 @@ export function Assignment({ summary }: { summary: Summary }) {
       <p className="mt-3 text-lg">共 {stepsInRound(summary)} 步，大約 {minutesFor(stepsInRound(summary))} 分鐘，隨時可以離開，下次接著學。</p>
       <StartButton>{started ? '繼續' : '開始'}</StartButton>
       <div className="mt-6 space-y-3 empty:hidden">
+        {dayStart && <p>{dayStart}</p>}
         {summary.reviewsDue > summary.reviewsInRound && (
           <p>
             {summary.reviewsInRound > 0 ? '先複習最容易忘的。' : '複習今天做滿一輪了。'}
