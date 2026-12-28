@@ -8,7 +8,7 @@ import { savedIn, useSavedWords, waitingWords } from '@/features/book/saved-word
 import { LeaveLink } from '@/features/study/leave-link'
 import { affixQuestions, affixRound } from './affix-practice'
 import { useBeyondWords } from './beyond-words'
-import { allLearned, chosenWords, useLearned, useRelatedTerms } from './api'
+import { allLearned, chosenWords, firmKey, useLearned, useRelatedTerms } from './api'
 import { keptExam, learnedOnce, missedWordIds } from './exam'
 import { useExamWords } from './exam-api'
 import { readingPath, relatedTermsPath, sectionPath, type Clue } from './kept-practice'
@@ -19,7 +19,7 @@ import { PracticeRound } from './practice-round'
 import { useSyncedUses } from './synced-uses'
 import { relatedTermsOf } from './related-terms'
 
-const onlyClueOf: Record<string, Clue | undefined> = { 'near-synonyms': 'near-synonym', patterns: 'preposition', collocations: 'collocation', 'word-forms': 'word-form' }
+const onlyClueOf: Record<string, Clue | undefined> = { 'near-synonyms': 'near-synonym', patterns: 'preposition', collocations: 'collocation', 'word-forms': 'word-form', [firmKey]: 'parts' }
 
 type RoundPageProps<T> = { query: UseQueryResult<T, Error>; isReady?: boolean; leaveTo: string; children: (data: T) => ReactNode }
 

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"math/rand/v2"
 	"slices"
 	"strings"
 	"time"
@@ -21,6 +22,7 @@ const (
 	lookalikePairLimit  = 10
 	nearSynonymLimit    = 10
 	exerciseLimit       = 20
+	firmWordLimit       = 10
 	latelyDays          = 7
 )
 
@@ -48,6 +50,7 @@ type Learned struct {
 	Patterns        []WordProgress   `json:"patterns"`
 	WordForms       []WordProgress   `json:"wordForms"`
 	Collocations    []WordProgress   `json:"collocations"`
+	FirmWords       []WordProgress   `json:"firmWords"`
 	ForgottenLately []ForgottenWord  `json:"forgottenLately"`
 	ForgottenCount  int              `json:"forgottenLatelyCount"`
 	SectionsLately  []LearnedSection `json:"sectionsLately"`
@@ -77,7 +80,7 @@ type forgotten struct {
 func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	today := s.Today()
 	weekStart, recallStart := today.AddDate(0, 0, 1-latelyDays), today.AddDate(0, 0, 1-recallDays)
-	learned := Learned{Today: today.Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, ForgottenLately: []ForgottenWord{}, NearSynonyms: []WordProgress{}, Patterns: []WordProgress{}, WordForms: []WordProgress{}, Collocations: []WordProgress{}}
+	learned := Learned{Today: today.Format(time.DateOnly), Days: []LearnedDay{}, OftenForgotten: []ForgottenWord{}, ForgottenLately: []ForgottenWord{}, NearSynonyms: []WordProgress{}, Patterns: []WordProgress{}, WordForms: []WordProgress{}, Collocations: []WordProgress{}, FirmWords: []WordProgress{}}
 	var recent []introduced
 	var often, lately []forgotten
 	var standings standings
@@ -128,7 +131,7 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	own = pairsAmong(reviewed, own)
 	unpaired := slices.DeleteFunc(slices.Clone(reviewed), func(id int64) bool { return len(partnersOf(id, own)) > 0 })
 	var found [][2]int64
-	var nearSynonyms, withPatterns, withForms, withCollocations []int64
+	var nearSynonyms, withPatterns, withForms, withCollocations, firmWords []int64
 	among := func(target *[]int64, find func(context.Context, []int64, int) ([]int64, error), limit int) concurrent.Task {
 		return concurrent.Into(target, func(ctx context.Context) ([]int64, error) { return find(ctx, reviewed, limit) })
 	}
@@ -140,6 +143,9 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 		among(&withPatterns, s.book.WordsWithPatterns, exerciseLimit),
 		among(&withForms, s.book.WordsWithForms, exerciseLimit),
 		among(&withCollocations, s.book.WordsWithCollocations, exerciseLimit),
+		concurrent.Into(&firmWords, func(ctx context.Context) ([]int64, error) {
+			return s.book.WordsWithCollocations(ctx, firmWordsFor(today, cards), firmWordLimit)
+		}),
 	)
 	if err != nil {
 		return Learned{}, err
@@ -148,7 +154,7 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, pair := range pairs {
 		ids = append(ids, pair[:]...)
 	}
-	ids = slices.Concat(ids, nearSynonyms, withPatterns, withForms, withCollocations)
+	ids = slices.Concat(ids, nearSynonyms, withPatterns, withForms, withCollocations, firmWords)
 	words, err := s.book.Words(ctx, ids)
 	if err != nil {
 		return Learned{}, err
@@ -184,6 +190,9 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 	for _, id := range withCollocations {
 		learned.Collocations = append(learned.Collocations, progress[id])
 	}
+	for _, id := range firmWords {
+		learned.FirmWords = append(learned.FirmWords, progress[id])
+	}
 	learned.Upcoming = inRounds(learned.Upcoming, settings.reviewsPerRound)
 	return learned, nil
 }
@@ -216,6 +225,19 @@ func lookalikeWords(pairs [][2]int64, progress map[int64]WordProgress) []Lookali
 		}
 	}
 	return words
+}
+
+func firmWordsFor(today time.Time, cards map[int64]card) []int64 {
+	firm := []int64{}
+	for id, card := range cards {
+		if card.Stability >= firmStability && card.LastReviewedOn != nil {
+			firm = append(firm, id)
+		}
+	}
+	slices.Sort(firm)
+	day := uint64(today.Unix())
+	rand.New(rand.NewPCG(day, day)).Shuffle(len(firm), func(i, j int) { firm[i], firm[j] = firm[j], firm[i] })
+	return firm
 }
 
 func (s *Store) recentlyIntroduced(ctx context.Context, days int) ([]introduced, error) {

@@ -6,7 +6,7 @@ import { startedReading } from '@/features/book/reading-place'
 import { useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { affixRound } from '@/features/learned/affix-practice'
 import { useBeyondWords } from '@/features/learned/beyond-words'
-import { chosenWords, useLearned, useRelatedTerms } from '@/features/learned/api'
+import { chosenWords, firmKey, useLearned, useRelatedTerms } from '@/features/learned/api'
 import { canListen } from '@/features/learned/clips'
 import { examSize, isExamDue, keptExam } from '@/features/learned/exam'
 import { useExamResults } from '@/features/learned/exam-api'
@@ -35,7 +35,9 @@ const daysBetweenPlaylists = 3
 const daysBetweenFirstGuesses = 2
 const daysBetweenLetters = 2
 const daysBetweenGuesses = 5
-const sameWhenRepeated = [playlistPath, 'forgotten', 'word-forms', 'patterns', 'collocations', 'near-synonyms', listeningKey, mixedUsesKey, 'beyond']
+const daysBetweenFirm = 3
+const fewestFirm = 5
+const sameWhenRepeated = [playlistPath, 'forgotten', 'word-forms', 'patterns', 'collocations', 'near-synonyms', listeningKey, mixedUsesKey, 'beyond', firmKey]
 
 const offerSources = ['saved-words', 'related-terms', 'beyond-words', 'affixes', 'learned', 'exam-results', 'use-answers', 'readings']
 
@@ -64,7 +66,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
   const passage = missedPassage(readings.data ?? [], date)
   const episode = nextEpisode(readings.data ?? [])
   const letter = nextFromWork(readings.data ?? [], learnedThroughPage)
-  const { wordForms = [], patterns = [], collocations = [], nearSynonyms = [] } = learned.data ?? {}
+  const { wordForms = [], patterns = [], collocations = [], nearSynonyms = [], firmWords = [] } = learned.data ?? {}
   const terms = related.data ?? { related: [], waiting: 0 }
   const hasMoreTerms = terms.waiting > terms.related.length
   const hasStartedExam = keptExam()?.submitted === false
@@ -112,6 +114,9 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     to: '/practice/beyond',
   }
 
+  const isFirmFirst = Number(date.slice(-2)) % daysBetweenFirm === 1
+  const recalling = firmWords.length >= fewestFirm && { name: firmKey, lead: '看得懂的單字，要用的時候想得出來嗎？給你中文，換你想英文。', action: `想 ${firmWords.length} 個`, to: `/practice/${firmKey}` }
+
   const isPreparing = isPreparingExam({ date, targetDate })
   const isLetterDay = Number(date.slice(-2)) % daysBetweenLetters === 0
   const working = letter !== undefined && letter.id !== startedReading() && {
@@ -131,6 +136,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     hasStartedExam && { name: 'exam', lead: '小考還沒交卷。', action: '接著考', to: '/exam' },
     !isGuessingFirst && guessed === 0 && guessing,
     isPlayingFirst && playing,
+    isFirmFirst && recalling,
     isMixFirst && mixed,
     weakest !== undefined && weakestUse !== undefined && { ...weakestUse, lead: `「${weakest.name}」最近錯得最多，${weakest.total} 題第一次就對 ${weakest.right} 題。` },
     isPreparing && !isMixFirst && mixed,
@@ -138,6 +144,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     isPreparing && reading,
     savedCount > 0 && { name: 'saved', lead: wasPractised('saved') ? '自己收的單字，還沒記得的還有。' : '自己收的單字還沒練。', action: `練這 ${savedCount} 個`, to: '/practice/saved' },
     forgottenCount > 0 && { name: 'forgotten', lead: '有些單字在兩天以上忘過。', action: `練常忘的 ${forgottenCount} 個`, to: '/practice/forgotten' },
+    !isFirmFirst && recalling,
     isExamOffered && !hasStartedExam && { name: 'exam', lead: '想知道還記得多少？', action: `小考 ${examSize} 題`, to: '/exam' },
     !isGuessingFirst && guessed > 0 && guessing,
     !isPreparing && !isMixFirst && mixed,
