@@ -186,11 +186,17 @@ func TestAForgottenWordIsNoLongerKnown(t *testing.T) {
 	word := f.queue()[0].Word
 	f.markKnown(word.ID)
 	f.now = f.now.AddDate(0, 0, *f.standing(word.Headword).DueInDays)
+	confirms := func() bool {
+		return slices.ContainsFunc(f.queue(), func(item study.QueueItem) bool { return item.Word.ID == word.ID && item.ConfirmsKnown })
+	}
+	if !confirms() {
+		t.Fatal("the first check of a known word is not told apart")
+	}
 	reviewID := uuid.New()
 	if _, err := f.service.Review(context.Background(), word.ID, reviewID, study.Forgot); err != nil {
 		t.Fatal(err)
 	}
-	if got := f.standing(word.Headword); got.Known || f.summary().KnownCount != 0 {
+	if got := f.standing(word.Headword); got.Known || f.summary().KnownCount != 0 || confirms() {
 		t.Fatalf("got %+v", got)
 	}
 	if err := f.service.UndoReview(context.Background(), word.ID, reviewID); err != nil {

@@ -546,3 +546,14 @@ test('a word asked again before the server answers offers the same two choices a
   expect(await screen.findByRole('button', { name: /想起來了/ })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /很熟/ })).not.toBeInTheDocument()
 })
+
+test('the first check of a word said to be known says so until it is forgotten', async () => {
+  const known = { mode: 'review', word, section, confirmsKnown: true, next: { recalled: 40, easy: 60 } }
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [known], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
+  replies['PUT /api/words/7/reviews'] = [reviewed]
+  open('/study')
+  expect(await screen.findByText('你說過這個早就會了，確認一次。')).toBeInTheDocument()
+  await userEvent.keyboard(' 1')
+  await waitFor(() => expect(screen.queryByText('你說過這個早就會了，確認一次。')).not.toBeInTheDocument())
+  expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
+})

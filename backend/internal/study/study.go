@@ -121,6 +121,7 @@ type QueueItem struct {
 	LearnedOnPage int           `json:"learnedOnPage"`
 	MissedToday   int           `json:"missedToday"`
 	DaysForgotten int           `json:"daysForgotten"`
+	ConfirmsKnown bool          `json:"confirmsKnown,omitempty"`
 }
 
 type Introduction struct {
@@ -529,8 +530,10 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 	var before map[int64]learnedBefore
 	var misses, daysForgotten, reviewDays map[int64]int
 	var learnedThrough int
+	var known map[int64]bool
 	err = concurrent.Run(ctx,
 		concurrent.IntoWith(&words, s.book.Words, ids),
+		concurrent.Into(&known, s.store.knownWordIDs),
 		concurrent.Into(&affixes, s.book.Affixes),
 		concurrent.Into(&before, s.store.learnedBefore),
 		concurrent.IntoWith(&misses, s.store.missesOn, p.today),
@@ -556,8 +559,8 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 		word.MixUps = mixUpsMet(word, p.cards)
 		word.Story = storyInTurn(word, learnedThrough, reviewDays[word.ID])
 		section := sections[word.SectionID]
-		item := QueueItem{Mode: "review", Word: word, Section: section, MissedToday: misses[word.ID], DaysForgotten: daysForgotten[word.ID], Next: p.cards[word.ID].nextReview(p.today)}
-		if _, known := p.cards[word.ID]; !known {
+		item := QueueItem{Mode: "review", Word: word, Section: section, MissedToday: misses[word.ID], DaysForgotten: daysForgotten[word.ID], Next: p.cards[word.ID].nextReview(p.today), ConfirmsKnown: known[word.ID] && reviewDays[word.ID] == 1}
+		if _, isIntroduced := p.cards[word.ID]; !isIntroduced {
 			item.Mode = "learn"
 			if section.Part != book.AlphabeticalPart && word.ID == section.WordIDs[0] {
 				item.Introduction = &Introduction{Translation: translations[section.Affix], WordCount: len(section.WordIDs)}

@@ -3,7 +3,7 @@ import type { Section, Word } from '@/lib/book'
 export type Rating = 'forgot' | 'recalled' | 'easy'
 export type NextReview = { recalled: number; easy: number }
 export type Introduction = { translation: string; wordCount: number }
-export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section; next: NextReview | null; introduction?: Introduction | null; learnedOnPage?: number; missedToday?: number; daysForgotten?: number; awaiting?: string }
+export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section; next: NextReview | null; introduction?: Introduction | null; learnedOnPage?: number; missedToday?: number; daysForgotten?: number; confirmsKnown?: boolean; awaiting?: string }
 
 export type Queue = { date: string; items: QueueItem[]; learnedToday: number; repeatedToday?: number; recalledToday: number; spare: QueueItem[]; knownToday: number }
 export type Session = { pending: QueueItem[]; learned: number; recalled: number; spare: QueueItem[]; known: number; repeated?: number }
@@ -46,7 +46,7 @@ export function afterRating(session: Session, rating: Rating, reviewPath: string
   const [current, ...rest] = session.pending
   if (current.learnedOnPage) return afterRating({ ...session, pending: [{ ...current, learnedOnPage: 0 }, ...rest], repeated: (session.repeated ?? 0) + 1 }, rating, reviewPath)
   if (rating === 'forgot' && isLastTry(current)) return { ...session, pending: rest }
-  if (rating === 'forgot') return { ...session, pending: [...rest, { ...current, next: null, introduction: null, learnedOnPage: 0, missedToday: (current.missedToday ?? 0) + 1, awaiting: reviewPath }] }
+  if (rating === 'forgot') return { ...session, pending: [...rest, { ...current, next: null, introduction: null, learnedOnPage: 0, confirmsKnown: false, missedToday: (current.missedToday ?? 0) + 1, awaiting: reviewPath }] }
   return { ...session, pending: rest, recalled: session.recalled + 1 }
 }
 
