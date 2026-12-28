@@ -75,7 +75,7 @@ function ContentImport({ wordCount, audio, last }: ContentImportProps) {
                 目前有 {describeContent(wordCount, tracks.length, last?.glossCount ?? 0)}。
                 {last?.importedAt && !last.unfinished && <span className="block text-base text-muted-foreground">單字檔上次在 {importDay.format(new Date(last.importedAt))} 匯入。</span>}
               </p>
-              <Uploader tracks={tracks} isFirstImport={wordCount === 0} isUnfinished={last?.unfinished === true} />
+              <Uploader tracks={tracks} isFirstImport={wordCount === 0} isUnfinished={last?.unfinished === true} importedAt={last?.importedAt} />
             </>
           )}
         </QueryState>
@@ -84,11 +84,12 @@ function ContentImport({ wordCount, audio, last }: ContentImportProps) {
   )
 }
 
-type UploaderProps = { tracks: AudioTrack[]; isFirstImport: boolean; isUnfinished: boolean }
+type UploaderProps = { tracks: AudioTrack[]; isFirstImport: boolean; isUnfinished: boolean; importedAt?: string | null }
 
-function Uploader({ tracks, isFirstImport, isUnfinished }: UploaderProps) {
+function Uploader({ tracks, isFirstImport, isUnfinished, importedAt }: UploaderProps) {
   const queryClient = useQueryClient()
   const picker = useRef<HTMLInputElement>(null)
+  const result = useRef<HTMLElement>(null)
   const leaving = useRef(new AbortController())
   const [run, setRun] = useState<Run | null>(null)
   const [opening, setOpening] = useState(false)
@@ -100,6 +101,11 @@ function Uploader({ tracks, isFirstImport, isUnfinished }: UploaderProps) {
     leaving.current = controller
     return () => controller.abort()
   }, [])
+
+  const ending = run?.ending
+  useEffect(() => {
+    if (ending) result.current?.scrollIntoView({ block: ending === 'waiting' ? 'nearest' : 'start' })
+  }, [ending, importedAt])
 
   useEffect(() => {
     if (!uploading) return
@@ -180,7 +186,7 @@ function Uploader({ tracks, isFirstImport, isUnfinished }: UploaderProps) {
         {opening ? '讀取中' : uploading ? '上傳中' : '選擇檔案'}
       </Button>
       {run && (
-        <section className="mt-8" aria-label="上傳結果">
+        <section ref={result} className="mt-8 scroll-my-6" aria-label="上傳結果">
           <progress className="book-progress" aria-label="上傳進度" max={Math.max(run.total, 1)} value={run.finished} />
           <p role="status" className="mt-3">
             {uploading ? `已處理 ${run.finished} 個，共 ${run.total} 個。請先不要離開這個畫面。` : describe(run)}
