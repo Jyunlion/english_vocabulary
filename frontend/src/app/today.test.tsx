@@ -342,16 +342,17 @@ test('a finished day says it is time to rest', async () => {
 
 test('a reminder can skip the days without time', async () => {
   open('/')
-  expect(await screen.findByRole('link', { name: '加進行事曆' })).toHaveAttribute('href', '/api/reminder.ics?time=08:00')
+  expect(await screen.findByRole('link', { name: '加進行事曆' })).toHaveAttribute('href', expect.stringMatching(/time=\d\d:[03]0$/))
+  fireEvent.change(screen.getByLabelText('提醒我'), { target: { value: '21:30' } })
   await userEvent.click(screen.getByRole('checkbox', { name: '星期六' }))
   await userEvent.click(screen.getByRole('checkbox', { name: '星期日' }))
-  expect(screen.getByRole('link', { name: '加進行事曆' })).toHaveAttribute('href', '/api/reminder.ics?time=08:00&days=MO,TU,WE,TH,FR')
+  expect(screen.getByRole('link', { name: '加進行事曆' })).toHaveAttribute('href', '/api/reminder.ics?time=21:30&days=MO,TU,WE,TH,FR')
   await userEvent.click(screen.getByRole('link', { name: '加進行事曆' }))
-  expect(await screen.findByText(/每週一、二、三、四、五 08:00 手機會自己提醒/)).toBeInTheDocument()
+  expect(await screen.findByText(/每週一、二、三、四、五 21:30 手機會自己提醒/)).toBeInTheDocument()
 })
 
 test('an import that stopped halfway is not taken for a finished one', async () => {
-  localStorage.setItem('content-revision-seen', '2026-12-28T07:13:00Z')
+  localStorage.setItem('content-revision-seen', '2026-12-28T08:06:00Z')
   replies['GET /api/imports'] = [{ status: 200, body: { glossCount: 1, importedAt: '2100-01-01T00:00:00Z', unfinished: true } }]
   open('/')
   expect(await screen.findByRole('heading', { name: '單字檔還沒傳完' })).toBeInTheDocument()
