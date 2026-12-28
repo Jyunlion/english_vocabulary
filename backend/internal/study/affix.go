@@ -44,7 +44,7 @@ func (s *Service) Affixes(ctx context.Context) ([]ListedAffix, error) {
 			if item.SectionID == nil {
 				item.SectionID = &section.ID
 			}
-			item.Learned = item.Learned || section.LearnedCount > 0
+			item.Learned = item.Learned || section.IsTaught
 			item.TimesForgotten += forgotten[section.ID]
 		}
 		known, isRemembered := remembered[affixTermPrefix+affix.Affix]
