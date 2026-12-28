@@ -67,6 +67,7 @@ export function ReadingLists() {
           note={note}
           readings={title === serialTitle ? shownEpisodes(stories) : stories}
           total={stories.length}
+          marksReady={(summary?.notIntroduced ?? 0) > 0}
           learnedThroughPage={summary?.learnedThroughPage ?? (title === serialTitle ? 0 : undefined)}
         />
       ))}
@@ -84,9 +85,9 @@ export function ReadingLists() {
 
 const longListSize = 10
 
-type ReadingListProps = { title: string; note?: string; readings: ReadingTitle[]; total?: number; learnedThroughPage?: number }
+type ReadingListProps = { title: string; note?: string; readings: ReadingTitle[]; total?: number; marksReady?: boolean; learnedThroughPage?: number }
 
-function ReadingList({ title, note, readings, total = readings.length, learnedThroughPage = Infinity }: ReadingListProps) {
+function ReadingList({ title, note, readings, total = readings.length, marksReady = false, learnedThroughPage = Infinity }: ReadingListProps) {
   if (readings.length === 0) return null
   const finished = readings.filter((reading) => reading.finished)
   const foldsFinished = readings.length > longListSize && finished.length > 0
@@ -131,7 +132,7 @@ function ReadingList({ title, note, readings, total = readings.length, learnedTh
       <ul className="mb-4 ml-4 border-t">
         {listed.map((reading) => (
           <li key={reading.id} className="border-b last:border-b-0">
-            <ReadingLink reading={reading} learnedThroughPage={learnedThroughPage} />
+            <ReadingLink reading={reading} learnedThroughPage={learnedThroughPage} marksReady={marksReady} />
           </li>
         ))}
       </ul>
@@ -140,7 +141,7 @@ function ReadingList({ title, note, readings, total = readings.length, learnedTh
   )
 }
 
-export function ReadingLink({ reading, learnedThroughPage = Infinity }: { reading: ReadingTitle; learnedThroughPage?: number }) {
+export function ReadingLink({ reading, learnedThroughPage = Infinity, marksReady = false }: { reading: ReadingTitle; learnedThroughPage?: number; marksReady?: boolean }) {
   const { id, title, translation, page, finished, gapsRight = null, wordsLeft = 0 } = reading
   const exercises = exercisesIn(reading)
   if (isEpisode(reading) && !finished && page > learnedThroughPage) {
@@ -163,7 +164,7 @@ export function ReadingLink({ reading, learnedThroughPage = Infinity }: { readin
       {finished && <span className="block text-muted-foreground">讀過了</span>}
       {exercises && <span className="block text-muted-foreground">{gapsRight === null ? `有${exercises}` : `${exercises}，第一次對 ${gapsRight} 格`}</span>}
       {!finished && savedPlace(id) > 0 && <span className="block text-muted-foreground">讀到一半</span>}
-      {!finished && learnedThroughPage < Infinity && page <= learnedThroughPage && <span className="block font-bold">單字都學過了，現在就能讀</span>}
+      {!finished && marksReady && page <= learnedThroughPage && <span className="block font-bold">單字都學過了，現在就能讀</span>}
       {!finished && page > learnedThroughPage && (
         <span className="block text-muted-foreground">有些單字還沒學，學完第 {page} 頁再讀比較輕鬆</span>
       )}

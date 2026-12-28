@@ -202,7 +202,7 @@ export function describeCatchingUp(summary: Summary) {
   if (daysToCatchUp === undefined) return '其他的之後幾天會輪到，不用一次補完。'
   const advice = canDoMoreReviews(summary) ? '，想快一點可以把每輪複習調多' : ''
   if (daysToCatchUp >= farthestProjectedDay) return `其他的之後會輪到；照現在的個數，等著複習的會一直有${advice}。`
-  if (finished && daysToCatchUp > 0 && daysToCatchUp <= fewDays) return `其他的之後會輪到，不用一次補完，每天做一輪，大約 ${daysToCatchUp} 天後就不會再積著。`
+  if (finished && daysToCatchUp > 0 && daysToCatchUp <= fewDays) return `其他的之後會輪到，不用一次補完。每天還有新到期的，照每天一輪，大約 ${daysToCatchUp} 天後就不會再積著。`
   if (daysToCatchUp <= fewDays) return '其他的之後會輪到，不用一次補完，每天做一輪就跟得上。'
   return `其他的之後會輪到，不用一次補完；每天做一輪的話，大約 ${roughly(daysToCatchUp)}補完${daysToCatchUp >= longBacklogDays ? advice : ''}。`
 }

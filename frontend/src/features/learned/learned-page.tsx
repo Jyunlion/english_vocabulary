@@ -120,7 +120,7 @@ export function LearnedPage() {
                 </MoreKinds>
                 <h2 className="mt-10 border-b pb-3 text-xl font-bold">照學的日子</h2>
                 {days.map(({ date, words }, index) => (
-                  <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date} hasSound={canListen(words)}>
+                  <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0 && summary?.notIntroduced !== 0} practice={date} hasSound={canListen(words)}>
                     {words.map((word) => (
                       <WordItem key={word.id} word={word} player={player} />
                     ))}
