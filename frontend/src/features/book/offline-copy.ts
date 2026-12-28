@@ -52,6 +52,10 @@ export async function everyWord(isEnough: (words: StudiedWord[]) => boolean): Pr
   return (await withFallback(renewOfflineCopy(), saved)).words
 }
 
+export async function offlineWords() {
+  return (await savedCopy<OfflineCopy>(path))?.words
+}
+
 export async function offlineReading(id: string) {
   const copy = await savedCopy<OfflineCopy>(path)
   return copy?.readings.find((reading) => String(reading.id) === id)
