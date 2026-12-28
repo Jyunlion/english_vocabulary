@@ -4,15 +4,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 )
 
 type Paragraph struct {
-	Text        string   `json:"text"`
-	Translation string   `json:"translation"`
-	Focus       []string `json:"focus"`
+	Text        string            `json:"text"`
+	Translation string            `json:"translation"`
+	Focus       []string          `json:"focus"`
+	Senses      map[string]string `json:"senses,omitempty"`
 }
 
 type ReadingTitle struct {
@@ -71,6 +73,9 @@ func (r ImportReading) validate() error {
 		if err := validateText(paragraph.Text, paragraph.Translation, paragraph.Focus); err != nil {
 			return err
 		}
+		if err := validateSenses(paragraph); err != nil {
+			return err
+		}
 	}
 	for i, question := range r.Questions {
 		if err := question.validate(len(r.Paragraphs)); err != nil {
@@ -78,6 +83,15 @@ func (r ImportReading) validate() error {
 		}
 	}
 	return validateGaps(r.Gaps, r.Paragraphs)
+}
+
+func validateSenses(paragraph Paragraph) error {
+	for word, sense := range paragraph.Senses {
+		if sense == "" || !strings.Contains(strings.ToLower(paragraph.Text), word) {
+			return fmt.Errorf("sense %q of %q does not fit the text", sense, word)
+		}
+	}
+	return nil
 }
 
 func importReadings(ctx context.Context, tx pgx.Tx, readings []ImportReading) error {
