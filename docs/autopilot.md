@@ -1,10 +1,10 @@
 # 自主開發紀錄
 
-- 狀態：已結束（第六次，2026-12-28 14:05 到 17:30；沒有值得再做的項目，自己收尾）；PR 276 為止的功能已上線，PR 283 到 298 只在 develop
+- 狀態：執行中（擁有者 2026-12-28 14:05 說「開始自主開發」，第六次；17:24 誤判沒事可做而收尾，擁有者 17:25 要求繼續）；PR 276 為止的功能已上線，之後的只在 develop
 - 優先方向：每天用手機打開（擁有者 2026-12-22 提出）
 
 ## 排程
-- 自動繼續：無（結束時已刪除）
+- 自動繼續：英文字彙：自動繼續開發（`trig_01LpCLG4fK6zhSaBuZeoKthB`，每 2 小時）
 - 每週研究：英文字彙：每週研究（`trig_01DsVnqLj9s6gWg35JBB943M`，每週六 14:51，台北時間）
 
 ## 產品願景
@@ -20,13 +20,17 @@
 - 維運與品質：備份、安全、測試、文件
 
 ## 需求清單
-#1 到 #624 都已結案（#585 到 #624 見第 69 到 75 輪試用與 PR 283 到 298），目前沒有還沒做的。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
+#1 到 #624 都已結案（#585 到 #624 見第 69 到 75 輪試用與 PR 283 到 298），下表只列還沒做的。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
 - [#1 到 #239](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#需求清單)
 - [#240 到 #287](https://github.com/Jyunlion/english_vocabulary/blob/31c824c2755842c81878a41229669c5a1b6a6d6f/docs/autopilot.md#需求清單)（#281、#285 到 #287 在 [PR 156](https://github.com/Jyunlion/english_vocabulary/pull/156) 完成）
 - [#288 到 #457](https://github.com/Jyunlion/english_vocabulary/blob/a37c523/docs/autopilot.md#需求清單)
 - [#458 到 #545](https://github.com/Jyunlion/english_vocabulary/blob/6898d3d/docs/autopilot.md#需求清單)
 - [#546 到 #584](https://github.com/Jyunlion/english_vocabulary/blob/4c23e8ea45f8d31b19e6b31ab8546b5f7fb9b67d/docs/autopilot.md#需求清單)
+
+| # | 類別 | 類型 | 需求 | 價值 | 成本 | 狀態 | PR |
+|---|------|------|------|------|------|------|----|
+| 625 | 書的內容 | 內容 | 身為準備考試的人，我要常用的單字都有常見搭配可以練，不只知道中文意思 | 高 | 高 | 進行中 | `feat/more-collocations` |
 
 ### 評估後不做的
 再想到同樣的點子時，先看當時的理由。
@@ -95,7 +99,7 @@
 - 無
 
 ## 執行摘要
-2026-12-28 的現況：第六次自主開發已停止。PR 283 到 298 都已合併進 develop、自動檢查通過，等擁有者說「上線」。
+2026-12-28 17:24 的現況：PR 283 到 298 都已合併進 develop、自動檢查通過，等擁有者說「上線」。
 
 這一次改了什麼：
 - **早就會的單字**：「全書」多一頁「挑出早就會的」，一次勾掉，沒有網路也能用。勾起來的不再排進新單字，兩個星期後起每天最多問 10 個確認；答錯就照一般單字複習。
