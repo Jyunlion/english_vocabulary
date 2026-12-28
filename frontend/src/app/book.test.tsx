@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { section, word, noRelatedTerms, replies, requests, changesSent, open } from './app-test-kit'
@@ -37,6 +37,18 @@ test('searching for a common word outside the book shows what it means', async (
   expect(screen.queryByText('refillable')).not.toBeInTheDocument()
   await userEvent.click(await screen.findByRole('button', { name: '加入練習' }))
   await waitFor(() => expect(requests.find(({ key }) => key === 'PUT /api/saved-words/lamp')?.body).toEqual({ meaning: '燈', sentence: '', focus: '' }))
+})
+
+test('searching for a form of a word in the book also shows what the form itself means', async () => {
+  const found = [{ ...word, status: 'new', known: false, dueInDays: null, affix: 're-' }]
+  replies['GET /api/glosses'] = [{ status: 200, body: { glosses: { refillables: '補充包', refillable: '可補充的' } } }]
+  replies['GET /api/words?q=refillables'] = [{ status: 200, body: { words: found, similar: false } }]
+  replies['GET /api/words?q=refillable'] = [{ status: 200, body: { words: found, similar: false } }]
+  open('/book?q=refillables')
+  expect(await screen.findByText('「refillables」一般的意思是：補充包。找到 1 個單字。')).toBeInTheDocument()
+  cleanup()
+  open('/book?q=refillable')
+  expect(await screen.findByText('找到 1 個單字。')).toBeInTheDocument()
 })
 
 test('a misspelt common word leads to the right spelling', async () => {
