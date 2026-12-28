@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { allMeanings, groupRelated, shortMeaning, splitTrailingMarks, withoutRepeats, withoutSpellings } from './book'
+import { allMeanings, groupRelated, shortMeaning, splitTrailingMarks, withoutRepeats, withoutSpellings, splitByMarks } from './book'
 
 test('meanings of the same related term are shown together', () => {
   const groups = groupRelated([
@@ -35,4 +35,16 @@ test('a meaning given in two chapters is shown once', () => {
 
 test('a meaning shared by several senses is said once', () => {
   expect(allMeanings([{ meaning: '遇見；碰到' }, { meaning: '碰到' }])).toBe('遇見；碰到')
+})
+
+test('phrases the book underlines are split from the rest of the sentence', () => {
+  const pieces = splitByMarks({ text: 'Please tie the lantern to a pole.', focus: ['tie'], underlines: [{ start: 7, end: 10 }, { start: 23, end: 32 }] })
+  expect(pieces).toEqual([
+    { text: 'Please ', isFocus: false, isUnderlined: false },
+    { text: 'tie', isFocus: true, isUnderlined: true },
+    { text: ' the lantern ', isFocus: false, isUnderlined: false },
+    { text: 'to a pole', isFocus: false, isUnderlined: true },
+    { text: '.', isFocus: false, isUnderlined: false },
+  ])
+  expect(splitByMarks({ text: 'A lantern.', focus: ['lantern'] }).map(({ text }) => text)).toEqual(['A ', 'lantern', '.'])
 })
