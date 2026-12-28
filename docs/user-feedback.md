@@ -235,15 +235,15 @@
 
 | # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
 |---|------|------|---------|--------|------|----------|
-| 1 | 卡住 | 匯入與備份 | 傳完不知道有沒有成功，「傳好了」在畫面外面 | 嚴重 | 採納：自動捲到結果 | #641 |
-| 2 | 錯誤 | 連載小說 | 寫「用到書本第 5 頁以前的單字」，單字卡卻寫別頁 | 輕微 | 採納：小說不寫頁數 | #643 |
-| 3 | 錯誤 | 連載小說 | disclose 是書裡的單字，卻沒有底線 | 輕微 | 採納：全部短文檢查，補 80 處 | #643 |
-| 4 | 錯誤 | 段落填空 | 空格前是 An，只有一個選項是母音開頭 | 輕微 | 採納：寫成 a(n) | #643 |
-| 5 | 困惑 | 選搭配 | nonprofit 選 operation、premature 選 birth 也說得通 | 輕微 | 採納：換選項 | #643 |
-| 6 | 困惑 | 選介系詞 | distant 的說明和單字卡的拆解不一樣 | 輕微 | 採納 | #643 |
-| 7 | 困惑 | 今天 | 「換一種練習」以為會換題目，其實是換建議 | 輕微 | 採納：改叫「推薦別的」 | #642 |
-| 8 | 想要 | 混著考 | 隔兩天又出一字不差的句子，靠印象就答對 | 輕微 | 採納：兩個句子輪著問 | #642 |
-| 9 | 想要 | 更新說明 | 沒寫段落填空要去哪裡做 | 輕微 | 採納 | #641 |
+| 1 | 卡住 | 匯入與備份 | 傳完不知道有沒有成功，「傳好了」在畫面外面 | 嚴重 | 採納：自動捲到結果 | #641，[PR 308](https://github.com/Jyunlion/english_vocabulary/pull/308) |
+| 2 | 錯誤 | 連載小說 | 寫「用到書本第 5 頁以前的單字」，單字卡卻寫別頁 | 輕微 | 採納：小說不寫頁數 | #643，[PR 308](https://github.com/Jyunlion/english_vocabulary/pull/308) |
+| 3 | 錯誤 | 連載小說 | disclose 是書裡的單字，卻沒有底線 | 輕微 | 採納：全部短文檢查，補 80 處 | #643，[PR 308](https://github.com/Jyunlion/english_vocabulary/pull/308) |
+| 4 | 錯誤 | 段落填空 | 空格前是 An，只有一個選項是母音開頭 | 輕微 | 採納：寫成 a(n) | #643，[PR 308](https://github.com/Jyunlion/english_vocabulary/pull/308) |
+| 5 | 困惑 | 選搭配 | nonprofit 選 operation、premature 選 birth 也說得通 | 輕微 | 採納：換選項 | #643，[PR 308](https://github.com/Jyunlion/english_vocabulary/pull/308) |
+| 6 | 困惑 | 選介系詞 | distant 的說明和單字卡的拆解不一樣 | 輕微 | 採納 | #643，[PR 308](https://github.com/Jyunlion/english_vocabulary/pull/308) |
+| 7 | 困惑 | 今天 | 「換一種練習」以為會換題目，其實是換建議 | 輕微 | 採納：改叫「推薦別的」 | #642，[PR 308](https://github.com/Jyunlion/english_vocabulary/pull/308) |
+| 8 | 想要 | 混著考 | 隔兩天又出一字不差的句子，靠印象就答對 | 輕微 | 採納：兩個句子輪著問 | #642，[PR 308](https://github.com/Jyunlion/english_vocabulary/pull/308) |
+| 9 | 想要 | 更新說明 | 沒寫段落填空要去哪裡做 | 輕微 | 採納 | #641，[PR 308](https://github.com/Jyunlion/english_vocabulary/pull/308) |
 | 10 | 喜歡 | 斷網、中途關掉 | 都接得上，更新後紀錄也沒有少 | | | |
 | 11 | 喜歡 | 隔一天沒來 | 回來時沒有責備 | | | |
 
