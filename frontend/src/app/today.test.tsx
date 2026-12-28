@@ -349,7 +349,7 @@ test('a reminder can skip the days without time', async () => {
 })
 
 test('an import that stopped halfway is not taken for a finished one', async () => {
-  localStorage.setItem('content-revision-seen', '2026-12-26T04:01:00Z')
+  localStorage.setItem('content-revision-seen', '2026-12-28T07:13:00Z')
   replies['GET /api/imports'] = [{ status: 200, body: { glossCount: 1, importedAt: '2100-01-01T00:00:00Z', unfinished: true } }]
   open('/')
   expect(await screen.findByRole('heading', { name: '單字檔還沒傳完' })).toBeInTheDocument()

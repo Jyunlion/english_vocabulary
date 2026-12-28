@@ -4,8 +4,8 @@ import { api } from '@/lib/api'
 
 export type LastImport = { glossCount: number; importedAt: string | null; unfinished?: boolean }
 
-const contentRevisedAt = '2026-12-26T04:01:00Z'
-export const contentNews = ['連載小說《第九個房間》，共 77 集，一路陪到書的最後一個單字', '單字卡多一句說明，講拆開的部分怎麼變成這個意思', '多 25 篇簡單短文，學到哪裡都有得讀', '更多閱讀測驗、段落填空、介系詞、搭配和意思相近的題目', '點短文裡的字，看到的意思更完整', '改正書裡 45 句例句的翻譯，或加上說明']
+const contentRevisedAt = '2026-12-28T07:13:00Z'
+export const contentNews = ['再 244 個單字有一句說明，講拆開的部分怎麼變成這個意思，前面幾章補得最多']
 const storageKey = 'content-revision-seen'
 
 function rememberSeen() {
