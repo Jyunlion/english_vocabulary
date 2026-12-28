@@ -43,6 +43,14 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await page.getByLabel('每天新單字').selectOption('5')
   await expect(page.getByRole('heading', { name: '學 5 個新單字' })).toBeVisible()
 
+  await page.getByRole('link', { name: '挑出早就會的' }).click()
+  await page.getByRole('checkbox').first().check()
+  await expect(page.getByRole('status')).toHaveText('挑出 1 個')
+  await page.getByRole('checkbox').first().uncheck()
+  await expect(page.getByRole('status')).toBeEmpty()
+  await page.getByRole('link', { name: '今天' }).click()
+  await expect(page.getByRole('heading', { name: '學 5 個新單字' })).toBeVisible()
+
   await page.getByRole('link', { name: '開始' }).click()
   await page.getByRole('button', { name: '播放發音' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-heard', /^0\.75/)
