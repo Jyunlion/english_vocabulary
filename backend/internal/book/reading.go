@@ -16,6 +16,11 @@ type Paragraph struct {
 	Senses      Senses   `json:"senses,omitempty"`
 }
 
+type ReadParagraph struct {
+	Paragraph
+	Slips []Slip `json:"slips,omitempty"`
+}
+
 type ReadingTitle struct {
 	ID            int64  `json:"id"`
 	Title         string `json:"title"`
@@ -47,6 +52,7 @@ type Reading struct {
 	Paragraphs []Paragraph `json:"paragraphs"`
 	Questions  []Question  `json:"questions"`
 	Gaps       []Gap       `json:"gaps"`
+	Slips      []Slip      `json:"slips,omitempty"`
 }
 
 type ReadingWithWords struct {
@@ -166,6 +172,7 @@ func (s *Store) Reading(ctx context.Context, id int64) (Reading, error) {
 			return Reading{}, err
 		}
 		markBookWords(reading.Paragraphs, headwords)
+		reading.Slips = slipsIn(reading.Paragraphs)
 	}
 	return reading, nil
 }
@@ -278,6 +285,7 @@ func (s *Store) ReadingsWithWords(ctx context.Context) ([]ReadingWithWords, erro
 		reading.Opening = ""
 		if reading.Own {
 			markBookWords(reading.Paragraphs, headwords)
+			reading.Slips = slipsIn(reading.Paragraphs)
 		}
 		return ReadingWithWords{Reading: reading, WordIDs: headwords.wordIDs(reading)}, err
 	})

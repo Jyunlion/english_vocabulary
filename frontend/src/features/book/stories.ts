@@ -2,7 +2,7 @@ import type { Word } from '@/lib/book'
 import { keep, kept } from '@/lib/kept-today'
 import type { Summary } from '@/lib/summary'
 import { isPreparingExam } from '@/lib/target-date'
-import type { ReadingTitle } from './api'
+import type { ReadingTitle, StoryPassage } from './api'
 
 const storageKey = 'passed-stories'
 
@@ -150,6 +150,17 @@ export function storiesNamed(readings: ReadingTitle[], text: string) {
   const typed = text.trim().toLowerCase()
   if (typed.length < 2) return []
   return readings.filter((story) => story.finished || !isEpisode(story)).filter(({ title, translation }) => title.toLowerCase().includes(typed) || translation.includes(typed))
+}
+
+export function rankedPassages(passages: StoryPassage[], readings: ReadingTitle[], learnedThroughPage: number) {
+  const byID = new Map(readings.map((story) => [story.id, story]))
+  const rank = (story: ReadingTitle) => (story.own ? 0 : isFromWork(story) && !isDialogue(story) ? 1 : 2) + (story.own || story.page <= learnedThroughPage ? 0 : 3)
+  return passages
+    .flatMap((passage) => {
+      const story = byID.get(passage.readingId)
+      return story && (story.finished || !isEpisode(story)) ? [{ ...passage, story }] : []
+    })
+    .toSorted((a, b) => rank(a.story) - rank(b.story) || a.story.page - b.story.page)
 }
 
 export const daysBeforeRedoing = 3

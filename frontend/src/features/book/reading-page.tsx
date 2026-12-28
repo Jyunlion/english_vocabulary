@@ -19,7 +19,7 @@ import { translateURL } from '@/lib/translate'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { DeleteArticle } from './delete-article'
-import { fromLearned, fromQuestions, fromReading, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type StudiedWord } from './api'
+import { fromLearned, fromQuestions, fromReading, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type Slip, type StudiedWord } from './api'
 import { rememberStarted, savedPlace, savePlace } from './reading-place'
 import { ForgottenWords } from './forgotten-words'
 import { AwaitedEpisode } from './awaited-episode'
@@ -70,7 +70,7 @@ export function ReadingPage() {
 }
 
 function Article({ reading, focus, resumes = false }: { reading: Reading; focus?: string; resumes?: boolean }) {
-  const { id, title, translation, page, extra, own, finished, paragraphs } = reading
+  const { id, title, translation, page, extra, own, finished, paragraphs, slips = [] } = reading
   const glosses = useGlosses()
   const { learnedCount, notLearned } = useOwnArticleWords(reading)
   const hasGlosses = glosses !== noGlosses
@@ -136,6 +136,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
       <p className="mt-2 text-muted-foreground">{hasBookWords(reading) ? `${origin}點有底線的單字看意思，再展開有完整的說明。` : '這篇沒有用到書裡的單字，所以沒有底線。'}{hasGlosses && (own ? '其他的字也可以點，常用的字會有簡單的意思。' : '其他的字也可以點，看簡單的意思。')}</p>
       {learnedCount > 0 && <p className="mt-2 text-lg">這篇有 {learnedCount} 個你學過的單字{notLearned.size > 0 && '，虛線的還沒學到'}。</p>}
       <ForgottenWords readingId={id} title="這兩週忘過的：" onLookup={(headword) => lookUp(headword)} className="mt-4" />
+      {slips.length > 0 && <p className="mt-2 text-lg">有 {slips.length} 處介系詞可能接錯，寫在那一段下面。</p>}
       {canReadAloud && (
         <Button
           variant="outline"
@@ -172,6 +173,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
             key={index}
             paragraph={paragraph}
             own={own}
+            slips={reading.slips?.filter((slip) => slip.paragraph === index + 1)}
             notLearned={notLearned}
             glosses={glosses}
             isReadAloud={readingAloud === index}
@@ -195,7 +197,14 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
           setPlain(null)
         }}
       />
-      {own && <DeleteArticle id={id} />}
+      {own && (
+        <div className="mt-6 flex flex-wrap items-start gap-x-6">
+          <Button asChild variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground">
+            <Link to={`${readingPath(id)}/edit`}>修改這篇</Link>
+          </Button>
+          <DeleteArticle id={id} />
+        </div>
+      )}
       {!lookup && !plain && <WayBack reading={reading} isPartWay={focusedParagraph > 0} />}
       {lookup && <WordLookup key={lookup.text} text={lookup.text} tapped={lookup.tapped} onClose={() => setLookup(null)} />}
       {plain && <WordGloss word={plain.word} meaning={meaningOf(glosses, plain.word)} passage={plain.passage} onBookWord={(headword) => lookUp(headword.toLowerCase(), { spelled: plain.word, passage: plain.passage })} onClose={() => setPlain(null)} />}
@@ -385,9 +394,18 @@ function NextStory({ after }: { after: Reading }) {
   )
 }
 
+function SlipNote({ slip: { word, used, instead }, written }: { slip: Slip; written: string }) {
+  return (
+    <p className="mt-2 border-l-4 border-foreground pl-4">
+      「<span lang="en">{written}</span>」可能接錯了：<b lang="en">{word}</b> 後面{instead ? <>通常接 <b lang="en">{instead}</b></> : '直接接名詞'}，不接 <span lang="en">{used}</span>。
+    </p>
+  )
+}
+
 type ReadingParagraphProps = {
   paragraph: Paragraph
   own: boolean
+  slips?: Slip[]
   notLearned: Set<string>
   isReadAloud: boolean
   isFolded: boolean
@@ -397,7 +415,7 @@ type ReadingParagraphProps = {
   onPlainLookup: (word: string) => void
 }
 
-function ReadingParagraph({ paragraph, own, notLearned, glosses, isReadAloud, isFolded, onReadAloud, onLookup, onPlainLookup }: ReadingParagraphProps) {
+function ReadingParagraph({ paragraph, own, slips = [], notLearned, glosses, isReadAloud, isFolded, onReadAloud, onLookup, onPlainLookup }: ReadingParagraphProps) {
   const [translated, setTranslated] = useState(false)
   const [isOpen, setIsOpen] = useState(!isFolded)
   if (!isOpen) {
@@ -414,6 +432,9 @@ function ReadingParagraph({ paragraph, own, notLearned, glosses, isReadAloud, is
       <p lang="en" className="text-lg leading-loose wrap-anywhere">
         <LookupText paragraph={paragraph} glosses={glosses} notLearned={notLearned} onLookup={onLookup} onPlainLookup={onPlainLookup} />
       </p>
+      {slips.map((slip) => (
+        <SlipNote key={slip.start} slip={slip} written={paragraph.text.slice(slip.start, slip.end)} />
+      ))}
       {translated && <p className="mt-2 leading-relaxed">{paragraph.translation}</p>}
       {paragraph.translation && (
         <Button

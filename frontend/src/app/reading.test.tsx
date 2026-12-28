@@ -793,3 +793,33 @@ test('the record of a day lists the stories read then', async () => {
   expect(within(list).getByRole('link', { name: /First Rain/ })).toHaveAttribute('href', '/readings/1')
   expect(within(list).queryByRole('link', { name: /Late Snow/ })).not.toBeInTheDocument()
 })
+
+test('an own article points out a wrong preposition and can be corrected', async () => {
+  const own = { id: 3, title: 'Report', translation: '', page: 1, extra: false, own: true, finished: false }
+  const slip = { paragraph: 2, start: 3, end: 18, word: 'collaborate', used: 'to', instead: 'with' }
+  const wrong = { ...own, paragraphs: [{ text: 'Hello.', translation: '', focus: [] }, { text: 'We collaborated to the team.', translation: '', focus: [] }], slips: [slip] }
+  replies['GET /api/readings/3'] = [{ status: 200, body: wrong }, { status: 200, body: { ...own, paragraphs: [{ text: 'We collaborated with the team.', translation: '', focus: [] }] } }]
+  replies['PUT /api/readings/3'] = [{ status: 204 }]
+  open('/readings/3')
+  expect(await screen.findByText('有 1 處介系詞可能接錯，寫在那一段下面。')).toBeInTheDocument()
+  expect(screen.getByText('collaborated to').closest('p')).toHaveTextContent('「collaborated to」可能接錯了：collaborate 後面通常接 with，不接 to。')
+  await userEvent.click(screen.getByRole('link', { name: '修改這篇' }))
+  const text = await screen.findByLabelText('內文')
+  expect(text).toHaveValue('Hello.\n\nWe collaborated to the team.')
+  await userEvent.clear(text)
+  await userEvent.type(text, 'We collaborated with the team.')
+  await userEvent.click(screen.getByRole('button', { name: '存起來' }))
+  expect(await screen.findByRole('link', { name: '修改這篇' })).toBeInTheDocument()
+  expect(screen.queryByText(/可能接錯/)).not.toBeInTheDocument()
+})
+
+test('searching in Chinese finds sentences inside the stories', async () => {
+  const letter = { id: 3, title: 'A Late Order', translation: '晚到的貨（電子郵件）', page: 1, extra: true, own: false, finished: false }
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [] } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [letter] } }]
+  replies[`GET /api/words?q=${encodeURIComponent('延後')}`] = [{ status: 200, body: { words: [], similar: false, passages: [{ readingId: 3, text: 'We must wait a week.', translation: '必須延後一個星期。' }] } }]
+  open('/book')
+  await userEvent.type(await screen.findByRole('searchbox', { name: '搜尋單字' }), '延後')
+  expect(await screen.findByRole('link', { name: /We must wait a week/ })).toHaveAttribute('href', '/readings/3')
+  expect(screen.getByText('沒有意思是「延後」的單字，不過下面的短文用到了。')).toBeInTheDocument()
+})

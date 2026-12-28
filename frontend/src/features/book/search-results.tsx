@@ -3,12 +3,14 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
+import { Button } from '@/components/ui/button'
 import { SaveWord } from '@/components/word/save-word'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { commonWordsMeaning } from '@/lib/common-words'
 import { dictionaryForm, meaningOf, useGlosses } from '@/lib/glosses'
 import { chineseCharacters } from '@/lib/similar-meanings'
+import { useSummary } from '@/lib/summary'
 import { closestSpellings } from '@/lib/typos'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { searchQuery, useAffixes, useReadings, useSections, type SearchResult } from './api'
@@ -17,7 +19,7 @@ import { PlaceResults } from './place-results'
 import { groupKey, groupLink, matchingGroups, matchingSections } from './groups'
 import { ReadingLink } from './reading-list'
 import { SectionLinks } from './section-links'
-import { storiesNamed } from './stories'
+import { rankedPassages, storiesNamed } from './stories'
 import { WordItem } from './word-item'
 
 const typingPauseMs = 250
@@ -33,6 +35,7 @@ function Matches({ settled }: { settled: string }) {
   const { sections, groups } = useMatches(settled)
   const { data: readings = [] } = useReadings()
   const stories = storiesNamed(readings, settled)
+  const learnedThroughPage = useSummary().data?.learnedThroughPage ?? 0
   const player = useClipPlayer()
   const asksAboutParts = ['字首', '字根', '字尾'].includes(settled.trim())
   const glosses = useGlosses()
@@ -43,7 +46,8 @@ function Matches({ settled }: { settled: string }) {
   const results = useQuery(searchQuery(settled))
   return (
     <QueryState query={results}>
-      {({ words: found, similar }) => {
+      {({ words: found, similar, passages: foundPassages = [] }) => {
+        const passages = rankedPassages(foundPassages, readings, learnedThroughPage).filter(({ readingId }) => !stories.some(({ id }) => id === readingId))
         const isCommonWord = plainMeaning !== null && (similar || found.length === 0)
         const words = isCommonWord ? [] : found
         const typed = settled.trim().toLowerCase()
@@ -83,7 +87,8 @@ function Matches({ settled }: { settled: string }) {
               {isCommonWord && `「${settled.trim()}」不是這本書的單字，一般的意思是：${plainMeaning}`}
               {isOnlyRelated && `「${settled.trim()}」一般的意思是：${plainMeaning}。`}
               {suggested.length > 0 && (asksInChinese ? `這本書沒有「${settled}」，意思裡有的常用字：` : `找不到「${settled}」，拼法接近的常用字：`)}
-              {isNotFound && `這本書裡找不到「${settled}」。${isUnknownPhrase ? '可以只找其中一個字：' : '可以檢查拼法，或換個意思找。'}`}
+              {isNotFound && passages.length > 0 && `沒有意思是「${settled}」的單字，不過下面的短文用到了。`}
+              {isNotFound && passages.length === 0 && `這本書裡找不到「${settled}」。${isUnknownPhrase ? '可以只找其中一個字：' : '可以檢查拼法，或換個意思找。'}`}
               {similar && !isCommonWord && suggested.length === 0 && `找不到「${settled}」，${asksInChinese ? '意思' : '拼法'}接近的有：`}
               {!similar && words.length > 0 && words.length < maxResults && `找到 ${words.length} 個單字。`}
               {!similar && words.some(({ headword }, index) => words.findIndex((word) => word.headword === headword) < index) && '同一個單字在書裡不只出現一次時，每一處都列出來。'}
@@ -95,7 +100,7 @@ function Matches({ settled }: { settled: string }) {
                 <SaveWord key={`save-${settled}`} term={dictionaryForm(glosses, settled.trim())} focus="" meaning={plainMeaning} sentence="" />
               </>
             )}
-            {isUnknownPhrase && <WordsOfPhrase phrase={settled} />}
+            {isUnknownPhrase && passages.length === 0 && <WordsOfPhrase phrase={settled} />}
             {suggested.length > 0 && (
               <>
                 <ul className="mt-4 mb-8 border-t">
@@ -137,6 +142,7 @@ function Matches({ settled }: { settled: string }) {
                 </ul>
               </section>
             )}
+            {passages.length > 0 && <Passages passages={passages} />}
             {player.failure && (
               <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
                 {player.failure}
@@ -146,6 +152,40 @@ function Matches({ settled }: { settled: string }) {
         )
       }}
     </QueryState>
+  )
+}
+
+const passagesAtFirst = 3
+
+function Passages({ passages }: { passages: ReturnType<typeof rankedPassages> }) {
+  const [showsAll, setShowsAll] = useState(false)
+  const shown = showsAll ? passages : passages.slice(0, passagesAtFirst)
+  return (
+    <section className="mt-8">
+      <h2 className="mb-3 text-xl font-bold">短文裡的句子</h2>
+      <ul className="border-t">
+        {shown.map(({ story, text, translation }) => (
+          <li key={story.id} className="border-b">
+            <Link to={`/readings/${story.id}`} className="block py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+              {text && (
+                <span lang="en" className="block text-lg">
+                  {text}
+                </span>
+              )}
+              {translation}
+              <span className="block text-muted-foreground">
+                <span lang="en">{story.title}</span> {story.translation}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {shown.length < passages.length && (
+        <Button variant="outline" className="mt-4 h-12 text-base" onClick={() => setShowsAll(true)}>
+          再看 {passages.length - shown.length} 篇
+        </Button>
+      )}
+    </section>
   )
 }
 

@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 const (
@@ -18,6 +19,7 @@ const (
 	ownArticlePage        = 1
 	madeTitleLength       = 40
 	mostSameTitles        = 100
+	uniqueViolation       = "23505"
 )
 
 var (
@@ -130,6 +132,33 @@ func titleFrom(text string) string {
 
 func withoutAddresses(text string) string {
 	return webAddress.ReplaceAllString(text, "")
+}
+
+func (s *Store) UpdateArticle(ctx context.Context, id int64, article Article) error {
+	article.Title = strings.Join(strings.Fields(article.Title), " ")
+	if article.Title == "" {
+		article.Title = titleFrom(article.Text)
+	}
+	if article.Title == "" {
+		return ErrNoEnglish
+	}
+	paragraphs, err := article.paragraphs()
+	if err != nil {
+		return err
+	}
+	tag, err := s.pool.Exec(ctx, `
+		UPDATE readings SET title = $2, paragraphs = $3 WHERE id = $1 AND is_own`, id, article.Title, paragraphs)
+	var refused *pgconn.PgError
+	if errors.As(err, &refused) && refused.Code == uniqueViolation {
+		return ErrTitleTaken
+	}
+	if err != nil {
+		return fmt.Errorf("change article %d: %w", id, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 func (s *Store) DeleteArticle(ctx context.Context, id int64) error {

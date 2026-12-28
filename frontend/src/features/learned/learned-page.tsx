@@ -21,7 +21,8 @@ import { listeningPath, practiceLeft } from './kept-practice'
 import { canListen } from './clips'
 import { examSize, keptExam } from './exam'
 import { listeningCount, listeningKey } from './listening-words'
-import { missedUseCount, missedUsesKey } from './missed-uses'
+import { useExamWords } from './exam-api'
+import { missedKindsOf, missedUseCount, missedUsesKey, wordsMissedBefore } from './missed-uses'
 import { canMixUses, mixedSize, mixedUsesKey } from './mixed-uses'
 import { useSyncedUses } from './synced-uses'
 import { UseStandings } from './use-standings'
@@ -180,7 +181,32 @@ function MissedUses() {
   const { isLoading } = useSyncedUses()
   const count = missedUseCount()
   if (isLoading || count === 0) return null
-  return <Fold title="上次答錯的" count={count} practice={missedUsesKey} hasSound={false} hint="前幾天選詞性、介系詞、搭配、意思相近的單字或聽句子時答錯的，再考一次。" />
+  return (
+    <Fold
+      title="上次答錯的"
+      count={count}
+      practice={missedUsesKey}
+      hasSound={false}
+      hint="前幾天選詞性、介系詞、搭配、意思相近的單字或聽句子時答錯的，再考一次。"
+      extra={<MissedWords />}
+    />
+  )
+}
+
+function MissedWords() {
+  const { data = [] } = useExamWords()
+  const player = useClipPlayer()
+  const words = wordsMissedBefore(data)
+  if (words.length === 0) return null
+  return (
+    <ul className="mb-4 ml-4 border-t">
+      {words.map((word) => (
+        <li key={word.id} className="border-b last:border-b-0">
+          <WordItem word={word} note={`答錯的是${missedKindsOf(word).join('、')}`} player={player} />
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 function MoreKinds({ isPreparing, hasMore, children }: { isPreparing: boolean; hasMore: boolean; children: ReactNode }) {
