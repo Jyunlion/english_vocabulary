@@ -521,7 +521,7 @@ func TestFinishedReadingSurvivesReimport(t *testing.T) {
 	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
 	c.expect(http.StatusOK, "POST", "/api/imports", file)
 	got := strings.TrimSpace(c.expect(http.StatusOK, "GET", "/api/readings", "").Body.String())
-	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"finished":true,"gapCount":0,"questionCount":0,"gapsRight":null,"questionsRight":null,"gapsMissed":0,"questionsMissed":0,"missedOn":null,"forgottenCount":0,"wordsLeft":2}]}`
+	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"gapCount":0,"questionCount":0,"finished":true,"gapsRight":null,"questionsRight":null,"gapsMissed":0,"questionsMissed":0,"missedOn":null,"forgottenCount":0,"wordsLeft":2}]}`
 	if got != want {
 		t.Fatalf("got %s", got)
 	}
@@ -550,6 +550,7 @@ func TestOfflineCopyHoldsWordsAndWholeReadings(t *testing.T) {
 	c.expect(http.StatusOK, "POST", "/api/imports", `{"readings":[{"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"paragraphs":[{"text":"A pen.","translation":"一枝筆。"}],"questions":[{"question":"What is it?","answer":"A pen","distractors":["A cup","A key","A hat"],"paragraph":1,"explanation":"文章說是筆。"}]}]}`)
 	c.expect(http.StatusCreated, "POST", "/api/readings", `{"title":"Mine","text":"Hello there."}`)
 	var offline struct {
+		Content  string
 		Words    []struct{ Headword, Status string }
 		Readings []struct {
 			ID         int64
@@ -569,6 +570,42 @@ func TestOfflineCopyHoldsWordsAndWholeReadings(t *testing.T) {
 	}
 	if len(offline.Readings[1].Questions) != 1 || offline.Readings[0].Questions == nil {
 		t.Fatalf("got readings %+v", offline.Readings)
+	}
+
+	c.expect(http.StatusNoContent, "PUT", fmt.Sprintf("/api/readings/%d/finished", offline.Readings[1].ID), "")
+	c.expect(http.StatusNoContent, "PUT", "/api/words/1/known/"+uuid.NewString(), "")
+	path := "/api/offline-copy?content=" + offline.Content
+	var update struct {
+		Content  string
+		Words    []struct{}
+		Progress struct {
+			Words []struct {
+				ID     int64
+				Status string
+				Known  bool
+			}
+			Readings []struct {
+				ID       int64
+				Finished bool
+			}
+		}
+	}
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", path, "").Body.Bytes(), &update); err != nil {
+		t.Fatal(err)
+	}
+	if update.Content != offline.Content || update.Words != nil || len(update.Progress.Words) != len(offline.Words) || len(update.Progress.Readings) != 2 {
+		t.Fatalf("got %+v", update)
+	}
+	if !update.Progress.Words[0].Known || !update.Progress.Readings[1].Finished || update.Progress.Readings[0].Finished {
+		t.Fatalf("got progress %+v", update.Progress)
+	}
+
+	c.expect(http.StatusNoContent, "PUT", "/api/words/1/note", `{"text":"mine"}`)
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", path, "").Body.Bytes(), &offline); err != nil {
+		t.Fatal(err)
+	}
+	if offline.Content == update.Content || len(offline.Words) != len(update.Progress.Words) {
+		t.Fatalf("a changed note did not send the whole copy again")
 	}
 }
 

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import type { SearchResult } from './api'
-import { searchWords, similarWords } from './offline-copy'
+import type { OfflineCopy } from './offline-copy'
+import { searchWords, similarWords, withProgress } from './offline-copy'
 
 function word(id: number, headword: string, more: Partial<SearchResult> = {}) {
   return { id, headword, senses: [{ partOfSpeech: '名', meaning: `意思${id}` }], related: [], note: '', ...more } as SearchResult
@@ -48,4 +49,18 @@ test('a meaning worded differently finds the closest ones', () => {
   const meanings = [meaning(1, 'empty', '空的'), meaning(2, 'uninhabited', '無人居住的'), meaning(3, 'deserted', '沒有人住的')]
   expect(similarWords(meanings, '沒人住').map(({ headword }) => headword)).toEqual(['deserted', 'uninhabited'])
   expect(similarWords(meanings, '人')).toEqual([])
+})
+
+test('progress that arrives alone is put into the saved copy', () => {
+  const mixUps = [{ tip: '一個是燈，一個是魚', others: [] }]
+  const reading = { id: 3, title: 'A Lamp', finished: false, gapsRight: null, wordIds: [1] }
+  const copy = { content: 'abc', words: [word(1, 'lantern', { status: 'new', known: false, dueInDays: null }), word(2, 'glow', { status: 'learning', known: false, dueInDays: 0, mixUps })], readings: [reading] } as unknown as OfflineCopy
+  const updated = withProgress(copy, {
+    words: [{ id: 1, status: 'learning', known: false, dueInDays: 1, mixUps }, { id: 2, status: 'firm', known: false, dueInDays: 30 }],
+    readings: [{ id: 3, finished: true, gapsRight: 4 }],
+  })
+  expect(updated.content).toBe('abc')
+  expect(updated.words[0]).toMatchObject({ headword: 'lantern', status: 'learning', dueInDays: 1, mixUps })
+  expect(updated.words[1]).toMatchObject({ headword: 'glow', status: 'firm', dueInDays: 30, mixUps: undefined })
+  expect(updated.readings[0]).toMatchObject({ title: 'A Lamp', finished: true, gapsRight: 4, wordIds: [1] })
 })

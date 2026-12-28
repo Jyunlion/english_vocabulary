@@ -74,6 +74,10 @@ func (h studyHandler) search(w http.ResponseWriter, r *http.Request) {
 
 func (h studyHandler) offlineCopy(w http.ResponseWriter, r *http.Request) {
 	offline, err := h.study.OfflineCopy(r.Context())
+	if err == nil && r.URL.Query().Get("content") == offline.Content {
+		respond(w, r, offline.ProgressOnly(), nil)
+		return
+	}
 	respond(w, r, offline, err)
 }
 

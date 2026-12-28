@@ -8,7 +8,12 @@ import { baseForms } from '@/lib/glosses'
 import { studyDay } from '@/lib/kept-today'
 import type { Reading, SearchResult, SearchResults, SectionDetail, SectionProgress, StudiedWord } from './api'
 
-export type OfflineCopy = { words: SearchResult[]; readings: (Reading & { wordIds: number[] })[] }
+type OfflineWord = SearchResult
+type OfflineReading = Reading & { wordIds: number[] }
+export type OfflineCopy = { content?: string; words: OfflineWord[]; readings: OfflineReading[] }
+type WordProgress = Pick<OfflineWord, 'id' | 'status' | 'known' | 'dueInDays' | 'mixUps'>
+type ReadingProgress = Pick<OfflineReading, 'id' | 'finished' | 'gapsRight' | 'questionsRight' | 'gapsMissed' | 'questionsMissed' | 'missedOn'>
+type OfflineProgress = { content: string; progress: { words: WordProgress[]; readings: ReadingProgress[] } }
 
 const path = '/offline-copy'
 const listPaths = ['/sections', '/affixes', '/learned', '/related-terms', '/beyond-words', '/split-words', '/history', '/saved-words', '/exam-results']
@@ -29,7 +34,7 @@ export function useOfflineCopy(isReady: boolean) {
 async function keepOfflineCopy() {
   const today = studyDay()
   if ((await copySavedOn(path)) === today) return today
-  const copy = await api<OfflineCopy>(path)
+  const copy = await freshCopy()
   await Promise.all(listPaths.map(async (list) => {
     if ((await copySavedOn(list)) !== today) await saveCopy(list, await api(list), today)
   }))
@@ -38,9 +43,26 @@ async function keepOfflineCopy() {
 }
 
 export async function renewOfflineCopy() {
-  const copy = await api<OfflineCopy>(path)
+  const copy = await freshCopy()
   await saveCopy(path, copy).catch(() => undefined)
   return copy
+}
+
+async function freshCopy(): Promise<OfflineCopy> {
+  const saved = await savedCopy<OfflineCopy>(path).catch(() => undefined)
+  if (!saved?.content) return api<OfflineCopy>(path)
+  const fresh = await api<OfflineCopy | OfflineProgress>(`${path}?content=${saved.content}`)
+  return 'progress' in fresh ? withProgress(saved, fresh.progress) : fresh
+}
+
+export function withProgress(copy: OfflineCopy, progress: OfflineProgress['progress']): OfflineCopy {
+  const words = new Map(progress.words.map((word) => [word.id, word]))
+  const readings = new Map(progress.readings.map((reading) => [reading.id, reading]))
+  return {
+    ...copy,
+    words: copy.words.map((word) => ({ ...word, mixUps: undefined, ...words.get(word.id) })),
+    readings: copy.readings.map((reading) => ({ ...reading, ...readings.get(reading.id) })),
+  }
 }
 
 export async function everyWord(isEnough: (words: StudiedWord[]) => boolean): Promise<StudiedWord[]> {

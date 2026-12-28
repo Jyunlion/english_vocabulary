@@ -181,11 +181,6 @@ type SearchResults struct {
 	Similar bool           `json:"similar"`
 }
 
-type OfflineCopy struct {
-	Words    []SearchResult          `json:"words"`
-	Readings []book.ReadingWithWords `json:"readings"`
-}
-
 type plan struct {
 	today     time.Time
 	reviews   []int64
@@ -725,23 +720,6 @@ func (s *Service) Search(ctx context.Context, text string) (SearchResults, error
 	}
 	words, err := s.searchResults(ctx, text, ids)
 	return SearchResults{Words: words, Similar: similar}, err
-}
-
-func (s *Service) OfflineCopy(ctx context.Context) (OfflineCopy, error) {
-	sections, err := s.book.Sections(ctx)
-	if err != nil {
-		return OfflineCopy{}, err
-	}
-	ids := []int64{}
-	for _, section := range sections {
-		ids = append(ids, section.WordIDs...)
-	}
-	var offline OfflineCopy
-	err = concurrent.Run(ctx,
-		concurrent.Into(&offline.Words, func(ctx context.Context) ([]SearchResult, error) { return s.searchResults(ctx, "", ids) }),
-		concurrent.Into(&offline.Readings, s.book.ReadingsWithWords),
-	)
-	return offline, err
 }
 
 type ReadingTitle struct {
