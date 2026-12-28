@@ -164,7 +164,7 @@ export function ReadingLink({ reading, learnedThroughPage = Infinity, marksReady
       {finished && <span className="block text-muted-foreground">讀過了</span>}
       {exercises && <span className="block text-muted-foreground">{gapsRight === null ? `有${exercises}` : `${exercises}，第一次對 ${gapsRight} 格`}</span>}
       {!finished && savedPlace(id) > 0 && <span className="block text-muted-foreground">讀到一半</span>}
-      {!finished && marksReady && page <= learnedThroughPage && <span className="block font-bold">單字都學過了，現在就能讀</span>}
+      {!finished && marksReady && page <= learnedThroughPage && <span className="block font-bold">{isEpisode(reading) ? '現在就能讀' : '單字都學過了，現在就能讀'}</span>}
       {!finished && page > learnedThroughPage && (
         <span className="block text-muted-foreground">有些單字還沒學，學完第 {page} 頁再讀比較輕鬆</span>
       )}
