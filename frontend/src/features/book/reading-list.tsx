@@ -2,7 +2,10 @@ import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { KeptDetails } from '@/components/kept-details'
 import { keptSummary, useSummary } from '@/lib/summary'
+import { dayLabel } from '@/features/learned/day-label'
+import { studyDay } from '@/lib/kept-today'
 import { savedPlace } from './reading-place'
+import { detailsOf, finishedDay, latestFirst } from './reading-record'
 import { isEpisode, scoredExercisesIn, serialTitle, shownEpisodes, splitByKind } from './stories'
 import { useAffixes, useGuides, useReadings, type ReadingTitle } from './api'
 
@@ -13,6 +16,7 @@ export function ReadingLists() {
   const { data: guides = [] } = useGuides()
   const extra = readings.filter((reading) => reading.extra)
   const own = readings.filter((reading) => reading.own)
+  const liked = readings.filter((reading) => reading.liked)
   const book = readings.filter((reading) => !reading.extra && !reading.own)
   if (readings.length + affixes.length === 0 && (!summary || summary.wordCount === 0)) return null
   return (
@@ -59,6 +63,7 @@ export function ReadingLists() {
           </ul>
         </KeptDetails>
       )}
+      <ReadingList title="喜歡的短文" readings={liked} isChosen />
       <ReadingList title="書裡的短文" readings={book} />
       {splitByKind(extra).map(({ title, note, stories }) => (
         <ReadingList
@@ -85,12 +90,13 @@ export function ReadingLists() {
 
 const longListSize = 10
 
-type ReadingListProps = { title: string; note?: string; readings: ReadingTitle[]; total?: number; marksReady?: boolean; learnedThroughPage?: number }
+type ReadingListProps = { title: string; note?: string; readings: ReadingTitle[]; total?: number; marksReady?: boolean; learnedThroughPage?: number; isChosen?: boolean }
 
-function ReadingList({ title, note, readings, total = readings.length, marksReady = false, learnedThroughPage = Infinity }: ReadingListProps) {
+function ReadingList({ title, note, readings, total = readings.length, marksReady = false, isChosen = false, learnedThroughPage = Infinity }: ReadingListProps) {
   if (readings.length === 0) return null
-  const finished = readings.filter((reading) => reading.finished)
-  const foldsFinished = readings.length > longListSize && finished.length > 0
+  const done = readings.filter((reading) => reading.finished)
+  const finished = title === serialTitle ? done : latestFirst(done)
+  const foldsFinished = !isChosen && readings.length > longListSize && finished.length > 0
   const listed = foldsFinished ? readings.filter((reading) => !reading.finished) : readings
   return (
     <KeptDetails
@@ -103,7 +109,7 @@ function ReadingList({ title, note, readings, total = readings.length, marksRead
             {note && <p className="text-muted-foreground">{note}</p>}
           </div>
           <span className="text-muted-foreground">
-            讀過 {finished.length} / {total} 篇
+            {isChosen ? `${total} 篇` : `讀過 ${finished.length} / ${total} 篇`}
           </span>
           <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
         </summary>
@@ -142,8 +148,8 @@ function ReadingList({ title, note, readings, total = readings.length, marksRead
 }
 
 export function ReadingLink({ reading, learnedThroughPage = Infinity, marksReady = false }: { reading: ReadingTitle; learnedThroughPage?: number; marksReady?: boolean }) {
-  const { id, title, translation, page, finished, wordsLeft = 0 } = reading
-  const exercises = scoredExercisesIn(reading)
+  const { id, title, translation, page, finished, wordsLeft = 0, opening } = reading
+  const details = detailsOf(reading, scoredExercisesIn(reading))
   if (isEpisode(reading) && !finished && page > learnedThroughPage) {
     return (
       <div className="py-4">
@@ -161,8 +167,9 @@ export function ReadingLink({ reading, learnedThroughPage = Infinity, marksReady
         {title}
       </span>
       {translation}
-      {finished && <span className="block text-muted-foreground">讀過了</span>}
-      {exercises && <span className="block text-muted-foreground">有{exercises}</span>}
+      {!finished && opening && <span className="block">{opening}</span>}
+      {finished && <span className="block text-muted-foreground">{reading.finishedAt ? `${dayLabel(finishedDay(reading), studyDay())}讀完` : '讀過了'}</span>}
+      {details && <span className="block text-muted-foreground">{details}</span>}
       {!finished && savedPlace(id) > 0 && <span className="block text-muted-foreground">讀到一半</span>}
       {!finished && marksReady && page <= learnedThroughPage && <span className="block font-bold">{isEpisode(reading) ? '現在就能讀' : '單字都學過了，現在就能讀'}</span>}
       {!finished && page > learnedThroughPage && (

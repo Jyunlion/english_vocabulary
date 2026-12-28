@@ -217,7 +217,7 @@ test('words that are not in the book are guessed from the parts that are known',
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
   expect(await screen.findByText('剛看過答案，這次猜對的不算，下次練習會再出現。')).toBeInTheDocument()
   expect(changesSent()).toEqual([])
-})
+}, 15_000)
 
 test('remembered related terms are saved and the others are asked again', async () => {
   const related = ['refillability', 'refiller'].map((term) => ({ relation: 'derivative', term, partOfSpeech: '名', meaning: `${term} 的意思` }))

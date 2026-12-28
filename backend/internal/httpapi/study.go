@@ -477,12 +477,24 @@ func (h studyHandler) saveExamResult(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+const maxReadSeconds = 24 * 60 * 60
+
 func (h studyHandler) finishReading(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {
 		return
 	}
-	if err := h.study.FinishReading(r.Context(), id); err != nil {
+	var reading struct {
+		Seconds *int `json:"seconds"`
+	}
+	if r.ContentLength != 0 && !readJSON(w, r, &reading) {
+		return
+	}
+	if reading.Seconds != nil && (*reading.Seconds < 1 || *reading.Seconds > maxReadSeconds) {
+		writeProblem(w, http.StatusUnprocessableEntity, "閱讀時間不正確。")
+		return
+	}
+	if err := h.study.FinishReading(r.Context(), id, reading.Seconds); err != nil {
 		respond(w, r, nil, err)
 		return
 	}

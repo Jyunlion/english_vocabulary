@@ -2,12 +2,14 @@ import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { fromToday, useReadings, type ReadingTitle } from '@/features/book/api'
 import { startedReading } from '@/features/book/reading-place'
+import { detailsOf } from '@/features/book/reading-record'
 import { exercisesIn, forgottenIn, type MissedPassage } from '@/features/book/stories'
 import { isAnswering } from '@/features/learned/kept-questions'
 
 const rowClass = 'mt-3 flex min-h-11 items-center gap-3 border-y py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
 export function StoryLink({ story, resumes }: { story: ReadingTitle; resumes: boolean }) {
+  const details = detailsOf(story, exercisesIn(story))
   return (
     <Link
       to={`/readings/${story.id}`}
@@ -19,8 +21,9 @@ export function StoryLink({ story, resumes }: { story: ReadingTitle; resumes: bo
           {story.title}
         </span>
         {story.translation}
+        {story.opening && <span className="block">{story.opening}</span>}
         {forgottenIn(story) > 0 && <span className="block">裡面有你這兩週忘過的 {forgottenIn(story)} 個單字</span>}
-        {exercisesIn(story) && <span className="block text-muted-foreground">有{exercisesIn(story)}</span>}
+        {details && <span className="block text-muted-foreground">{details}</span>}
       </span>
       <ChevronRight aria-hidden className="size-5 shrink-0" />
     </Link>

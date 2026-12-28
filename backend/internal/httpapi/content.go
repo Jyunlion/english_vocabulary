@@ -198,6 +198,18 @@ func (h contentHandler) deleteArticle(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (h contentHandler) likeReading(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.book.LikeReading(r.Context(), id, r.Method == http.MethodPut); err != nil {
+		respond(w, r, nil, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func trackNumber(w http.ResponseWriter, r *http.Request) (int, bool) {
 	track, err := strconv.Atoi(r.PathValue("track"))
 	if err != nil || track < 0 || track > book.MaxTrack {

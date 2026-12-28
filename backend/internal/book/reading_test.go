@@ -205,3 +205,27 @@ func TestReadingWordsFollowInflectionAndPreferPagesAlreadyReached(t *testing.T) 
 		t.Fatalf("got %+v, %v", words, err)
 	}
 }
+
+func TestStoriesShowTheirLengthAndOpening(t *testing.T) {
+	ctx := context.Background()
+	store := book.NewStore(postgrestest.New(t))
+	story := func(title, translation string) book.ImportReading {
+		return book.ImportReading{Title: title, Translation: translation, Page: 1, Extra: true, Paragraphs: []book.Paragraph{
+			{Text: "“Come in,” she said. It rained.", Translation: "「進來！」她說。下雨了。"},
+			{Text: "He came in.", Translation: "他進來了。"},
+		}}
+	}
+	file := book.ImportFile{Readings: []book.ImportReading{story("A", "普通"), story("B", "容易（簡單）"), story("C", "第 1 集：開始（連載）"), story("D", "通知（公告）")}}
+	if err := store.Import(ctx, file); err != nil {
+		t.Fatal(err)
+	}
+	titles, err := store.Readings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, opening := range []string{"「進來！」", "「進來！」", "", ""} {
+		if titles[i].WordCount != 9 || titles[i].Opening != opening {
+			t.Fatalf("got %+v", titles[i])
+		}
+	}
+}

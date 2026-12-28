@@ -30,7 +30,7 @@ function percent({ reviewed, remembered }: Learned['recall']) {
 
 function compared(now: number, before: number) {
   if (now < before) return ''
-  return now === before ? '和再前 30 天一樣。' : `再前 30 天是 ${before}%，進步了 ${now - before}%。`
+  return now === before ? `再前 30 天也是 ${before}%。` : `再前 30 天是 ${before}%，進步了 ${now - before}%。`
 }
 
 export function UpcomingReviews({ upcoming, today, isLearning }: Pick<Learned, 'upcoming' | 'today'> & { isLearning: boolean }) {

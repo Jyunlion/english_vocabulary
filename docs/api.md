@@ -98,11 +98,12 @@
 
 | 路由 | 用途與規則 |
 |------|-----------|
-| `GET /api/readings` | 書裡的短文、延伸短文（`extra` 為 true）與自己貼的文章。`page` 是用到的單字最後在第幾頁，`wordsLeft` 是延伸短文還有幾個單字沒學會，`questionCount` 是閱讀測驗有幾題，`gapCount` 是段落填空有幾格，`gapsRight` 與 `questionsRight` 是第一次做對幾格、幾題（還沒做是 null），`gapsMissed` 與 `questionsMissed` 是第一次錯、之後的日子還沒做對的格數與題數，`missedOn` 是最後錯的那天（沒有是 null），`forgottenCount` 是還沒讀的延伸短文裡，有幾個最近 14 天忘過的單字 |
+| `GET /api/readings` | 書裡的短文、延伸短文（`extra` 為 true）與自己貼的文章。`page` 是用到的單字最後在第幾頁，`wordsLeft` 是延伸短文還有幾個單字沒學會，`questionCount` 是閱讀測驗有幾題，`gapCount` 是段落填空有幾格，`gapsRight` 與 `questionsRight` 是第一次做對幾格、幾題（還沒做是 null），`gapsMissed` 與 `questionsMissed` 是第一次錯、之後的日子還沒做對的格數與題數，`missedOn` 是最後錯的那天（沒有是 null），`forgottenCount` 是還沒讀的延伸短文裡，有幾個最近 14 天忘過的單字，`wordCount` 是英文幾個字，`opening` 是延伸短文中文的第一句（連載、信件與公告沒有），`finishedAt` 是讀完的時間，`readSeconds` 是讀了幾秒（不知道是 null），`liked` 是放進喜歡的短文 |
 | `GET /api/readings/{id}` | 全文、逐段翻譯、可以查的單字與閱讀測驗題（`questions`）與段落填空（`gaps`），沒有時都是空陣列。書裡有的單字在讀取時才比對，不存起來，網址裡的字不比對 |
 | `GET /api/readings/{id}/words` | 文章裡標出的單字。同一個字在書裡出現多次時，取這篇用到的頁碼以前最後一次。`forgottenLately` 是最近 14 天忘過 |
-| `PUT /api/readings/{id}/finished` | 記錄讀完，重送不會改變時間。第一次讀完時也在 `activities` 加一筆，刪掉文章後仍保留 |
+| `PUT /api/readings/{id}/finished` | 記錄讀完，重送不會改變時間。可以附 `seconds`（讀了幾秒），前端覺得不像真的在讀就不送。第一次讀完時也在 `activities` 加一筆，刪掉文章後仍保留 |
 | `DELETE /api/readings/{id}/finished` | 按錯時改回還沒讀完，並拿掉那一天在 `activities` 的一筆；本來就沒讀完時不變 |
+| `PUT`、`DELETE /api/readings/{id}/liked` | 放進或拿出喜歡的短文 |
 | `POST /api/readings` | 存一篇自己貼的文章。標題空白時取第一行英文，重複就加編號 |
 | `DELETE /api/readings/{id}` | 只能刪自己貼的 |
 
@@ -146,5 +147,5 @@
 
 - 用章節與單字辨識單字，用標題辨識讀過的短文。包含設定、評分紀錄、自己的文章、記法、配對、記得的衍生字與字首字根、練習紀錄、用法題與閱讀題的作答、小考成績和自己收的字；不含書的內容與音檔。
 - 有單字還沒匯入或內容不正確時，整份不還原。
-- 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities`、`savedWords`、`examResults`、`useAnswers` 或 `readingAnswers` 時，保留現有的；沒有考試日期（`targetOn`）或一週來幾天（`daysPerWeek`）時也一樣；沒有 `reviewsPerRound` 時還原成 40。
+- 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities`、`savedWords`、`examResults`、`useAnswers`、`readingAnswers` 或 `likedReadings` 時，保留現有的；沒有考試日期（`targetOn`）或一週來幾天（`daysPerWeek`）時也一樣；沒有 `reviewsPerRound` 時還原成 40。
 - 下載與還原都會記下日期。加上 `?automatic=true` 時不記，給裝置每週自動留一份用。

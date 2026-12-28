@@ -26,7 +26,7 @@ func TestRecordsSentTheNextDayCountOnTheDayTheyWereMade(t *testing.T) {
 	if err := f.service.RecordPractice(yesterday, uuid.New()); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.service.FinishReading(yesterday, reading); err != nil {
+	if err := f.service.FinishReading(yesterday, reading, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.summary(); got.IntroducedToday != 0 || got.ReviewedToday != 0 || got.Streak != 1 || reviewed.DueOn != "2026-03-14" {

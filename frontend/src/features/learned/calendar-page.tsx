@@ -11,6 +11,8 @@ import { withCopy } from '@/lib/copies'
 import { savedFirst } from '@/lib/outbox'
 import { studyDay } from '@/lib/kept-today'
 import { cn } from '@/lib/utils'
+import { useReadings, type ReadingTitle } from '@/features/book/api'
+import { describeReadingSpeed, finishedIn, wordsIn } from '@/features/book/reading-record'
 import { dayLabel } from './day-label'
 import { useExamResults } from './exam-api'
 import { practiceLeft } from './kept-practice'
@@ -31,17 +33,19 @@ export function CalendarPage() {
     networkMode: 'always',
   })
   const learned = useLearned()
-  const loading = [history, learned]
+  const readings = useReadings()
+  const loading = [history, learned, readings]
   return (
     <>
       <BackLink to="/" label="今天" />
       <h1 className="mb-6 text-3xl font-bold">學習紀錄</h1>
       <Steady until={loading}>
-        <QueryState query={history}>{(data) => (data.days.length === 0 ? <p>還沒有學習紀錄。</p> : <Calendar {...data} />)}</QueryState>
+        <QueryState query={history}>{(data) => (data.days.length === 0 ? <p>還沒有學習紀錄。</p> : <Calendar {...data} readings={readings.data ?? []} />)}</QueryState>
         {learned.isSuccess && (
           <>
             <div className="mt-10 empty:hidden">
               <RecallShare {...learned.data} />
+              <ReadingTotal readings={readings.data ?? []} />
               <LastExam />
               <UseStandings />
             </div>
@@ -50,6 +54,19 @@ export function CalendarPage() {
         )}
       </Steady>
     </>
+  )
+}
+
+function ReadingTotal({ readings }: { readings: ReadingTitle[] }) {
+  const finished = readings.filter((reading) => reading.finished)
+  if (finished.length === 0) return null
+  return (
+    <div className="mb-8">
+      <p>
+        到現在讀完 {finished.length} 篇短文，大約 {wordsIn(finished).toLocaleString()} 字。
+      </p>
+      <p>{describeReadingSpeed(finished)}</p>
+    </div>
   )
 }
 
@@ -108,12 +125,13 @@ function LastSevenDays({ learned }: { learned: Learned }) {
   )
 }
 
-function Calendar({ today, days }: History) {
+function Calendar({ today, days, readings }: History & { readings: ReadingTitle[] }) {
   const [month, setMonth] = useState(monthOf(days[days.length - 1].date))
   const [chosen, setChosen] = useState<StudiedDay | null>(null)
   const studied = new Map(days.map((day) => [day.date, day]))
   const inMonth = days.filter(({ date }) => monthOf(date) === month)
   const { blanks, dates } = daysOf(month)
+  const readThen = chosen ? finishedIn(readings, chosen.date) : []
 
   function show(next: string) {
     setMonth(next)
@@ -167,8 +185,22 @@ function Calendar({ today, days }: History) {
         })}
       </ol>
       <p role="status" className="mt-6 bg-field px-5 py-4 text-lg">
-        {chosen ? `${dayLabel(chosen.date, today)}${describe(chosen)}。` : describeMonth(inMonth, month === monthOf(today) ? '這個月' : `${Number(month.slice(5))} 月`)}
+        {chosen ? `${dayLabel(chosen.date, today)}${describe(chosen)}。` : describeMonth(inMonth, finishedIn(readings, month), month === monthOf(today) ? '這個月' : `${Number(month.slice(5))} 月`)}
       </p>
+      {readThen.length > 0 && (
+        <ul aria-label="這天讀完的短文" className="border-b">
+          {readThen.map(({ id, title, translation }) => (
+            <li key={id} className="border-t first:border-t-0">
+              <Link to={`/readings/${id}`} className="block py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                <span lang="en" className="mr-2 font-bold">
+                  {title}
+                </span>
+                {translation}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
@@ -184,11 +216,12 @@ function describe({ learned, known = 0, reviewed, practiced = 0, read = 0 }: Stu
   return parts.filter(Boolean).join('，') || '有來學習'
 }
 
-function describeMonth(days: StudiedDay[], name: string) {
+function describeMonth(days: StudiedDay[], read: ReadingTitle[], name: string) {
   if (days.length === 0) return name === '這個月' ? '這個月還沒有紀錄。' : `${name}沒有紀錄。`
   const learned = days.reduce((sum, day) => sum + day.learned, 0)
   const known = days.reduce((sum, day) => sum + (day.known ?? 0), 0)
   const reviewed = days.reduce((sum, day) => sum + day.reviewed, 0)
   const learnedText = learned > 0 ? `，學了 ${learned} 個新單字` : reviewed > 0 ? `，複習 ${reviewed} 個` : ''
-  return `${name}來了 ${days.length} 天${learnedText}${known > 0 ? `，另外挑出早就會的 ${known} 個` : ''}。點有顏色的日期看那一天。`
+  const readText = read.length > 0 ? `，讀完 ${read.length} 篇短文（約 ${wordsIn(read).toLocaleString()} 字）` : ''
+  return `${name}來了 ${days.length} 天${learnedText}${readText}${known > 0 ? `，另外挑出早就會的 ${known} 個` : ''}。點有顏色的日期看那一天。`
 }
