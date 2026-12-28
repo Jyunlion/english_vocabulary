@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { KeptDetails } from '@/components/kept-details'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { savedPlace } from './reading-place'
-import { exercisesIn, isEpisode, serialTitle, shownEpisodes, splitByKind } from './stories'
+import { isEpisode, scoredExercisesIn, serialTitle, shownEpisodes, splitByKind } from './stories'
 import { useAffixes, useGuides, useReadings, type ReadingTitle } from './api'
 
 export function ReadingLists() {
@@ -142,8 +142,8 @@ function ReadingList({ title, note, readings, total = readings.length, marksRead
 }
 
 export function ReadingLink({ reading, learnedThroughPage = Infinity, marksReady = false }: { reading: ReadingTitle; learnedThroughPage?: number; marksReady?: boolean }) {
-  const { id, title, translation, page, finished, gapsRight = null, wordsLeft = 0 } = reading
-  const exercises = exercisesIn(reading)
+  const { id, title, translation, page, finished, wordsLeft = 0 } = reading
+  const exercises = scoredExercisesIn(reading)
   if (isEpisode(reading) && !finished && page > learnedThroughPage) {
     return (
       <div className="py-4">
@@ -162,7 +162,7 @@ export function ReadingLink({ reading, learnedThroughPage = Infinity, marksReady
       </span>
       {translation}
       {finished && <span className="block text-muted-foreground">讀過了</span>}
-      {exercises && <span className="block text-muted-foreground">{gapsRight === null ? `有${exercises}` : `${exercises}，第一次對 ${gapsRight} 格`}</span>}
+      {exercises && <span className="block text-muted-foreground">有{exercises}</span>}
       {!finished && savedPlace(id) > 0 && <span className="block text-muted-foreground">讀到一半</span>}
       {!finished && marksReady && page <= learnedThroughPage && <span className="block font-bold">{isEpisode(reading) ? '現在就能讀' : '單字都學過了，現在就能讀'}</span>}
       {!finished && page > learnedThroughPage && (

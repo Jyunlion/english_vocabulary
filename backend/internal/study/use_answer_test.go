@@ -224,7 +224,7 @@ func (f *fixture) answerReading(readingID int64, kind string, place int, isRight
 
 func TestOnlyTheFirstAnswerToAReadingCounts(t *testing.T) {
 	f, reading := readingFixture(t)
-	if got := f.readingTitles()[0]; got.GapCount != 1 || got.GapsRight != nil {
+	if got := f.readingTitles()[0]; got.GapCount != 1 || got.GapsRight != nil || got.QuestionsRight != nil {
 		t.Fatalf("got %+v", got)
 	}
 	first := f.answerReading(reading, "passage-gap", 1, false)
@@ -234,8 +234,8 @@ func TestOnlyTheFirstAnswerToAReadingCounts(t *testing.T) {
 	if got := f.useAnswers().Results; !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
-	if got := f.readingTitles()[0].GapsRight; got == nil || *got != 0 {
-		t.Fatalf("got %v", got)
+	if got := f.readingTitles()[0]; got.GapsRight == nil || *got.GapsRight != 0 || got.QuestionsRight == nil || *got.QuestionsRight != 1 {
+		t.Fatalf("got %+v", got)
 	}
 	if err := f.service.UndoPractice(context.Background(), first); err != nil {
 		t.Fatal(err)

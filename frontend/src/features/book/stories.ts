@@ -95,6 +95,11 @@ export function exercisesIn({ questionCount = 0, gapCount = 0 }: Pick<ReadingTit
   return [questionCount > 0 && `閱讀測驗 ${questionCount} 題`, gapCount > 0 && `段落填空 ${gapCount} 格`].filter(Boolean).join('、')
 }
 
+export function scoredExercisesIn({ questionCount = 0, gapCount = 0, questionsRight = null, gapsRight = null }: ReadingTitle) {
+  const scored = (right: number | null, unit: string) => (right === null ? '' : `（第一次對 ${right} ${unit}）`)
+  return [questionCount > 0 && `閱讀測驗 ${questionCount} 題${scored(questionsRight, '題')}`, gapCount > 0 && `段落填空 ${gapCount} 格${scored(gapsRight, '格')}`].filter(Boolean).join('、')
+}
+
 const fewestShared = 2
 
 export function storySharedBy(words: Pick<Word, 'headword' | 'story' | 'storyIds'>[], readings: ReadingTitle[], learnedThroughPage: number) {
