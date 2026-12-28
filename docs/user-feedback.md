@@ -235,7 +235,7 @@
 | 5 | 想要 | 今天 | 考試前先學常見的字 | 嚴重 | 不採納：理由同 #550；想先學的可以按「今天就學」 | |
 | 6 | 困惑 | 挑出早就會的單字 | 換一台，沒有接著上次挑到的地方 | 輕微 | 不採納：勾過的已經存好，只是要多翻一兩頁 | |
 | 7 | 卡住 | 段落填空、小考 | 填空不能按數字，交卷不能按 Enter | 輕微 | 採納 | #616，[PR 294](https://github.com/Jyunlion/english_vocabulary/pull/294) |
-| 8 | 困惑 | 搜尋 | 找 quarterly 只看到 quarter「區域」 | 輕微 | 採納：先寫打的那個字的意思，並補上常用衍生字 | #617，[PR 294](https://github.com/Jyunlion/english_vocabulary/pull/294)；#618 |
+| 8 | 困惑 | 搜尋 | 找 quarterly 只看到 quarter「區域」 | 輕微 | 採納：先寫打的那個字的意思，並補上常用衍生字 | #617，[PR 294](https://github.com/Jyunlion/english_vocabulary/pull/294)；#618，[PR 295](https://github.com/Jyunlion/english_vocabulary/pull/295) |
 | 9 | 喜歡 | 整體 | 兩台同時開著、斷網後再連上，進度都對得起來 | | | |
 | 10 | 喜歡 | 挑出早就會的單字、搜尋 | 挑得很快；打錯字也找得到 | | | |
 
