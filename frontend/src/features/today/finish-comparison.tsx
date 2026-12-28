@@ -90,15 +90,15 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
           <>
             {upcoming && <TargetVerdict {...describeTarget(data, summary, upcoming)} day={shortDate(upcoming, date)} minutesAfter={(change) => minutesFor((change.reviewsPerRound ?? reviewsPerRound) + (change.newPerDay ?? newPerDay) * 2)} minutesNow={minutesFor(reviewsPerRound + newPerDay * 2)} onChange={onChange} />}
             <Comparison title="每天新單字" attendance={attendance} options={data.newPerDay} chosen={newPerDay} date={date} target={upcoming} minutes={(count) => minutesFor(reviewsPerRound + count * 2)} />
-            {addingWordsHardlyHelps(data.newPerDay, newPerDay) ? (
+            {!upcoming && (addingWordsHardlyHelps(data.newPerDay, newPerDay) ? (
               <p>每天學更多新單字，學完的時間也差不多，因為複習變多時，新單字會先減少。{moreReviewsHelp(data.reviewsPerRound, reviewsPerRound) && '想早點學完，可以調多每輪複習。'}</p>
             ) : (
               largestAreAlike(data.newPerDay) && <p>每天 {secondLargest(data.newPerDay)} 個以上，學完的時間就差不多，因為複習變多時，新單字會先減少。</p>
-            )}
+            ))}
             {newPerDay > 0 && (
               <Comparison title="每輪複習" attendance={attendance} options={data.reviewsPerRound} chosen={reviewsPerRound} date={date} target={upcoming} minutes={(count) => minutesFor(count + newPerDay * 2)} />
             )}
-            {newPerDay > 0 && largestAreAlike(data.reviewsPerRound) && <p>每輪複習 {secondLargest(data.reviewsPerRound)} 個以上，學完的時間就差不多，因為每天到期的大多做得完了。</p>}
+            {!upcoming && newPerDay > 0 && largestAreAlike(data.reviewsPerRound) && <p>每輪複習 {secondLargest(data.reviewsPerRound)} 個以上，學完的時間就差不多，因為每天到期的大多做得完了。</p>}
           </>
         )}
       </QueryState>

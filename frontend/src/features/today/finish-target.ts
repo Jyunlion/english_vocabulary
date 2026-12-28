@@ -38,12 +38,20 @@ export function smallerRound({ activeLately, unfinishedLately = 0, newPerDay, re
   return Object.keys(change).length > 0 ? change : null
 }
 
-export function describeTarget({ newPerDay, reviewsPerRound, both }: FinishOptions, summary: Pick<Summary, 'date' | 'newPerDay' | 'wordCount'>, target: string): { text: string; change?: Change } {
+const mostlyFull = 0.8
+
+function describeSlowerDays({ newPerDay, learnedCount }: Pick<Summary, 'newPerDay' | 'learnedCount'>, learnedByTarget: number, days: number) {
+  const perDay = Math.round((learnedByTarget - learnedCount) / days)
+  if (perDay < 1 || perDay >= newPerDay * mostlyFull) return ''
+  return `平均一天大約 ${perDay} 個，沒有每天都學滿 ${newPerDay} 個，因為複習變多時，新單字會先減少。`
+}
+
+export function describeTarget({ newPerDay, reviewsPerRound, both }: FinishOptions, summary: Pick<Summary, 'date' | 'newPerDay' | 'wordCount' | 'learnedCount'>, target: string): { text: string; change?: Change } {
   const day = shortDate(target, summary.date)
   const finishesInTime = ({ days }: { days: number }) => days > 0 && days < daysUntil(summary.date, target)
   const now = newPerDay.find(({ count }) => count === summary.newPerDay)
   if (now && finishesInTime(now)) return { text: `照現在的個數，${day} 前學得完整本。` }
-  const left = now?.learnedByTarget === undefined ? '' : `照現在的個數，${day} 前大約學過 ${now.learnedByTarget} 個，還差 ${summary.wordCount - now.learnedByTarget} 個。`
+  const left = now?.learnedByTarget === undefined ? '' : `照現在的個數，${day} 前大約學過 ${now.learnedByTarget} 個，還差 ${summary.wordCount - now.learnedByTarget} 個。${describeSlowerDays(summary, now.learnedByTarget, daysUntil(summary.date, target))}`
   const moreWords = newPerDay.find(finishesInTime)
   if (moreWords) return inTime(left, { newPerDay: moreWords.count })
   const moreReviews = reviewsPerRound.find(finishesInTime)

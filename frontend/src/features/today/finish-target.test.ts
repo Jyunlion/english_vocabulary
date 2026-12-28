@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import type { Summary } from '@/lib/summary'
 import { describeTarget, describeTimeLeft } from './finish-target'
 
-const summary = { date: '2026-03-10', newPerDay: 10, wordCount: 1000 }
+const summary = { date: '2026-03-10', newPerDay: 10, wordCount: 1000, learnedCount: 650 }
 const target = '2026-04-01'
 const now = { count: 10, days: 60, learnedByTarget: 850 }
 
@@ -14,6 +14,11 @@ test('names the smallest change that is enough', () => {
   const reviewsPerRound = [{ count: 40, days: 60 }, { count: 50, days: 21 }]
   expect(describeTarget({ newPerDay: [now, { count: 20, days: 20 }, { count: 30, days: 15 }], reviewsPerRound }, summary, target).text).toBe('照現在的個數，4/1 前大約學過 850 個，還差 150 個。每天新單字改成 20 個，就學得完整本。')
   expect(describeTarget({ newPerDay: [now], reviewsPerRound }, summary, target).text).toMatch(/每輪複習改成 50 個，就學得完整本。$/)
+})
+
+test('says why the days before the target add fewer words than planned', () => {
+  const { text } = describeTarget({ newPerDay: [now], reviewsPerRound: [] }, { ...summary, learnedCount: 762 }, target)
+  expect(text).toContain('還差 150 個。平均一天大約 4 個，沒有每天都學滿 10 個，因為複習變多時，新單字會先減少。')
 })
 
 test('offers the change it names', () => {
