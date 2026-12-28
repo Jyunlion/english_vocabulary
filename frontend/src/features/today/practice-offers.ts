@@ -117,8 +117,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
   const working = letter !== undefined && letter.id !== startedReading() && {
     name: 'work-reading',
     lead: letterLead(letter),
-    action: '讀這一篇',
-    to: `/readings/${letter.id}`,
+    ...(isDialogue(letter) && isAutoPlayOn() ? { action: '用聽的', to: `/readings/${letter.id}/listening` } : { action: '讀這一篇', to: `/readings/${letter.id}` }),
   }
 
   const reading = episode !== undefined && episode.page <= learnedThroughPage && episode.id !== startedReading() && { name: episodeOffer, lead: `連載小說第 ${episodeOf(episode)} 集可以讀了。`, action: `讀第 ${episodeOf(episode)} 集`, to: `/readings/${episode.id}` }
@@ -201,7 +200,7 @@ export function usePassedOffers() {
 
 export function letterLead(letter: Parameters<typeof exercisesIn>[0] & Parameters<typeof isDialogue>[0]) {
   const exercises = exercisesIn(letter)
-  const afterwards = exercises ? `，讀完可以做${exercises}` : ''
-  const byEar = isDialogue(letter) ? '方便開聲音的話，打開後按「先不看，用聽的」，每個人的聲音不一樣。' : ''
+  const afterwards = exercises ? `，${isDialogue(letter) && isAutoPlayOn() ? '聽完' : '讀完'}可以做${exercises}` : ''
+  const byEar = isDialogue(letter) ? isAutoPlayOn() ? '先不看文章，每個人的聲音不一樣。' : '方便開聲音的話，打開後按「先不看，用聽的」，每個人的聲音不一樣。' : ''
   return `英文考試常考的信件、公告和對話：「${letter.translation}」${afterwards}。${byEar}`
 }

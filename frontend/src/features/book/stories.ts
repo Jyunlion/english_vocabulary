@@ -90,7 +90,8 @@ export function splitByKind(stories: ReadingTitle[]) {
   return [
     { title: serialTitle, stories: stories.filter(isEpisode).toSorted((a, b) => episodeOf(a) - episodeOf(b)) },
     { title: '簡單的短文', stories: stories.filter(isEasy) },
-    { title: '信件、公告與對話', note: '英文考試常考', stories: stories.filter(isFromWork) },
+    { title: '對話', note: '可以先用聽的', stories: stories.filter(isDialogue) },
+    { title: '信件與公告', note: '英文考試常考', stories: stories.filter((story) => isFromWork(story) && !isDialogue(story)) },
     { title: '延伸短文', stories: stories.filter((story) => !isEasy(story) && !isFromWork(story) && !isEpisode(story)) },
   ]
 }
