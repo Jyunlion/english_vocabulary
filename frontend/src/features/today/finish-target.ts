@@ -87,8 +87,16 @@ export function daysUntil(date: string, target: string) {
   return (Date.parse(target) - Date.parse(date)) / msPerDay
 }
 
+const daysToReplan = 14
+
+function describePassedTarget(date: string, target: string) {
+  if (!target || daysUntil(target, date) > daysToReplan) return null
+  return `${shortDate(target, date)} 過了。打開下面，可以把每天的份調輕鬆一點，或填下一個日期。`
+}
+
 export function describeTimeLeft({ date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace, daysPerWeek = everyDay }: Summary, target: string) {
-  if (target <= date) return null
+  if (target < date) return describePassedTarget(date, target)
+  if (target === date) return null
   const days = daysUntil(date, target)
   const left = `離 ${shortDate(target, date)} 還有 ${days} 天`
   if (notIntroduced === 0) return `${left}，整本都學過了，把複習做完就好。`
