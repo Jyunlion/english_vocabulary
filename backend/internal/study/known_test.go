@@ -169,3 +169,14 @@ func TestManyKnownWordsAreConfirmedALittleAtATime(t *testing.T) {
 		t.Fatalf("got %d known of %d, and %d new", summary.KnownCount, summary.LearnedCount, summary.NewInRound)
 	}
 }
+
+func TestKnownWordsStayOutOfTheWordsLearnedLately(t *testing.T) {
+	f := newFixture(t, 6)
+	words := f.queue()
+	f.markKnown(words[0].Word.ID)
+	f.introduce(words[1].Word.ID)
+	learned, err := f.service.Learned(context.Background())
+	if err != nil || len(learned.Days) != 1 || len(learned.Days[0].Words) != 1 || learned.Days[0].Words[0].ID != words[1].Word.ID {
+		t.Fatalf("got %+v, %v", learned.Days, err)
+	}
+}

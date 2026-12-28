@@ -955,3 +955,10 @@ test('questions missed on another device are asked again here, and the answer is
   await waitFor(() => expect(requests.find(({ key }) => key.startsWith('PUT /api/use-answers/'))?.body).toEqual({ wordId: 7, clue: 'preposition', isRight: true }))
   expect(missedNow()).toEqual([])
 })
+
+test('someone who has only picked out known words is told where they are', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 40, knownCount: 40 } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], forgottenLately: [], sectionsLately: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
+  open('/learned')
+  expect(await screen.findByText('還沒有學新的單字。早就會的 40 個可以在「全書」找。')).toBeInTheDocument()
+})
