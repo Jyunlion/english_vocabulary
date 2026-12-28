@@ -2,7 +2,9 @@ import { Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 
-export function ReadAloudButton({ text, label = '聽這一句', onStart }: { text: string; label?: string; onStart?: () => void }) {
+type Props = { text: string; within?: string[]; label?: string; rate?: number; onStart?: () => void }
+
+export function ReadAloudButton({ text, within = [text], label = '聽這一句', rate, onStart }: Props) {
   const { read, stop, reading, failed } = useReadAloud()
   if (!canReadAloud) return null
   return (
@@ -13,7 +15,7 @@ export function ReadAloudButton({ text, label = '聽這一句', onStart }: { tex
         onClick={() => {
           if (reading !== null) return stop()
           onStart?.()
-          read([text], 0)
+          read(within, within.indexOf(text), undefined, rate)
         }}
       >
         <Volume2 aria-hidden className="size-5" />

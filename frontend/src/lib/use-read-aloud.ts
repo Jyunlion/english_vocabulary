@@ -6,10 +6,27 @@ export const readingRate = 0.9
 export const slowRate = 0.7
 
 const usualPitch = 1
+const slowKey = 'reads-slowly'
 const pitches = [1.25, 0.75, 1]
 const speakerName = /^([A-Z][A-Za-z.’ ]{0,24}): /
 
 export const canReadAloud = 'speechSynthesis' in window
+
+export function readsSlowly() {
+  try {
+    return localStorage.getItem(slowKey) === 'on'
+  } catch {
+    return false
+  }
+}
+
+export function setReadsSlowly(isSlow: boolean) {
+  try {
+    localStorage.setItem(slowKey, isSlow ? 'on' : 'off')
+  } catch {
+    return
+  }
+}
 
 export function useReadAloud() {
   const latest = useRef<SpeechSynthesisUtterance[]>([])

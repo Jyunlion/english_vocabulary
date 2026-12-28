@@ -19,7 +19,7 @@ import { translateURL } from '@/lib/translate'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { DeleteArticle } from './delete-article'
-import { fromLearned, fromQuestions, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type StudiedWord } from './api'
+import { fromLearned, fromQuestions, fromReading, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type StudiedWord } from './api'
 import { rememberStarted, savedPlace, savePlace } from './reading-place'
 import { ForgottenWords } from './forgotten-words'
 import { AwaitedEpisode } from './awaited-episode'
@@ -266,7 +266,7 @@ function WayBack({ reading, isPartWay }: { reading: Reading; isPartWay: boolean 
   return (
     <div className="sticky bottom-0 bg-background pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <Button asChild className="h-14 w-full text-lg">
-        {isFromCard ? <Link to="/study">回到單字卡</Link> : <Link to={`${readingPath(reading.id)}/questions`}>回到題目</Link>}
+        {isFromCard ? <Link to="/study">回到單字卡</Link> : <Link to={`${readingPath(reading.id)}/questions`} state={fromReading}>回到題目</Link>}
       </Button>
     </div>
   )
@@ -292,7 +292,7 @@ function QuestionsLink({ reading: { id, questions = [] } }: { reading: Reading }
   const label = answered === 0 ? `做 ${left} 題閱讀測驗` : left > 0 ? `接著做閱讀測驗，還剩 ${left} 題` : '看閱讀測驗的結果'
   return (
     <Button asChild variant="outline" className="h-auto min-h-12 max-w-full py-2 text-base whitespace-normal">
-      <Link to={`${readingPath(id)}/questions`}>{label}</Link>
+      <Link to={`${readingPath(id)}/questions`} state={fromReading}>{label}</Link>
     </Button>
   )
 }
