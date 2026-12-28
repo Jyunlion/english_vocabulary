@@ -3,7 +3,7 @@ import { Check, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
-import { splitTrailingMarks } from '@/lib/book'
+import { hideArticle, splitTrailingMarks } from '@/lib/book'
 import { useCloseOnBack } from '@/lib/use-close-on-back'
 import { useCloseOnEscape } from '@/lib/use-close-on-escape'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
@@ -59,6 +59,10 @@ type BlankFillingProps<T extends Value> = {
   isShared?: boolean
   onChanged: (blank: number, value: T | null) => (T | null)[]
   onChecked: () => void
+}
+
+function withoutArticleHints(pieces: Piece[]): Piece[] {
+  return pieces.map((piece, position) => (pieces[position + 1]?.blank === undefined ? piece : { ...piece, text: hideArticle(piece.text) }))
 }
 
 export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers, optionsOf, isShared = false, onChanged, onChecked }: BlankFillingProps<T>) {
@@ -117,7 +121,7 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
         {paragraphs.map((pieces, index) => (
           <div key={index} className="pt-6">
             <BlankedText
-              pieces={pieces}
+              pieces={withoutArticleHints(pieces)}
               renderBlank={(blank) => {
                 const form = formOf(blank, answers[blank])
                 return (

@@ -71,7 +71,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
   const glosses = useGlosses()
   const { learnedCount, notLearned } = useOwnArticleWords(reading)
   const hasGlosses = glosses !== noGlosses
-  const origin = own ? '' : extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`
+  const origin = own || isEpisode(reading) ? '' : extra ? `用到書本第 ${page} 頁以前的單字。` : `書本第 ${page} 頁。`
   const [lookup, setLookup] = useState<{ text: string; tapped?: Tapped } | null>(null)
   const [plain, setPlain] = useState<{ word: string; passage: Paragraph } | null>(null)
   const [place] = useState(() => savedPlace(id))

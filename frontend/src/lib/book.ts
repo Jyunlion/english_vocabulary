@@ -122,6 +122,10 @@ export function splitByFocus({ text, focus }: Marked) {
     .map((piece) => ({ text: piece, isFocus: focus.includes(piece) }))
 }
 
+export function hideArticle(textBeforeBlank: string) {
+  return textBeforeBlank.replace(/\b(an?) $/i, (article) => `${article[0]}(n) `)
+}
+
 export function splitTrailingMarks(text: string) {
   const marks = /^[^\p{L}\p{N}\s]*/u.exec(text)?.[0] ?? ''
   return { marks, rest: text.slice(marks.length) }
