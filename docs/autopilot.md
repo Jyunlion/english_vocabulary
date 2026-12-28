@@ -20,7 +20,7 @@
 - 維運與品質：備份、安全、測試、文件
 
 ## 需求清單
-#1 到 #584 都已結案，下表只列還沒做的。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
+#1 到 #589 都已結案（#585 到 #589 見第 69 輪試用與 PR 283），下表只列還沒做的。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
 - [#1 到 #239](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#需求清單)
 - [#240 到 #287](https://github.com/Jyunlion/english_vocabulary/blob/31c824c2755842c81878a41229669c5a1b6a6d6f/docs/autopilot.md#需求清單)（#281、#285 到 #287 在 [PR 156](https://github.com/Jyunlion/english_vocabulary/pull/156) 完成）
@@ -30,9 +30,7 @@
 
 | # | 類別 | 類型 | 需求 | 價值 | 成本 | 狀態 | PR |
 |---|------|------|------|------|------|------|----|
-| 585 | 維運與品質 | 測試 | 第 69 輪試用：本來就會三成單字的人，從第一天用到第四天 | 中 | 低 | 進行中 | 測試資料庫少了一筆設定，首頁打不開，沒有做完；下次要重做 |
-| 586 | 學習體驗 | 改善 | 身為本來就會不少單字的人，我想在章節清單上直接標「早就會了」，不用一個一個展開 | 中 | 中 | 待辦 | 第 69 輪；先確認每天的份裡按「早就會了」夠不夠快 |
-| 587 | 學習體驗 | 改善 | 身為按了「今天就學」的人，重新整理後清單上要看得出已經排進今天 | 低 | 低 | 進行中 | 第 69 輪；`fix/show-words-wanted-today`，從 e584a03 開始 |
+| 590 | 學習體驗 | 測試 | 身為一次挑出幾百個早就會的人，我要首頁、學過的單字、練習推薦和月曆都還看得懂、開得快 | 中 | 低 | 進行中 | 用挑出 400 個之後的資料逐頁看 |
 
 ### 評估後不做的
 再想到同樣的點子時，先看當時的理由。
@@ -90,6 +88,7 @@
 | 2026-12-24 到 12-25 | 第三次自主開發：#240 到 #401，PR 144 到 192 | 2026-12-25 上線（[PR 193](https://github.com/Jyunlion/english_vocabulary/pull/193)） |
 | 2026-12-25 | 第四次自主開發：#402 到 #490，PR 194 到 224 | 第 51 到 72 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
 | 2026-12-26 | 第五次自主開發：#491 到 #587，PR 225 到 276 | 第 73 到 105 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
+| 2026-12-28 起 | 第六次自主開發：第 106 批，#585 到 #589 | 進行中；[PR 283](https://github.com/Jyunlion/english_vocabulary/pull/283)：挑出早就會的單字、首頁說明、學完日期估算 |
 
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
