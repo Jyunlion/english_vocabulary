@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ReadingTitle } from './api'
-import { afterPassing, awaitedEpisode, missedPassage, nextFromWork, nextStory, scoredExercisesIn, splitByKind, storiesLike, storiesNamed, storySharedBy, suggestedStories } from './stories'
+import { afterPassing, awaitedEpisode, missedPassage, nextFromWork, nextStory, rankedPassages, scoredExercisesIn, splitByKind, storiesLike, storiesNamed, storySharedBy, suggestedStories } from './stories'
 
 function story(id: number, page: number, finished = false): ReadingTitle {
   return { id, page, finished, title: `Story ${id}`, translation: '', extra: true, own: false }
@@ -109,4 +109,10 @@ test('a story lists its exercises with how many were right the first time', () =
   expect(scoredExercisesIn(letter)).toBe('閱讀測驗 4 題、段落填空 3 格')
   expect(scoredExercisesIn({ ...letter, questionsRight: 0, gapsRight: null })).toBe('閱讀測驗 4 題（第一次對 0 題）、段落填空 3 格')
   expect(scoredExercisesIn({ ...letter, questionsRight: 3, gapsRight: 2 })).toBe('閱讀測驗 4 題（第一次對 3 題）、段落填空 3 格（第一次對 2 格）')
+})
+
+test('sentences from own articles and letters come first, and unread episodes stay hidden', () => {
+  const readings = [story(1, 2), { ...story(2, 9), translation: '晚到（電子郵件）' }, { ...story(3, 5), translation: '停水（公告）' }, { ...story(4, 1), extra: false, own: true }, { ...story(5, 1), translation: '第九個房間 5：信（連載）' }]
+  const passages = readings.map(({ id }) => ({ readingId: id, text: '', translation: '' }))
+  expect(rankedPassages(passages, readings, 6).map(({ readingId }) => readingId)).toEqual([4, 3, 1, 2])
 })

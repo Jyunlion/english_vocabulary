@@ -70,6 +70,10 @@ export function missedUseOf(word: StudiedWord): UseClue | null {
   return stored().find(({ wordId, clue }) => wordId === word.id && hasQuestion(word, clue))?.clue ?? null
 }
 
+export function missedKindsOf(word: StudiedWord) {
+  return missedBefore().filter(({ wordId, clue }) => wordId === word.id && hasQuestion(word, clue)).map(({ clue }) => useNames[clue])
+}
+
 export function wordsMissedBefore(words: StudiedWord[]) {
   const started = wordIdsIn(missedUsesKey)
   const missed = [...missedBefore(), ...stored().filter(({ wordId }) => started.includes(wordId))]

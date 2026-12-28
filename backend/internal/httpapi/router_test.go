@@ -545,8 +545,11 @@ func TestArticlesAreAddedAndDeleted(t *testing.T) {
 	c.expect(http.StatusUnprocessableEntity, "POST", "/api/readings", `{"title":"Empty","text":""}`)
 	path := fmt.Sprintf("/api/readings/%d", article.ID)
 	c.expect(http.StatusOK, "GET", path, "")
+	c.expect(http.StatusNoContent, "PUT", path, `{"title":"Mine","text":"Hello again."}`)
+	c.expect(http.StatusUnprocessableEntity, "PUT", path, `{"title":"Mine","text":""}`)
 	c.expect(http.StatusNoContent, "DELETE", path, "")
 	c.expect(http.StatusNotFound, "DELETE", path, "")
+	c.expect(http.StatusNotFound, "PUT", path, `{"title":"Mine","text":"Hello again."}`)
 }
 
 func TestOfflineCopyHoldsWordsAndWholeReadings(t *testing.T) {

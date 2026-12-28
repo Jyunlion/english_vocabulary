@@ -149,6 +149,10 @@ export function keptCloze(readingId: number): Attempt | null {
   return stored()[readingId] ?? null
 }
 
+export function forgetCloze(readingId: number) {
+  keep(storageKey, Object.fromEntries(Object.entries(stored()).filter(([id]) => Number(id) !== readingId)))
+}
+
 export function startedClozes() {
   return Object.entries(stored()).flatMap(([readingId, { answers, checked, isAgain }]) => {
     const left = emptyPlaces(answers).length

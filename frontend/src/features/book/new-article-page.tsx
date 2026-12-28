@@ -1,15 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { api, isUnreachable } from '@/lib/api'
+import { api } from '@/lib/api'
+import { ArticleForm } from './article-form'
 import { keepArticleDraft, keptArticleDraft, takeSharedArticle, withShared } from './article-draft'
-
-const maxTitleLength = 200
-const maxTextLength = 50_000
 
 export function NewArticlePage() {
   const navigate = useNavigate()
@@ -44,11 +40,6 @@ export function NewArticlePage() {
     setShared(null)
   }
 
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    add.mutate()
-  }
-
   return (
     <>
       <BackLink to="/book" label="全書" />
@@ -67,48 +58,13 @@ export function NewArticlePage() {
           </Button>
         </p>
       )}
-      <form className="mt-7 space-y-6" onSubmit={submit}>
-        <div>
-          <Label htmlFor="article-title" className="mb-2 text-base">
-            標題（可以不填）
-          </Label>
-          <Input
-            id="article-title"
-            maxLength={maxTitleLength}
-            autoComplete="off"
-            className="h-12 text-base md:text-base"
-            value={title}
-            onChange={(event) => setDraft({ title: event.target.value, text })}
-          />
-        </div>
-        <div>
-          <Label htmlFor="article-text" className="mb-2 text-base">
-            內文
-          </Label>
-          <textarea
-            id="article-text"
-            required
-            rows={12}
-            lang="en"
-            className="w-full rounded-md border bg-background px-3 py-3 text-base leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            value={text}
-            onChange={(event) => setDraft({ title, text: event.target.value })}
-          />
-          {text.length > maxTextLength && (
-            <p role="alert" className="mt-2 text-destructive">
-              文章太長，請分成幾篇，每篇 {maxTextLength.toLocaleString()} 個字元以內。
-            </p>
-          )}
-        </div>
-        <Button type="submit" className="h-14 w-full text-lg sm:w-56" disabled={add.isPending || text.length > maxTextLength}>
-          {add.isPending ? '正在存' : '存起來讀'}
-        </Button>
-        {add.error && (
-          <p role="alert" className="text-destructive">
-            {isUnreachable(add.error) ? '現在連不上網站，文章還沒存上去。內容幫你留在這台裝置，連上後再按一次。' : add.error.message}
-          </p>
-        )}
-      </form>
+      <ArticleForm
+        draft={{ title, text }}
+        onChange={setDraft}
+        label="存起來讀"
+        saving={add}
+        unreachable="現在連不上網站，文章還沒存上去。內容幫你留在這台裝置，連上後再按一次。"
+      />
     </>
   )
 }

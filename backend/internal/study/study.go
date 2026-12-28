@@ -179,8 +179,9 @@ type SearchResult struct {
 }
 
 type SearchResults struct {
-	Words   []SearchResult `json:"words"`
-	Similar bool           `json:"similar"`
+	Words    []SearchResult `json:"words"`
+	Similar  bool           `json:"similar"`
+	Passages []book.Passage `json:"passages"`
 }
 
 type plan struct {
@@ -723,7 +724,11 @@ func (s *Service) Search(ctx context.Context, text string) (SearchResults, error
 		similar = len(ids) > 0
 	}
 	words, err := s.searchResults(ctx, text, ids)
-	return SearchResults{Words: words, Similar: similar}, err
+	if err != nil {
+		return SearchResults{}, err
+	}
+	passages, err := s.book.Passages(ctx, text)
+	return SearchResults{Words: words, Similar: similar, Passages: passages}, err
 }
 
 type ReadingTitle struct {
