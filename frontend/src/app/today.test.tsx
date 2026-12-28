@@ -99,6 +99,7 @@ test('importing again shows what is there now and since when', async () => {
   expect(screen.getByText('學習紀錄和設定都沒有變。')).toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent('傳好了：1 個單字、5 個練習用的句子和題目、單字的說明、8 個常用字的意思。')
   expect(screen.getByRole('heading', { name: '最近的單字檔加了什麼' })).toBeInTheDocument()
+  expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts.at(-1)).toBe(screen.getByRole('region', { name: '上傳結果' }))
 })
 
 test('an import counts as done only after the server has written it down', async () => {
