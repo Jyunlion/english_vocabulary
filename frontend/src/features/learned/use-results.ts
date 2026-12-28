@@ -71,7 +71,7 @@ function percentOf({ right, total }: Score) {
 }
 
 export function describeScore({ name, right, total, before }: Standing<ResultKind>) {
-  return `${name}：${total} 題對 ${right} 題${before ? `（${percentOf({ right, total })}），再前 ${before.total} 題是 ${percentOf(before)}` : ''}`
+  return `${name}：${total >= mostCompared ? '最近 ' : ''}${total} 題對 ${right} 題${before ? `（${percentOf({ right, total })}），再前 ${before.total} 題是 ${percentOf(before)}` : ''}`
 }
 
 export function allStandings(fewest: number): Standing<ResultKind>[] {

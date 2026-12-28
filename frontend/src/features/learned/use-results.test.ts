@@ -40,13 +40,13 @@ test('only the latest answers count and an undone answer is taken back', () => {
 test('the latest thirty are compared with those before once there are twenty of them', () => {
   answer('word-form', 24, 6)
   answer('word-form', 0, 19)
-  expect(allStandings(3).map(describeScore)).toEqual(['選詞性：30 題對 11 題'])
+  expect(allStandings(3).map(describeScore)).toEqual(['選詞性：最近 30 題對 11 題'])
   localStorage.clear()
   answer('word-form', 10, 15)
   answer('word-form', 24, 6)
-  expect(allStandings(3).map(describeScore)).toEqual(['選詞性：30 題對 24 題（80%），再前 25 題是 40%'])
+  expect(allStandings(3).map(describeScore)).toEqual(['選詞性：最近 30 題對 24 題（80%），再前 25 題是 40%'])
   answer('word-form', 60, 0)
-  expect(allStandings(3).map(describeScore)).toEqual(['選詞性：30 題對 30 題（100%），再前 30 題是 100%'])
+  expect(allStandings(3).map(describeScore)).toEqual(['選詞性：最近 30 題對 30 題（100%），再前 30 題是 100%'])
 })
 
 test('the kind to work on is named once two kinds have a few answers and one has misses', () => {
