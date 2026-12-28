@@ -128,6 +128,9 @@ beforeEach(() => {
     'GET /api/imports': [{ status: 200, body: { glossCount: 1, importedAt: '2100-01-01T00:00:00Z' } }],
     'GET /api/glosses': [{ status: 200, body: { glosses: { pen: '筆' } } }],
     'GET /api/saved-words': [{ status: 200, body: { words: [] } }],
+    'GET /api/kept-sentences': [{ status: 200, body: { sentences: [] } }],
+    'PUT /api/kept-sentences': [{ status: 204 }],
+    'DELETE /api/kept-sentences': [{ status: 204 }],
     'GET /api/exam-results': [{ status: 200, body: { results: [] } }],
     'GET /api/guides': [{ status: 200, body: { guides: [] } }],
     'GET /api/learned': [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], forgottenLately: [], sectionsLately: [], recall: { reviewed: 40, remembered: 34 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }],
@@ -142,7 +145,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? 'GET'
-    const key = `${method} ${url.replace(/(reviews|known|practice-answers|use-answers|reading-answers|exam-results)\/.+/, '$1')}`
+    const key = `${method} ${url.replace(/(reviews|known|practice-answers|use-answers|reading-answers|exam-results|kept-sentences)\/.+/, '$1')}`
     requests.push({ key: `${method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
     const queue = replies[key] ?? (/^GET .+\/readings\/\d+\/words$/.test(key) ? noWords : undefined)
     if (!queue) throw new Error(`unexpected request ${key}`)

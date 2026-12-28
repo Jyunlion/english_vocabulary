@@ -172,6 +172,30 @@ func (h contentHandler) addArticle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id, err := h.book.AddArticle(r.Context(), article)
+	if err != nil {
+		writeArticleProblem(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]int64{"id": id})
+}
+
+func (h contentHandler) updateArticle(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var article book.Article
+	if !readJSONUpTo(w, r, maxArticleBytes, &article) {
+		return
+	}
+	if err := h.book.UpdateArticle(r.Context(), id, article); err != nil {
+		writeArticleProblem(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func writeArticleProblem(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, book.ErrNoEnglish):
 		writeProblem(w, http.StatusUnprocessableEntity, "內文裡沒有英文，請貼上英文文章。")
@@ -179,10 +203,8 @@ func (h contentHandler) addArticle(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusUnprocessableEntity, "標題最多 200 個字，內文最多 50,000 個字元。")
 	case errors.Is(err, book.ErrTitleTaken):
 		writeProblem(w, http.StatusConflict, "已經有同名的短文，請換一個標題。")
-	case err != nil:
-		writeInternalError(w, r, err)
 	default:
-		writeJSON(w, http.StatusCreated, map[string]int64{"id": id})
+		respond(w, r, nil, err)
 	}
 }
 
@@ -192,6 +214,18 @@ func (h contentHandler) deleteArticle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.book.DeleteArticle(r.Context(), id); err != nil {
+		respond(w, r, nil, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h contentHandler) likeReading(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.book.LikeReading(r.Context(), id, r.Method == http.MethodPut); err != nil {
 		respond(w, r, nil, err)
 		return
 	}

@@ -3,9 +3,16 @@ import { describePlan, everyDay, finishDate, type Summary } from '@/lib/summary'
 const msPerDay = 86_400_000
 const fewestDaysForPace = 14
 
-export function recentDaysPerWeek({ activeLately, latelyDays }: Pick<Summary, 'activeLately' | 'latelyDays'>) {
+type Attendance = Pick<Summary, 'activeLately' | 'latelyDays'>
+
+export function exactDaysPerWeek({ activeLately, latelyDays }: Attendance) {
   if (latelyDays < fewestDaysForPace || activeLately === 0) return null
-  return Math.max(1, Math.round((activeLately / latelyDays) * everyDay))
+  return (activeLately / latelyDays) * everyDay
+}
+
+export function recentDaysPerWeek(attendance: Attendance) {
+  const exact = exactDaysPerWeek(attendance)
+  return exact && Math.max(1, Math.round(exact))
 }
 
 export type Option = { count: number; days: number; learnedByTarget?: number }
@@ -31,12 +38,20 @@ export function smallerRound({ activeLately, unfinishedLately = 0, newPerDay, re
   return Object.keys(change).length > 0 ? change : null
 }
 
-export function describeTarget({ newPerDay, reviewsPerRound, both }: FinishOptions, summary: Pick<Summary, 'date' | 'newPerDay' | 'wordCount'>, target: string): { text: string; change?: Change } {
+const mostlyFull = 0.8
+
+function describeSlowerDays({ newPerDay, learnedCount }: Pick<Summary, 'newPerDay' | 'learnedCount'>, learnedByTarget: number, days: number) {
+  const perDay = Math.round((learnedByTarget - learnedCount) / days)
+  if (perDay < 1 || perDay >= newPerDay * mostlyFull) return ''
+  return `平均一天大約 ${perDay} 個，沒有每天都學滿 ${newPerDay} 個，因為複習變多時，新單字會先減少。`
+}
+
+export function describeTarget({ newPerDay, reviewsPerRound, both }: FinishOptions, summary: Pick<Summary, 'date' | 'newPerDay' | 'wordCount' | 'learnedCount'>, target: string): { text: string; change?: Change } {
   const day = shortDate(target, summary.date)
   const finishesInTime = ({ days }: { days: number }) => days > 0 && days < daysUntil(summary.date, target)
   const now = newPerDay.find(({ count }) => count === summary.newPerDay)
   if (now && finishesInTime(now)) return { text: `照現在的個數，${day} 前學得完整本。` }
-  const left = now?.learnedByTarget === undefined ? '' : `照現在的個數，${day} 前大約學過 ${now.learnedByTarget} 個，還差 ${summary.wordCount - now.learnedByTarget} 個。`
+  const left = now?.learnedByTarget === undefined ? '' : `照現在的個數，${day} 前大約學過 ${now.learnedByTarget} 個，還差 ${summary.wordCount - now.learnedByTarget} 個。${describeSlowerDays(summary, now.learnedByTarget, daysUntil(summary.date, target))}`
   const moreWords = newPerDay.find(finishesInTime)
   if (moreWords) return inTime(left, { newPerDay: moreWords.count })
   const moreReviews = reviewsPerRound.find(finishesInTime)
@@ -72,8 +87,16 @@ export function daysUntil(date: string, target: string) {
   return (Date.parse(target) - Date.parse(date)) / msPerDay
 }
 
+const daysToReplan = 14
+
+function describePassedTarget(date: string, target: string) {
+  if (!target || daysUntil(target, date) > daysToReplan) return null
+  return `${shortDate(target, date)} 過了。打開下面，可以把每天的份調輕鬆一點，或填下一個日期。`
+}
+
 export function describeTimeLeft({ date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace, daysPerWeek = everyDay }: Summary, target: string) {
-  if (target <= date) return null
+  if (target < date) return describePassedTarget(date, target)
+  if (target === date) return null
   const days = daysUntil(date, target)
   const left = `離 ${shortDate(target, date)} 還有 ${days} 天`
   if (notIntroduced === 0) return `${left}，整本都學過了，把複習做完就好。`

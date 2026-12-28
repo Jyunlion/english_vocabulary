@@ -17,13 +17,13 @@ export function DeleteArticle({ id }: { id: number }) {
   })
   if (!asking) {
     return (
-      <Button variant="ghost" className="mt-6 -ml-4 h-11 text-base text-muted-foreground" onClick={() => setAsking(true)}>
+      <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" onClick={() => setAsking(true)}>
         刪除這篇
       </Button>
     )
   }
   return (
-    <div className="mt-6">
+    <div className="w-full">
       <p>刪除後不能復原。學過的單字不受影響。</p>
       <div className="mt-3 flex flex-wrap gap-3">
         <Button variant="destructive" className="h-12 text-base" disabled={remove.isPending} onClick={() => remove.mutate()}>

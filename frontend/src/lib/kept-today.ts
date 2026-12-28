@@ -22,6 +22,15 @@ export function kept<T>(key: string): T | null {
   }
 }
 
+export function keptBefore<T>(key: string): T | null {
+  try {
+    const stored = JSON.parse(localStorage.getItem(key) ?? 'null') as Kept<T> | null
+    return stored && stored.day !== studyDay() ? stored.value : null
+  } catch {
+    return null
+  }
+}
+
 export function forget(key: string) {
   localStorage.removeItem(key)
 }
@@ -30,11 +39,12 @@ export function forgetKept() {
   localStorage.removeItem('article-draft')
   localStorage.removeItem('missed-uses')
   localStorage.removeItem('use-results')
+  localStorage.removeItem('use-sentences')
   forgetRounds()
 }
 
 export function forgetRounds() {
-  for (const key of ['summary', 'study-round', 'tomorrow-round', 'undo-steps', 'open-card', 'listening', 'exam']) localStorage.removeItem(key)
+  for (const key of ['summary', 'study-round', 'tomorrow-round', 'undo-steps', 'open-card', 'listening', 'heard-reading', 'exam']) localStorage.removeItem(key)
   void forgetCopies()
 }
 
@@ -42,6 +52,14 @@ export function studyDay(now = new Date()) {
   const wall = wallClock(now, localStorage.getItem(zoneKey) ?? undefined)
   wall.setUTCHours(wall.getUTCHours() - dayStartHour)
   return wall.toISOString().slice(0, 10)
+}
+
+const earlyHours = 2
+
+export function describeDayStart(wasHereYesterday: boolean, now = new Date()) {
+  const hour = wallClock(now, localStorage.getItem(zoneKey) ?? undefined).getUTCHours()
+  if (hour < dayStartHour) return '凌晨 4 點以後才算新的一天。'
+  return wasHereYesterday && hour < dayStartHour + earlyHours ? '過了凌晨 4 點，已經算新的一天。' : null
 }
 
 export function rememberTimeZone(zone: string) {

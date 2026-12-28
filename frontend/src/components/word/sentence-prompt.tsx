@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { splitByFocus, type Example } from '@/lib/book'
+import { hideArticle, splitByFocus, type Example } from '@/lib/book'
 
 const marksAfterWord = /^[^\sA-Za-z0-9]+/
 
@@ -26,7 +26,7 @@ export function SentencePrompt({ example }: { example: Sentence }) {
 
 function withoutArticleHint({ text, focus }: Sentence) {
   return splitByFocus({ text, focus })
-    .map((piece, index, pieces) => (pieces[index + 1]?.isFocus ? piece.text.replace(/\b(an?) $/i, (article) => `${article[0]}(n) `) : piece.text))
+    .map((piece, index, pieces) => (pieces[index + 1]?.isFocus ? hideArticle(piece.text) : piece.text))
     .join('')
 }
 

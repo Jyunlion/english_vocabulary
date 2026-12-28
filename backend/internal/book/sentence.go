@@ -12,6 +12,7 @@ type NewSentence struct {
 	Text        string   `json:"text"`
 	Translation string   `json:"translation"`
 	Focus       []string `json:"focus"`
+	Senses      Senses   `json:"senses,omitempty"`
 }
 
 type ImportSentence struct {
@@ -23,7 +24,10 @@ func (s ImportSentence) validate() error {
 	if s.Headword == "" || len(s.Focus) == 0 {
 		return errors.New("headword and focus are required")
 	}
-	return validateText(s.Text, s.Translation, s.Focus)
+	if err := validateText(s.Text, s.Translation, s.Focus); err != nil {
+		return err
+	}
+	return s.Senses.validate(s.Text)
 }
 
 func importSentences(ctx context.Context, tx pgx.Tx, sentences []ImportSentence) error {

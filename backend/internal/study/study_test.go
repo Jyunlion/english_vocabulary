@@ -420,7 +420,7 @@ func TestWordsNotYetRecalledTakeThePlaceOfNewWordsTheNextDay(t *testing.T) {
 		f.review(item.Word.ID, study.Forgot)
 		f.review(item.Word.ID, study.Recalled)
 	}
-	if got := f.summary(); got.ToRecall != 0 || got.NewInRound != 0 {
+	if got := f.summary(); got.ToRecall != 0 || got.NewInRound != 0 || got.CarriedOverToday != 7 {
 		t.Fatalf("new words came back after the recall: %+v", got)
 	}
 	if err := f.service.AddExtraWords(context.Background(), 5); err != nil {
@@ -516,6 +516,23 @@ func TestQueueCountsWhatWasDoneBeforeAnInterruption(t *testing.T) {
 	f.now = f.now.AddDate(0, 0, 1)
 	if queue := f.fullQueue(); queue.LearnedToday != 0 || queue.RecalledToday != 0 {
 		t.Fatalf("counted %+v on the next day", queue)
+	}
+}
+
+func TestSummaryNamesThePagesOfTodaysWords(t *testing.T) {
+	f := newFixture(t, 3)
+	if got := f.summary(); !slices.Equal(got.NewPages, []int{1, 2, 3}) || len(got.PagesToday) != 0 {
+		t.Fatalf("got %v and %v before starting", got.NewPages, got.PagesToday)
+	}
+	items := f.queue()
+	f.introduce(items[0].Word.ID)
+	f.introduce(items[1].Word.ID)
+	if got := f.summary(); !slices.Equal(got.NewPages, []int{3}) || !slices.Equal(got.PagesToday, []int{1, 2}) {
+		t.Fatalf("got %v and %v after two words", got.NewPages, got.PagesToday)
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	if got := f.summary().PagesToday; got == nil || len(got) != 0 {
+		t.Fatalf("got %v on the next day", got)
 	}
 }
 
@@ -755,7 +772,7 @@ func TestEveryOtherReviewShowsAnEpisodeAlreadyRead(t *testing.T) {
 	}
 	for _, reading := range readings {
 		if reading.Title == "Serial 1" {
-			if _, err := store.FinishReading(ctx, reading.ID, f.now); err != nil {
+			if _, err := store.FinishReading(ctx, reading.ID, f.now, nil); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -845,7 +862,7 @@ func TestStoriesCountTheWordsForgottenLately(t *testing.T) {
 		for _, reading := range readings {
 			found[reading.Title] = reading.ForgottenCount
 			if reading.Title == "Read" && !reading.Finished {
-				if _, err := store.FinishReading(ctx, reading.ID, time.Now()); err != nil {
+				if _, err := store.FinishReading(ctx, reading.ID, time.Now(), nil); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -1021,6 +1038,24 @@ func TestFinishOptionsAgreeWithTheSummary(t *testing.T) {
 	}
 	if partTime.ReviewsPerRound[1].Days < 2*days[10] {
 		t.Fatalf("got %+v with three days a week, %d with every day", partTime.ReviewsPerRound, days[10])
+	}
+}
+
+func TestFinishOptionsIncludeTheChosenAmounts(t *testing.T) {
+	f := newFixture(t, 200)
+	if err := f.service.SetNewPerDay(context.Background(), 8); err != nil {
+		t.Fatal(err)
+	}
+	options, err := f.service.FinishOptions(context.Background(), 7, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := make([]int, 0, len(options.NewPerDay))
+	for _, option := range options.NewPerDay {
+		counts = append(counts, option.Count)
+	}
+	if !slices.Equal(counts, []int{5, 8, 10, 15, 20, 30}) || options.NewPerDay[1].Days != f.summary().DaysToFinish {
+		t.Fatalf("got %+v", options.NewPerDay)
 	}
 }
 

@@ -1,6 +1,6 @@
 # 部署到 Google Cloud Run
 
-網站跑在 Google Cloud Run（台灣 `asia-east1`），資料庫用 Neon 免費版。設定只要做一次，之後每次合併進 `main` 都會自動部署：建置映像檔、更新資料庫結構、換上新版本、檢查網站有回應。
+網站跑在 Google Cloud Run（台灣 `asia-east1`），資料庫用 Neon 免費版。設定只要做一次，之後每次合併進 `main` 都會自動部署（只改文件時不會）：建置映像檔、更新資料庫結構、換上新版本、檢查網站有回應。
 
 這裡的步驟會建立帳號、金鑰與付款設定，所以要由擁有者執行。全部約 15 到 20 分鐘（估計）。
 
@@ -41,7 +41,7 @@
 
 ## 5. 上線
 
-1. 在專案裡說「上線」，AI 會開出合併進 `main` 的 PR，檢查全部通過後直接合併。
+1. 在專案裡說「上線」，AI 會開出合併進 `main` 的 PR，檢查全部通過後直接合併。開 PR 前先改 `frontend/src/lib/site-news.ts` 的日期和說明，更新後第一次打開會看到。
 2. 到 [deploy-production](https://github.com/Jyunlion/english_vocabulary/actions/workflows/deploy-production.yml) 等部署完成，摘要裡有網址。
 3. 第一次上線要用電腦登入，在「匯入內容」選好所有單字檔與音檔。之後只有單字檔更新時才要在「匯入與備份」重新匯入，學習進度會保留。
 4. 第一次上線後，用手機打開同一個網址，登入後加到主畫面：iPhone 用 Safari 的分享選單，Android 用 Chrome 的選單。

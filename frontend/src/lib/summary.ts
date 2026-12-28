@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { keep, kept, rememberTimeZone } from '@/lib/kept-today'
 import { savedFirst } from '@/lib/outbox'
+import { describePages } from '@/lib/pages'
 
 export type Summary = {
   date: string
@@ -17,6 +18,7 @@ export type Summary = {
   newGoal: number
   introducedToday: number
   knownToday: number
+  carriedOverToday?: number
   reviewedToday: number
   dueTomorrow: number
   newPerDay: number
@@ -25,8 +27,12 @@ export type Summary = {
   days: { date: string; active: boolean }[]
   wordCount: number
   learnedCount: number
+  knownCount?: number
+  expectsKnown?: boolean
   notIntroduced: number
   learnedThroughPage: number
+  newPages?: number[]
+  pagesToday?: number[]
   backupOverdue: boolean
   sectionsFinished: string[]
   startedOn: string
@@ -34,6 +40,7 @@ export type Summary = {
   firmCount: number
   weekLearned?: number
   weekFirm?: number
+  repeatsLeft?: number
   monthLearned?: number
   monthFirm?: number
   overcame?: { headword: string; times: number }[]
@@ -83,6 +90,11 @@ export function wordsLeft({ wordCount, learnedCount }: Summary) {
   return learnedCount * 2 >= wordCount ? wordCount - learnedCount : 0
 }
 
+export function describeRepeatsLeft(summary: Summary) {
+  const { repeatsLeft = 0 } = summary
+  return wordsLeft(summary) > 0 && repeatsLeft > 0 ? `還剩的裡面有 ${repeatsLeft} 個在書裡重複出現，真正沒學過的是 ${wordsLeft(summary) - repeatsLeft} 個。` : null
+}
+
 export function finishedToday({ date, finished }: Summary) {
   return finished?.date === date
 }
@@ -114,11 +126,17 @@ export function describeWeek({ weekFirm = 0 }: Summary) {
 const daysPerMonth = 30
 const dayMs = 24 * 60 * 60 * 1000
 
-export function describeRecentGains({ date, startedOn, learnedCount, weekLearned = 0, weekFirm = 0, monthLearned, monthFirm }: Summary) {
+export function describeRecentGains({ date, startedOn, learnedCount, weekLearned = 0, weekFirm = 0, monthLearned, monthFirm, firmCount }: Summary) {
   const hasMonth = Date.parse(date) - Date.parse(startedOn) >= daysPerMonth * dayMs
   if (weekLearned === learnedCount && weekFirm === 0) return null
   if (!hasMonth || monthLearned === undefined || monthFirm === undefined) return describeGains(7, weekLearned, weekFirm)
-  return describeGains(daysPerMonth, monthLearned, monthFirm)
+  const firm = firmCount > monthFirm && monthFirm > 0 ? `記牢的一共 ${firmCount} 個。` : ''
+  return describeGains(daysPerMonth, monthLearned, monthFirm)?.concat(firm) ?? null
+}
+
+export function describeKnown({ learnedCount, knownCount = 0 }: Pick<Summary, 'learnedCount' | 'knownCount'>) {
+  if (knownCount === 0) return null
+  return knownCount >= learnedCount ? '都是你早就會的。' : `其中 ${knownCount} 個是你早就會的。`
 }
 
 const mostNamed = 3
@@ -195,9 +213,9 @@ export function describeCatchingUp(summary: Summary) {
   if (daysToCatchUp === undefined) return '其他的之後幾天會輪到，不用一次補完。'
   const advice = canDoMoreReviews(summary) ? '，想快一點可以把每輪複習調多' : ''
   if (daysToCatchUp >= farthestProjectedDay) return `其他的之後會輪到；照現在的個數，等著複習的會一直有${advice}。`
-  if (finished && daysToCatchUp > 0 && daysToCatchUp <= fewDays) return `其他的之後會輪到，不用一次補完，每天做一輪，大約 ${daysToCatchUp} 天後就不會再積著。`
+  if (finished && daysToCatchUp > 0 && daysToCatchUp <= fewDays) return `其他的之後會輪到，不用一次補完。每天還有新到期的，照每天一輪，大約 ${daysToCatchUp} 天後就不會再積著。`
   if (daysToCatchUp <= fewDays) return '其他的之後會輪到，不用一次補完，每天做一輪就跟得上。'
-  return `其他的之後會輪到，不用一次補完；每天做一輪的話，大約 ${roughly(daysToCatchUp)}補完${daysToCatchUp >= longBacklogDays ? advice : ''}。`
+  return `其他的之後會輪到，不用一次補完。每天還有新到期的，照每天一輪，大約 ${roughly(daysToCatchUp)}後就不會再積著${daysToCatchUp >= longBacklogDays ? advice : ''}。`
 }
 
 const mostDaysByHalfMonth = 180
@@ -226,12 +244,13 @@ export function finishEstimate({ date, newPerDay, daysToFinish, notIntroduced }:
 export function finishAtRecentPace({ date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace, activeLately, latelyDays, unfinishedLately }: Summary) {
   if (newPerDay === 0 || notIntroduced === 0 || daysToFinishAtPace >= farthestProjectedDay) return null
   if (Math.min(daysToFinish, daysToFinishAtPace) >= Math.max(daysToFinish, daysToFinishAtPace) * nearlyAsPlanned) return null
-  return `${describeRecentDays({ activeLately, latelyDays, unfinishedLately })}大約${roughFinish(date, daysToFinishAtPace)}學完。`
+  return `${describeRecentDays({ activeLately, latelyDays, unfinishedLately })}大約 ${roughFinish(date, daysToFinishAtPace)}學完。`
 }
 
 function describeRecentDays({ activeLately, latelyDays, unfinishedLately = 0 }: Pick<Summary, 'activeLately' | 'latelyDays' | 'unfinishedLately'>) {
-  if (activeLately === latelyDays) return '照最近做的份量，'
-  return `到昨天為止的 ${latelyDays} 天來了 ${activeLately} 天，${unfinishedLately > 0 ? '照這樣的天數和份量，' : '照這樣'}`
+  if (activeLately === latelyDays && unfinishedLately === 0) return '照最近做的份量，'
+  const partial = unfinishedLately > 0 ? `，其中 ${unfinishedLately} 天沒做完一輪` : ''
+  return `到昨天為止的 ${latelyDays} 天來了 ${activeLately} 天${partial}。照這樣，`
 }
 
 const fewestDaysSaved = 30
@@ -252,17 +271,25 @@ export function isSlowedByReviews({ newPerDay, daysToFinish, notIntroduced, days
   return newPerDay > 0 && (daysToFinish * daysPerWeek) / everyDay > (notIntroduced / newPerDay) * noticeablyLater
 }
 
-export function describeReturn({ days, reviewsDue, reviewsInRound, reviewedToday, introducedToday }: Summary) {
-  if (reviewsInRound === 0 || reviewsDue !== reviewsInRound || reviewedToday + introducedToday > 0 || days.at(-2)?.active !== false) return null
-  return `${days.at(-3)?.active ? '昨天' : '沒來那幾天'}的複習都排在今天，做完就跟上了。最容易忘的排在前面，先做五分鐘也有用。`
+const longBreak = 7
+
+export function describeReturn({ days, learnedCount, reviewsDue, reviewsInRound, reviewedToday, introducedToday }: Summary) {
+  if (reviewsInRound === 0 || reviewedToday + introducedToday > 0 || days.at(-2)?.active !== false) return null
+  if (reviewsDue > reviewsInRound) {
+    const hasBeenAway = days.slice(-1 - longBreak).every(({ active }) => !active)
+    return `${hasBeenAway ? `隔了一陣子也沒關係，學過的 ${learnedCount} 個都還留著。` : ''}先做五分鐘也有用。`
+  }
+  return `${days.at(-3)?.active ? '昨天' : '沒來那幾天'}沒做的複習也排在今天，做完就跟上了。最容易忘的排在前面，先做五分鐘也有用。`
 }
 
+const fewDaysLeft = 45
+
 function roughFinish(date: string, daysLater: number) {
-  if (daysLater <= mostDaysByHalfMonth) return `還要 ${roughly(daysLater)}`
+  if (daysLater <= fewDaysLeft) return partOfMonth(date, daysLater)
   const finish = dayAfter(date, daysLater)
   const [year, month] = [finish.getUTCFullYear(), finish.getUTCMonth() + 1]
-  if (daysLater < daysPerYear) return ` ${year} 年 ${month} 月前後`
-  return ` ${year} 年${month <= 4 ? '初' : month <= 8 ? '中' : '底'}`
+  if (daysLater < daysPerYear) return `${year} 年 ${month} 月前後`
+  return `${year} 年${month <= 4 ? '初' : month <= 8 ? '中' : '底'}`
 }
 
 function dayAfter(date: string, days: number) {
@@ -297,4 +324,8 @@ export function stepsInRound({ reviewsInRound, newInRound, repeatsInRound, toRec
 
 export function inRound(summary: Summary) {
   return summary.reviewsInRound + summary.newInRound + summary.toRecall
+}
+
+export function describePagesToday({ pagesToday = [] }: Summary) {
+  return pagesToday.length > 0 && `今天的新單字在書本${describePages(pagesToday)}。`
 }

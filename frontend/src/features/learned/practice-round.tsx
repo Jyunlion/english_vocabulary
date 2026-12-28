@@ -21,11 +21,13 @@ import { answer, answerPath, dropGoneWords, keepClue, keepPractice, lastClueFirs
 import { fillIn, withMeaningOptions, withOtherOptions } from './meaning-options'
 import { forgetMissedUse, isUseClue, markMissedUse, missedUseOf, restoreMissedUse, settleMissedUse, type UseClue } from './missed-uses'
 import { mixedClue } from './mixed-clue'
+import { noteUseAsked } from './mixed-uses'
 import { heardSentence } from './heard-sentence'
 import { HeardSentenceCard } from './heard-sentence-card'
 import { NearSynonymCard } from './near-synonym-card'
 import { PracticeFinished } from './practice-finished'
 import { PatternCard } from './pattern-card'
+import { isSecondSentenceNext, noteSentenceAsked, takeBackSentence } from './sentence-turns'
 import { countUseAnswer, uncountUseAnswer } from './use-results'
 import { useAnswersPath } from './synced-uses'
 import { UseNote } from './use-note'
@@ -66,7 +68,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
   const isMissed = current !== undefined && practice.missed.includes(current.id)
   const askedAgain = pending.filter(({ id }) => practice.missed.includes(id)).length
   const asked = current ? askedClue(current, practice, isMissed, startedOn) : null
-  const isAskedAgain = isMissed !== (clue === 'missed-use')
+  const isAskedAgain = current !== undefined && isUseClue(asked) && isSecondSentenceNext(asked, current.id, isMissed !== (clue === 'missed-use'))
   const isGuessing = onlyClue === 'beyond'
   const asksUse = onlyClue !== null && !isGuessing
   const asksOnlyUse = asksUse || isUseClue(clue)
@@ -130,13 +132,15 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
   function rate(word: StudiedWord, forgot: boolean) {
     const remembered = rememberedPath(word)
     if (remembered && forgot) saveLater(remembered, 'DELETE')
-    if (remembered && !forgot && !practice.missed.includes(word.id)) saveLater(remembered, 'PUT')
+    if (remembered && !forgot && !practice.isRepeat && !practice.missed.includes(word.id)) saveLater(remembered, 'PUT')
     const answerId = createUUID()
     const use = isUseClue(asked) ? asked : undefined
     const isFirstTry = use !== undefined && !practice.missed.includes(word.id)
     if (isFirstTry) saveLater(`${useAnswersPath}/${answerId}`, 'PUT', { wordId: word.id, clue: use, isRight: !forgot })
     else saveLater(answerPath(answerId), 'PUT')
     if (isFirstTry) countUseAnswer(use, !forgot)
+    if (use) noteUseAsked(use, word.id)
+    if (use) noteSentenceAsked(use, word.id, isAskedAgain)
     if (use && forgot) markMissedUse(word.id, use)
     const isSettled = use !== undefined && !forgot && settleMissedUse(word.id, use)
     const next = answer(practice, forgot, { answerId, use, isSettled, isLastTry: use !== undefined && !isFirstTry })
@@ -156,8 +160,9 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     const step = steps.at(-1)
     const word = words.find(({ id }) => id === step?.wordId)
     const remembered = word && rememberedPath(word)
-    if (remembered && !step?.forgot && !step?.wasMissed) saveLater(remembered, 'DELETE')
+    if (remembered && !practice.isRepeat && !step?.forgot && !step?.wasMissed) saveLater(remembered, 'DELETE')
     if (step?.answerId) saveLater(answerPath(step.answerId), 'DELETE')
+    if (step?.use) takeBackSentence(step.use, step.wordId)
     if (step?.use && !step.wasMissed) uncountUseAnswer(step.use)
     if (step?.use && step.forgot && !step.wasMissed) forgetMissedUse(step.wordId, step.use)
     if (step?.use && (step.isSettled || (step.forgot && !step.wasMissed && clue === 'missed-use'))) restoreMissedUse(step.wordId, step.use)
@@ -234,9 +239,10 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
           isGuessing={isGuessing}
           clue={clue}
           canSchedule={words.length === 0 || (!areRelatedTerms && !areSaved && !areAffixes && !asksOnlyUse && !isGuessing)}
+          isRepeat={practice.isRepeat ?? false}
           isScheduled={practice.scheduled ?? false}
           onScheduled={() => markScheduled(chosen)}
-          onRepeat={(missed) => show({ ...startPractice(missed, clue), title, asks: practice.asks })}
+          onRepeat={(missed) => show({ ...startPractice(missed, clue), title, asks: practice.asks, isRepeat: true })}
         />
       )}
     </>

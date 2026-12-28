@@ -2,17 +2,24 @@ import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { KeptDetails } from '@/components/kept-details'
 import { keptSummary, useSummary } from '@/lib/summary'
+import { dayLabel } from '@/features/learned/day-label'
+import { studyDay } from '@/lib/kept-today'
+import { useKeptSentences } from './kept-sentences'
 import { savedPlace } from './reading-place'
-import { exercisesIn, isEpisode, serialTitle, shownEpisodes, splitByKind } from './stories'
-import { useAffixes, useGuides, useReadings, type ReadingTitle } from './api'
+import { detailsOf, finishedDay, latestFirst } from './reading-record'
+import { isEpisode, scoredExercisesIn, serialTitle, shownEpisodes, splitByKind } from './stories'
+import { useAffixes, useGuides, usePostponedWords, useReadings, type ReadingTitle } from './api'
 
 export function ReadingLists() {
   const { data: readings = [] } = useReadings()
   const { data: summary = keptSummary() } = useSummary()
   const { data: affixes = [] } = useAffixes()
   const { data: guides = [] } = useGuides()
+  const { data: kept = [] } = useKeptSentences()
+  const { data: postponed = [] } = usePostponedWords()
   const extra = readings.filter((reading) => reading.extra)
   const own = readings.filter((reading) => reading.own)
+  const liked = readings.filter((reading) => reading.liked)
   const book = readings.filter((reading) => !reading.extra && !reading.own)
   if (readings.length + affixes.length === 0 && (!summary || summary.wordCount === 0)) return null
   return (
@@ -24,6 +31,19 @@ export function ReadingLists() {
         >
           <span className="flex-1">字首字根一覽表</span>
           <span className="text-muted-foreground">{affixes.length} 個</span>
+          <ChevronRight aria-hidden className="size-5 shrink-0" />
+        </Link>
+      )}
+      {summary && summary.notIntroduced > 0 && (
+        <Link to="/book/known" className="flex min-h-14 items-center gap-3 border-b outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <span className="flex-1">挑出早就會的單字</span>
+          <ChevronRight aria-hidden className="size-5 shrink-0" />
+        </Link>
+      )}
+      {postponed.length > 0 && (
+        <Link to="/book/postponed" className="flex min-h-14 items-center gap-3 border-b outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <span className="flex-1">放到最後的單字</span>
+          <span className="text-muted-foreground">{postponed.length} 個</span>
           <ChevronRight aria-hidden className="size-5 shrink-0" />
         </Link>
       )}
@@ -53,14 +73,23 @@ export function ReadingLists() {
           </ul>
         </KeptDetails>
       )}
+      {kept.length > 0 && (
+        <Link to="/sentences" className="flex min-h-14 items-center gap-3 border-b outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <span className="flex-1">留下來的句子</span>
+          <span className="text-muted-foreground">{kept.length} 句</span>
+          <ChevronRight aria-hidden className="size-5 shrink-0" />
+        </Link>
+      )}
+      <ReadingList title="喜歡的短文" readings={liked} isChosen />
       <ReadingList title="書裡的短文" readings={book} />
-      {splitByKind(extra).map(({ title, note, stories }) => (
+      {splitByKind(extra).map(({ title, note, stories, isModel }) => isModel ? <ReadingList key={title} title={title} note={note} readings={stories} isChosen /> : (
         <ReadingList
           key={title}
           title={title}
           note={note}
           readings={title === serialTitle ? shownEpisodes(stories) : stories}
           total={stories.length}
+          marksReady={(summary?.notIntroduced ?? 0) > 0}
           learnedThroughPage={summary?.learnedThroughPage ?? (title === serialTitle ? 0 : undefined)}
         />
       ))}
@@ -78,12 +107,13 @@ export function ReadingLists() {
 
 const longListSize = 10
 
-type ReadingListProps = { title: string; note?: string; readings: ReadingTitle[]; total?: number; learnedThroughPage?: number }
+type ReadingListProps = { title: string; note?: string; readings: ReadingTitle[]; total?: number; marksReady?: boolean; learnedThroughPage?: number; isChosen?: boolean }
 
-function ReadingList({ title, note, readings, total = readings.length, learnedThroughPage = Infinity }: ReadingListProps) {
+function ReadingList({ title, note, readings, total = readings.length, marksReady = false, isChosen = false, learnedThroughPage = Infinity }: ReadingListProps) {
   if (readings.length === 0) return null
-  const finished = readings.filter((reading) => reading.finished)
-  const foldsFinished = readings.length > longListSize && finished.length > 0
+  const done = readings.filter((reading) => reading.finished)
+  const finished = title === serialTitle ? done : latestFirst(done)
+  const foldsFinished = !isChosen && readings.length > longListSize && finished.length > 0
   const listed = foldsFinished ? readings.filter((reading) => !reading.finished) : readings
   return (
     <KeptDetails
@@ -96,7 +126,7 @@ function ReadingList({ title, note, readings, total = readings.length, learnedTh
             {note && <p className="text-muted-foreground">{note}</p>}
           </div>
           <span className="text-muted-foreground">
-            讀過 {finished.length} / {total} 篇
+            {isChosen ? `${total} 篇` : `讀過 ${finished.length} / ${total} 篇`}
           </span>
           <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
         </summary>
@@ -125,7 +155,7 @@ function ReadingList({ title, note, readings, total = readings.length, learnedTh
       <ul className="mb-4 ml-4 border-t">
         {listed.map((reading) => (
           <li key={reading.id} className="border-b last:border-b-0">
-            <ReadingLink reading={reading} learnedThroughPage={learnedThroughPage} />
+            <ReadingLink reading={reading} learnedThroughPage={learnedThroughPage} marksReady={marksReady} />
           </li>
         ))}
       </ul>
@@ -134,9 +164,9 @@ function ReadingList({ title, note, readings, total = readings.length, learnedTh
   )
 }
 
-export function ReadingLink({ reading, learnedThroughPage = Infinity }: { reading: ReadingTitle; learnedThroughPage?: number }) {
-  const { id, title, translation, page, finished, gapsRight = null, wordsLeft = 0 } = reading
-  const exercises = exercisesIn(reading)
+export function ReadingLink({ reading, learnedThroughPage = Infinity, marksReady = false }: { reading: ReadingTitle; learnedThroughPage?: number; marksReady?: boolean }) {
+  const { id, title, translation, page, finished, wordsLeft = 0, opening } = reading
+  const details = detailsOf(reading, scoredExercisesIn(reading))
   if (isEpisode(reading) && !finished && page > learnedThroughPage) {
     return (
       <div className="py-4">
@@ -154,10 +184,11 @@ export function ReadingLink({ reading, learnedThroughPage = Infinity }: { readin
         {title}
       </span>
       {translation}
-      {finished && <span className="block text-muted-foreground">讀過了</span>}
-      {exercises && <span className="block text-muted-foreground">{gapsRight === null ? `有${exercises}` : `${exercises}，第一次對 ${gapsRight} 格`}</span>}
+      {!finished && opening && <span className="block">{opening}</span>}
+      {finished && <span className="block text-muted-foreground">{reading.finishedAt ? `${dayLabel(finishedDay(reading), studyDay())}讀完` : '讀過了'}</span>}
+      {details && <span className="block text-muted-foreground">{details}</span>}
       {!finished && savedPlace(id) > 0 && <span className="block text-muted-foreground">讀到一半</span>}
-      {!finished && learnedThroughPage < Infinity && page <= learnedThroughPage && <span className="block font-bold">單字都學過了，現在就能讀</span>}
+      {!finished && marksReady && page <= learnedThroughPage && <span className="block font-bold">{isEpisode(reading) ? '現在就能讀' : '單字都學過了，現在就能讀'}</span>}
       {!finished && page > learnedThroughPage && (
         <span className="block text-muted-foreground">有些單字還沒學，學完第 {page} 頁再讀比較輕鬆</span>
       )}

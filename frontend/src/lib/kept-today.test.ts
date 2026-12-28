@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { keep, kept, rememberTimeZone, studyDay } from './kept-today'
+import { describeDayStart, keep, kept, rememberTimeZone, studyDay } from './kept-today'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -34,4 +34,12 @@ test('something kept for tomorrow is only there tomorrow', () => {
   expect(kept('round')).toBe('next')
   vi.setSystemTime(new Date(2026, 2, 7, 8))
   expect(kept('round')).toBeNull()
+})
+
+test('the day change is told around four in the morning only', () => {
+  const at = (hour: number) => new Date(2026, 2, 5, hour, 30)
+  expect(describeDayStart(true, at(0))).toBe('凌晨 4 點以後才算新的一天。')
+  expect(describeDayStart(true, at(4))).toBe('過了凌晨 4 點，已經算新的一天。')
+  expect(describeDayStart(false, at(4))).toBeNull()
+  for (const hour of [6, 23]) expect(describeDayStart(true, at(hour))).toBeNull()
 })

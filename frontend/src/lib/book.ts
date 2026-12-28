@@ -3,7 +3,7 @@ export type PartKind = 'prefix' | 'root' | 'suffix'
 export type WordPart = { form: string; meaning: string; translation?: string; kind: PartKind }
 export type Sense = { partOfSpeech: string; meaning: string }
 export type Related = Sense & { relation: 'derivative' | 'synonym' | 'antonym'; term: string }
-export type Example = { text: string; translation: string; focus: string[] | null; audio: Clip | null }
+export type Example = { text: string; translation: string; focus: string[] | null; senses?: Record<string, string>; underlines?: Clip[]; audio: Clip | null }
 
 export type AffixSample = { headword: string; parts: WordPart[]; senses: Sense[] }
 export type SameSpelling = { spelling: string; affix: string; meaning: string }
@@ -11,7 +11,7 @@ export type AffixDetail = { variants: string[]; meaning: string; translation: st
 
 export type Option = { term: string; meaning: string }
 
-export type Marked = Pick<Example, 'text' | 'focus'>
+export type Marked = Pick<Example, 'text' | 'focus' | 'underlines'>
 
 type FilledSentence = { text: string; translation: string; focus: string[] }
 
@@ -33,15 +33,16 @@ export type Word = {
   track: number
   note: string
   ownSentences?: { readingId: number; title: string; text: string; focus: string[] }[]
-  story: { readingId: number; title: string; text: string; focus: string[]; paragraphTranslation: string; isEpisode?: boolean } | null
+  story: { readingId: number; title: string; text: string; focus: string[]; senses?: Record<string, string>; paragraphText?: string; paragraphTranslation: string; isEpisode?: boolean } | null
   storyIds?: number[]
   frequency?: 'common' | 'rare' | ''
-  newSentence?: Pick<Example, 'text' | 'translation' | 'focus'> | null
+  newSentence?: Pick<Example, 'text' | 'translation' | 'focus' | 'senses'> | null
   pattern?: Pattern | null
   collocation?: Pattern | null
   wordForm?: WordForm | null
   nearSynonym?: NearSynonym | null
   origin?: string
+  usageNote?: string
   mixUps?: { tip: string; others: { headword: string; meaning: string }[] }[]
   pronunciations: string[]
   audio: Clip | null
@@ -120,6 +121,15 @@ export function splitByFocus({ text, focus }: Marked) {
     .split(pattern)
     .filter(Boolean)
     .map((piece) => ({ text: piece, isFocus: focus.includes(piece) }))
+}
+
+export function splitByMarks({ text, focus, underlines = [] }: Marked) {
+  const edges = [0, ...underlines.flatMap(({ start, end }) => [start, end]), text.length]
+  return edges.slice(1).flatMap((end, index) => splitByFocus({ text: text.slice(edges[index], end), focus }).map((piece) => ({ ...piece, isUnderlined: index % 2 === 1 })).filter(({ text }) => text !== ''))
+}
+
+export function hideArticle(textBeforeBlank: string) {
+  return textBeforeBlank.replace(/\b(an?) $/i, (article) => `${article[0]}(n) `)
 }
 
 export function splitTrailingMarks(text: string) {

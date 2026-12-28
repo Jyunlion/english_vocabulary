@@ -38,20 +38,20 @@ func TestLearnedWordsAreListedByDayStartingFromTheLatest(t *testing.T) {
 	}
 }
 
-func TestOnlyWordsForgottenOnTwoDaysAndNotYetFirmAreOftenForgotten(t *testing.T) {
+func TestOnlyWordsForgottenOnTwoLaterDaysAndNotYetFirmAreOftenForgotten(t *testing.T) {
 	f := newFixture(t, 4)
 	items := f.queue()
 	for i := range items {
 		f.introduce(items[i].Word.ID)
 	}
-	for day := range 3 {
-		for i, days := range []int{1, 2, 3, 3} {
+	for day := range 4 {
+		for i, days := range []int{2, 3, 4, 4} {
 			if day < days {
 				f.review(items[i].Word.ID, study.Forgot)
 				f.review(items[i].Word.ID, study.Forgot)
 			}
 		}
-		if day < 2 {
+		if day < 3 {
 			f.now = f.now.AddDate(0, 0, 1)
 		}
 	}
@@ -204,6 +204,29 @@ func TestReviewedWordsWithExercisesAreListedLatestFirst(t *testing.T) {
 		t.Errorf("collocations: got %+v", got)
 	}
 	if got := learned.Patterns; len(got) != 1 || got[0].Headword != "word000" {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestFirmWordsWithACollocationAreAskedInEnglish(t *testing.T) {
+	f := newFixture(t, 4)
+	collocation := func(headword string) book.ImportPattern {
+		return book.ImportPattern{Headword: headword, Pattern: book.Pattern{Phrase: headword + " it", Meaning: "意思", PatternSentence: book.PatternSentence{Text: "Say " + headword + " it.", Translation: "說。", Focus: []string{"it"}}, Wrong: []string{"of", "by", "to"}}}
+	}
+	if err := book.NewStore(f.pool).Import(context.Background(), book.ImportFile{Collocations: []book.ImportPattern{collocation("word000"), collocation("word001")}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range f.queue() {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	if got := f.learned().FirmWords; got == nil || len(got) != 0 {
+		t.Fatalf("got %+v before any word is firm", got)
+	}
+	if _, err := f.pool.Exec(context.Background(), `UPDATE cards SET stability = 400 WHERE word_id IN (SELECT id FROM words WHERE headword IN ('word000', 'word002'))`); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.learned().FirmWords; len(got) != 1 || got[0].Headword != "word000" {
 		t.Errorf("got %+v", got)
 	}
 }

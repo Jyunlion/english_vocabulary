@@ -51,8 +51,8 @@ private/               書的內容與音檔（git 忽略）
 ## 依賴方向
 
 - 後端：`cmd` → `httpapi` → 領域模組（`auth`、`book`、`study`）。`study` 可以用 `book` 的 Go API，反過來不行。領域模組不可匯入 `httpapi`。
-- 資料表各有負責的模組，見下表，不可寫入別的模組的資料表。目前的例外：`study` 還原備份時會更新 `readings`；讀取時 `study` 會 join `words`、`sections` 與 `readings`，`book` 會 join `word_notes`。
-- 前端：`app` → `features` → `components`、`lib`。`features` 之間會共用彼此的 API hook 與小元件，主要是用到 `book` 和 `learned`；`components/word` 也用到 `book` 的 API。新增共用的東西時優先放 `components` 或 `lib`。
+- 資料表各有負責的模組，見下表，不可寫入別的模組的資料表。目前的例外：`study` 還原備份時會更新 `readings` 並換掉自己貼的文章，`book` 重新匯入時會刪掉題目已改的 `reading_answers`；讀取時 `study` 會 join `book` 的資料表，`book` 會 join `word_notes` 與 `reading_answers`。
+- 前端：`app` → `features` → `components`、`lib`。`features` 之間會共用彼此的 API hook 與小元件，主要是用到 `book` 和 `learned`；`components/word` 也用到 `book` 的 API 和 `study` 記住卡片打開的函式。新增共用的東西時優先放 `components` 或 `lib`。
 - 收合的清單用 `components/kept-details.tsx`：裡面的內容第一次打開才畫出來，離開再回來會保留開合。單字多的頁面靠這樣在慢的手機上也不卡。
 - 一頁的內容分好幾份載入時，用 `components/steady.tsx` 等會影響高低的都到齊再一起出現，最多等 1 秒。
 
@@ -75,7 +75,7 @@ erDiagram
 | `book` | `new_sentences` | 練習用的新句子 |
 | `book` | `word_forms`、`word_patterns`、`word_collocations` | 詞性變化題、單字常接的介系詞、常一起用的字 |
 | `book` | `near_synonyms`、`mix_ups` | 意思相近的單字、拼法很像的單字怎麼分；同一組的 `group_number` 相同 |
-| `book` | `word_origins` | 拆解的意思怎麼變成單字的意思 |
+| `book` | `word_origins`、`word_usage_notes` | 拆解的意思怎麼變成單字的意思、語氣和場合的提醒 |
 | `book` | `glosses` | 常用字的簡單意思 |
 | `book` | `word_frequencies` | 常見字與少見字 |
 | `book` | `last_import` | 只有一列，單字檔上次全部傳完的時間，和最後一次有檔案傳上來的時間；後者比較晚代表沒有傳完 |
@@ -84,16 +84,18 @@ erDiagram
 | `study` | `word_notes`、`word_pairs` | 自己的記法、會搞混的一對單字 |
 | `study` | `remembered_terms` | 記得的衍生字、同義字、字首字根（`affix:` 開頭）與猜對的書外的字（`beyond:` 開頭） |
 | `study` | `saved_words` | 讀文章時自己收的字 |
+| `study` | `postponed_words` | 自己放到最後再學的單字 |
+| `study` | `kept_sentences` | 從例句或短文留下來的句子 |
 | `study` | `activities` | 練習的每一題與讀完的每一篇 |
 | `study` | `use_answers` | 用法題每次第一次作答的結果，待考的題目和各題型成績由它算出來 |
-| `study` | `reading_answers` | 閱讀測驗與段落填空每一題第一次的對錯，重做不蓋掉，才看得出真的會不會；第一次錯的另外記最後一次重做的日期和對錯，按復原只收回那一次重做。重新匯入時，題目改了或拿掉了，那一題的作答一起刪掉 |
+| `study` | `reading_answers` | 閱讀測驗與段落填空每一題第一次的對錯，重做不蓋掉，才看得出真的會不會；第一次錯的另外記最後一次重做的日期和對錯，按復原只收回那一次重做；記下是不是用聽的（`is_by_ear`）。重新匯入時，題目改了或拿掉了，那一題的作答一起刪掉 |
 | `study` | `exam_results` | 每次小考的日期、答對題數與總題數 |
 | `auth` | `sessions` | 只存 token 的雜湊 |
 
 - `words.detail` 是 JSONB，放音標、構詞、意義、例句與音檔起訖秒數。它們永遠跟著單字一起讀寫，不單獨查詢，所以不拆表。`readings.paragraphs`、`readings.questions`（閱讀測驗題）與 `readings.gaps`（段落填空），後兩者預設空陣列，也是同樣的理由。
 - `cards` 有資料列代表已經看過，`last_reviewed_on` 有值才算學過；`already_known` 是自己說早就會的，不佔每天的新單字個數。
 - 音檔和頁面圖片用 `bytea`。音檔的雜湊由資料庫計算，用來略過沒變動的上傳和當作 ETag。
-- `affixes`、`new_sentences`、`word_patterns`、`word_collocations`、`word_forms`、`near_synonyms`、`mix_ups`、`word_origins`、`word_frequencies` 和 `remembered_terms` 用拼法對應單字或章節，不設外鍵，所以匯入先後沒有關係，重新匯入也不受影響。`remembered_terms` 的主鍵前面加 `affix:` 代表字首字根，加 `beyond:` 代表書外的字。
+- `affixes`、`new_sentences`、`word_patterns`、`word_collocations`、`word_forms`、`near_synonyms`、`mix_ups`、`word_origins`、`word_usage_notes`、`word_frequencies` 和 `remembered_terms` 用拼法對應單字或章節，不設外鍵，所以匯入先後沒有關係，重新匯入也不受影響。`remembered_terms` 的主鍵前面加 `affix:` 代表字首字根，加 `beyond:` 代表書外的字。
 - `word_pairs` 小的 id 放前面，同一對只存一筆。
 
 ## 資料庫規範
@@ -113,7 +115,7 @@ erDiagram
 | Cache Storage 的 `content-copies` | 每天存一份全部單字與短文，加上其他頁面讀過的回應；當天已經存過的不再抓。匯入後重存。連不上時才用，見 `frontend/src/lib/copies.ts` | 登出時 |
 | Cache Storage 的 `device-backup` | 每 7 天自動留一份學習進度；學過的單字比原本那份少時不覆蓋 | 登入過期時保留，自己按「登出」才刪 |
 | Cache Storage 的 `shared-article` | 從別的 App 分享進來的文字，由 service worker 收下 | 打開貼文章的頁面時 |
-| `localStorage` | 還沒送出的評分、當天這一輪與隔天的份、當天的小考、練習進度、待考的用法題與各題型成績（打開時和伺服器對齊）、裝置設定 | 這一輪的內容和小考在登出時清掉；練習進度只存編號，登出後保留 |
+| `localStorage` | 還沒送出的評分、當天這一輪與隔天的份、當天的小考、練習進度、待考的用法題與各題型成績（打開時和伺服器對齊）、裝置設定 | 這一輪的內容、小考、待考的用法題與成績在登出時清掉；練習進度只存編號，登出後保留 |
 
 ## 設定、錯誤與日誌
 
@@ -132,7 +134,7 @@ erDiagram
 ## 本專案的架構規則
 
 - repo 是公開的，任何書的內容都不可進 repo，測試資料要自己寫。
-- 學習日從凌晨 4 點換日（`TIME_ZONE`，預設 `Asia/Taipei`），所有「今天」的計算都用 `study.studyDay`。前端的 `studyDay` 用 `GET /api/summary` 給的 `timeZone` 算同一天，手機在別的時區時也一樣；還沒連上過時才用手機的時區。
+- 學習日從凌晨 4 點換日（`TIME_ZONE`，預設 `Asia/Taipei`），所有「今天」的計算都用 `study.studyDay`。前端的 `studyDay` 用 `GET /api/summary` 給的 `timeZone` 算同一天，手機在別的時區時也一樣；還沒連上過時才用手機的時區。學到一半跨過 4 點時，之後的作答算新的一天，畫面上的個數也從那時重新算。
 
 ## 決策紀錄
 

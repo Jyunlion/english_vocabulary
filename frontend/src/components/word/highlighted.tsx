@@ -1,20 +1,23 @@
 import { Fragment } from 'react'
 import { GlossedText } from '@/components/word/glossed-text'
-import { splitByFocus, type Marked } from '@/lib/book'
+import { splitByMarks, type Marked } from '@/lib/book'
 import type { Glosses } from '@/lib/glosses'
+import { cn } from '@/lib/utils'
 
 type Props = { example: Marked; glosses?: Glosses; onLookup?: (word: string) => void }
 
 export function Highlighted({ example, glosses, onLookup }: Props) {
-  return splitByFocus(example).map(({ text, isFocus }, index) => {
-    if (isFocus) {
+  const hasUnderlines = (example.underlines ?? []).length > 0
+  return splitByMarks(example).map(({ text, isFocus, isUnderlined }, index) => {
+    const plain = glosses && onLookup && !isFocus ? <GlossedText text={text} glosses={glosses} onLookup={onLookup} /> : text
+    const content = isFocus ? <strong className={cn(!hasUnderlines && 'underline decoration-2 underline-offset-4')}>{text}</strong> : plain
+    if (isUnderlined) {
       return (
-        <strong key={index} className="underline decoration-2 underline-offset-4">
-          {text}
-        </strong>
+        <span key={index} className="underline decoration-2 underline-offset-4">
+          {content}
+        </span>
       )
     }
-    if (glosses && onLookup) return <GlossedText key={index} text={text} glosses={glosses} onLookup={onLookup} />
-    return <Fragment key={index}>{text}</Fragment>
+    return <Fragment key={index}>{content}</Fragment>
   })
 }

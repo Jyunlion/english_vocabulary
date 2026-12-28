@@ -11,9 +11,10 @@ import { hasChosenAutoPlay, isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater, useOutbox, waitingText } from '@/lib/outbox'
 import { api } from '@/lib/api'
 import { recordStep } from '@/lib/pace'
+import { studyDay } from '@/lib/kept-today'
 import { hasChosenReviewStyle, isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle } from '@/lib/review-style'
 import { useReturnAfterLongAway } from '@/lib/use-return'
-import { canLearnMore, describeBacklog, describeFirstWeek, describeJourney, describeLaterReviews, describeMissed, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, looksBackToday, overcomeWords, reviewsTomorrow, useSummary, wordsLeft } from '@/lib/summary'
+import { canLearnMore, describeBacklog, describeFirstWeek, describeJourney, describeLaterReviews, describeMissed, describePagesToday, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, looksBackToday, overcomeWords, reviewsTomorrow, useSummary, wordsLeft } from '@/lib/summary'
 import { PracticeOffer } from '@/features/today/practice-offer'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
@@ -25,8 +26,10 @@ import {
   addStep,
   afterKnown,
   afterLearning,
+  afterPostponed,
   afterRating,
   answered,
+  onNewDay,
   progress,
   replacementFor,
   isLastTry,
@@ -40,10 +43,12 @@ import {
   type Session,
   type Step,
 } from './session'
+import { postponementPath } from '@/features/book/api'
 import { useKeptTomorrow } from './use-kept-tomorrow'
 
 const preloadedCards = 4
 const daysBeforeVariety = 14
+const manyKnown = 3
 
 const ratings: Choice[] = [
   { value: 'forgot', label: '忘了', shortcut: '1' },
@@ -53,7 +58,8 @@ const ratings: Choice[] = [
 
 function ratingsFor(item: QueueItem): Choice[] {
   const { next } = item
-  const sameDay = next !== null && next.easy === next.recalled
+  const isAskedAgain = next === null && (item.missedToday ?? 0) > 0
+  const sameDay = isAskedAgain || (next !== null && next.easy === next.recalled)
   return ratings
     .filter(({ value }) => !(sameDay && value === 'easy'))
     .map((rating) => ({ ...rating, hint: returnsIn(rating.value, next, isLastTry(item)) }))
@@ -100,6 +106,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
   const [isQuiet, setIsQuiet] = useState(isTodayQuiet)
   const outbox = useOutbox()
   const shownAt = useRef(0)
+  const day = useRef(studyDay())
   const current = session.pending[0]
   const lastStep = steps.at(-1)
   const prompt = current ? promptFor(current, style, { isQuiet }) : 'word'
@@ -132,13 +139,21 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
     setIsQuiet(true)
   }
 
+  function today() {
+    if (day.current === studyDay()) return { session, steps }
+    day.current = studyDay()
+    return { session: onNewDay(session), steps: [] }
+  }
+
   function learned(item: QueueItem) {
+    const { session, steps } = today()
     recordStep((performance.now() - shownAt.current) / 1000)
     saveLater(`/words/${item.word.id}/card`, 'PUT')
     advance(afterLearning(session), addStep(steps, { item, rating: null, reviewPath: null }))
   }
 
   function known(item: QueueItem) {
+    const { session, steps } = today()
     recordStep((performance.now() - shownAt.current) / 1000)
     const reviewId = createUUID()
     saveLater(`/words/${item.word.id}/known/${reviewId}`, 'PUT')
@@ -146,7 +161,14 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
     advance(afterKnown(session), addStep(steps, step))
   }
 
+  function postponed(item: QueueItem) {
+    const { session, steps } = today()
+    saveLater(postponementPath(item.word.id), 'PUT')
+    advance(afterPostponed(session), addStep(steps, { item, rating: null, reviewPath: null, replacedBy: replacementFor(session), isPostponed: true }))
+  }
+
   function rated(item: QueueItem, rating: Rating) {
+    const { session, steps } = today()
     recordStep((performance.now() - shownAt.current) / 1000)
     const reviewPath = reviewPathOf(item)
     saveLater<{ next: NextReview }>(reviewPath, 'PUT', { rating }, ({ next }) => {
@@ -158,6 +180,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
 
   function undo(step: Step) {
     if (step.reviewPath) saveLater(step.reviewPath, 'DELETE')
+    if (step.isPostponed) saveLater(postponementPath(step.item.word.id), 'DELETE')
     advance(undoStep(session, step), steps.slice(0, -1), true)
   }
 
@@ -168,7 +191,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
         done={progress(session)}
         total={1}
         remaining={current ? `還剩 ${stepsLeft(session)} 步` : null}
-        undoLabel={lastStep?.reviewPath === null ? '上一個' : '復原'}
+        undoLabel={lastStep?.reviewPath === null && !lastStep.isPostponed ? '上一個' : '復原'}
         onUndo={lastStep ? () => undo(lastStep) : null}
       />
       {outbox.stuck && (
@@ -176,9 +199,9 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           {waitingText(outbox)}你可以繼續學。
         </p>
       )}
-      {lastStep?.replacedBy !== undefined && (
+      {(lastStep?.isPostponed || lastStep?.replacedBy !== undefined) && (
         <p role="status" className="px-5 pb-3 text-muted-foreground sm:px-8">
-          <span lang="en">{lastStep.item.word.headword}</span> 記成早就會了，換一個新的單字。
+          <span lang="en">{lastStep.item.word.headword}</span> {lastStep.isPostponed ? '放到最後，其他單字學完才會出現' : '記成早就會了'}{lastStep.replacedBy === undefined ? '。' : '，換一個新的單字。'}
         </p>
       )}
       {lastStep?.rating === 'forgot' && (
@@ -203,18 +226,19 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           onShowWord={stayQuiet}
           onLearned={() => learned(current)}
           onKnown={() => known(current)}
+          onPostponed={session.spare.length > 0 && !current.postponed ? () => postponed(current) : undefined}
           onRated={(rating) => rated(current, rating)}
         />
       ) : (
-        <Finished hasSound={opening.pending.some(({ word }) => word.audio)} learned={session.learned} recalled={session.recalled} known={session.known} repeated={session.repeated ?? 0} onNextRound={onNextRound} />
+        <Finished hasSound={opening.pending.some(({ word }) => word.audio)} learned={session.learned} recalled={session.recalled} known={session.known} repeated={session.repeated ?? 0} hasPassedDayStart={(session.doneBefore ?? 0) > 0} onNextRound={onNextRound} />
       )}
     </main>
   )
 }
 
-type FinishedProps = { hasSound: boolean; learned: number; recalled: number; known: number; repeated: number; onNextRound: () => void }
+type FinishedProps = { hasSound: boolean; learned: number; recalled: number; known: number; repeated: number; hasPassedDayStart: boolean; onNextRound: () => void }
 
-function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }: FinishedProps) {
+function Finished({ hasSound, learned, recalled, known, repeated, hasPassedDayStart, onNextRound }: FinishedProps) {
   const queryClient = useQueryClient()
   const summary = useSummary()
   const { waiting, stuck } = useOutbox()
@@ -241,7 +265,7 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
   const left = upToDate && learned > 0 ? wordsLeft(upToDate) : 0
   const finishedBook = learned + known > 0 && upToDate && hasFinishedBook(upToDate) ? upToDate : null
   const results = [learned > 0 && `學了 ${learned} 個新單字`, recalled > 0 && `想起 ${recalled} 個單字`, known > 0 && `${learned + recalled > 0 ? '另外' : '有'} ${known} 個早就會了`].filter(Boolean)
-  const canRest = remaining === 0 || upToDate?.roundFinished === true
+  const canRest = remaining === 0 || hasPassedDayStart || upToDate?.roundFinished === true
   const nextRound = remaining > 0 && (
     <Button variant={canRest ? 'outline' : 'default'} className="h-auto min-h-14 w-full px-8 py-3 text-lg whitespace-normal sm:w-auto" onClick={onNextRound}>
       再做一輪
@@ -252,7 +276,22 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
       <h1 className="text-3xl font-bold">{finishedBook ? '整本書學完了' : isOffline || remaining > 0 ? '這一輪做完了' : '今天的份做完了'}</h1>
       {finishedBook && <p className="mt-3 text-lg">{describeJourney(finishedBook)}</p>}
       {finishedBook && <p className="mt-3 text-lg">接下來不用再學新的，每天打開做完複習就好{finishedBook.dueTomorrow > 0 && `，明天是 ${reviewsTomorrow(finishedBook)} 個`}。{describeLaterReviews(finishedBook)}</p>}
-      {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。</p>}
+      {results.length > 0 && <p className="mt-3 text-lg">今天{results.join('，')}。{upToDate && learned > 0 && describePagesToday(upToDate)}</p>}
+      {hasPassedDayStart && (
+        <p className="mt-3 text-lg">
+          過了凌晨 4 點，已經算新的一天，4 點以前做的算前一天。{remaining > 0 && '新的這一天還有一輪，睡醒再做就好。'}
+        </p>
+      )}
+      {upToDate && learned > 0 && remaining === 0 && (upToDate.carriedOverToday ?? 0) > 0 && <p className="mt-3 text-lg">之前看過、還沒回想的 {upToDate.carriedOverToday} 個，也算在今天的新單字裡。</p>}
+      {known >= manyKnown && upToDate && upToDate.notIntroduced > 0 && (
+        <p className="mt-3 text-lg">
+          早就會的可以
+          <Link to="/book/known" className="inline-flex min-h-11 items-center underline underline-offset-4">
+            一次挑出來
+          </Link>
+          ，不用等它們一個一個出現。
+        </p>
+      )}
       {repeated > 0 && <p className="mt-3 text-lg">想起的單字裡，有 {repeated} 個在書裡又出現一次，也算進學過的個數。</p>}
       <div className="mt-7 flex flex-wrap gap-3">
         <Button asChild variant={canRest ? 'default' : 'outline'} className="h-auto min-h-14 w-full px-8 py-3 text-lg whitespace-normal sm:w-auto">
@@ -284,7 +323,7 @@ function Finished({ hasSound, learned, recalled, known, repeated, onNextRound }:
         {upToDate && !finishedBook && upToDate.sectionsFinished.length > 0 && (
           <FinishedSections affixes={upToDate.sectionsFinished} />
         )}
-        {remaining > 0 && upToDate && !finishedBook && upToDate.reviewsDue > 0 && (
+        {remaining > 0 && upToDate && !finishedBook && !hasPassedDayStart && upToDate.reviewsDue > 0 && (
           <p className="mt-3">{describeBacklog(upToDate)}</p>
         )}
         {offersAutoPlay && (

@@ -3,7 +3,7 @@ import { keep, kept } from '@/lib/kept-today'
 import { shuffled } from './kept-practice'
 
 type Answer = { option: number; answerId: string }
-export type Attempt = { orders: number[][]; answers: Answer[]; current: number; seconds?: number; isAgain?: boolean }
+export type Attempt = { orders: number[][]; answers: Answer[]; current: number; seconds?: number; isAgain?: boolean; isByEar?: boolean }
 type AllAttempts = Record<string, Attempt>
 
 const storageKey = 'reading-questions'

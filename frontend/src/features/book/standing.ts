@@ -1,10 +1,12 @@
 import type { StudiedWord } from './api'
 
-type Standing = Pick<StudiedWord, 'status' | 'known' | 'dueInDays'>
+type Standing = Pick<StudiedWord, 'status' | 'known' | 'dueInDays' | 'postponed'>
 
 const labels = { new: '還沒學', learning: '學習中', firm: '記牢了' }
 
-export function standingLabel({ status, known }: Standing) {
+export function standingLabel({ status, known, dueInDays, postponed }: Standing) {
+  if (status === 'new' && dueInDays !== null) return '還沒回想'
+  if (status === 'new' && postponed) return '放到最後'
   return status === 'learning' && known ? '早就會' : labels[status]
 }
 

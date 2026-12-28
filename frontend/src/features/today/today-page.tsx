@@ -23,6 +23,7 @@ import { HomeScreenHint } from './home-screen-hint'
 import { NextReading } from './next-reading'
 import { useOffersLoading } from './practice-offers'
 import { Preferences } from './preferences'
+import { SiteUpdate } from './site-update'
 import { WaitingRound, OfflineRound } from './waiting-round'
 
 export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
@@ -85,7 +86,17 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
     <div className="space-y-10">
       {isFinishDay && <BookProgress summary={summary} />}
       <Assignment summary={summary} />
+      {summary.learnedCount === 0 && (
+        <p>
+          裡面有早就會的字？可以先
+          <Link to="/book/known" className="inline-flex min-h-11 items-center underline underline-offset-4">
+            挑出早就會的
+          </Link>
+          ，不用再學。
+        </p>
+      )}
       {summary.learnedCount === 0 && <TextSizeSelect />}
+      <SiteUpdate summary={summary} />
       <Steady until={loading} className="space-y-10">
         <NextReading summary={summary} />
         {isUnfinished ? <UnfinishedImport /> : isOutdated && <ContentUpdate onDismiss={dismiss} />}

@@ -10,7 +10,7 @@ import { isAnswering } from '@/features/learned/kept-questions'
 import { forget, keep, kept } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
 import { inRound, type Summary } from '@/lib/summary'
-import { episodeOffer, usePassedOffers } from './practice-offers'
+import { useIsEpisodeOffered } from './practice-offers'
 import { PassageLink, StoryLink } from './story-link'
 import { TodayPractices } from './today-practices'
 
@@ -33,12 +33,18 @@ function useReadingsAfterSaving() {
 }
 
 export function NextReading({ summary }: { summary: Summary }) {
+  const isRoundOver = inRound(summary) === 0 || summary.roundFinished
+  return isRoundOver ? <ReadingAfterRound summary={summary} /> : <ReadingChoice summary={summary} isRoundOver={false} isEpisodeOffered={false} />
+}
+
+function ReadingAfterRound({ summary }: { summary: Summary }) {
+  return <ReadingChoice summary={summary} isRoundOver isEpisodeOffered={useIsEpisodeOffered(summary)} />
+}
+
+function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Summary; isRoundOver: boolean; isEpisodeOffered: boolean }) {
   const { data: readings } = useReadingsAfterSaving()
   const [passed, setPassed] = useState(passedStories)
   const offered = (readings ?? []).filter(({ id }) => !isAnswering(id))
-  const isOfferPassed = usePassedOffers().includes(episodeOffer)
-  const isRoundOver = inRound(summary) === 0 || summary.roundFinished
-  const isEpisodeOffered = !isOfferPassed && isRoundOver
   const stories = suggestedStories(offered, summary).filter((story) => !isEpisode(story) || !(isEpisodeOffered || story.id === kept<number>(passedEpisodeKey)))
   const [startedId, setStartedId] = useState(startedReading)
   const started = offered.find(({ id, finished }) => id === startedId && !finished)
@@ -63,7 +69,7 @@ export function NextReading({ summary }: { summary: Summary }) {
       <div className="space-y-10">
         {practices}
         <section>
-          <h2 className="text-xl font-bold">前幾天錯的，再做一次</h2>
+          <h2 className="text-xl font-bold">之前錯的，再做一次</h2>
           <PassageLink passage={redo} />
           <div className="mt-2 flex flex-wrap items-center gap-x-4">
             <Button

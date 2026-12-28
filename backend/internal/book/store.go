@@ -14,7 +14,10 @@ import (
 	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
-const foreignKeyViolation = "23503"
+const (
+	foreignKeyViolation = "23503"
+	shortestPhrase      = 5
+)
 
 type Store struct {
 	pool    *pgxpool.Pool
@@ -64,8 +67,11 @@ func (s *Store) Import(ctx context.Context, file ImportFile) error {
 		if err := importMixUps(ctx, tx, file.MixUps); err != nil {
 			return fmt.Errorf("mix-ups: %w", err)
 		}
-		if err := importOrigins(ctx, tx, file.Origins); err != nil {
+		if err := importWordTexts(ctx, tx, originTable, file.Origins); err != nil {
 			return fmt.Errorf("word origins: %w", err)
+		}
+		if err := importWordTexts(ctx, tx, usageNoteTable, file.UsageNotes); err != nil {
+			return fmt.Errorf("usage notes: %w", err)
 		}
 		if err := importGlosses(ctx, tx, file.Glosses); err != nil {
 			return fmt.Errorf("glosses: %w", err)
@@ -165,7 +171,7 @@ func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 	additions := []concurrent.Task{}
 	for _, add := range []func(context.Context, []Word) error{
 		s.addStorySentences, s.addOwnSentences, s.addNewSentences, s.addPatterns, s.addWordForms,
-		s.addNearSynonyms, s.addMixUps, s.addOrigins, s.addFrequencies, s.addRelatedMeanings,
+		s.addNearSynonyms, s.addMixUps, s.addOrigins, s.addUsageNotes, s.addFrequencies, s.addRelatedMeanings,
 	} {
 		additions = append(additions, func(ctx context.Context) error { return add(ctx, words) })
 	}
@@ -178,7 +184,18 @@ func (s *Store) Words(ctx context.Context, ids []int64) ([]Word, error) {
 	return words, nil
 }
 
+func phraseIn(typed string) string {
+	phrase := strings.ReplaceAll(strings.TrimSpace(typed), "’", "'")
+	if !strings.ContainsAny(phrase, " -") || len(phrase) < shortestPhrase {
+		return ""
+	}
+	return phrase
+}
+
 func (s *Store) Search(ctx context.Context, text string, limit int) ([]int64, error) {
+	if column, number, isPlace := placeIn(text); isPlace {
+		return s.wordsAt(ctx, column, number)
+	}
 	typed := strings.ToLower(text)
 	rows, err := s.pool.Query(ctx, `
 		WITH candidates AS (
@@ -187,6 +204,12 @@ func (s *Store) Search(ctx context.Context, text string, limit int) ([]int64, er
 			       ARRAY(SELECT meaning #>> '{}' FROM jsonb_path_query((detail->'senses') || (detail->'related'), '$[*].meaning') meaning) AS meanings,
 			       lower(note.text) AS note
 			FROM words LEFT JOIN word_notes note ON note.word_id = id
+		), usages AS (
+			SELECT id, example->>'text' AS text FROM words, jsonb_array_elements(detail->'examples') example
+			UNION ALL SELECT id, uses.detail->>'phrase' FROM words JOIN word_patterns uses USING (headword)
+			UNION ALL SELECT id, uses.detail->>'phrase' FROM words JOIN word_collocations uses USING (headword)
+		), with_phrase AS (
+			SELECT id FROM usages WHERE $5 <> '' AND strpos(translate(lower(text), '’', ''''), $5) > 0
 		)
 		SELECT id FROM (
 			SELECT id, headword, CASE
@@ -198,12 +221,13 @@ func (s *Store) Search(ctx context.Context, text string, limit int) ([]int64, er
 				WHEN EXISTS (SELECT 1 FROM unnest(related) term WHERE strpos(' ' || term, ' ' || $1) > 0) THEN 6
 				WHEN EXISTS (SELECT 1 FROM unnest(meanings) meaning WHERE strpos(meaning, $3) > 0) THEN 7
 				WHEN strpos(note, $1) > 0 THEN 8
+				WHEN id IN (SELECT id FROM with_phrase) THEN 9
 			END AS rank
 			FROM candidates
 		) matches
 		WHERE rank IS NOT NULL
 		ORDER BY rank, headword, id
-		LIMIT $4`, typed, baseForms(typed), text, limit)
+		LIMIT $4`, typed, baseForms(typed), text, limit, phraseIn(typed))
 	if err != nil {
 		return nil, fmt.Errorf("search words: %w", err)
 	}

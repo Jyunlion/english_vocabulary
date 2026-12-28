@@ -163,8 +163,62 @@ func TestLeavingAtAnyMomentKeepsTheRound(t *testing.T) {
 				if summary := f.summary(); !summary.RoundFinished && summary.ReviewsInRound+summary.NewInRound+summary.ToRecall > 0 {
 					t.Fatalf("day %d: %d reviews, %d new words and %d to recall are left", day, summary.ReviewsInRound, summary.NewInRound, summary.ToRecall)
 				}
+				if learned := f.learnedWordIDs(); len(learned) > 0 && random.IntN(2) == 0 {
+					doubted := learned[random.IntN(len(learned))]
+					if err := f.service.ReviewByTomorrow(context.Background(), []int64{doubted}); err != nil {
+						t.Fatal(err)
+					}
+				}
+				f.expectSameCountsEverywhere()
 				f.now = f.now.AddDate(0, 0, 1+random.IntN(10)/8)
 			}
 		})
+	}
+}
+
+func (f *fixture) offlineWords() []study.SearchResult {
+	copied, err := f.service.OfflineCopy(context.Background())
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return copied.Words
+}
+
+func (f *fixture) learnedWordIDs() []int64 {
+	var ids []int64
+	for _, word := range f.offlineWords() {
+		if word.Status != "new" {
+			ids = append(ids, word.ID)
+		}
+	}
+	return ids
+}
+
+func (f *fixture) expectSameCountsEverywhere() {
+	f.t.Helper()
+	ctx := context.Background()
+	history, err := f.service.History(ctx)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	sections, err := f.service.Sections(ctx)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	inHistory, inSections, known := 0, 0, 0
+	for _, day := range history.Days {
+		inHistory += day.Learned + day.Known
+	}
+	for _, section := range sections {
+		inSections += section.LearnedCount
+	}
+	for _, word := range f.offlineWords() {
+		if word.Known {
+			known++
+		}
+	}
+	summary, offline := f.summary(), len(f.learnedWordIDs())
+	if summary.LearnedCount != inHistory || summary.LearnedCount != inSections || summary.LearnedCount != offline || summary.KnownCount != known {
+		f.t.Fatalf("learned: summary %d, history %d, sections %d, offline copy %d; known: summary %d, offline copy %d", summary.LearnedCount, inHistory, inSections, offline, summary.KnownCount, known)
 	}
 }

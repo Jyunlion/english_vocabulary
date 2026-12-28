@@ -22,7 +22,7 @@ export function BookSize({ wordCount, terms }: { wordCount: number; terms: TermC
             <dt className="font-bold">
               衍生字 {counted(derivatives)} 個，同義字 {counted(synonyms)} 個
             </dt>
-            <dd>寫在主要單字的說明裡，學過那個單字後，每天做完可以接著練。已經記得 {counted(terms.remembered)} 個。</dd>
+            <dd>寫在主要單字的說明裡，學過那個單字後，每天做完可以接著練。{terms.remembered > 0 && `已經記得 ${counted(terms.remembered)} 個。`}</dd>
           </div>
         )}
       </dl>

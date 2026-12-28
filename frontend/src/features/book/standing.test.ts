@@ -15,3 +15,8 @@ test('the next review is told in days or months', () => {
   expect(after(16)).toBe('16 天後會再考你。')
   expect(after(120)).toBe('約 4 個月後會再考你。')
 })
+
+test('a word that is already in for today is told apart from one that is not', () => {
+  expect(standingLabel({ status: 'new', known: false, dueInDays: 0 })).toBe('還沒回想')
+  expect(standingLabel({ status: 'new', known: false, dueInDays: null })).toBe('還沒學')
+})

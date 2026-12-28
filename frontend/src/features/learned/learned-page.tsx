@@ -11,8 +11,9 @@ import { SharedStory } from '@/features/book/shared-story'
 import { WordItem } from '@/features/book/word-item'
 import { allMeanings, relationText } from '@/lib/book'
 import { keptSummary, useSummary } from '@/lib/summary'
+import { isPreparingExam } from '@/lib/target-date'
 import { useClipPlayer } from '@/lib/use-clip-player'
-import { describeForgottenLately, useRelatedTerms, useLearned } from './api'
+import { describeForgottenLately, firmKey, useRelatedTerms, useLearned } from './api'
 import { useBeyondWords } from './beyond-words'
 import { affixRound, waitingAffixes } from './affix-practice'
 import { dayLabel } from './day-label'
@@ -20,7 +21,10 @@ import { listeningPath, practiceLeft } from './kept-practice'
 import { canListen } from './clips'
 import { examSize, keptExam } from './exam'
 import { listeningCount, listeningKey } from './listening-words'
+import { useExamWords } from './exam-api'
+import { missedKindsOf, missedUseCount, missedUsesKey, wordsMissedBefore } from './missed-uses'
 import { canMixUses, mixedSize, mixedUsesKey } from './mixed-uses'
+import { useSyncedUses } from './synced-uses'
 import { UseStandings } from './use-standings'
 import { RecallShare, UpcomingReviews } from './recall-summary'
 
@@ -34,15 +38,15 @@ export function LearnedPage() {
       <BackLink to="/" label="今天" />
       <h1 className="mb-6 text-3xl font-bold">學過的單字</h1>
       <QueryState query={learned}>
-        {({ today, days, oftenForgotten, forgottenLately = [], forgottenLatelyCount, lookalikes, nearSynonyms = [], patterns = [], collocations = [], wordForms = [], recall, recallBefore, firmCount, firstWeek, upcoming }) =>
+        {({ today, days, oftenForgotten, forgottenLately = [], forgottenLatelyCount, lookalikes, nearSynonyms = [], patterns = [], collocations = [], wordForms = [], firmWords = [], recall, recallBefore, longRecall, firmCount, firstWeek, upcoming }) =>
           days.length === 0 ? (
             <>
-              <p className="mb-6">還沒有學過的單字。</p>
+              <p className="mb-6">{summary?.knownCount ? `還沒有學新的單字。早就會的 ${summary.knownCount} 個可以在「全書」找。` : '還沒有學過的單字。'}</p>
               <SavedWords />
             </>
           ) : (
             <>
-              <RecallShare recall={recall} recallBefore={recallBefore} firmCount={firmCount} firstWeek={firstWeek} />
+              <RecallShare recall={recall} recallBefore={recallBefore} longRecall={longRecall} firmCount={firmCount} firstWeek={firstWeek} />
               {summary && summary.learnedCount >= examSize && (
                 <Button asChild variant="outline" className="mr-3 mb-8 h-auto min-h-12 py-2 text-base whitespace-normal">
                   <Link to="/exam">{isExamStarted ? '接著小考' : `小考 ${examSize} 題`}</Link>
@@ -83,8 +87,12 @@ export function LearnedPage() {
                   </Fold>
                 )}
                 <SavedWords />
-                <MoreKinds hasMore={nearSynonyms.length + wordForms.length + patterns.length + collocations.length > 0}>
+                <MissedUses />
+                <MoreKinds isPreparing={summary ? isPreparingExam(summary) : false} hasMore={nearSynonyms.length + wordForms.length + patterns.length + collocations.length + firmWords.length > 0}>
                   <MixedUses />
+                  {firmWords.length > 0 && (
+                    <Fold title="看中文想英文" count={firmWords.length} practice={firmKey} hasSound={false} hint="已經記牢的單字，要說、要寫的時候想得出來嗎？每天換一批。" />
+                  )}
                   {nearSynonyms.length > 0 && (
                     <Fold title="意思相近的" count={nearSynonyms.length} practice="near-synonyms" hasSound={canListen(nearSynonyms)} hint="中文意思很像，用的時候卻不能互換。看句子，選出對的那一個。">
                       {nearSynonyms.map((word) => (
@@ -120,14 +128,14 @@ export function LearnedPage() {
                 </MoreKinds>
                 <h2 className="mt-10 border-b pb-3 text-xl font-bold">照學的日子</h2>
                 {days.map(({ date, words }, index) => (
-                  <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0} practice={date} hasSound={canListen(words)}>
+                  <Fold key={date} title={dayLabel(date, today)} count={words.length} startsOpen={index === 0 && summary?.notIntroduced !== 0} practice={date} hasSound={canListen(words)}>
                     {words.map((word) => (
-                      <WordItem key={word.id} word={word} note={word.status === 'new' ? '還沒回想' : undefined} player={player} />
+                      <WordItem key={word.id} word={word} player={player} />
                     ))}
                   </Fold>
                 ))}
                 <UpcomingReviews upcoming={upcoming} today={today} isLearning={summary?.notIntroduced !== 0} />
-                <p className="mt-6 text-muted-foreground">只列出最近 7 個有學新單字的日子。更早的單字可以在「全書」找。</p>
+                <p className="mt-6 text-muted-foreground">只列出最近 7 個有學新單字的日子。更早的{summary?.knownCount ? '和早就會的' : '單字'}可以在「全書」找。</p>
                 {player.failure && (
                   <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
                     {player.failure}
@@ -172,7 +180,39 @@ function SavedWords() {
   )
 }
 
-function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNode }) {
+function MissedUses() {
+  const { isLoading } = useSyncedUses()
+  const count = missedUseCount()
+  if (isLoading || count === 0) return null
+  return (
+    <Fold
+      title="上次答錯的"
+      count={count}
+      practice={missedUsesKey}
+      hasSound={false}
+      hint="前幾天選詞性、介系詞、搭配、意思相近的單字或聽句子時答錯的，再考一次。"
+      extra={<MissedWords />}
+    />
+  )
+}
+
+function MissedWords() {
+  const { data = [] } = useExamWords()
+  const player = useClipPlayer()
+  const words = wordsMissedBefore(data)
+  if (words.length === 0) return null
+  return (
+    <ul className="mb-4 ml-4 border-t">
+      {words.map((word) => (
+        <li key={word.id} className="border-b last:border-b-0">
+          <WordItem word={word} note={`答錯的是${missedKindsOf(word).join('、')}`} player={player} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function MoreKinds({ isPreparing, hasMore, children }: { isPreparing: boolean; hasMore: boolean; children: ReactNode }) {
   const { data: terms } = useRelatedTerms()
   const { data: affixes = [] } = useAffixes()
   const { data: beyond } = useBeyondWords()
@@ -181,7 +221,7 @@ function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNod
   return (
     <KeptDetails
       name="kinds"
-      startsOpen={state?.opensKinds}
+      startsOpen={isPreparing || state?.opensKinds}
       className="group/kinds border-b"
       summary={
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
@@ -190,7 +230,7 @@ function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNod
         </summary>
       }
     >
-      <p className="mb-4 ml-4">考的是單字怎麼用，或想換口味時打開。沒練也不影響每天的份。</p>
+      <p className="mb-4 ml-4">{isPreparing ? '考試常考單字怎麼用，有時間就從「混著考」開始。沒練也不影響每天的份。' : '考的是單字怎麼用，或想換口味時打開。沒練也不影響每天的份。'}</p>
       <UseStandings className="mb-4 ml-4" />
       {terms && terms.remembered > 0 && (
         <p className="mb-4 ml-4">

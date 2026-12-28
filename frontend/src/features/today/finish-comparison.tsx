@@ -12,18 +12,23 @@ import { daysUntil, describeChange, describeTarget, recentDaysPerWeek, shortDate
 import { useSaveExamPlan } from './use-exam-plan'
 
 const noticeableDays = 21
+const recently = 'recently'
 const weeks = [everyDay, 6, 5, 4, 3, 2, 1]
 
 export function FinishComparison({ summary, onChange }: { summary: Summary; onChange: (change: Change) => void }) {
   const { date, newPerDay, reviewsPerRound } = summary
   const recentDays = recentDaysPerWeek(summary)
-  const [daysPerWeek, setDaysPerWeek] = useState(summary.daysPerWeek ?? recentDays ?? everyDay)
+  const [planned, setPlanned] = useState(summary.daysPerWeek)
+  const daysPerWeek = planned ?? everyDay
   const [target, setTarget] = useState(targetDateOf(summary))
+  const attendance = daysPerWeek < everyDay ? `一週來 ${planned} 天` : null
   const save = useSaveExamPlan()
   const upcoming = target > date ? target : ''
+  const isAsLately = planned === undefined && recentDays !== null
+  const pace = isAsLately ? 'recent' : daysPerWeek
   const options = useQuery({
-    queryKey: ['summary', 'finish-options', newPerDay, reviewsPerRound, daysPerWeek, upcoming],
-    queryFn: () => api<FinishOptions>(`/finish-options?daysPerWeek=${daysPerWeek}${upcoming && `&target=${upcoming}`}`),
+    queryKey: ['summary', 'finish-options', newPerDay, reviewsPerRound, pace, upcoming],
+    queryFn: () => api<FinishOptions>(`/finish-options?daysPerWeek=${pace}${upcoming && `&target=${upcoming}`}`),
     placeholderData: keepPreviousData,
   })
 
@@ -33,27 +38,32 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
   }
 
   function chooseDays(count: number) {
-    setDaysPerWeek(count)
+    setPlanned(count)
     save.mutate({ daysPerWeek: count })
   }
 
   return (
     <div className="mt-6 space-y-6">
       <h3 className="font-bold">比較不同個數多久學完</h3>
-      <div className="flex items-center gap-3">
-        <Label htmlFor="days-per-week" className="text-base font-normal">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Label htmlFor="days-per-week" className="shrink-0 text-base font-normal">
           我打算
         </Label>
         <select
           id="days-per-week"
-          className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          value={daysPerWeek}
+          className="h-11 max-w-full border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          value={planned ?? (recentDays ? recently : everyDay)}
           onChange={(event) => chooseDays(Number(event.target.value))}
         >
+          {planned === undefined && recentDays && (
+            <option value={recently}>
+              照最近這樣（{summary.latelyDays} 天來 {summary.activeLately} 天）
+            </option>
+          )}
           {weeks.map((count) => (
             <option key={count} value={count}>
               {count === everyDay ? '每天來' : `一週來 ${count} 天`}
-              {count === recentDays && '（最近大約這樣）'}
+              {planned !== undefined && count === recentDays && '（最近大約這樣）'}
             </option>
           ))}
         </select>
@@ -77,20 +87,21 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
         )}
         {target && !upcoming && <p className="w-full">這一天已經過了，可以選新的日期。</p>}
       </div>
+      <p>{isAsLately ? '下面照你最近來的天數和做的份量算，和上面寫的一樣。' : '下面算的是來的那幾天都做完一輪。'}</p>
       <QueryState query={options}>
         {(data) => (
           <>
             {upcoming && <TargetVerdict {...describeTarget(data, summary, upcoming)} day={shortDate(upcoming, date)} minutesAfter={(change) => minutesFor((change.reviewsPerRound ?? reviewsPerRound) + (change.newPerDay ?? newPerDay) * 2)} minutesNow={minutesFor(reviewsPerRound + newPerDay * 2)} onChange={onChange} />}
-            <Comparison title="每天新單字" daysPerWeek={daysPerWeek} options={data.newPerDay} chosen={newPerDay} date={date} target={upcoming} minutes={(count) => minutesFor(reviewsPerRound + count * 2)} />
-            {addingWordsHardlyHelps(data.newPerDay, newPerDay) ? (
-              <p>每天學更多新單字，學完的時間也差不多，因為複習變多時，新單字會先減少。想早點學完，可以調多每輪複習。</p>
+            <Comparison title="每天新單字" attendance={attendance} options={data.newPerDay} chosen={newPerDay} date={date} target={upcoming} minutes={(count) => minutesFor(reviewsPerRound + count * 2)} />
+            {!upcoming && (addingWordsHardlyHelps(data.newPerDay, newPerDay) ? (
+              <p>每天學更多新單字，學完的時間也差不多，因為複習變多時，新單字會先減少。{moreReviewsHelp(data.reviewsPerRound, reviewsPerRound) && '想早點學完，可以調多每輪複習。'}</p>
             ) : (
-              largestAreAlike(data.newPerDay) && <p>個數調到很多時，學完的時間就差不多，因為複習變多時，新單字會先減少。</p>
-            )}
+              largestAreAlike(data.newPerDay) && <p>每天 {secondLargest(data.newPerDay)} 個以上，學完的時間就差不多，因為複習變多時，新單字會先減少。</p>
+            ))}
             {newPerDay > 0 && (
-              <Comparison title="每輪複習" daysPerWeek={daysPerWeek} options={data.reviewsPerRound} chosen={reviewsPerRound} date={date} target={upcoming} minutes={(count) => minutesFor(count + newPerDay * 2)} />
+              <Comparison title="每輪複習" attendance={attendance} options={data.reviewsPerRound} chosen={reviewsPerRound} date={date} target={upcoming} minutes={(count) => minutesFor(count + newPerDay * 2)} />
             )}
-            {newPerDay > 0 && largestAreAlike(data.reviewsPerRound) && <p>每輪複習調到很多時，學完的時間就差不多，因為每天到期的已經做得完。</p>}
+            {!upcoming && newPerDay > 0 && largestAreAlike(data.reviewsPerRound) && <p>每輪複習 {secondLargest(data.reviewsPerRound)} 個以上，學完的時間就差不多，因為每天到期的大多做得完了。</p>}
           </>
         )}
       </QueryState>
@@ -99,7 +110,7 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
           {save.error.message}
         </p>
       )}
-      <p className="text-muted-foreground">假設來的那幾天都做完一輪。「一輪」是複習排滿時大約要花的時間。</p>
+      <p className="text-muted-foreground">「一輪」是複習排滿時大約要花的時間。</p>
     </div>
   )
 }
@@ -142,19 +153,28 @@ function largestAreAlike(options: Option[]) {
   return most !== undefined && Math.abs(second.days - most.days) < noticeableDays
 }
 
+function secondLargest(options: Option[]) {
+  return options.at(-2)?.count
+}
+
+function moreReviewsHelp(options: Option[], chosen: number) {
+  const now = options.find(({ count }) => count === chosen)
+  return now !== undefined && options.some(({ count, days }) => count > chosen && days <= now.days - noticeableDays)
+}
+
 function learnedBefore(count: number, isFinished: boolean) {
   return isFinished ? '整本學完' : `約 ${count} 個`
 }
 
-type ComparisonProps = { title: string; daysPerWeek: number; options: Option[]; chosen: number; date: string; target: string; minutes: (count: number) => number }
+type ComparisonProps = { title: string; attendance: string | null; options: Option[]; chosen: number; date: string; target: string; minutes: (count: number) => number }
 
-function Comparison({ title, daysPerWeek, options, chosen, date, target, minutes }: ComparisonProps) {
+function Comparison({ title, attendance, options, chosen, date, target, minutes }: ComparisonProps) {
   return (
     <table className="w-full">
       <thead>
         <tr className="border-b text-left">
           <th className="py-2 pr-3 font-bold whitespace-nowrap">{title}</th>
-          <th className="py-2 font-bold">{target ? `${shortDate(target, date)} 前學過` : '學完'}{daysPerWeek < everyDay && <span className="font-normal">（一週來 {daysPerWeek} 天）</span>}</th>
+          <th className="py-2 font-bold">{target ? `${shortDate(target, date)} 前學過` : '學完'}{attendance && <span className="font-normal">（{attendance}）</span>}</th>
           <th className="py-2 text-right font-bold">一輪</th>
         </tr>
       </thead>

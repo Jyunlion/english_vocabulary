@@ -65,7 +65,7 @@ func TestBackupRestoresIntoAnotherDatabase(t *testing.T) {
 		t.Fatalf("got  %s\nwant %s", restored, encoded)
 	}
 	got, want := target.summary(), source.summary()
-	got.WordCount, got.NewInRound, got.NotIntroduced = want.WordCount, want.NewInRound, want.NotIntroduced
+	got.WordCount, got.NewInRound, got.NewPages, got.NotIntroduced = want.WordCount, want.NewInRound, want.NewPages, want.NotIntroduced
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
@@ -89,7 +89,10 @@ func (f *fixture) addReading() (*book.Store, int64) {
 func TestBackupKeepsFinishedReadings(t *testing.T) {
 	source, target := newFixture(t, 1), newFixture(t, 1)
 	sourceStore, id := source.addReading()
-	if _, err := sourceStore.FinishReading(context.Background(), id, source.now); err != nil {
+	if _, err := sourceStore.FinishReading(context.Background(), id, source.now, new(95)); err != nil {
+		t.Fatal(err)
+	}
+	if err := sourceStore.LikeReading(context.Background(), id, true); err != nil {
 		t.Fatal(err)
 	}
 	targetStore, id := target.addReading()
@@ -101,7 +104,7 @@ func TestBackupKeepsFinishedReadings(t *testing.T) {
 			t.Fatal(err)
 		}
 		reading, err := targetStore.Reading(context.Background(), id)
-		if err != nil || reading.Finished != step.finished {
+		if err != nil || reading.Finished != step.finished || reading.Liked != step.finished || (reading.ReadSeconds != nil && *reading.ReadSeconds == 95) != step.finished {
 			t.Fatalf("got %+v, %v", reading, err)
 		}
 	}
@@ -115,7 +118,7 @@ func TestBackupKeepsArticles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.FinishReading(ctx, first, time.Now()); err != nil {
+	if _, err := store.FinishReading(ctx, first, time.Now(), nil); err != nil {
 		t.Fatal(err)
 	}
 	backup := f.backup()

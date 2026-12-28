@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ReadingTitle } from './api'
-import { afterPassing, awaitedEpisode, missedPassage, nextFromWork, nextStory, splitByKind, storiesNamed, storySharedBy, suggestedStories } from './stories'
+import { afterPassing, awaitedEpisode, missedPassage, nextFromWork, nextStory, rankedPassages, scoredExercisesIn, splitByKind, storiesLike, storiesNamed, storySharedBy, suggestedStories } from './stories'
 
 function story(id: number, page: number, finished = false): ReadingTitle {
   return { id, page, finished, title: `Story ${id}`, translation: '', extra: true, own: false }
@@ -41,7 +41,7 @@ test('only the next episode of the serial is suggested, before the other stories
   expect(awaitedEpisode(readings, 4)?.id).toBe(3)
   expect(awaitedEpisode(readings, 5)).toBeNull()
   expect(awaitedEpisode(readings.filter(({ finished }) => !finished), 4)).toBeNull()
-  expect(splitByKind(readings).map(({ stories }) => stories.map(({ id }) => id))).toEqual([[4, 3, 2], [], [5], [1]])
+  expect(splitByKind(readings).map(({ stories }) => stories.map(({ id }) => id))).toEqual([[4, 3, 2], [], [], [], [5], [1]])
 })
 
 test('passed stories come back after the others were offered', () => {
@@ -85,8 +85,9 @@ test('a passage answered wrong is asked again after three days, the longest wait
   const missed = (id: number, missedOn: string | null, counts = {}) => ({ ...story(id, 1, true), missedOn, ...counts })
   const readings = [missed(1, null), missed(2, '2026-03-08', { gapsMissed: 2, questionsMissed: 1 }), missed(3, '2026-03-07', { questionsMissed: 1 })]
   expect(missedPassage(readings, '2026-03-09')).toBeUndefined()
-  expect(missedPassage(readings, '2026-03-10')).toEqual({ id: 3, title: 'Story 3', kind: '閱讀測驗', missed: 1, unit: '題', path: 'questions' })
+  expect(missedPassage(readings, '2026-03-10')).toEqual({ id: 3, title: 'Story 3', kind: '閱讀測驗', missed: 1, unit: '題', path: 'questions', later: 0 })
   expect(missedPassage(readings.slice(0, 2), '2026-03-11')).toMatchObject({ kind: '段落填空', missed: 2, path: 'gaps' })
+  expect(missedPassage(readings, '2026-03-11')).toMatchObject({ id: 3, later: 1 })
 })
 
 test('the next letter or notice is the latest unread one within what was learned', () => {
@@ -94,4 +95,30 @@ test('the next letter or notice is the latest unread one within what was learned
   const readings = [notice(1, 2), notice(2, 5), notice(3, 6, true), notice(4, 9), { ...story(5, 6), translation: '小狗（簡單）' }]
   expect(nextFromWork(readings, 6)?.id).toBe(2)
   expect(nextFromWork(readings, 1)).toBeUndefined()
+})
+
+test('after a letter or notice, another one comes before the other stories', () => {
+  const notice = { ...story(1, 2), translation: '停水（公告）' }
+  const others = [story(2, 5), { ...story(3, 4), translation: '搬家（內部信）' }]
+  expect(storiesLike(notice, others).map(({ id }) => id)).toEqual([3, 2])
+  expect(storiesLike(story(4, 1), others).map(({ id }) => id)).toEqual([2, 3])
+})
+
+test('a story lists its exercises with how many were right the first time', () => {
+  const letter = { id: 4, title: 'Lift Repairs', translation: '電梯維修（公告）', page: 1, extra: true, own: false, finished: true, questionCount: 4, gapCount: 3 }
+  expect(scoredExercisesIn(letter)).toBe('閱讀測驗 4 題、段落填空 3 格')
+  expect(scoredExercisesIn({ ...letter, questionsRight: 0, gapsRight: null })).toBe('閱讀測驗 4 題（第一次對 0 題）、段落填空 3 格')
+  expect(scoredExercisesIn({ ...letter, questionsRight: 3, gapsRight: 2 })).toBe('閱讀測驗 4 題（第一次對 3 題）、段落填空 3 格（第一次對 2 格）')
+})
+
+test('sentences from own articles and letters come first, and unread episodes stay hidden', () => {
+  const readings = [story(1, 2), { ...story(2, 9), translation: '晚到（電子郵件）' }, { ...story(3, 5), translation: '停水（公告）' }, { ...story(4, 1), extra: false, own: true }, { ...story(5, 1), translation: '第九個房間 5：信（連載）' }]
+  const passages = readings.map(({ id }) => ({ readingId: id, text: '', translation: '' }))
+  expect(rankedPassages(passages, readings, 6).map(({ readingId }) => readingId)).toEqual([4, 2, 3, 1])
+})
+
+test('letters to write yourself are kept apart from the ones exams use', () => {
+  const readings = [{ ...story(1, 9), translation: '晚到（道歉信）' }, { ...story(2, 5), translation: '停水（公告）' }, { ...story(3, 2), translation: '藥局（對話）' }]
+  const shown = splitByKind(readings).flatMap(({ title, stories }) => (stories.length > 0 ? [[title, stories.map(({ id }) => id)]] : []))
+  expect(shown).toEqual([['對話', [3]], ['自己要寫的信和報告', [1]], ['信件與公告', [2]]])
 })

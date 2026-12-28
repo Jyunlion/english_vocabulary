@@ -25,6 +25,8 @@ type StorySentence struct {
 	Title                string   `json:"title"`
 	Text                 string   `json:"text"`
 	Focus                []string `json:"focus"`
+	Senses               Senses   `json:"senses,omitempty"`
+	ParagraphText        string   `json:"paragraphText,omitempty"`
 	ParagraphTranslation string   `json:"paragraphTranslation"`
 	IsEpisode            bool     `json:"isEpisode,omitempty"`
 	Page                 int      `json:"-"`
@@ -168,6 +170,8 @@ func markedSentences(stories []Reading) map[string][]StorySentence {
 					Title:                story.Title,
 					Text:                 readableSentence(sentences, at),
 					Focus:                []string{focus},
+					Senses:               paragraph.Senses,
+					ParagraphText:        paragraph.Text,
 					ParagraphTranslation: paragraph.Translation,
 					IsEpisode:            strings.HasSuffix(story.Translation, serialEnding),
 					Page:                 story.Page,

@@ -66,7 +66,9 @@ type FinishPair struct {
 	Days            int `json:"days"`
 }
 
-func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int, target time.Time) (FinishOptions, error) {
+const RecentPace = 0
+
+func (s *Service) FinishOptions(ctx context.Context, daysPerWeek float64, target time.Time) (FinishOptions, error) {
 	p, err := s.plan(ctx, s.Today())
 	if err != nil {
 		return FinishOptions{}, err
@@ -75,7 +77,13 @@ func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int, target tim
 	if err != nil {
 		return FinishOptions{}, err
 	}
-	current.attendance = float64(daysPerWeek) / daysInWeek
+	if daysPerWeek == RecentPace {
+		if current, err = s.atRecentPace(ctx, p, current); err != nil {
+			return FinishOptions{}, err
+		}
+	} else {
+		current.attendance = daysPerWeek / daysInWeek
+	}
 	if !target.IsZero() {
 		current.target = daysBetween(p.today, target)
 	}
@@ -84,12 +92,12 @@ func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int, target tim
 		words += len(section.WordIDs)
 	}
 	options := FinishOptions{}
-	for _, count := range newPerDayOptions {
+	for _, count := range withChosen(newPerDayOptions, current.settings.newPerDay) {
 		other := current
 		other.settings.newPerDay = count
 		options.NewPerDay = append(options.NewPerDay, other.option(count, words))
 	}
-	for _, count := range reviewsPerRoundOptions {
+	for _, count := range withChosen(reviewsPerRoundOptions, current.settings.reviewsPerRound) {
 		other := current
 		other.settings.reviewsPerRound = count
 		options.ReviewsPerRound = append(options.ReviewsPerRound, other.option(count, words))
@@ -99,6 +107,37 @@ func (s *Service) FinishOptions(ctx context.Context, daysPerWeek int, target tim
 		options.Both = current.smallestPairInTime()
 	}
 	return options, nil
+}
+
+func (s *Service) atRecentPace(ctx context.Context, p plan, projected projection) (projection, error) {
+	var recalls []dailyRecall
+	var known map[int64]bool
+	var studyDays []time.Time
+	var amountsChangedOn *time.Time
+	err := concurrent.Run(ctx,
+		concurrent.IntoWith(&recalls, s.store.dailyRecalls, p.today.AddDate(0, 0, -paceDays)),
+		concurrent.Into(&known, s.store.knownWordIDs),
+		concurrent.Into(&studyDays, s.store.studyDays),
+		concurrent.Into(&amountsChangedOn, s.store.amountsChangedOn),
+	)
+	if err != nil {
+		return projection{}, err
+	}
+	active, days := recentAttendance(studyDays, p.today)
+	recent := p.recentEffort(recalls, known, studyDays, amountsChangedOn)
+	if days >= enoughPaceDays && active > 0 && (active < days || recent.unfinishedDays > 0) {
+		projected.attendance, projected.effort = float64(active)/float64(days), recent
+	}
+	return projected, nil
+}
+
+func withChosen(options []int, chosen int) []int {
+	if chosen == 0 || slices.Contains(options, chosen) {
+		return options
+	}
+	all := append(slices.Clone(options), chosen)
+	slices.Sort(all)
+	return all
 }
 
 func (p projection) smallestPairInTime() *FinishPair {
@@ -156,7 +195,7 @@ func (s *Service) projection(ctx context.Context, p plan) (projection, error) {
 	if err != nil {
 		return projection{}, err
 	}
-	projected.knownShare = float64(len(known)) / (float64(len(p.cards)) + assumedNewWords)
+	projected.knownShare = p.shareKnownAhead(known)
 	return projected, nil
 }
 

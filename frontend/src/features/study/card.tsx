@@ -26,7 +26,7 @@ export type Choice = { value: Rating; label: string; shortcut: string; hint?: st
 export type Clue = 'word' | 'parts' | 'sentence' | 'new-sentence' | 'sound'
 
 type CardProps = {
-  item: Pick<QueueItem, 'mode' | 'word' | 'introduction' | 'learnedOnPage' | 'daysForgotten'> & { section?: Section }
+  item: Pick<QueueItem, 'mode' | 'word' | 'introduction' | 'learnedOnPage' | 'daysForgotten' | 'confirmsKnown'> & { section?: Section }
   choices: Choice[]
   startRevealed: boolean
   clue?: Clue
@@ -34,6 +34,7 @@ type CardProps = {
   onShowWord?: () => void
   onLearned: () => void
   onKnown?: () => void
+  onPostponed?: () => void
   onRated: (rating: Rating) => void
 }
 
@@ -41,8 +42,8 @@ function exampleWithFocus({ examples }: QueueItem['word']) {
   return examples.find(({ focus }) => focus && focus.length > 0) ?? null
 }
 
-export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, onShowWord, onLearned, onKnown, onRated }: CardProps) {
-  const { word, section, mode, introduction, learnedOnPage, daysForgotten } = item
+export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, onShowWord, onLearned, onKnown, onPostponed, onRated }: CardProps) {
+  const { word, section, mode, introduction, learnedOnPage, daysForgotten, confirmsKnown } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const heading = useRef<HTMLHeadingElement>(null)
   const player = useClipPlayer()
@@ -56,6 +57,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
   const hidesHeading = Boolean(asksParts || sentence || sound)
 
   const isIntroduced = (mode === 'learn' || Boolean(learnedOnPage)) && Boolean(introduction)
+  const isStarting = section?.part === 1
 
   const hasOwnDetail = Boolean(word.relatedTo || word.listedAffix || word.isSaved)
 
@@ -98,6 +100,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           </div>
         ) : null}
         {learnedOnPage ? <p className="col-span-full px-5 pb-6 text-muted-foreground sm:px-8">這個單字你在書本第 {learnedOnPage} 頁學過，這裡又出現一次。</p> : null}
+        {confirmsKnown && <p className="col-span-full px-5 pb-6 text-muted-foreground sm:px-8">你說過這個早就會了，確認一次。</p>}
         <section className="min-w-0 space-y-5 bg-field px-5 py-6 sideways:space-y-3 sideways:py-3 sm:px-8">
           {sentence && <SentencePrompt example={sentence} />}
           {sound && <SoundPrompt player={player} track={word.track} clip={sound} onShowWord={onShowWord} />}
@@ -133,8 +136,16 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
             ) : (
               <WordDetail word={word} player={player} showsMeaning={false} newSentence={newSentence} daysForgotten={daysForgotten} />
             )}
-            {isIntroduced && <p>例句裡看不懂的字，點一下就看得到意思。</p>}
-            {isIntroduced && <WordPartsGuide opens="first-time" />}
+            {mode === 'learn' && onPostponed && (
+              <p>
+                {word.frequency === 'rare' ? '少見字可以晚一點再學：' : '想晚一點再學的話：'}
+                <button type="button" className="inline-flex min-h-11 items-center underline underline-offset-4" onClick={unlessDoubleTap(onPostponed)}>
+                  放到最後再學
+                </button>
+              </p>
+            )}
+            {isIntroduced && isStarting && <p>例句裡看不懂的字，點一下就看得到意思。</p>}
+            {isIntroduced && isStarting && <WordPartsGuide opens="first-time" />}
             {!word.isSaved && !word.listedAffix && (
               <p className="text-muted-foreground">
                 {section && (

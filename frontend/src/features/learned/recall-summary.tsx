@@ -6,9 +6,9 @@ import { dayLabel } from './day-label'
 const enoughReviews = 20
 const lowShare = 0.8
 
-type RecallShareProps = Pick<Learned, 'recall' | 'recallBefore' | 'firmCount' | 'firstWeek'>
+type RecallShareProps = Pick<Learned, 'recall' | 'recallBefore' | 'longRecall' | 'firmCount' | 'firstWeek'>
 
-export function RecallShare({ recall, recallBefore, firmCount, firstWeek }: RecallShareProps) {
+export function RecallShare({ recall, recallBefore, longRecall, firmCount, firstWeek }: RecallShareProps) {
   const lookBack = describeFirstWeek(firstWeek)
   if (recall.reviewed < enoughReviews) return null
   return (
@@ -18,8 +18,13 @@ export function RecallShare({ recall, recallBefore, firmCount, firstWeek }: Reca
         複習 {recall.reviewed} 次，第一次就想起來 {recall.remembered} 次。{recallBefore.reviewed >= enoughReviews && compared(percent(recall), percent(recallBefore))}
         {recall.remembered / recall.reviewed < lowShare && '忘掉的會自動多複習幾次。'}
       </p>
+      {longRecall && longRecall.words > 0 && (
+        <p className="mt-2">
+          有 {longRecall.words} 個單字，隔了一個月以上沒複習，再問時還想得起來。隔最久的是 <span lang="en">{longRecall.longest}</span>，隔了 {longRecall.longestDays} 天。
+        </p>
+      )}
       {lookBack && <p className="mt-2">{lookBack}</p>}
-      <p className="mt-2">{firmCount > 0 ? `已經記牢 ${firmCount} 個，預計隔三個星期還想得起來。` : '還沒有「記牢了」的單字：下次複習排到三個星期以後的才算，多複習幾次就會有。'}</p>
+      <p className="mt-2">{firmCount > 0 ? `已經記牢 ${firmCount} 個，預計隔三個星期還想得起來。忘了的先不算，再想起來幾次就會加回來。` : '還沒有「記牢了」的單字：下次複習排到三個星期以後的才算，多複習幾次就會有。'}</p>
     </section>
   )
 }
@@ -30,7 +35,7 @@ function percent({ reviewed, remembered }: Learned['recall']) {
 
 function compared(now: number, before: number) {
   if (now < before) return ''
-  return now === before ? '和再前 30 天一樣。' : `再前 30 天是 ${before}%，進步了 ${now - before}%。`
+  return now === before ? `再前 30 天也是 ${before}%。` : `再前 30 天是 ${before}%，進步了 ${now - before}%。`
 }
 
 export function UpcomingReviews({ upcoming, today, isLearning }: Pick<Learned, 'upcoming' | 'today'> & { isLearning: boolean }) {

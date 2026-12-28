@@ -9,6 +9,7 @@ import { sensesOf } from '@/lib/sense-here'
 import type { useClipPlayer } from '@/lib/use-clip-player'
 import type { StudiedWord } from './api'
 import { standingLabel } from './standing'
+import { trackName } from './place'
 import { WordStanding } from './word-standing'
 
 type WordItemProps = { word: StudiedWord; here?: string | null; affix?: string; note?: string; showsPage?: boolean; via?: Related | null; player: ReturnType<typeof useClipPlayer> }
@@ -72,6 +73,9 @@ export function WordItem({ word, here, affix, note, showsPage, via, player }: Wo
           </div>
         )}
         <WordDetail word={word} player={player} />
+        <p className="text-muted-foreground">
+          書本第 {word.page} 頁{word.track > 0 && `，${trackName(word.track)}`}
+        </p>
         <WordStanding word={word} />
       </div>
     </KeptDetails>

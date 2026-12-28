@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
 const (
@@ -99,11 +101,17 @@ func (s *Store) wordsAmong(ctx context.Context, headwords string, wordIDs []int6
 }
 
 func (s *Store) addPatterns(ctx context.Context, words []Word) error {
-	patterns, err := s.patternsOf(ctx, patternTable, words)
-	if err != nil {
-		return err
-	}
-	collocations, err := s.patternsOf(ctx, collocationTable, words)
+	var patterns, collocations map[string]*Pattern
+	err := concurrent.Run(ctx,
+		func(ctx context.Context) (err error) {
+			patterns, err = s.patternsOf(ctx, patternTable, words)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			collocations, err = s.patternsOf(ctx, collocationTable, words)
+			return err
+		},
+	)
 	if err != nil {
 		return err
 	}

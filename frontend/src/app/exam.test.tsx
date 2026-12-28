@@ -1,7 +1,8 @@
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { keptExam, missedWordIds } from '@/features/learned/exam'
+import { saveCopy } from '@/lib/copies'
 import { word, summary, replies, requests, changesSent, open } from './app-test-kit'
 
 const examLetters = [...'燈河椅匙窗雲鞋鼓鐘傘橋井帆繩箱罐鏡梯鍋碗杯盤']
@@ -32,6 +33,7 @@ test('an exam gives no feedback until it is handed in, can be left and lists wha
   replies['GET /api/exam-results'] = [{ status: 200, body: { results: [{ id: 'before', date: '2026-03-01', correct: 12, total: 20 }] } }]
   open('/exam')
   expect(await screen.findByText('20 題答對 12 題')).toBeInTheDocument()
+  await screen.findByRole('button', { name: '開始' })
   await press('開始')
   expect(screen.getByText('第 1 題，共 20 題')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '上一題' })).not.toBeInTheDocument()
@@ -65,7 +67,7 @@ test('an exam gives no feedback until it is handed in, can be left and lists wha
   expect(changesSent()[0]).toMatch(/^PUT \/api\/exam-results\/[0-9a-f-]{36}$/)
   expect(requests.find(({ key }) => key.startsWith('PUT'))?.body).toEqual({ correct: 18, total: 20 })
   await userEvent.click(screen.getByRole('button', { name: '明天複習這 2 個' }))
-  expect(await screen.findByText('好，明天會先複習這幾個。')).toBeInTheDocument()
+  expect(await screen.findByText('好，明天會先複習這幾個。答錯表示還不熟，先不算記牢。')).toBeInTheDocument()
   expect(requests.find(({ key }) => key.startsWith('POST'))?.body).toEqual({ wordIds: missedWordIds(keptExam()) })
   await userEvent.click(screen.getByRole('link', { name: '練這 2 個' }))
   await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
@@ -127,4 +129,24 @@ test('an exam can be answered and moved on from the keyboard, but not skipped by
   expect(screen.getByText('第 2 題，共 20 題')).toBeInTheDocument()
   await userEvent.keyboard('3{Enter}')
   expect(screen.getByText('第 3 題，共 20 題')).toBeInTheDocument()
+  for (let index = 2; index < 20; index += 1) await userEvent.keyboard('1{Enter}')
+  expect(screen.getByRole('button', { name: '交卷' })).toBeInTheDocument()
+  await userEvent.keyboard('{Enter}')
+  expect(screen.getByRole('heading', { name: /^20 題答對/ })).toBeInTheDocument()
+})
+
+test('an exam draws from the words another device has learned since the copy was saved', async () => {
+  const stored = new Map<string, Response>()
+  const cache = { put: async (key: string, response: Response) => void stored.set(key, response) }
+  vi.stubGlobal('caches', { open: async () => cache, match: async (key: string) => stored.get(key)?.clone(), delete: async () => stored.clear() })
+  await saveCopy('/offline-copy', { words: examWords.map((item, index) => ({ ...item, status: index < 20 ? 'learning' : 'new' })), readings: [] })
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: examWords.length } }]
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords, readings: [] } }]
+  open('/exam')
+  expect(await screen.findByText(new RegExp(`從學過的 ${examWords.length} 個單字裡`))).toBeInTheDocument()
+  cleanup()
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: examWords.length + 1 } }]
+  replies['GET /api/offline-copy'] = [{ status: 503, body: {} }]
+  open('/exam')
+  expect(await screen.findByText(/今天剛學的先不考/)).toBeInTheDocument()
 })

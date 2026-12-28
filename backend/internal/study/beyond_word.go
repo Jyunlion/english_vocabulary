@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
 const (
@@ -29,6 +30,7 @@ type BeyondWord struct {
 	Translation  string      `json:"translation"`
 	Wrong        []string    `json:"wrong"`
 	Affixes      []string    `json:"affixes"`
+	IsPlain      bool        `json:"isPlain,omitempty"`
 }
 
 type BeyondWords struct {
@@ -53,11 +55,12 @@ func (s *Service) BeyondWords(ctx context.Context) (BeyondWords, error) {
 	if err != nil {
 		return BeyondWords{}, err
 	}
-	sections, err := s.Sections(ctx)
-	if err != nil {
-		return BeyondWords{}, err
-	}
-	remembered, err := s.store.rememberedTerms(ctx)
+	var sections []SectionProgress
+	var remembered map[string]RememberedTerm
+	err = concurrent.Run(ctx,
+		concurrent.Into(&sections, s.Sections),
+		concurrent.Into(&remembered, s.store.rememberedTerms),
+	)
 	if err != nil {
 		return BeyondWords{}, err
 	}
@@ -66,7 +69,7 @@ func (s *Service) BeyondWords(ctx context.Context) (BeyondWords, error) {
 		if _, isListed := placeOf[section.Affix]; !isListed {
 			placeOf[section.Affix] = place
 		}
-		isMet[section.Affix] = isMet[section.Affix] || section.LearnedCount > 0
+		isMet[section.Affix] = isMet[section.Affix] || section.IsTaught
 	}
 	beyond := BeyondWords{Words: []BeyondWord{}}
 	again, waiting := []BeyondWord{}, []BeyondWord{}
@@ -83,10 +86,30 @@ func (s *Service) BeyondWords(ctx context.Context) (BeyondWords, error) {
 		}
 	}
 	slices.SortStableFunc(waiting, func(a, b BeyondWord) int { return a.lastPlace(placeOf) - b.lastPlace(placeOf) })
+	if isPastHalf(sections) {
+		challenging, plain := []BeyondWord{}, []BeyondWord{}
+		for _, word := range waiting {
+			if word.IsPlain {
+				plain = append(plain, word)
+			} else {
+				challenging = append(challenging, word)
+			}
+		}
+		waiting = slices.Concat(challenging, plain)
+	}
 	waiting = append(again, waiting...)
 	beyond.Waiting = len(waiting)
 	beyond.Words = append(beyond.Words, waiting[:min(len(waiting), beyondWordsPerRound)]...)
 	return beyond, nil
+}
+
+func isPastHalf(sections []SectionProgress) bool {
+	words, learned := 0, 0
+	for _, section := range sections {
+		words += section.WordCount
+		learned += section.LearnedCount
+	}
+	return learned*2 > words
 }
 
 func (w BeyondWord) isGuessable(isMet map[string]bool) bool {

@@ -10,13 +10,13 @@ import { fromToday, type StudiedWord } from '@/features/book/api'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { studyDay } from '@/lib/kept-today'
-import { cn } from '@/lib/utils'
+import { keptSummary, useSummary } from '@/lib/summary'
 import { isProceedKey } from '@/lib/shortcuts'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useReviewTomorrow } from './api'
 import { TranslationOnDemand } from '@/components/word/translation-on-demand'
 import { dayLabel } from './day-label'
-import { choose, drawQuestions, examSize, gainOverLast, goTo, keepExam, keptExam, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type Question } from './exam'
+import { choose, drawQuestions, examSize, gainOverLast, goTo, isFarBelow, keepExam, keptExam, learnedIn, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type Question } from './exam'
 import { useExamResults, useExamWords, useSubmitExam } from './exam-api'
 import { forgetPractice } from './kept-practice'
 
@@ -81,7 +81,9 @@ function useTopOfScreen() {
 }
 
 function StartScreen({ leaveTo, onStart }: { leaveTo: string; onStart: (questions: Question[], learnedCount: number) => void }) {
-  const words = useExamWords()
+  const { data: summary = keptSummary(), isLoading, failureCount } = useSummary()
+  const isCountKnown = Boolean(summary) || !isLoading || failureCount > 0
+  const words = useExamWords(isCountKnown, summary?.learnedCount)
   return (
     <div className="px-5 py-6">
       <LeaveLink to={leaveTo} />
@@ -97,12 +99,14 @@ function StartScreen({ leaveTo, onStart }: { leaveTo: string; onStart: (question
 function Offer({ words, onStart }: { words: StudiedWord[]; onStart: (questions: Question[], learnedCount: number) => void }) {
   const [questions] = useState(() => drawQuestions(words, keptExam()?.questions.map(({ wordId }) => wordId)))
   const learnedCount = learnedOnce(words).length
-  const hasRepeats = learnedCount < words.filter(({ status }) => status !== 'new').length
+  const { data: summary } = useSummary()
+  const hasJustLearned = summary !== undefined && summary.learnedCount > learnedIn(words)
+  const hasRepeats = learnedCount < learnedIn(words)
   if (learnedCount < examSize) return <p className="mt-3 text-lg">學過 {examSize} 個單字後就可以考，現在學過 {learnedCount} 個。</p>
   if (questions.length < examSize) return <p className="mt-3 text-lg">學過的單字意思太接近，還湊不出 {examSize} 題。再多學幾個就可以考。</p>
   return (
     <>
-      <p className="mt-3 text-lg">從學過的 {learnedCount} 個單字裡隨機出 {examSize} 題，看看還記得多少。{hasRepeats && '在書裡出現兩次以上的只算一個。'}</p>
+      <p className="mt-3 text-lg">從學過的 {learnedCount} 個單字裡隨機出 {examSize} 題，看看還記得多少。{hasRepeats && '在書裡出現兩次以上的只算一個。'}{hasJustLearned && '今天剛學的先不考。'}</p>
       <p className="mt-3">交卷前可以改答案，也可以先離開，今天用這台裝置回來都能接著考。不影響複習安排。</p>
       <Button className="mt-7 h-14 w-full text-lg sm:w-56" onClick={() => onStart(questions, learnedCount)}>
         開始
@@ -161,7 +165,7 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
   return (
     <>
       <div className="flex-1 sideways:grid sideways:grid-cols-2 sideways:content-start">
-        <section className={cn('min-w-0 bg-field px-5 sideways:py-4 sm:px-8', sentence ? 'py-5' : 'py-8')}>
+        <section className="min-w-0 bg-field px-5 py-5 sideways:py-4 sm:px-8">
           {sentence && (
             <div className="mb-2">
               <BlankedSentence example={sentence} />
@@ -181,14 +185,11 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
             )}
           </h1>
         </section>
-        <div role="radiogroup" aria-labelledby="question" className={cn('grid grid-cols-[minmax(0,1fr)] content-start px-5 sideways:gap-2 sideways:py-3 sm:px-8', sentence ? 'gap-2 py-4' : 'gap-3 py-6')}>
+        <div role="radiogroup" aria-labelledby="question" className="grid grid-cols-[minmax(0,1fr)] content-start gap-2 px-5 py-4 sideways:py-3 sm:px-8">
           {options.map(({ term, meaning }, index) => (
             <label
               key={term}
-              className={cn(
-                'flex cursor-pointer items-center gap-4 rounded-md border px-5 text-lg hover:bg-muted has-checked:border-foreground has-checked:bg-muted has-checked:font-bold has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50',
-                sentence ? 'min-h-12 py-2' : 'min-h-14 py-3 sideways:min-h-12 sideways:py-2',
-              )}
+              className="flex cursor-pointer items-center gap-4 rounded-md border px-5 min-h-12 py-2 text-lg hover:bg-muted has-checked:border-foreground has-checked:bg-muted has-checked:font-bold has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
               onClick={(event) => {
                 if (isDoubleTap(event)) event.preventDefault()
               }}
@@ -224,6 +225,18 @@ function HandInScreen({ exam, onChanged, onHandedIn }: { exam: Exam; onChanged: 
   const heading = useTopOfScreen()
   const unlessDoubleTap = useDoubleTapGuard(exam.id)
   const unanswered = unansweredIn(exam)
+  const isFull = unanswered.length === 0
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (!isFull || event.repeat || event.ctrlKey || event.metaKey || event.altKey || !isProceedKey(event)) return
+      event.preventDefault()
+      onHandedIn()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
+
   const answered = exam.questions.map((_, position) => position).filter((position) => !unanswered.includes(position))
 
   function questionButton(position: number) {
@@ -277,6 +290,9 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
   const right = answers.filter(({ isRight }) => isRight)
   const wrong = answers.filter(({ isRight }) => !isRight)
   const remembered = rememberedBetween(right.length, exam)
+  const { data: summary } = useSummary()
+  const firmCount = summary?.firmCount ?? 0
+  const expectsMore = summary !== undefined && remembered !== null && isFarBelow(remembered.most / (exam.learnedCount ?? 1), summary)
   const review = useReviewTomorrow(onScheduled)
   const position = results.findIndex(({ id }) => id === exam.id)
   const gain = position < 0 ? null : gainOverLast(results.slice(position))
@@ -291,6 +307,11 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
         {remembered && (
           <p className="mt-3">
             只考 {answers.length} 題抓不準，學過的 {exam.learnedCount} 個大約記得 {remembered.fewest} 到 {remembered.most} 個。
+          </p>
+        )}
+        {expectsMore && (
+          <p className="mt-3">
+            「已經記牢」寫 {firmCount} 個，比這次考的多，因為那是照你每次按的推算的。不太確定卻按「想起來了」時就會算得太多，之後沒把握的按「忘了」會更準。
           </p>
         )}
         {wrong.length > 0 && (
@@ -339,7 +360,7 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
         )}
         {exam.scheduled && (
           <p role="status" className="mt-5">
-            好，明天會先複習這幾個。
+            好，明天會先複習這幾個。答錯表示還不熟，先不算記牢。
           </p>
         )}
         {review.error && (
@@ -362,7 +383,7 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
             <Link to="/">回到今天</Link>
           </Button>
           <Button variant="outline" className={wideButton} onClick={onLeft}>
-            看之前的成績
+            再考一次
           </Button>
         </div>
       </section>

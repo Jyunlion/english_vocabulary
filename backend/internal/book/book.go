@@ -35,6 +35,8 @@ type Example struct {
 	Text        string   `json:"text"`
 	Translation string   `json:"translation"`
 	Focus       []string `json:"focus"`
+	Senses      Senses   `json:"senses,omitempty"`
+	Underlines  []Span   `json:"underlines,omitempty"`
 	Audio       *Clip    `json:"audio"`
 }
 
@@ -66,6 +68,7 @@ type Word struct {
 	NearSynonym  *NearSynonym    `json:"nearSynonym"`
 	MixUps       []MixUp         `json:"mixUps,omitempty"`
 	Origin       string          `json:"origin,omitempty"`
+	UsageNote    string          `json:"usageNote,omitempty"`
 	OwnSentences []StorySentence `json:"ownSentences"`
 	Detail
 }

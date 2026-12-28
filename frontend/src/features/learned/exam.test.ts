@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
-import { choose, drawQuestions, examSize, gainOverLast, goTo, isExamDue, learnedOnce, marked, missedWordIds, nextPosition, rememberedBetween, startExam, unansweredIn } from './exam'
+import { choose, drawQuestions, examSize, gainOverLast, goTo, isExamDue, learnedOnce, marked, missedWordIds, nextPosition, isFarBelow, rememberedBetween, startExam, unansweredIn } from './exam'
 
 const letters = [...'燈河椅匙窗雲鞋鼓鐘傘橋井帆繩箱罐鏡梯鍋碗杯盤刀叉毯枕門牆瓦磚']
 
@@ -104,4 +104,10 @@ test('the share of right answers says about how many learned words are remembere
   expect(rememberedBetween(14, startExam(questions))).toBeNull()
   expect(rememberedBetween(0, startExam(questions, 609))).toBeNull()
   expect(rememberedBetween(examSize, startExam(questions, 609))).toBeNull()
+})
+
+test('a score is far below the reviews only when even its best guess falls well short', () => {
+  expect(isFarBelow(0.4, { firmCount: 85, learnedCount: 100 })).toBe(true)
+  expect(isFarBelow(0.76, { firmCount: 85, learnedCount: 100 })).toBe(false)
+  expect(isFarBelow(0.4, { firmCount: 0, learnedCount: 100 })).toBe(false)
 })

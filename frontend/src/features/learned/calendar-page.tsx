@@ -9,15 +9,19 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { withCopy } from '@/lib/copies'
 import { savedFirst } from '@/lib/outbox'
+import { studyDay } from '@/lib/kept-today'
 import { cn } from '@/lib/utils'
+import { useReadings, type ReadingTitle } from '@/features/book/api'
+import { describeReadingSpeed, finishedIn, wordsIn } from '@/features/book/reading-record'
 import { dayLabel } from './day-label'
+import { useExamResults } from './exam-api'
 import { practiceLeft } from './kept-practice'
 import { describeForgottenLately, useLearned, type Learned } from './api'
 import { RecallShare } from './recall-summary'
 import { UseStandings } from './use-standings'
 import { daysOf, monthOf, monthTitle, neighborMonth } from './months'
 
-type StudiedDay = { date: string; learned: number; reviewed: number; practiced?: number; read?: number }
+type StudiedDay = { date: string; learned: number; known?: number; reviewed: number; practiced?: number; read?: number }
 type History = { today: string; days: StudiedDay[] }
 
 const weekdays = ['日', '一', '二', '三', '四', '五', '六']
@@ -29,17 +33,20 @@ export function CalendarPage() {
     networkMode: 'always',
   })
   const learned = useLearned()
-  const loading = [history, learned]
+  const readings = useReadings()
+  const loading = [history, learned, readings]
   return (
     <>
       <BackLink to="/" label="今天" />
       <h1 className="mb-6 text-3xl font-bold">學習紀錄</h1>
       <Steady until={loading}>
-        <QueryState query={history}>{(data) => (data.days.length === 0 ? <p>還沒有學習紀錄。</p> : <Calendar {...data} />)}</QueryState>
+        <QueryState query={history}>{(data) => (data.days.length === 0 ? <p>還沒有學習紀錄。</p> : <Calendar {...data} readings={readings.data ?? []} />)}</QueryState>
         {learned.isSuccess && (
           <>
             <div className="mt-10 empty:hidden">
               <RecallShare {...learned.data} />
+              <ReadingTotal readings={readings.data ?? []} />
+              <LastExam />
               <UseStandings />
             </div>
             <LastSevenDays learned={learned.data} />
@@ -47,6 +54,32 @@ export function CalendarPage() {
         )}
       </Steady>
     </>
+  )
+}
+
+function ReadingTotal({ readings }: { readings: ReadingTitle[] }) {
+  const finished = readings.filter((reading) => reading.finished)
+  if (finished.length === 0) return null
+  return (
+    <div className="mb-8">
+      <p>
+        到現在讀完 {finished.length} 篇短文，大約 {wordsIn(finished).toLocaleString()} 字。
+      </p>
+      <p>{describeReadingSpeed(finished)}</p>
+    </div>
+  )
+}
+
+function LastExam() {
+  const { data: [last] = [] } = useExamResults()
+  if (!last) return null
+  return (
+    <p className="mb-8">
+      最近一次小考：{dayLabel(last.date, studyDay())}，{last.total} 題答對 {last.correct} 題。
+      <Link to="/exam" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
+        看之前的成績
+      </Link>
+    </p>
   )
 }
 
@@ -92,12 +125,13 @@ function LastSevenDays({ learned }: { learned: Learned }) {
   )
 }
 
-function Calendar({ today, days }: History) {
-  const [month, setMonth] = useState(monthOf(today))
+function Calendar({ today, days, readings }: History & { readings: ReadingTitle[] }) {
+  const [month, setMonth] = useState(monthOf(days[days.length - 1].date))
   const [chosen, setChosen] = useState<StudiedDay | null>(null)
   const studied = new Map(days.map((day) => [day.date, day]))
   const inMonth = days.filter(({ date }) => monthOf(date) === month)
   const { blanks, dates } = daysOf(month)
+  const readThen = chosen ? finishedIn(readings, chosen.date) : []
 
   function show(next: string) {
     setMonth(next)
@@ -151,15 +185,30 @@ function Calendar({ today, days }: History) {
         })}
       </ol>
       <p role="status" className="mt-6 bg-field px-5 py-4 text-lg">
-        {chosen ? `${dayLabel(chosen.date, today)}${describe(chosen)}。` : describeMonth(inMonth)}
+        {chosen ? `${dayLabel(chosen.date, today)}${describe(chosen)}。` : describeMonth(inMonth, finishedIn(readings, month), month === monthOf(today) ? '這個月' : `${Number(month.slice(5))} 月`)}
       </p>
+      {readThen.length > 0 && (
+        <ul aria-label="這天讀完的短文" className="border-b">
+          {readThen.map(({ id, title, translation }) => (
+            <li key={id} className="border-t first:border-t-0">
+              <Link to={`/readings/${id}`} className="block py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                <span lang="en" className="mr-2 font-bold">
+                  {title}
+                </span>
+                {translation}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
 
-function describe({ learned, reviewed, practiced = 0, read = 0 }: StudiedDay) {
+function describe({ learned, known = 0, reviewed, practiced = 0, read = 0 }: StudiedDay) {
   const parts = [
     learned > 0 && `學了 ${learned} 個新單字`,
+    known > 0 && `挑出早就會的 ${known} 個`,
     reviewed > 0 && `複習 ${reviewed} 個`,
     practiced > 0 && `練習 ${practiced} 題`,
     read > 0 && `讀完 ${read} 篇短文`,
@@ -167,8 +216,12 @@ function describe({ learned, reviewed, practiced = 0, read = 0 }: StudiedDay) {
   return parts.filter(Boolean).join('，') || '有來學習'
 }
 
-function describeMonth(days: StudiedDay[]) {
-  if (days.length === 0) return '這個月還沒有紀錄。'
+function describeMonth(days: StudiedDay[], read: ReadingTitle[], name: string) {
+  if (days.length === 0) return name === '這個月' ? '這個月還沒有紀錄。' : `${name}沒有紀錄。`
   const learned = days.reduce((sum, day) => sum + day.learned, 0)
-  return `這個月來了 ${days.length} 天，學了 ${learned} 個新單字。點有顏色的日期看那一天。`
+  const known = days.reduce((sum, day) => sum + (day.known ?? 0), 0)
+  const reviewed = days.reduce((sum, day) => sum + day.reviewed, 0)
+  const learnedText = learned > 0 ? `，學了 ${learned} 個新單字` : reviewed > 0 ? `，複習 ${reviewed} 個` : ''
+  const readText = read.length > 0 ? `，讀完 ${read.length} 篇短文（約 ${wordsIn(read).toLocaleString()} 字）` : ''
+  return `${name}來了 ${days.length} 天${learnedText}${readText}${known > 0 ? `，另外挑出早就會的 ${known} 個` : ''}。點有顏色的日期看那一天。`
 }

@@ -62,7 +62,7 @@ func TestKnownWordsLeaveRoomForWordsToLearn(t *testing.T) {
 		t.Fatalf("got %d extra words with %d known", summary.NewInRound, summary.KnownToday)
 	}
 	history, err := f.service.History(context.Background())
-	if err != nil || history.Days[0].Learned != 10 {
+	if err != nil || history.Days[0].Learned != 10 || history.Days[0].Known != 4 {
 		t.Fatalf("got %+v, %v", history, err)
 	}
 }
@@ -91,14 +91,21 @@ func TestAKnownWordCanBeTakenBackOrQuestioned(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if got := f.standing(doubted.Headword); got.Known || *got.DueInDays != 1 {
+	if got := f.standing(doubted.Headword); !got.Known || *got.DueInDays != 1 {
 		t.Fatalf("got %+v", got)
+	}
+	if history, err := f.service.History(ctx); err != nil || history.Days[0].Learned != 0 || history.Days[0].Known != 1 {
+		t.Fatalf("got %+v, %v after doubting a known word", history, err)
 	}
 	f.now = f.now.AddDate(0, 0, 1)
 	for _, item := range f.queue() {
-		if item.Word.ID == doubted.ID && (item.Next.Recalled < 2 || item.Next.Recalled > 10) {
-			t.Fatalf("comes back after %d days", item.Next.Recalled)
+		if item.Word.ID == doubted.ID && (!item.ConfirmsKnown || item.Next.Recalled < 2 || item.Next.Recalled > 10) {
+			t.Fatalf("got %+v", item)
 		}
+	}
+	f.review(doubted.ID, study.Forgot)
+	if got := f.standing(doubted.Headword); got.Known {
+		t.Fatalf("got %+v after it was forgotten", got)
 	}
 }
 
@@ -137,5 +144,91 @@ func TestAWordFarAheadCanBeLearnedToday(t *testing.T) {
 	}
 	if !slices.ContainsFunc(f.queue(), func(item study.QueueItem) bool { return item.Word.ID == chosen.ID && item.Mode == "review" }) {
 		t.Fatal("the chosen word is not asked today")
+	}
+}
+
+func TestManyKnownWordsAreConfirmedALittleAtATime(t *testing.T) {
+	f := newFixture(t, 40)
+	unlearned := func() []study.UnlearnedWord {
+		words, err := f.service.UnlearnedWords(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return words
+	}
+	words := unlearned()
+	if len(words) != 40 || words[0].Headword != "word000" || len(words[0].Senses) == 0 {
+		t.Fatalf("got %d words starting with %+v", len(words), words[0])
+	}
+	perDay := map[int]int{}
+	for _, word := range words[:25] {
+		f.markKnown(word.ID)
+		perDay[*f.standing(word.Headword).DueInDays]++
+	}
+	first := *f.standing("word000").DueInDays
+	if first < 10 || perDay[first] != 10 || perDay[first+1] != 10 || perDay[first+2] != 5 {
+		t.Fatalf("got %v", perDay)
+	}
+	if left := unlearned(); len(left) != 15 || left[0].Headword != "word025" {
+		t.Fatalf("got %d words left", len(left))
+	}
+	if summary := f.summary(); summary.KnownCount != 25 || summary.LearnedCount != 25 || !summary.ExpectsKnown || summary.NewInRound != 10 {
+		t.Fatalf("got %d known of %d, and %d new", summary.KnownCount, summary.LearnedCount, summary.NewInRound)
+	}
+}
+
+func TestKnownWordsStayOutOfTheWordsLearnedLately(t *testing.T) {
+	f := newFixture(t, 6)
+	words := f.queue()
+	f.markKnown(words[0].Word.ID)
+	f.introduce(words[1].Word.ID)
+	learned, err := f.service.Learned(context.Background())
+	if err != nil || len(learned.Days) != 1 || len(learned.Days[0].Words) != 1 || learned.Days[0].Words[0].ID != words[1].Word.ID {
+		t.Fatalf("got %+v, %v", learned.Days, err)
+	}
+}
+
+func TestAForgottenWordIsNoLongerKnown(t *testing.T) {
+	f := newFixture(t, 3)
+	word := f.queue()[0].Word
+	f.markKnown(word.ID)
+	f.now = f.now.AddDate(0, 0, *f.standing(word.Headword).DueInDays)
+	confirms := func() bool {
+		return slices.ContainsFunc(f.queue(), func(item study.QueueItem) bool { return item.Word.ID == word.ID && item.ConfirmsKnown })
+	}
+	if !confirms() {
+		t.Fatal("the first check of a known word is not told apart")
+	}
+	reviewID := uuid.New()
+	if _, err := f.service.Review(context.Background(), word.ID, reviewID, study.Forgot); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.standing(word.Headword); got.Known || f.summary().KnownCount != 0 || confirms() {
+		t.Fatalf("got %+v", got)
+	}
+	if err := f.service.UndoReview(context.Background(), word.ID, reviewID); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.standing(word.Headword); !got.Known {
+		t.Fatalf("got %+v after undoing", got)
+	}
+}
+
+func TestCommonWordsAreOfferedFirstWhenPickingKnownOnes(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 4)
+	if _, err := f.pool.Exec(ctx, `INSERT INTO word_frequencies (headword, level) VALUES ('word000', 'rare'), ('word002', 'common')`); err != nil {
+		t.Fatal(err)
+	}
+	words, err := f.service.UnlearnedWords(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var order []string
+	for _, word := range words {
+		order = append(order, word.Headword)
+	}
+	if !slices.Equal(order, []string{"word002", "word001", "word003", "word000"}) || words[0].Frequency != "common" {
+		t.Fatalf("got %v", order)
 	}
 }

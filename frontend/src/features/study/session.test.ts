@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Section, Word } from '@/lib/book'
-import { addStep, afterKnown, afterLearning, afterRating, continueFrom, progress, isLastTry, replacementFor, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Session, type Step } from './session'
+import { addStep, afterKnown, afterLearning, afterPostponed, afterRating, continueFrom, progress, isLastTry, replacementFor, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Session, type Step } from './session'
 
 const next = { recalled: 2, easy: 8 }
 
@@ -19,6 +19,17 @@ test('a learned word comes back for recall at the end of the round', () => {
     [1, 'review'],
   ])
   expect(progress(session)).toBe(0.25)
+})
+
+test('five new words in a row are followed by a few recalls while there are more to learn', () => {
+  const learnFor = (session: Session, times: number) => Array.from({ length: times }).reduce<Session>((current) => afterLearning(current), session)
+  const newWords = (count: number) => Array.from({ length: count }, (_, index) => item(index + 1, 'learn'))
+  const order = (session: Session) => session.pending.map(({ word, mode }) => (mode === 'learn' ? `new ${word.id}` : `${word.id}`))
+  const paused = learnFor(start(...newWords(8)), 5)
+  expect(order(paused)).toEqual(['1', '2', '3', 'new 6', 'new 7', 'new 8', '4', '5'])
+  expect(order(learnFor(start(...newWords(7)), 5))).toEqual(['new 6', 'new 7', '1', '2', '3', '4', '5'])
+  const recalled = ['a', 'b', 'c'].reduce((session, path) => afterRating(session, 'recalled', path), paused)
+  expect(order(learnFor(recalled, 3))).toEqual(['4', '5', '6', '7', '8'])
 })
 
 test('a forgotten word is asked again until it is recalled', () => {
@@ -128,4 +139,18 @@ test('a round loaded again continues with the card that was on the screen', () =
   expect(order(item(3, 'learn'))).toEqual([1, 2, 3])
   expect(order(item(9, 'review'))).toEqual([1, 2, 3])
   expect(order()).toEqual([1, 2, 3])
+})
+
+test('a postponed word makes room for another, which introduces the affix instead, and comes back with undo', () => {
+  const introduction = { translation: '再', wordCount: 5 }
+  const first = { ...item(1, 'learn'), introduction }
+  const session = { ...start(first, item(3, 'review')), spare: [item(2, 'learn')] }
+  const later = afterPostponed(session)
+  expect(later.pending.map(({ word }) => word.id)).toEqual([2, 3])
+  expect(later.pending[0].introduction).toEqual(introduction)
+  expect(later.known).toBe(0)
+  const undone = undoStep(later, { item: first, rating: null, reviewPath: null, replacedBy: 2, isPostponed: true })
+  expect(undone.pending.map(({ word }) => word.id)).toEqual([1, 3])
+  expect(undone.spare.map(({ word }) => word.id)).toEqual([2])
+  expect(undone.learned).toBe(0)
 })

@@ -4,7 +4,8 @@ import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
-import { fromListening, fromQuestions, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
+import { ReadAloudButton } from '@/components/word/read-aloud-button'
+import { fromListening, fromQuestions, fromReading, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
 import { isEasy, isEpisode } from '@/features/book/stories'
 import { usePassageLookup } from '@/features/book/use-passage-lookup'
 import { LeaveLink } from '@/features/study/leave-link'
@@ -12,6 +13,7 @@ import { RoundHeader } from '@/features/study/round-header'
 import { saveLater } from '@/lib/outbox'
 import { isProceedKey } from '@/lib/shortcuts'
 import { useStopwatch } from '@/lib/use-stopwatch'
+import { readingRate, readsSlowly, slowRate } from '@/lib/use-read-aloud'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useWayBack } from '@/lib/use-way-back'
 import { cn } from '@/lib/utils'
@@ -29,8 +31,8 @@ export function QuestionsPage() {
   const reading = useReading(readingId)
   const leaveTo = readingPath(readingId)
   const { state } = useLocation() as { state: { from?: string } | null }
-  const isListening = state?.from === fromListening.from
   const { id, paragraphs = [], questions = [], finished = false, translation = '' } = reading.data ?? {}
+  const isListening = state?.from === fromListening.from || (state?.from !== fromReading.from && id !== undefined && keptAttempt(id, questions.length)?.isByEar === true)
   return (
     <main className={cn('mx-auto flex min-h-dvh max-w-2xl flex-col', !isListening && 'lg:max-w-6xl')}>
       {id && questions.length > 0 ? (
@@ -59,6 +61,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isFor
   const [withLookup, lookupPanel, closeLookup] = usePassageLookup()
   const { orders, answers, current } = attempt
   const markFinished = useMarkFinished()
+  const texts = paragraphs.map(({ text }) => text)
   const total = questions.length
   const left = total - answers.length
   const question = questions.at(current)
@@ -76,8 +79,8 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isFor
 
   function choose(option: number) {
     const answerId = createUUID()
-    saveReadingAnswer(answerId, { readingId, kind: 'reading-question', place: current + 1, isRight: isAnswerOption(option) }, left === 1 ? refreshReadings : undefined)
-    update({ ...pick(attempt, option, answerId), seconds: (attempt.seconds ?? 0) + takeSeconds() })
+    saveReadingAnswer(answerId, { readingId, kind: 'reading-question', place: current + 1, isRight: isAnswerOption(option), ...(isListening && { isByEar: true }) }, left === 1 ? refreshReadings : undefined)
+    update({ ...pick(attempt, option, answerId), isByEar: isListening, seconds: (attempt.seconds ?? 0) + takeSeconds() })
     if (left === 1 && !isFinished) markFinished(readingId)
   }
 
@@ -112,6 +115,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isFor
             question={question}
             order={orders[current]}
             evidence={paragraphs[question.paragraph - 1] && withLookup(paragraphs[question.paragraph - 1])}
+            heard={isListening ? <HeardParagraph texts={texts} question={question} /> : null}
             isPassageBeside={!isListening}
             chosen={answers.at(current)?.option ?? null}
             isLast={current === total - 1}
@@ -120,11 +124,16 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isFor
           />
         </BesidePassage>
       ) : (
-        <Result total={total} seconds={isListening ? undefined : attempt.seconds} isForPleasure={isForPleasure} missed={missedQuestions(attempt, questions)} leaveTo={leaveTo} onRepeat={() => show({ ...startAttempt(questions), isAgain: true })} />
+        <Result total={total} seconds={isListening ? undefined : attempt.seconds} isForPleasure={isForPleasure} missed={missedQuestions(attempt, questions)} texts={texts} isListening={isListening} leaveTo={leaveTo} onRepeat={() => show({ ...startAttempt(questions), isAgain: true, isByEar: isListening })} />
       )}
       {lookupPanel}
     </>
   )
+}
+
+function HeardParagraph({ texts, question }: { texts: string[]; question: Question }) {
+  const text = texts.at(question.paragraph - 1)
+  return text ? <ReadAloudButton text={text} within={texts} label="再聽這一段" rate={readsSlowly() ? slowRate : readingRate} /> : null
 }
 
 function BesidePassage({ paragraphs, isOpen, renderText, children }: { paragraphs: Paragraph[] | null; isOpen: boolean; renderText: (paragraph: Paragraph) => ReactNode; children: ReactNode }) {
@@ -145,6 +154,7 @@ type QuestionCardProps = {
   question: Question
   order: number[]
   evidence?: ReactNode
+  heard: ReactNode
   isPassageBeside: boolean
   chosen: number | null
   isLast: boolean
@@ -152,7 +162,7 @@ type QuestionCardProps = {
   onNext: () => void
 }
 
-function QuestionCard({ question, order, evidence, isPassageBeside, chosen, isLast, onChosen, onNext }: QuestionCardProps) {
+function QuestionCard({ question, order, evidence, heard, isPassageBeside, chosen, isLast, onChosen, onNext }: QuestionCardProps) {
   const options = optionsOf(question, order)
   const isAnswered = chosen !== null
   const isRight = options.some(({ option, isAnswer }) => isAnswer && option === chosen)
@@ -230,6 +240,7 @@ function QuestionCard({ question, order, evidence, isPassageBeside, chosen, isLa
               </div>
             )}
             <p className="mt-3 text-lg leading-relaxed">{question.explanation}</p>
+            {heard}
             {evidence && (
               <Button
                 variant="ghost"
@@ -259,9 +270,21 @@ function QuestionCard({ question, order, evidence, isPassageBeside, chosen, isLa
   )
 }
 
-type ResultProps = { total: number; isForPleasure: boolean; seconds?: number; missed: Question[]; leaveTo: string; onRepeat: () => void }
+function Evidence({ text }: { text?: string }) {
+  if (!text) return null
+  return (
+    <details>
+      <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">看原文這一段</summary>
+      <p lang="en" className="pb-2 text-lg leading-relaxed break-words">
+        {text}
+      </p>
+    </details>
+  )
+}
 
-function Result({ total, isForPleasure, seconds, missed, leaveTo, onRepeat }: ResultProps) {
+type ResultProps = { total: number; isForPleasure: boolean; seconds?: number; missed: Question[]; texts: string[]; isListening: boolean; leaveTo: string; onRepeat: () => void }
+
+function Result({ total, isForPleasure, seconds, missed, texts, isListening, leaveTo, onRepeat }: ResultProps) {
   const goBack = useWayBack(leaveTo)
   const heading = useRef<HTMLHeadingElement>(null)
   const unlessDoubleTap = useDoubleTapGuard(total)
@@ -281,17 +304,19 @@ function Result({ total, isForPleasure, seconds, missed, leaveTo, onRepeat }: Re
         <>
           <p className="mt-3 text-lg">答錯的是：</p>
           <ul className="mt-3 divide-y border-y border-foreground/20">
-            {missed.map(({ question, answer }) => (
-              <li key={question} className="py-3">
+            {missed.map((missedQuestion) => (
+              <li key={missedQuestion.question} className="py-3">
                 <p lang="en" className="text-lg break-words">
-                  {question}
+                  {missedQuestion.question}
                 </p>
                 <p className="mt-1">
                   正確答案：
                   <span lang="en" className="text-lg font-bold break-words">
-                    {answer}
+                    {missedQuestion.answer}
                   </span>
                 </p>
+                {isListening && <HeardParagraph texts={texts} question={missedQuestion} />}
+                <Evidence text={texts.at(missedQuestion.paragraph - 1)} />
               </li>
             ))}
           </ul>

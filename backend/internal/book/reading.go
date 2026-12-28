@@ -13,22 +13,38 @@ type Paragraph struct {
 	Text        string   `json:"text"`
 	Translation string   `json:"translation"`
 	Focus       []string `json:"focus"`
+	Senses      Senses   `json:"senses,omitempty"`
+}
+
+type ReadParagraph struct {
+	Paragraph
+	Slips []Slip `json:"slips,omitempty"`
 }
 
 type ReadingTitle struct {
-	ID              int64   `json:"id"`
-	Title           string  `json:"title"`
-	Translation     string  `json:"translation"`
-	Page            int     `json:"page"`
-	Extra           bool    `json:"extra"`
-	Own             bool    `json:"own"`
-	Finished        bool    `json:"finished"`
-	GapCount        int     `json:"gapCount"`
-	QuestionCount   int     `json:"questionCount"`
-	GapsRight       *int    `json:"gapsRight"`
-	GapsMissed      int     `json:"gapsMissed"`
-	QuestionsMissed int     `json:"questionsMissed"`
-	MissedOn        *string `json:"missedOn"`
+	ID            int64  `json:"id"`
+	Title         string `json:"title"`
+	Translation   string `json:"translation"`
+	Page          int    `json:"page"`
+	Extra         bool   `json:"extra"`
+	Own           bool   `json:"own"`
+	GapCount      int    `json:"gapCount"`
+	QuestionCount int    `json:"questionCount"`
+	WordCount     int    `json:"wordCount"`
+	Opening       string `json:"opening,omitempty"`
+	ReadingProgress
+}
+
+type ReadingProgress struct {
+	Finished        bool       `json:"finished"`
+	GapsRight       *int       `json:"gapsRight"`
+	QuestionsRight  *int       `json:"questionsRight"`
+	GapsMissed      int        `json:"gapsMissed"`
+	QuestionsMissed int        `json:"questionsMissed"`
+	MissedOn        *string    `json:"missedOn"`
+	FinishedAt      *time.Time `json:"finishedAt"`
+	ReadSeconds     *int       `json:"readSeconds"`
+	Liked           bool       `json:"liked"`
 }
 
 type Reading struct {
@@ -36,6 +52,7 @@ type Reading struct {
 	Paragraphs []Paragraph `json:"paragraphs"`
 	Questions  []Question  `json:"questions"`
 	Gaps       []Gap       `json:"gaps"`
+	Slips      []Slip      `json:"slips,omitempty"`
 }
 
 type ReadingWithWords struct {
@@ -59,6 +76,9 @@ func (r ImportReading) validate() error {
 	}
 	for _, paragraph := range r.Paragraphs {
 		if err := validateText(paragraph.Text, paragraph.Translation, paragraph.Focus); err != nil {
+			return err
+		}
+		if err := paragraph.Senses.validate(paragraph.Text); err != nil {
 			return err
 		}
 	}
@@ -105,11 +125,14 @@ func queueReading(batch *pgx.Batch, reading ImportReading) {
 }
 
 const (
-	titleColumns = `id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, jsonb_array_length(gaps), jsonb_array_length(questions),
-	gaps_right, coalesce(gaps_missed, 0), coalesce(questions_missed, 0), missed_on`
+	titleColumns = `id, title, translation, page, is_extra, is_own, jsonb_array_length(gaps), jsonb_array_length(questions), word_count,
+	CASE WHEN is_extra AND translation ~ '([^）]|（簡單）|（對話）)$'
+	     THEN coalesce(substring(paragraphs->0->>'translation' FROM '^[^。！？]+[。！？]+[」』）]*'), '') ELSE '' END,
+	finished_at IS NOT NULL, gaps_right, questions_right, coalesce(gaps_missed, 0), coalesce(questions_missed, 0), missed_on, finished_at, read_seconds, liked_at IS NOT NULL`
 	readingsWithAnswers = `readings LEFT JOIN (
 		SELECT reading_id,
 		       CASE WHEN bool_or(kind = 'passage-gap') THEN count(*) FILTER (WHERE kind = 'passage-gap' AND is_right) END AS gaps_right,
+		       CASE WHEN bool_or(kind = 'reading-question') THEN count(*) FILTER (WHERE kind = 'reading-question' AND is_right) END AS questions_right,
 		       count(*) FILTER (WHERE kind = 'passage-gap' AND NOT is_right AND NOT redone_right) AS gaps_missed,
 		       count(*) FILTER (WHERE kind = 'reading-question' AND NOT is_right AND NOT redone_right) AS questions_missed,
 		       to_char(max(coalesce(redone_on, answered_on)) FILTER (WHERE NOT is_right AND NOT redone_right), 'YYYY-MM-DD') AS missed_on
@@ -118,7 +141,7 @@ const (
 )
 
 func (t *ReadingTitle) columns() []any {
-	return []any{&t.ID, &t.Title, &t.Translation, &t.Page, &t.Extra, &t.Own, &t.Finished, &t.GapCount, &t.QuestionCount, &t.GapsRight, &t.GapsMissed, &t.QuestionsMissed, &t.MissedOn}
+	return []any{&t.ID, &t.Title, &t.Translation, &t.Page, &t.Extra, &t.Own, &t.GapCount, &t.QuestionCount, &t.WordCount, &t.Opening, &t.Finished, &t.GapsRight, &t.QuestionsRight, &t.GapsMissed, &t.QuestionsMissed, &t.MissedOn, &t.FinishedAt, &t.ReadSeconds, &t.Liked}
 }
 
 func (s *Store) Readings(ctx context.Context) ([]ReadingTitle, error) {
@@ -149,12 +172,13 @@ func (s *Store) Reading(ctx context.Context, id int64) (Reading, error) {
 			return Reading{}, err
 		}
 		markBookWords(reading.Paragraphs, headwords)
+		reading.Slips = slipsIn(reading.Paragraphs)
 	}
 	return reading, nil
 }
 
-func (s *Store) FinishReading(ctx context.Context, id int64, at time.Time) (isFirstTime bool, err error) {
-	tag, err := s.pool.Exec(ctx, `UPDATE readings SET finished_at = $2 WHERE id = $1 AND finished_at IS NULL`, id, at)
+func (s *Store) FinishReading(ctx context.Context, id int64, at time.Time, seconds *int) (isFirstTime bool, err error) {
+	tag, err := s.pool.Exec(ctx, `UPDATE readings SET finished_at = $2, read_seconds = $3 WHERE id = $1 AND finished_at IS NULL`, id, at, seconds)
 	if err != nil {
 		return false, fmt.Errorf("finish reading %d: %w", id, err)
 	}
@@ -173,7 +197,7 @@ func (s *Store) FinishReading(ctx context.Context, id int64, at time.Time) (isFi
 
 func (s *Store) ReopenReading(ctx context.Context, tx pgx.Tx, id int64) (finishedAt *time.Time, err error) {
 	err = tx.QueryRow(ctx, `
-		UPDATE readings SET finished_at = NULL
+		UPDATE readings SET finished_at = NULL, read_seconds = NULL
 		FROM (SELECT id, finished_at FROM readings WHERE id = $1 FOR UPDATE) AS before
 		WHERE readings.id = before.id
 		RETURNING before.finished_at`, id).Scan(&finishedAt)
@@ -184,6 +208,17 @@ func (s *Store) ReopenReading(ctx context.Context, tx pgx.Tx, id int64) (finishe
 		return nil, fmt.Errorf("reopen reading %d: %w", id, err)
 	}
 	return finishedAt, nil
+}
+
+func (s *Store) LikeReading(ctx context.Context, id int64, liked bool) error {
+	tag, err := s.pool.Exec(ctx, `UPDATE readings SET liked_at = CASE WHEN $2 THEN coalesce(liked_at, now()) END WHERE id = $1`, id, liked)
+	if err != nil {
+		return fmt.Errorf("like reading %d: %w", id, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 func (s *Store) ReadingWordIDs(ctx context.Context, id int64) ([]int64, error) {
@@ -247,8 +282,10 @@ func (s *Store) ReadingsWithWords(ctx context.Context) ([]ReadingWithWords, erro
 	readings, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ReadingWithWords, error) {
 		var reading Reading
 		err := row.Scan(append(reading.columns(), &reading.Paragraphs, &reading.Questions, &reading.Gaps)...)
+		reading.Opening = ""
 		if reading.Own {
 			markBookWords(reading.Paragraphs, headwords)
+			reading.Slips = slipsIn(reading.Paragraphs)
 		}
 		return ReadingWithWords{Reading: reading, WordIDs: headwords.wordIDs(reading)}, err
 	})

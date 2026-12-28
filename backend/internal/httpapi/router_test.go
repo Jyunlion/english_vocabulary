@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -94,7 +95,7 @@ func (c *client) signIn() {
 
 func TestBookContentNeedsSignIn(t *testing.T) {
 	c := newClient(t)
-	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/queue/tomorrow", "/api/sections", "/api/sections/1", "/api/words?q=alpha", "/api/audio", "/api/audio/1", "/api/backup", "/api/readings", "/api/readings/1", "/api/readings/1/words", "/api/words/1/families", "/api/saved-words", "/api/exam-results"} {
+	for _, path := range []string{"/api/session", "/api/summary", "/api/queue", "/api/queue/tomorrow", "/api/sections", "/api/sections/1", "/api/words?q=alpha", "/api/unlearned-words", "/api/audio", "/api/audio/1", "/api/backup", "/api/readings", "/api/readings/1", "/api/readings/1/words", "/api/words/1/families", "/api/saved-words", "/api/exam-results"} {
 		c.expect(http.StatusUnauthorized, "GET", path, "")
 	}
 	c.expect(http.StatusUnauthorized, "PUT", "/api/settings", `{"newPerDay":5}`)
@@ -308,6 +309,24 @@ func TestSavedWordsAreListedUntilRemoved(t *testing.T) {
 	}
 }
 
+func TestKeptSentencesAreListedUntilDropped(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	path := "/api/kept-sentences/" + uuid.NewString()
+	c.expect(http.StatusUnprocessableEntity, "PUT", path, `{"text":" "}`)
+	c.expect(http.StatusNotFound, "PUT", "/api/kept-sentences/1", `{"text":"Top up the tank."}`)
+	c.expect(http.StatusNoContent, "PUT", path, `{"text":"Top up the tank.","translation":"把油加滿。","source":"A Long Drive"}`)
+	c.expect(http.StatusNoContent, "PUT", path, `{"text":"Top up the tank."}`)
+	c.expect(http.StatusNoContent, "PUT", "/api/kept-sentences/"+uuid.NewString(), `{"text":"Top up the tank."}`)
+	if got := c.expect(http.StatusOK, "GET", "/api/kept-sentences", "").Body.String(); strings.Count(got, "Top up") != 1 || !strings.Contains(got, "A Long Drive") {
+		t.Fatalf("got %s", got)
+	}
+	c.expect(http.StatusNoContent, "DELETE", path, "")
+	if got := c.expect(http.StatusOK, "GET", "/api/kept-sentences", "").Body.String(); !strings.Contains(got, `"sentences":[]`) {
+		t.Fatalf("got %s", got)
+	}
+}
+
 func TestBackupRoundTrip(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
@@ -508,6 +527,8 @@ func TestOpeningTheAppExtendsAnAgingLogin(t *testing.T) {
 	}
 }
 
+var finishedAt = regexp.MustCompile(`"finishedAt":"[^"]+",`)
+
 func TestFinishedReadingSurvivesReimport(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
@@ -517,11 +538,14 @@ func TestFinishedReadingSurvivesReimport(t *testing.T) {
 	c.expect(http.StatusNotFound, "DELETE", "/api/readings/999/finished", "")
 	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
 	c.expect(http.StatusNoContent, "DELETE", "/api/readings/1/finished", "")
-	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
-	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", "")
+	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/readings/1/finished", `{"seconds":0}`)
+	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", `{"seconds":95}`)
+	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/finished", `{"seconds":5}`)
+	c.expect(http.StatusNotFound, "PUT", "/api/readings/999/liked", "")
+	c.expect(http.StatusNoContent, "PUT", "/api/readings/1/liked", "")
 	c.expect(http.StatusOK, "POST", "/api/imports", file)
-	got := strings.TrimSpace(c.expect(http.StatusOK, "GET", "/api/readings", "").Body.String())
-	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"finished":true,"gapCount":0,"questionCount":0,"gapsRight":null,"gapsMissed":0,"questionsMissed":0,"missedOn":null,"forgottenCount":0,"wordsLeft":2}]}`
+	got := finishedAt.ReplaceAllString(strings.TrimSpace(c.expect(http.StatusOK, "GET", "/api/readings", "").Body.String()), "")
+	want := `{"readings":[{"id":1,"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"own":false,"gapCount":0,"questionCount":0,"wordCount":2,"opening":"一枝筆。","finished":true,"gapsRight":null,"questionsRight":null,"gapsMissed":0,"questionsMissed":0,"missedOn":null,"readSeconds":95,"liked":true,"forgottenCount":0,"wordsLeft":2}]}`
 	if got != want {
 		t.Fatalf("got %s", got)
 	}
@@ -539,8 +563,11 @@ func TestArticlesAreAddedAndDeleted(t *testing.T) {
 	c.expect(http.StatusUnprocessableEntity, "POST", "/api/readings", `{"title":"Empty","text":""}`)
 	path := fmt.Sprintf("/api/readings/%d", article.ID)
 	c.expect(http.StatusOK, "GET", path, "")
+	c.expect(http.StatusNoContent, "PUT", path, `{"title":"Mine","text":"Hello again."}`)
+	c.expect(http.StatusUnprocessableEntity, "PUT", path, `{"title":"Mine","text":""}`)
 	c.expect(http.StatusNoContent, "DELETE", path, "")
 	c.expect(http.StatusNotFound, "DELETE", path, "")
+	c.expect(http.StatusNotFound, "PUT", path, `{"title":"Mine","text":"Hello again."}`)
 }
 
 func TestOfflineCopyHoldsWordsAndWholeReadings(t *testing.T) {
@@ -550,6 +577,7 @@ func TestOfflineCopyHoldsWordsAndWholeReadings(t *testing.T) {
 	c.expect(http.StatusOK, "POST", "/api/imports", `{"readings":[{"title":"A Pen","translation":"一枝筆","page":3,"extra":true,"paragraphs":[{"text":"A pen.","translation":"一枝筆。"}],"questions":[{"question":"What is it?","answer":"A pen","distractors":["A cup","A key","A hat"],"paragraph":1,"explanation":"文章說是筆。"}]}]}`)
 	c.expect(http.StatusCreated, "POST", "/api/readings", `{"title":"Mine","text":"Hello there."}`)
 	var offline struct {
+		Content  string
 		Words    []struct{ Headword, Status string }
 		Readings []struct {
 			ID         int64
@@ -569,6 +597,42 @@ func TestOfflineCopyHoldsWordsAndWholeReadings(t *testing.T) {
 	}
 	if len(offline.Readings[1].Questions) != 1 || offline.Readings[0].Questions == nil {
 		t.Fatalf("got readings %+v", offline.Readings)
+	}
+
+	c.expect(http.StatusNoContent, "PUT", fmt.Sprintf("/api/readings/%d/finished", offline.Readings[1].ID), "")
+	c.expect(http.StatusNoContent, "PUT", "/api/words/1/known/"+uuid.NewString(), "")
+	path := "/api/offline-copy?content=" + offline.Content
+	var update struct {
+		Content  string
+		Words    []struct{}
+		Progress struct {
+			Words []struct {
+				ID     int64
+				Status string
+				Known  bool
+			}
+			Readings []struct {
+				ID       int64
+				Finished bool
+			}
+		}
+	}
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", path, "").Body.Bytes(), &update); err != nil {
+		t.Fatal(err)
+	}
+	if update.Content != offline.Content || update.Words != nil || len(update.Progress.Words) != len(offline.Words) || len(update.Progress.Readings) != 2 {
+		t.Fatalf("got %+v", update)
+	}
+	if !update.Progress.Words[0].Known || !update.Progress.Readings[1].Finished || update.Progress.Readings[0].Finished {
+		t.Fatalf("got progress %+v", update.Progress)
+	}
+
+	c.expect(http.StatusNoContent, "PUT", "/api/words/1/note", `{"text":"mine"}`)
+	if err := json.Unmarshal(c.expect(http.StatusOK, "GET", path, "").Body.Bytes(), &offline); err != nil {
+		t.Fatal(err)
+	}
+	if offline.Content == update.Content || len(offline.Words) != len(update.Progress.Words) {
+		t.Fatalf("a changed note did not send the whole copy again")
 	}
 }
 
@@ -615,7 +679,11 @@ func TestFinishOptionsNeedAPossibleWeek(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
 	c.expect(http.StatusOK, "GET", "/api/finish-options?daysPerWeek=3", "")
+	c.expect(http.StatusOK, "GET", "/api/finish-options?daysPerWeek=2.45", "")
+	c.expect(http.StatusOK, "GET", "/api/finish-options?daysPerWeek=recent", "")
+	c.expect(http.StatusOK, "GET", "/api/postponed-words", "")
 	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?daysPerWeek=0", "")
+	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?daysPerWeek=NaN", "")
 	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?daysPerWeek=often", "")
 	c.expect(http.StatusOK, "GET", "/api/finish-options?target=2999-01-01", "")
 	c.expect(http.StatusBadRequest, "GET", "/api/finish-options?target=2020-01-01", "")

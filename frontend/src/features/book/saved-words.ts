@@ -3,6 +3,7 @@ import type { Reading, StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
 import { withCopy } from '@/lib/copies'
 import { saveLater, savedFirst, waitingUnder } from '@/lib/outbox'
+import { withoutLoneQuotes } from '@/lib/sense-here'
 
 export type SavedWord = { id: number; term: string; meaning: string; sentence: string; focus: string; isWaiting: boolean }
 
@@ -18,7 +19,10 @@ export function savedWordPath(term: string) {
 export function useSavedWords() {
   return useQuery({
     queryKey,
-    queryFn: async () => withWaitingChanges((await withCopy<{ words: SavedWord[] }>(path, { load: () => savedFirst(() => api<{ words: SavedWord[] }>(path)) })).words),
+    queryFn: async () => {
+      const { words } = await withCopy<{ words: SavedWord[] }>(path, { load: () => savedFirst(() => api<{ words: SavedWord[] }>(path)) })
+      return withWaitingChanges(words).map((word) => ({ ...word, sentence: withoutLoneQuotes(word.sentence) }))
+    },
     networkMode: 'always',
   })
 }

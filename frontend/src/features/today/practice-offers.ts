@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
 import { useAffixes, useReadings } from '@/features/book/api'
-import { episodeOf, exercisesIn, missedPassage, nextEpisode, nextFromWork } from '@/features/book/stories'
+import { episodeOf, exercisesIn, isDialogue, missedPassage, nextEpisode, nextFromWork } from '@/features/book/stories'
 import { startedReading } from '@/features/book/reading-place'
 import { useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { affixRound } from '@/features/learned/affix-practice'
 import { useBeyondWords } from '@/features/learned/beyond-words'
-import { chosenWords, useLearned, useRelatedTerms } from '@/features/learned/api'
+import { chosenWords, firmKey, useLearned, useRelatedTerms } from '@/features/learned/api'
 import { canListen } from '@/features/learned/clips'
 import { examSize, isExamDue, keptExam } from '@/features/learned/exam'
 import { useExamResults } from '@/features/learned/exam-api'
@@ -27,7 +27,7 @@ export type Offer = { name: string; lead: string; action: string; to: string }
 
 const storageKey = 'passed-offers'
 const passListeners = new Set<() => void>()
-export const episodeOffer = 'episode'
+const episodeOffer = 'episode'
 const fewestForUses = 30
 const fewestBeyond = 3
 const playlistPath = listeningPath('recent')
@@ -35,7 +35,9 @@ const daysBetweenPlaylists = 3
 const daysBetweenFirstGuesses = 2
 const daysBetweenLetters = 2
 const daysBetweenGuesses = 5
-const sameWhenRepeated = [playlistPath, 'forgotten', 'word-forms', 'patterns', 'collocations', 'near-synonyms', listeningKey, mixedUsesKey, 'beyond']
+const daysBetweenFirm = 3
+const fewestFirm = 5
+const sameWhenRepeated = [playlistPath, 'forgotten', 'word-forms', 'patterns', 'collocations', 'near-synonyms', listeningKey, mixedUsesKey, 'beyond', firmKey]
 
 const offerSources = ['saved-words', 'related-terms', 'beyond-words', 'affixes', 'learned', 'exam-results', 'use-answers', 'readings']
 
@@ -64,7 +66,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
   const passage = missedPassage(readings.data ?? [], date)
   const episode = nextEpisode(readings.data ?? [])
   const letter = nextFromWork(readings.data ?? [], learnedThroughPage)
-  const { wordForms = [], patterns = [], collocations = [], nearSynonyms = [] } = learned.data ?? {}
+  const { wordForms = [], patterns = [], collocations = [], nearSynonyms = [], firmWords = [] } = learned.data ?? {}
   const terms = related.data ?? { related: [], waiting: 0 }
   const hasMoreTerms = terms.waiting > terms.related.length
   const hasStartedExam = keptExam()?.submitted === false
@@ -112,34 +114,41 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     to: '/practice/beyond',
   }
 
-  const isLetterFirst = isPreparingExam({ date, targetDate })
+  const isFirmFirst = Number(date.slice(-2)) % daysBetweenFirm === 1
+  const recalling = firmWords.length >= fewestFirm && { name: firmKey, lead: '看得懂的單字，要用的時候想得出來嗎？給你中文，換你想英文。', action: `想 ${firmWords.length} 個`, to: `/practice/${firmKey}` }
+
+  const isPreparing = isPreparingExam({ date, targetDate })
   const isLetterDay = Number(date.slice(-2)) % daysBetweenLetters === 0
-  const letterExercises = letter && exercisesIn(letter)
   const working = letter !== undefined && letter.id !== startedReading() && {
     name: 'work-reading',
-    lead: `英文考試常考的信件、公告和對話：「${letter.translation}」${letterExercises ? `，讀完可以做${letterExercises}` : ''}。`,
-    action: '讀這一篇',
-    to: `/readings/${letter.id}`,
+    lead: letterLead(letter),
+    ...(isDialogue(letter) && isAutoPlayOn() ? { action: '用聽的', to: `/readings/${letter.id}/listening` } : { action: '讀這一篇', to: `/readings/${letter.id}` }),
   }
 
+  const reading = episode !== undefined && episode.page <= learnedThroughPage && episode.id !== startedReading() && { name: episodeOffer, lead: `連載小說第 ${episodeOf(episode)} 集可以讀了。`, action: `讀第 ${episodeOf(episode)} 集`, to: `/readings/${episode.id}` }
+
   const offers = [
-    episode !== undefined && episode.page <= learnedThroughPage && episode.id !== startedReading() && { name: episodeOffer, lead: `連載小說第 ${episodeOf(episode)} 集可以讀了。`, action: `讀第 ${episodeOf(episode)} 集`, to: `/readings/${episode.id}` },
-    passage !== undefined && { name: 'missed-passage', lead: `前幾天做「${passage.title}」的${passage.kind}錯了 ${passage.missed} ${passage.unit}，再做一次看看。`, action: `再做一次${passage.kind}`, to: `/readings/${passage.id}/${passage.path}` },
-    isLetterFirst && isLetterDay && working,
+    missedUses > 0 && { name: 'missed-uses', lead: '上次選詞性、介系詞、搭配、相近的單字或聽句子時答錯的，再考一次。', action: `再考這 ${missedUses} 個`, to: '/practice/missed-uses' },
+    passage !== undefined && { name: 'missed-passage', lead: `前幾天做「${passage.title}」的${passage.kind}錯了 ${passage.missed} ${passage.unit}，再做一次看看。${passage.later > 0 ? `之後還有 ${passage.later} 篇。` : ''}`, action: `再做一次${passage.kind}`, to: `/readings/${passage.id}/${passage.path}` },
+    !isPreparing && reading,
+    isPreparing && isLetterDay && working,
     isGuessingFirst && guessing,
     hasStartedExam && { name: 'exam', lead: '小考還沒交卷。', action: '接著考', to: '/exam' },
-    missedUses > 0 && { name: 'missed-uses', lead: '上次選詞性、介系詞、搭配、相近的單字或聽句子時答錯的，再考一次。', action: `再考這 ${missedUses} 個`, to: '/practice/missed-uses' },
-    isLetterFirst && !isLetterDay && working,
     !isGuessingFirst && guessed === 0 && guessing,
     isPlayingFirst && playing,
+    isFirmFirst && recalling,
     isMixFirst && mixed,
     weakest !== undefined && weakestUse !== undefined && { ...weakestUse, lead: `「${weakest.name}」最近錯得最多，${weakest.total} 題第一次就對 ${weakest.right} 題。` },
+    isPreparing && !isMixFirst && mixed,
+    isPreparing && !isLetterDay && working,
+    isPreparing && reading,
     savedCount > 0 && { name: 'saved', lead: wasPractised('saved') ? '自己收的單字，還沒記得的還有。' : '自己收的單字還沒練。', action: `練這 ${savedCount} 個`, to: '/practice/saved' },
     forgottenCount > 0 && { name: 'forgotten', lead: '有些單字在兩天以上忘過。', action: `練常忘的 ${forgottenCount} 個`, to: '/practice/forgotten' },
+    !isFirmFirst && recalling,
     isExamOffered && !hasStartedExam && { name: 'exam', lead: '想知道還記得多少？', action: `小考 ${examSize} 題`, to: '/exam' },
     !isGuessingFirst && guessed > 0 && guessing,
-    !isMixFirst && mixed,
-    !isLetterFirst && working,
+    !isPreparing && !isMixFirst && mixed,
+    !isPreparing && working,
     ...weakestFirst(uses.filter((use) => use !== weakestUse)),
     isHearingFirst && hearing,
     !isPlayingFirst && playing,
@@ -160,6 +169,12 @@ function weakestFirst<Use extends { clue: string }>(uses: Use[]): Use[] {
   const order = standingsByUse().map(({ clue }) => clue as string)
   const placeOf = ({ clue }: Use) => (order.includes(clue) ? order.indexOf(clue) : order.length)
   return uses.toSorted((a, b) => placeOf(a) - placeOf(b))
+}
+
+export function useIsEpisodeOffered(summary: Summary) {
+  const offers = usePracticeOffers(summary)
+  const passed = usePassedOffers()
+  return firstNotPassed(offers ?? [], passed)?.name === episodeOffer
 }
 
 export function firstNotPassed(offers: Offer[], passed: string[]) {
@@ -188,4 +203,11 @@ function onPass(update: () => void) {
 export function usePassedOffers() {
   useSyncExternalStore(onPass, () => localStorage.getItem(storageKey))
   return passedOffers()
+}
+
+export function letterLead(letter: Parameters<typeof exercisesIn>[0] & Parameters<typeof isDialogue>[0]) {
+  const exercises = exercisesIn(letter)
+  const afterwards = exercises ? `，${isDialogue(letter) && isAutoPlayOn() ? '聽完' : '讀完'}可以做${exercises}` : ''
+  const byEar = isDialogue(letter) ? isAutoPlayOn() ? '先不看文章，每個人的聲音不一樣。' : '方便開聲音的話，打開後按「先不看，用聽的」，每個人的聲音不一樣。' : ''
+  return `英文考試常考的信件、公告和對話：「${letter.translation}」${afterwards}。${byEar}`
 }

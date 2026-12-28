@@ -1,11 +1,13 @@
 import type { StudiedWord } from '@/features/book/api'
 import type { Learned } from './api'
+import { keep, kept } from '@/lib/kept-today'
 import { practiceLeft, shuffled, wordIdsIn } from './kept-practice'
 import type { UseClue } from './missed-uses'
 import { standingsByUse, type UseStanding } from './use-results'
 
 export const mixedUsesKey = 'mixed-uses'
 export const mixedSize = 10
+const askedKey = 'uses-asked'
 
 type Kind = { clue: UseClue; words: StudiedWord[] }
 type Asks = Record<number, UseClue>
@@ -31,10 +33,24 @@ export function weakestInMix(learned: Learned): UseStanding | undefined {
   return standings.length > 1 && weakest.right < weakest.total ? weakest : undefined
 }
 
+function askedToday() {
+  return kept<string[]>(askedKey) ?? []
+}
+
+function askedName(clue: UseClue, wordId: number) {
+  return `${clue} ${wordId}`
+}
+
+export function noteUseAsked(clue: UseClue, wordId: number) {
+  keep(askedKey, [...new Set([...askedToday(), askedName(clue, wordId)])])
+}
+
 function drawn(learned: Learned): MixedUses {
   const weakest = weakestInMix(learned)?.clue
   const kinds = shuffled(kindsOf(learned)).toSorted((a, b) => Number(b.clue === weakest) - Number(a.clue === weakest))
-  const pools = kinds.map(({ clue, words }) => ({ clue, words: shuffled(words) }))
+  const asked = askedToday()
+  const wasAsked = (clue: UseClue, { id }: StudiedWord) => Number(asked.includes(askedName(clue, id)))
+  const pools = kinds.map(({ clue, words }) => ({ clue, words: shuffled(words).toSorted((a, b) => wasAsked(clue, a) - wasAsked(clue, b)) }))
   const shares = weakest ? weakestShares : evenShares
   const turns = [...pools.flatMap((pool, place) => Array<Kind>(shares[place]).fill(pool)), ...Array<Kind[]>(mixedSize).fill(pools).flat()]
   const chosen = new Map<number, { word: StudiedWord; clue: UseClue }>()

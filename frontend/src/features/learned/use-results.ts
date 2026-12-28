@@ -1,15 +1,18 @@
 import { isUseClue, useNames, type UseClue } from './missed-uses'
 
-type ReadingKind = 'reading-question' | 'passage-gap'
+type ReadingKind = 'reading-question' | 'heard-question' | 'passage-gap'
 type ResultKind = UseClue | ReadingKind
 
 export type UseResults = Partial<Record<ResultKind, boolean[]>>
-type Standing<Kind> = { clue: Kind; name: string; right: number; total: number }
+type Score = { right: number; total: number }
+type Standing<Kind> = Score & { clue: Kind; name: string; before?: Score }
 export type UseStanding = Standing<UseClue>
 
 export const useResultsKey = 'use-results'
-const resultNames: Record<ResultKind, string> = { ...useNames, 'reading-question': '閱讀測驗', 'passage-gap': '段落填空' }
-const mostKept = 30
+const resultNames: Record<ResultKind, string> = { ...useNames, 'reading-question': '閱讀測驗', 'heard-question': '用聽的做閱讀測驗', 'passage-gap': '段落填空' }
+const mostCompared = 30
+const fewestBefore = 20
+const mostKept = mostCompared * 2
 const enoughToTell = 10
 const enoughToAdvise = 5
 
@@ -59,10 +62,26 @@ export function standingsByUse(fewest = enoughToTell): UseStanding[] {
   return allStandings(fewest).filter((standing): standing is UseStanding => isUseClue(standing.clue))
 }
 
+function scoreOf(answers: boolean[]): Score {
+  return { right: answers.filter(Boolean).length, total: answers.length }
+}
+
+function percentOf({ right, total }: Score) {
+  return `${Math.round((right / total) * 100)}%`
+}
+
+export function describeScore({ name, right, total, before }: Standing<ResultKind>) {
+  return `${name}：${total >= mostCompared ? '最近 ' : ''}${total} 題對 ${right} 題${before ? `（${percentOf({ right, total })}），再前 ${before.total} 題是 ${percentOf(before)}` : ''}`
+}
+
 export function allStandings(fewest: number): Standing<ResultKind>[] {
   const results = stored()
   return (Object.keys(resultNames) as ResultKind[])
-    .map((clue) => ({ clue, name: resultNames[clue], right: (results[clue] ?? []).filter(Boolean).length, total: results[clue]?.length ?? 0 }))
+    .map((clue) => {
+      const answers = results[clue] ?? []
+      const before = scoreOf(answers.slice(0, -mostCompared))
+      return { clue, name: resultNames[clue], ...scoreOf(answers.slice(-mostCompared)), ...(before.total >= fewestBefore && { before }) }
+    })
     .filter(({ total }) => total >= fewest)
     .toSorted((a, b) => a.right / a.total - b.right / b.total)
 }

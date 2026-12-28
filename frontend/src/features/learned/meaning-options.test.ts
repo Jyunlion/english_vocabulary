@@ -69,3 +69,9 @@ test('wrong options share every part of speech when there are enough, and at lea
     expect(wrong.filter((term) => term.startsWith('pro')).length).toBeGreaterThanOrEqual(2)
   }
 })
+
+test('a word that means nearly the same is not a wrong option even when the translations look different', () => {
+  const nearSynonym = { difference: '', others: [{ headword: 'lamp', meaning: '燈', difference: '' }] }
+  const asked = { ...word(1, 'beacon', '烽火'), nearSynonym } as unknown as StudiedWord
+  for (let times = 0; times < 20; times += 1) expect(termsFor([asked])).not.toContain('lamp')
+})

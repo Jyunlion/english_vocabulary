@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeMissed, describeMoreReviews, describePlan, describeRecalledAgain, describeRecentGains, describeReturn, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, looksBackToday, reviewsTomorrow, type Summary, wordsLeft } from './summary'
+import { describeCatchingUp, describeBacklog, describeFirstWeek, describeKnown, describeLaterReviews, describeMissed, describeMoreReviews, describePlan, describeRecalledAgain, describeRecentGains, describeRepeatsLeft, describeReturn, overcomeWords, finishAtRecentPace, finishEstimate, isSlowedByReviews, looksBackToday, reviewsTomorrow, type Summary, wordsLeft } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -16,15 +16,17 @@ test('there is no finish estimate without new words', () => {
 
 test('the finish at the recent pace is told when it is later than planned', () => {
   const slower = { ...base, daysToFinishAtPace: 45, activeLately: 17, latelyDays: 23 }
-  expect(finishAtRecentPace(slower)).toBe('到昨天為止的 23 天來了 17 天，照這樣大約還要 1 個半月學完。')
-  expect(finishAtRecentPace({ ...slower, unfinishedLately: 9 })).toBe('到昨天為止的 23 天來了 17 天，照這樣的天數和份量，大約還要 1 個半月學完。')
+  expect(finishAtRecentPace(slower)).toBe('到昨天為止的 23 天來了 17 天。照這樣，大約 2027 年 2 月上旬學完。')
+  expect(finishAtRecentPace({ ...slower, unfinishedLately: 9 })).toBe('到昨天為止的 23 天來了 17 天，其中 9 天沒做完一輪。照這樣，大約 2027 年 2 月上旬學完。')
   const everyDay = { ...slower, activeLately: 23, unfinishedLately: 9 }
-  for (const daysToFinishAtPace of [73, 76]) expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace })).toBe('照最近做的份量，大約還要 2 個半月學完。')
-  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 255 })).toBe('照最近做的份量，大約 2027 年 9 月前後學完。')
-  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 480 })).toBe('照最近做的份量，大約 2028 年初學完。')
-  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 619 })).toBe('照最近做的份量，大約 2028 年底學完。')
+  const pace = '到昨天為止的 23 天來了 23 天，其中 9 天沒做完一輪。照這樣，'
+  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 76 })).toBe(pace + '大約 2027 年 3 月前後學完。')
+  expect(finishAtRecentPace({ ...everyDay, unfinishedLately: 0, daysToFinishAtPace: 76 })).toBe('照最近做的份量，大約 2027 年 3 月前後學完。')
+  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 255 })).toBe(pace + '大約 2027 年 9 月前後學完。')
+  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 480 })).toBe(pace + '大約 2028 年初學完。')
+  expect(finishAtRecentPace({ ...everyDay, daysToFinishAtPace: 619 })).toBe(pace + '大約 2028 年底學完。')
   expect(finishAtRecentPace({ ...slower, daysToFinish: 42 })).toBeNull()
-  expect(finishAtRecentPace({ ...everyDay, daysToFinish: 900, daysToFinishAtPace: 480, daysPerWeek: 3 })).toBe('照最近做的份量，大約 2028 年初學完。')
+  expect(finishAtRecentPace({ ...everyDay, daysToFinish: 900, daysToFinishAtPace: 480, daysPerWeek: 3 })).toBe(pace + '大約 2028 年初學完。')
   expect(finishAtRecentPace({ ...slower, newPerDay: 0 })).toBeNull()
   expect(finishAtRecentPace({ ...slower, daysToFinishAtPace: 1095 })).toBeNull()
 })
@@ -46,19 +48,21 @@ test('a finish well after the plain count is explained', () => {
 
 test('the first round after a missed day explains why it is longer', () => {
   const missed = { ...base, reviewsDue: 25, reviewsInRound: 25, reviewedToday: 0, introducedToday: 0, days: [{ date: '2026-12-21', active: false }, { date: '2026-12-22', active: false }] }
-  expect(describeReturn(missed)).toMatch(/^沒來那幾天的複習/)
-  expect(describeReturn({ ...missed, days: [{ date: '2026-12-20', active: true }, ...missed.days] })).toMatch(/^昨天的複習/)
+  expect(describeReturn(missed)).toMatch(/^沒來那幾天沒做的複習/)
+  expect(describeReturn({ ...missed, days: [{ date: '2026-12-20', active: true }, ...missed.days] })).toMatch(/^昨天沒做的複習/)
   expect(describeReturn({ ...missed, reviewedToday: 1 })).toBeNull()
   expect(describeReturn({ ...missed, days: [{ date: '2026-12-21', active: true }, missed.days[1]] })).toBeNull()
-  expect(describeReturn({ ...missed, reviewsDue: 40 })).toBeNull()
+  const backlog = { ...missed, reviewsDue: 40, learnedCount: 300, days: Array.from({ length: 14 }, (_, index) => ({ date: '', active: index < 8 })) }
+  expect(describeReturn(backlog)).toBe('先做五分鐘也有用。')
+  expect(describeReturn({ ...backlog, days: backlog.days.map((day, index) => ({ ...day, active: index < 6 })) })).toBe('隔了一陣子也沒關係，學過的 300 個都還留著。先做五分鐘也有用。')
 })
 
 test('a backlog says when it will be gone, and how to get there sooner', () => {
   const backlog = { ...base, reviewsPerRound: 40 }
   expect(describeCatchingUp(backlog)).toBe('其他的之後幾天會輪到，不用一次補完。')
   for (const daysToCatchUp of [0, 3, 5]) expect(describeCatchingUp({ ...backlog, daysToCatchUp })).toBe('其他的之後會輪到，不用一次補完，每天做一輪就跟得上。')
-  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45 })).toBe('其他的之後會輪到，不用一次補完；每天做一輪的話，大約 1 個半月補完，想快一點可以把每輪複習調多。')
-  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45, reviewsPerRound: 50 })).toContain('1 個半月補完。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45 })).toBe('其他的之後會輪到，不用一次補完。每天還有新到期的，照每天一輪，大約 1 個半月後就不會再積著，想快一點可以把每輪複習調多。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45, reviewsPerRound: 50 })).toContain('1 個半月後就不會再積著。')
   expect(describeCatchingUp({ ...backlog, daysToCatchUp: 1095 })).toContain('會一直有，想快一點可以把每輪複習調多。')
   expect(describeCatchingUp({ ...backlog, daysToCatchUp: 1095, activeLately: 20, unfinishedLately: 8 })).toContain('會一直有。')
 })
@@ -73,7 +77,14 @@ test('gains are told over a month once there is one', () => {
   expect(describeRecentGains({ ...gains, startedOn: '2026-12-01' })).toContain('最近 7 天新學 12 個，新記牢 4 個')
   expect(describeRecentGains({ ...gains, startedOn: '2026-10-01' })).toContain('最近 30 天新學 90 個，新記牢 60 個')
   expect(describeRecentGains({ ...gains, startedOn: '2026-10-01', monthFirm: 120 })).toContain('新記牢 120 個（包含更早學的）')
+  expect(describeRecentGains({ ...gains, startedOn: '2026-10-01', firmCount: 300 })).toMatch(/想得起來。記牢的一共 300 個。$/)
   expect(describeRecentGains({ ...gains, startedOn: '2026-12-01', learnedCount: 12, weekFirm: 0 })).toBeNull()
+})
+
+test('words that come up twice in the book are told apart from the ones never learned', () => {
+  expect(describeRepeatsLeft({ ...base, wordCount: 1000, learnedCount: 600, repeatsLeft: 90 })).toBe('還剩的裡面有 90 個在書裡重複出現，真正沒學過的是 310 個。')
+  expect(describeRepeatsLeft({ ...base, wordCount: 1000, learnedCount: 100, repeatsLeft: 90 })).toBeNull()
+  expect(describeRepeatsLeft({ ...base, wordCount: 1000, learnedCount: 600 })).toBeNull()
 })
 
 test('words that used to be forgotten are named, the rest are counted', () => {
@@ -116,7 +127,7 @@ test('a backlog still says how many new words come each day', () => {
 
 test('after the last word the backlog says how soon it is gone and how light it gets', () => {
   const finished = { ...base, notIntroduced: 0, reviewsPerRound: 40, daysToCatchUp: 6, dueTomorrow: 138, finished: { date: '2026-12-22', activeDays: 371, steadyReviews: 18 } }
-  expect(describeBacklog(finished)).toBe('今天最該複習的都做完了，可以休息了。其他的之後會輪到，不用一次補完，每天做一輪，大約 6 天後就不會再積著。複習會越來越少，照推算兩三個月後每天大約 18 個。')
+  expect(describeBacklog(finished)).toBe('今天最該複習的都做完了，可以休息了。其他的之後會輪到，不用一次補完。每天還有新到期的，照每天一輪，大約 6 天後就不會再積著。複習會越來越少，照推算兩三個月後每天大約 18 個。')
   expect(describeLaterReviews({ ...finished, reviewsPerRound: 15 })).toBeNull()
   expect(describeLaterReviews({ ...finished, date: '2027-03-21' })).toContain('越來越少')
   expect(describeLaterReviews({ ...finished, date: '2027-03-22' })).toBe('之後每天大約 18 個，就能一直記得整本書。')
@@ -129,4 +140,10 @@ test('days off that were planned are not mistaken for slowing reviews', () => {
   expect(isSlowedByReviews({ ...base, daysToFinish: 17, daysPerWeek: 4 })).toBe(false)
   expect(describePlan({})).toBe('每天都做完')
   expect(describePlan({ daysPerWeek: 4 })).toBe('一週來 4 天、都做完')
+})
+
+test('words known from the start are told apart from the ones learned', () => {
+  expect(describeKnown({ learnedCount: 101, knownCount: 20 })).toBe('其中 20 個是你早就會的。')
+  expect(describeKnown({ learnedCount: 4, knownCount: 4 })).toBe('都是你早就會的。')
+  expect(describeKnown({ learnedCount: 4 })).toBeNull()
 })

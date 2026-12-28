@@ -29,6 +29,20 @@ export function loadRecording(track: number) {
   return loading
 }
 
+export async function isStored(track: number) {
+  const loaded = await recordings.get(track)?.catch(() => null)
+  return Boolean(loaded ?? (await storedCopy(track)))
+}
+
+async function storedCopy(track: number) {
+  try {
+    const copy = await fetch(audioPath(track), { cache: 'only-if-cached', mode: 'same-origin' })
+    return copy.ok ? copy : null
+  } catch {
+    return null
+  }
+}
+
 export async function preloadAudio(tracks: number[], expectsSound: boolean) {
   upcoming = tracks
   if (listening || expectsSound) await loadUpcoming()
@@ -44,10 +58,13 @@ async function loadUpcoming() {
   }
 }
 
+function audioPath(track: number) {
+  return `/api/audio/${track}`
+}
+
 async function download(track: number) {
-  const response = await fetch(`/api/audio/${track}`, { signal: AbortSignal.timeout(longestDownloadMs) }).catch(() => {
-    throw new ApiError(0, `audio track ${track}: unreachable`)
-  })
+  const response = await fetch(audioPath(track), { signal: AbortSignal.timeout(longestDownloadMs) }).catch(() => storedCopy(track))
+  if (!response) throw new ApiError(0, `audio track ${track}: unreachable`)
   if (!response.ok) throw new Error(`audio track ${track}: ${response.status}`)
   const content = await response.arrayBuffer().catch(() => {
     throw new ApiError(0, `audio track ${track}: interrupted`)

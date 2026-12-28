@@ -36,6 +36,27 @@ func TestRecallCountsTheFirstAnswerOfEachReviewDay(t *testing.T) {
 	}
 }
 
+func TestWordsRecalledAfterAMonthAreCountedByTheirLatestReview(t *testing.T) {
+	f := newFixture(t, 3)
+	items := f.queue()
+	for _, item := range items {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	f.now = f.now.AddDate(0, 0, 29)
+	f.review(items[0].Word.ID, study.Recalled)
+	if long := f.learned().LongRecall; long != (study.LongRecall{}) {
+		t.Fatalf("got %+v within a month", long)
+	}
+	f.now = f.now.AddDate(0, 0, 6)
+	f.review(items[1].Word.ID, study.Recalled)
+	f.review(items[2].Word.ID, study.Forgot)
+	f.review(items[2].Word.ID, study.Recalled)
+	if long := f.learned().LongRecall; long != (study.LongRecall{Words: 1, Longest: items[1].Word.Headword, LongestDays: 35}) {
+		t.Fatalf("got %+v", long)
+	}
+}
+
 func TestSummaryCountsWhatWasGainedInTheLastWeek(t *testing.T) {
 	f := newFixture(t, 3)
 	ids := []int64{}

@@ -57,6 +57,11 @@ func (h studyHandler) section(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, section, err)
 }
 
+func (h studyHandler) unlearnedWords(w http.ResponseWriter, r *http.Request) {
+	words, err := h.study.UnlearnedWords(r.Context())
+	respond(w, r, map[string]any{"words": words}, err)
+}
+
 func (h studyHandler) search(w http.ResponseWriter, r *http.Request) {
 	text := strings.TrimSpace(r.URL.Query().Get("q"))
 	if text == "" || utf8.RuneCountInString(text) > maxSearchLength || strings.ContainsRune(text, 0) || !utf8.ValidString(text) {
@@ -69,15 +74,21 @@ func (h studyHandler) search(w http.ResponseWriter, r *http.Request) {
 
 func (h studyHandler) offlineCopy(w http.ResponseWriter, r *http.Request) {
 	offline, err := h.study.OfflineCopy(r.Context())
+	if err == nil && r.URL.Query().Get("content") == offline.Content {
+		respond(w, r, offline.ProgressOnly(), nil)
+		return
+	}
 	respond(w, r, offline, err)
 }
 
 func (h studyHandler) finishOptions(w http.ResponseWriter, r *http.Request) {
-	daysPerWeek := 7
-	if text := r.URL.Query().Get("daysPerWeek"); text != "" {
-		count, err := strconv.Atoi(text)
-		if err != nil || count < 1 || count > 7 {
-			writeProblem(w, http.StatusBadRequest, "一週的天數要是 1 到 7。")
+	daysPerWeek := 7.0
+	if text := r.URL.Query().Get("daysPerWeek"); text == "recent" {
+		daysPerWeek = study.RecentPace
+	} else if text != "" {
+		count, err := strconv.ParseFloat(text, 64)
+		if err != nil || !(count > 0 && count <= 7) {
+			writeProblem(w, http.StatusBadRequest, "一週的天數要大於 0，最多 7。")
 			return
 		}
 		daysPerWeek = count
@@ -93,6 +104,11 @@ func (h studyHandler) finishOptions(w http.ResponseWriter, r *http.Request) {
 	}
 	options, err := h.study.FinishOptions(r.Context(), daysPerWeek, target)
 	respond(w, r, options, err)
+}
+
+func (h studyHandler) postponedWords(w http.ResponseWriter, r *http.Request) {
+	words, err := h.study.PostponedWords(r.Context())
+	respond(w, r, map[string]any{"words": words}, err)
 }
 
 func (h studyHandler) learned(w http.ResponseWriter, r *http.Request) {
@@ -147,6 +163,53 @@ func (h studyHandler) saveWord(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (h studyHandler) keptSentences(w http.ResponseWriter, r *http.Request) {
+	sentences, err := h.study.KeptSentences(r.Context())
+	respond(w, r, map[string]any{"sentences": sentences}, err)
+}
+
+func (h studyHandler) keepSentence(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathUUID(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Text        string `json:"text"`
+		Translation string `json:"translation"`
+		Source      string `json:"source"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	sentence := study.KeptSentence{ID: id, Text: body.Text, Translation: body.Translation, Source: body.Source}
+	if err := h.study.KeepSentence(r.Context(), sentence); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h studyHandler) dropSentence(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathUUID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.study.DropSentence(r.Context(), id); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func pathUUID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		writeProblem(w, http.StatusNotFound, "找不到這個內容。")
+		return uuid.UUID{}, false
+	}
+	return id, true
+}
+
 func (h studyHandler) addExtraWords(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Count int `json:"count"`
@@ -179,16 +242,18 @@ func (h studyHandler) reviewByTomorrow(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h studyHandler) introduce(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r)
-	if !ok {
-		return
+func (h studyHandler) onWord(change func(context.Context, int64) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, ok := pathID(w, r)
+		if !ok {
+			return
+		}
+		if err := change(r.Context(), id); err != nil {
+			writeStudyError(w, r, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	}
-	if err := h.study.Introduce(r.Context(), id); err != nil {
-		writeStudyError(w, r, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h studyHandler) review(w http.ResponseWriter, r *http.Request) {
@@ -381,6 +446,8 @@ func writeStudyError(w http.ResponseWriter, r *http.Request, err error) {
 		writeProblem(w, http.StatusUnprocessableEntity, "記法太長，請寫在 500 個字以內。")
 	case errors.Is(err, study.ErrInvalidSavedWord):
 		writeProblem(w, http.StatusUnprocessableEntity, "要有中文意思，而且不能超過 200 個字。")
+	case errors.Is(err, study.ErrInvalidKeptSentence):
+		writeProblem(w, http.StatusUnprocessableEntity, "句子不能是空的，也不能超過 1,000 個字元。")
 	case errors.Is(err, study.ErrInvalidExamResult):
 		writeProblem(w, http.StatusUnprocessableEntity, "小考的題數或答對的題數不正確。")
 	case errors.Is(err, study.ErrInvalidUse):
@@ -468,12 +535,24 @@ func (h studyHandler) saveExamResult(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+const maxReadSeconds = 24 * 60 * 60
+
 func (h studyHandler) finishReading(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {
 		return
 	}
-	if err := h.study.FinishReading(r.Context(), id); err != nil {
+	var reading struct {
+		Seconds *int `json:"seconds"`
+	}
+	if r.ContentLength != 0 && !readJSON(w, r, &reading) {
+		return
+	}
+	if reading.Seconds != nil && (*reading.Seconds < 1 || *reading.Seconds > maxReadSeconds) {
+		writeProblem(w, http.StatusUnprocessableEntity, "閱讀時間不正確。")
+		return
+	}
+	if err := h.study.FinishReading(r.Context(), id, reading.Seconds); err != nil {
 		respond(w, r, nil, err)
 		return
 	}

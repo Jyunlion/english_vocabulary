@@ -4,15 +4,15 @@ import { api } from '@/lib/api'
 import { withCopy } from '@/lib/copies'
 import { studyDay } from '@/lib/kept-today'
 import { saveLater, savedFirst, waitingUnder } from '@/lib/outbox'
-import { examSize, learnedOnce, marked, type Exam, type ExamResult } from './exam'
+import { examSize, learnedIn, learnedOnce, marked, type Exam, type ExamResult } from './exam'
 
 const path = '/exam-results'
 
-export function useExamWords(isWanted = true) {
+export function useExamWords(isWanted = true, fewest = 0) {
   return useQuery({
     enabled: isWanted,
-    queryKey: ['exam-words', studyDay()],
-    queryFn: () => everyWord((words) => learnedOnce(words).length >= examSize),
+    queryKey: ['exam-words', studyDay(), fewest],
+    queryFn: () => everyWord((words) => learnedOnce(words).length >= examSize && learnedIn(words) >= fewest),
     staleTime: Infinity,
     gcTime: 0,
     networkMode: 'always',

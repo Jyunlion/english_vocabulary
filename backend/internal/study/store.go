@@ -61,7 +61,9 @@ func (s *Store) cards(ctx context.Context) (map[int64]card, error) {
 }
 
 func (s *Store) knownWordIDs(ctx context.Context) (map[int64]bool, error) {
-	rows, err := s.pool.Query(ctx, `SELECT word_id FROM cards WHERE already_known`)
+	rows, err := s.pool.Query(ctx, `
+		SELECT word_id FROM cards WHERE already_known
+			AND NOT EXISTS (SELECT 1 FROM reviews WHERE reviews.word_id = cards.word_id AND rating = $1)`, Forgot)
 	if err != nil {
 		return nil, fmt.Errorf("list known words: %w", err)
 	}
@@ -227,8 +229,8 @@ func (s *Store) setReviewsPerRound(ctx context.Context, count int, today time.Ti
 func (s *Store) learnedThroughPage(ctx context.Context) (int, error) {
 	var page int
 	err := s.pool.QueryRow(ctx, `
-		SELECT coalesce(min(page) FILTER (WHERE c.last_reviewed_on IS NULL) - 1, max(page), 0)
-		FROM words w LEFT JOIN cards c ON c.word_id = w.id`).Scan(&page)
+		SELECT coalesce(min(page) FILTER (WHERE c.last_reviewed_on IS NULL AND p.word_id IS NULL) - 1, max(page), 0)
+		FROM words w LEFT JOIN cards c ON c.word_id = w.id LEFT JOIN postponed_words p ON p.word_id = w.id`).Scan(&page)
 	if err != nil {
 		return 0, fmt.Errorf("find learned pages: %w", err)
 	}
@@ -238,13 +240,35 @@ func (s *Store) learnedThroughPage(ctx context.Context) (int, error) {
 func (s *Store) pagesNotLearned(ctx context.Context) ([]int, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT page FROM words w LEFT JOIN cards c ON c.word_id = w.id
-		WHERE c.last_reviewed_on IS NULL ORDER BY page`)
+		WHERE c.last_reviewed_on IS NULL AND w.id NOT IN (SELECT word_id FROM postponed_words) ORDER BY page`)
 	if err != nil {
 		return nil, fmt.Errorf("list pages not learned: %w", err)
 	}
 	pages, err := pgx.CollectRows(rows, pgx.RowTo[int])
 	if err != nil {
 		return nil, fmt.Errorf("read pages not learned: %w", err)
+	}
+	return pages, nil
+}
+
+func (s *Store) pagesOf(ctx context.Context, wordIDs []int64) ([]int, error) {
+	return s.pages(ctx, `SELECT DISTINCT page FROM words WHERE id = ANY ($1) ORDER BY page`, wordIDs)
+}
+
+func (s *Store) pagesIntroducedOn(ctx context.Context, day time.Time) ([]int, error) {
+	return s.pages(ctx, `
+		SELECT DISTINCT page FROM words JOIN cards ON word_id = id
+		WHERE introduced_on = $1 AND NOT already_known ORDER BY page`, day)
+}
+
+func (s *Store) pages(ctx context.Context, query string, argument any) ([]int, error) {
+	rows, err := s.pool.Query(ctx, query, argument)
+	if err != nil {
+		return nil, fmt.Errorf("list pages: %w", err)
+	}
+	pages, err := pgx.CollectRows(rows, pgx.RowTo[int])
+	if err != nil {
+		return nil, fmt.Errorf("read pages: %w", err)
 	}
 	return pages, nil
 }
@@ -322,10 +346,16 @@ func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, ra
 		if rating == Forgot && missed+1 >= missesPerDay {
 			reviewed.DueOn = today.AddDate(0, 0, 1)
 		}
+		isFirstKnown := known && current.LastReviewedOn == nil
+		if isFirstKnown {
+			if reviewed.DueOn, err = quietDayToConfirm(ctx, tx, reviewed.DueOn, today); err != nil {
+				return err
+			}
+		}
 		if err := saveMemory(ctx, tx, reviewed); err != nil {
 			return err
 		}
-		if known && current.LastReviewedOn == nil {
+		if isFirstKnown {
 			if _, err := tx.Exec(ctx, `UPDATE cards SET already_known = true WHERE word_id = $1`, wordID); err != nil {
 				return err
 			}
@@ -399,7 +429,7 @@ func (s *Store) markUnsure(ctx context.Context, wordIDs []int64, today time.Time
 		for _, c := range cards {
 			unsure := c.after(Forgot, today)
 			batch.Queue(`
-				UPDATE cards SET due_on = $2, stability = $3, difficulty = $4, last_reviewed_on = $5, already_known = false
+				UPDATE cards SET due_on = $2, stability = $3, difficulty = $4, last_reviewed_on = $5
 				WHERE word_id = $1`, c.WordID, tomorrow, unsure.Stability, unsure.Difficulty, today)
 		}
 		return tx.SendBatch(ctx, batch).Close()

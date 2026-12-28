@@ -6,6 +6,10 @@ import { LoginPage } from '@/features/auth/login-page'
 import { AffixesPage } from '@/features/book/affixes-page'
 import { BookPage } from '@/features/book/book-page'
 import { GuidePage } from '@/features/book/guide-page'
+import { KnownWordsPage } from '@/features/book/known-words-page'
+import { PostponedWordsPage } from '@/features/book/postponed-words-page'
+import { EditArticlePage } from '@/features/book/edit-article-page'
+import { KeptSentencesPage } from '@/features/book/kept-sentences-page'
 import { NewArticlePage } from '@/features/book/new-article-page'
 import { ListeningPage } from '@/features/book/listening-page'
 import { ReadingPage } from '@/features/book/reading-page'
@@ -15,8 +19,8 @@ import { CalendarPage } from '@/features/learned/calendar-page'
 import { ClozePage } from '@/features/learned/cloze-page'
 import { ExamPage } from '@/features/learned/exam-page'
 import { LearnedPage } from '@/features/learned/learned-page'
-import { ListenPage, SectionListenPage } from '@/features/learned/listen-page'
-import { AffixPracticePage, BeyondWordsPage, ExamPracticePage, ListeningPracticePage, MissedUsesPage, MixedUsesPage, RelatedTermsPage, PracticePage, ReadingPracticePage, SavedWordsPage, SectionRelatedTermsPage, SectionPracticePage } from '@/features/learned/practice-page'
+import { ListenPage, SectionListenPage, BookPageListenPage } from '@/features/learned/listen-page'
+import { BookPagePracticePage, AffixPracticePage, BeyondWordsPage, ExamPracticePage, ListeningPracticePage, MissedUsesPage, MixedUsesPage, RelatedTermsPage, PracticePage, ReadingPracticePage, SavedWordsPage, SectionRelatedTermsPage, SectionPracticePage } from '@/features/learned/practice-page'
 import { GapsPage } from '@/features/learned/gaps-page'
 import { QuestionsPage } from '@/features/learned/questions-page'
 import { keptSession } from '@/features/study/kept-session'
@@ -106,6 +110,8 @@ function Gate() {
       <Route path="/book/:sectionId/practice" element={<SectionPracticePage />} />
       <Route path="/book/:sectionId/related/practice" element={<SectionRelatedTermsPage />} />
       <Route path="/book/:sectionId/listen" element={<SectionListenPage />} />
+      <Route path="/pages/:page/practice" element={<BookPagePracticePage />} />
+      <Route path="/pages/:page/listen" element={<BookPageListenPage />} />
       <Route path="/readings/:readingId/practice" element={<ReadingPracticePage />} />
       <Route path="/readings/:readingId/listening" element={<ListeningPage />} />
       <Route path="/readings/:readingId/gaps" element={<GapsPage />} />
@@ -114,10 +120,14 @@ function Gate() {
       <Route element={<Shell />}>
         <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />
         <Route path="/book" element={<BookPage />} />
+        <Route path="/book/known" element={<KnownWordsPage />} />
+        <Route path="/book/postponed" element={<PostponedWordsPage />} />
         <Route path="/book/:sectionId" element={<SectionPage />} />
         <Route path="/affixes" element={<AffixesPage />} />
         <Route path="/guides/:guideId" element={<GuidePage />} />
+        <Route path="/sentences" element={<KeptSentencesPage />} />
         <Route path="/articles/new" element={<NewArticlePage />} />
+        <Route path="/readings/:readingId/edit" element={<EditArticlePage />} />
         <Route path="/readings/:readingId" element={<ReadingPage />} />
         <Route path="/learned" element={<LearnedPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
