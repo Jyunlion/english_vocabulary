@@ -22,6 +22,15 @@ export function kept<T>(key: string): T | null {
   }
 }
 
+export function keptBefore<T>(key: string): T | null {
+  try {
+    const stored = JSON.parse(localStorage.getItem(key) ?? 'null') as Kept<T> | null
+    return stored && stored.day !== studyDay() ? stored.value : null
+  } catch {
+    return null
+  }
+}
+
 export function forget(key: string) {
   localStorage.removeItem(key)
 }
@@ -35,7 +44,7 @@ export function forgetKept() {
 }
 
 export function forgetRounds() {
-  for (const key of ['summary', 'study-round', 'tomorrow-round', 'undo-steps', 'open-card', 'listening', 'exam']) localStorage.removeItem(key)
+  for (const key of ['summary', 'study-round', 'tomorrow-round', 'undo-steps', 'open-card', 'listening', 'heard-reading', 'exam']) localStorage.removeItem(key)
   void forgetCopies()
 }
 
