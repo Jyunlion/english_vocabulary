@@ -78,14 +78,14 @@ func TestMissedUseWaitsUntilItIsRightOnALaterDay(t *testing.T) {
 	missed(study.MissedUse{WordID: second, Clue: "collocation", On: day})
 }
 
-func TestLatestThirtyUseResultsAreListedOldestFirst(t *testing.T) {
+func TestLatestSixtyUseResultsAreListedOldestFirst(t *testing.T) {
 	f := newFixture(t, 1)
 	id := f.queue()[0].Word.ID
-	for number := range 35 {
-		f.answerUse(id, "word-form", number >= 34)
+	for number := range 65 {
+		f.answerUse(id, "word-form", number >= 64)
 	}
 	got := f.useAnswers().Results["word-form"]
-	if len(got) != 30 || got[0] || !got[29] {
+	if len(got) != 60 || got[0] || !got[59] {
 		t.Fatalf("got %v", got)
 	}
 }
