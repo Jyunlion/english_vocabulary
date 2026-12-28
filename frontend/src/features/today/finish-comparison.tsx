@@ -85,6 +85,7 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
         )}
         {target && !upcoming && <p className="w-full">這一天已經過了，可以選新的日期。</p>}
       </div>
+      <p>下面算的是來的那幾天都做完一輪{planned === undefined && (summary.unfinishedLately ?? 0) > 0 && '，所以比首頁照最近份量算的早'}。</p>
       <QueryState query={options}>
         {(data) => (
           <>
@@ -107,7 +108,7 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
           {save.error.message}
         </p>
       )}
-      <p className="text-muted-foreground">假設來的那幾天都做完一輪。「一輪」是複習排滿時大約要花的時間。</p>
+      <p className="text-muted-foreground">「一輪」是複習排滿時大約要花的時間。</p>
     </div>
   )
 }

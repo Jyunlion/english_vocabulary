@@ -26,6 +26,7 @@ type ReadingTitle struct {
 	GapCount        int     `json:"gapCount"`
 	QuestionCount   int     `json:"questionCount"`
 	GapsRight       *int    `json:"gapsRight"`
+	QuestionsRight  *int    `json:"questionsRight"`
 	GapsMissed      int     `json:"gapsMissed"`
 	QuestionsMissed int     `json:"questionsMissed"`
 	MissedOn        *string `json:"missedOn"`
@@ -106,10 +107,11 @@ func queueReading(batch *pgx.Batch, reading ImportReading) {
 
 const (
 	titleColumns = `id, title, translation, page, is_extra, is_own, finished_at IS NOT NULL, jsonb_array_length(gaps), jsonb_array_length(questions),
-	gaps_right, coalesce(gaps_missed, 0), coalesce(questions_missed, 0), missed_on`
+	gaps_right, questions_right, coalesce(gaps_missed, 0), coalesce(questions_missed, 0), missed_on`
 	readingsWithAnswers = `readings LEFT JOIN (
 		SELECT reading_id,
 		       CASE WHEN bool_or(kind = 'passage-gap') THEN count(*) FILTER (WHERE kind = 'passage-gap' AND is_right) END AS gaps_right,
+		       CASE WHEN bool_or(kind = 'reading-question') THEN count(*) FILTER (WHERE kind = 'reading-question' AND is_right) END AS questions_right,
 		       count(*) FILTER (WHERE kind = 'passage-gap' AND NOT is_right AND NOT redone_right) AS gaps_missed,
 		       count(*) FILTER (WHERE kind = 'reading-question' AND NOT is_right AND NOT redone_right) AS questions_missed,
 		       to_char(max(coalesce(redone_on, answered_on)) FILTER (WHERE NOT is_right AND NOT redone_right), 'YYYY-MM-DD') AS missed_on
@@ -118,7 +120,7 @@ const (
 )
 
 func (t *ReadingTitle) columns() []any {
-	return []any{&t.ID, &t.Title, &t.Translation, &t.Page, &t.Extra, &t.Own, &t.Finished, &t.GapCount, &t.QuestionCount, &t.GapsRight, &t.GapsMissed, &t.QuestionsMissed, &t.MissedOn}
+	return []any{&t.ID, &t.Title, &t.Translation, &t.Page, &t.Extra, &t.Own, &t.Finished, &t.GapCount, &t.QuestionCount, &t.GapsRight, &t.QuestionsRight, &t.GapsMissed, &t.QuestionsMissed, &t.MissedOn}
 }
 
 func (s *Store) Readings(ctx context.Context) ([]ReadingTitle, error) {

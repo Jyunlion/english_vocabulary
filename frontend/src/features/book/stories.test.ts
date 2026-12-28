@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ReadingTitle } from './api'
-import { afterPassing, awaitedEpisode, missedPassage, nextFromWork, nextStory, splitByKind, storiesNamed, storySharedBy, suggestedStories } from './stories'
+import { afterPassing, awaitedEpisode, missedPassage, nextFromWork, nextStory, scoredExercisesIn, splitByKind, storiesNamed, storySharedBy, suggestedStories } from './stories'
 
 function story(id: number, page: number, finished = false): ReadingTitle {
   return { id, page, finished, title: `Story ${id}`, translation: '', extra: true, own: false }
@@ -85,8 +85,9 @@ test('a passage answered wrong is asked again after three days, the longest wait
   const missed = (id: number, missedOn: string | null, counts = {}) => ({ ...story(id, 1, true), missedOn, ...counts })
   const readings = [missed(1, null), missed(2, '2026-03-08', { gapsMissed: 2, questionsMissed: 1 }), missed(3, '2026-03-07', { questionsMissed: 1 })]
   expect(missedPassage(readings, '2026-03-09')).toBeUndefined()
-  expect(missedPassage(readings, '2026-03-10')).toEqual({ id: 3, title: 'Story 3', kind: '閱讀測驗', missed: 1, unit: '題', path: 'questions' })
+  expect(missedPassage(readings, '2026-03-10')).toEqual({ id: 3, title: 'Story 3', kind: '閱讀測驗', missed: 1, unit: '題', path: 'questions', later: 0 })
   expect(missedPassage(readings.slice(0, 2), '2026-03-11')).toMatchObject({ kind: '段落填空', missed: 2, path: 'gaps' })
+  expect(missedPassage(readings, '2026-03-11')).toMatchObject({ id: 3, later: 1 })
 })
 
 test('the next letter or notice is the latest unread one within what was learned', () => {
@@ -94,4 +95,11 @@ test('the next letter or notice is the latest unread one within what was learned
   const readings = [notice(1, 2), notice(2, 5), notice(3, 6, true), notice(4, 9), { ...story(5, 6), translation: '小狗（簡單）' }]
   expect(nextFromWork(readings, 6)?.id).toBe(2)
   expect(nextFromWork(readings, 1)).toBeUndefined()
+})
+
+test('a story lists its exercises with how many were right the first time', () => {
+  const letter = { id: 4, title: 'Lift Repairs', translation: '電梯維修（公告）', page: 1, extra: true, own: false, finished: true, questionCount: 4, gapCount: 3 }
+  expect(scoredExercisesIn(letter)).toBe('閱讀測驗 4 題、段落填空 3 格')
+  expect(scoredExercisesIn({ ...letter, questionsRight: 0, gapsRight: null })).toBe('閱讀測驗 4 題（第一次對 0 題）、段落填空 3 格')
+  expect(scoredExercisesIn({ ...letter, questionsRight: 3, gapsRight: 2 })).toBe('閱讀測驗 4 題（第一次對 3 題）、段落填空 3 格（第一次對 2 格）')
 })

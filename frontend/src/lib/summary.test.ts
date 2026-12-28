@@ -59,8 +59,8 @@ test('a backlog says when it will be gone, and how to get there sooner', () => {
   const backlog = { ...base, reviewsPerRound: 40 }
   expect(describeCatchingUp(backlog)).toBe('其他的之後幾天會輪到，不用一次補完。')
   for (const daysToCatchUp of [0, 3, 5]) expect(describeCatchingUp({ ...backlog, daysToCatchUp })).toBe('其他的之後會輪到，不用一次補完，每天做一輪就跟得上。')
-  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45 })).toBe('其他的之後會輪到，不用一次補完；每天做一輪的話，大約 1 個半月補完，想快一點可以把每輪複習調多。')
-  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45, reviewsPerRound: 50 })).toContain('1 個半月補完。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45 })).toBe('其他的之後會輪到，不用一次補完。每天還有新到期的，照每天一輪，大約 1 個半月後就不會再積著，想快一點可以把每輪複習調多。')
+  expect(describeCatchingUp({ ...backlog, daysToCatchUp: 45, reviewsPerRound: 50 })).toContain('1 個半月後就不會再積著。')
   expect(describeCatchingUp({ ...backlog, daysToCatchUp: 1095 })).toContain('會一直有，想快一點可以把每輪複習調多。')
   expect(describeCatchingUp({ ...backlog, daysToCatchUp: 1095, activeLately: 20, unfinishedLately: 8 })).toContain('會一直有。')
 })
