@@ -54,7 +54,8 @@ const ratings: Choice[] = [
 
 function ratingsFor(item: QueueItem): Choice[] {
   const { next } = item
-  const sameDay = next !== null && next.easy === next.recalled
+  const isAskedAgain = next === null && (item.missedToday ?? 0) > 0
+  const sameDay = isAskedAgain || (next !== null && next.easy === next.recalled)
   return ratings
     .filter(({ value }) => !(sameDay && value === 'easy'))
     .map((rating) => ({ ...rating, hint: returnsIn(rating.value, next, isLastTry(item)) }))
