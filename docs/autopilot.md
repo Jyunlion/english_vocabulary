@@ -20,7 +20,7 @@
 - 維運與品質：備份、安全、測試、文件
 
 ## 需求清單
-#1 到 #595 都已結案（#585 到 #595 見第 69、70 輪試用與 PR 283 到 285），下表只列還沒做的。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
+#1 到 #596 都已結案（#585 到 #596 見第 69、70 輪試用與 PR 283 到 286），下表只列還沒做的。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
 - [#1 到 #239](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#需求清單)
 - [#240 到 #287](https://github.com/Jyunlion/english_vocabulary/blob/31c824c2755842c81878a41229669c5a1b6a6d6f/docs/autopilot.md#需求清單)（#281、#285 到 #287 在 [PR 156](https://github.com/Jyunlion/english_vocabulary/pull/156) 完成）
@@ -30,6 +30,7 @@
 
 | # | 類別 | 類型 | 需求 | 價值 | 成本 | 狀態 | PR |
 |---|------|------|------|------|------|------|----|
+| 597 | 維運與品質 | 測試 | 瀏覽器測試加入挑出早就會的單字，CI 用 iPhone 的瀏覽器核心也跑一次 | 中 | 低 | 進行中 | [PR 287](https://github.com/Jyunlion/english_vocabulary/pull/287) |
 
 ### 評估後不做的
 再想到同樣的點子時，先看當時的理由。
@@ -87,7 +88,7 @@
 | 2026-12-24 到 12-25 | 第三次自主開發：#240 到 #401，PR 144 到 192 | 2026-12-25 上線（[PR 193](https://github.com/Jyunlion/english_vocabulary/pull/193)） |
 | 2026-12-25 | 第四次自主開發：#402 到 #490，PR 194 到 224 | 第 51 到 72 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
 | 2026-12-26 | 第五次自主開發：#491 到 #587，PR 225 到 276 | 第 73 到 105 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
-| 2026-12-28 起 | 第六次自主開發：第 106 到 108 批，#585 到 #595 | 進行中；[PR 283](https://github.com/Jyunlion/english_vocabulary/pull/283)：挑出早就會的單字、首頁說明、學完日期估算；[PR 284](https://github.com/Jyunlion/english_vocabulary/pull/284)：早就會的不混進最近學的；[PR 285](https://github.com/Jyunlion/english_vocabulary/pull/285)：挑字時常見字在前 |
+| 2026-12-28 起 | 第六次自主開發：第 106 到 109 批，#585 到 #596 | 進行中；[PR 283](https://github.com/Jyunlion/english_vocabulary/pull/283)：挑出早就會的單字、首頁說明、學完日期估算；[PR 284](https://github.com/Jyunlion/english_vocabulary/pull/284)：早就會的不混進最近學的；[PR 285](https://github.com/Jyunlion/english_vocabulary/pull/285)：挑字時常見字在前；[PR 286](https://github.com/Jyunlion/english_vocabulary/pull/286)：確認早就會的字時說明原因 |
 
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
