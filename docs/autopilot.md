@@ -1,10 +1,10 @@
 # 自主開發紀錄
 
-- 狀態：執行中（擁有者 2026-12-28 14:05 說「開始自主開發」，第六次）；PR 276 為止已在 2026-12-28 上線，之後的只在 develop
+- 狀態：已結束（第六次，2026-12-28 14:05 到 17:30；沒有值得再做的項目，自己收尾）；PR 276 為止的功能已上線，PR 283 到 298 只在 develop
 - 優先方向：每天用手機打開（擁有者 2026-12-22 提出）
 
 ## 排程
-- 自動繼續：英文字彙：自動繼續開發（`trig_0157FbuKMdSbFVE77ayRD27Z`，每 2 小時）
+- 自動繼續：無（結束時已刪除）
 - 每週研究：英文字彙：每週研究（`trig_01DsVnqLj9s6gWg35JBB943M`，每週六 14:51，台北時間）
 
 ## 產品願景
@@ -20,17 +20,13 @@
 - 維運與品質：備份、安全、測試、文件
 
 ## 需求清單
-#1 到 #623 都已結案（#585 到 #623 見第 69 到 75 輪試用與 PR 283 到 297），下表只列還沒做的。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
+#1 到 #624 都已結案（#585 到 #624 見第 69 到 75 輪試用與 PR 283 到 298），目前沒有還沒做的。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
 - [#1 到 #239](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#需求清單)
 - [#240 到 #287](https://github.com/Jyunlion/english_vocabulary/blob/31c824c2755842c81878a41229669c5a1b6a6d6f/docs/autopilot.md#需求清單)（#281、#285 到 #287 在 [PR 156](https://github.com/Jyunlion/english_vocabulary/pull/156) 完成）
 - [#288 到 #457](https://github.com/Jyunlion/english_vocabulary/blob/a37c523/docs/autopilot.md#需求清單)
 - [#458 到 #545](https://github.com/Jyunlion/english_vocabulary/blob/6898d3d/docs/autopilot.md#需求清單)
 - [#546 到 #584](https://github.com/Jyunlion/english_vocabulary/blob/4c23e8ea45f8d31b19e6b31ab8546b5f7fb9b67d/docs/autopilot.md#需求清單)
-
-| # | 類別 | 類型 | 需求 | 價值 | 成本 | 狀態 | PR |
-|---|------|------|------|------|------|------|----|
-| 624 | 維運與品質 | 測試 | 身為維護的人，我要改壞各頁的個數或無障礙時，自動測試馬上擋下來 | 中 | 低 | 進行中 | [PR 298](https://github.com/Jyunlion/english_vocabulary/pull/298) |
 
 ### 評估後不做的
 再想到同樣的點子時，先看當時的理由。
@@ -88,7 +84,7 @@
 | 2026-12-24 到 12-25 | 第三次自主開發：#240 到 #401，PR 144 到 192 | 2026-12-25 上線（[PR 193](https://github.com/Jyunlion/english_vocabulary/pull/193)） |
 | 2026-12-25 | 第四次自主開發：#402 到 #490，PR 194 到 224 | 第 51 到 72 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
 | 2026-12-26 | 第五次自主開發：#491 到 #587，PR 225 到 276 | 第 73 到 105 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
-| 2026-12-28 起 | 第六次自主開發：第 106 到 120 批，#585 到 #623 | 進行中；[PR 283](https://github.com/Jyunlion/english_vocabulary/pull/283)：挑出早就會的單字、首頁說明、學完日期估算；[PR 284](https://github.com/Jyunlion/english_vocabulary/pull/284)：早就會的不混進最近學的；[PR 285](https://github.com/Jyunlion/english_vocabulary/pull/285)：挑字時常見字在前；[PR 286](https://github.com/Jyunlion/english_vocabulary/pull/286)：確認早就會的字時說明原因；[PR 288](https://github.com/Jyunlion/english_vocabulary/pull/288)：沒有網路也能挑早就會的；[PR 289](https://github.com/Jyunlion/english_vocabulary/pull/289)：學完日期、猜書外的字、小考個數前後一致；[PR 293](https://github.com/Jyunlion/english_vocabulary/pull/293)：全書與短文單字更快；[PR 294](https://github.com/Jyunlion/english_vocabulary/pull/294)：小考個數一致、考試計畫的說明、填空數字鍵；[PR 295](https://github.com/Jyunlion/english_vocabulary/pull/295)：多 357 個字查得到意思、月初的學習紀錄；[PR 296](https://github.com/Jyunlion/english_vocabulary/pull/296)：停很久才回來、考試日期過了的說明；[PR 297](https://github.com/Jyunlion/english_vocabulary/pull/297)：學到一半跨過凌晨 4 點 |
+| 2026-12-28 | 第六次自主開發：第 106 到 121 批，#585 到 #624，PR 283 到 298 | 還沒上線；[PR 283](https://github.com/Jyunlion/english_vocabulary/pull/283)：挑出早就會的單字、首頁說明、學完日期估算；[PR 284](https://github.com/Jyunlion/english_vocabulary/pull/284)：早就會的不混進最近學的；[PR 285](https://github.com/Jyunlion/english_vocabulary/pull/285)：挑字時常見字在前；[PR 286](https://github.com/Jyunlion/english_vocabulary/pull/286)：確認早就會的字時說明原因；[PR 288](https://github.com/Jyunlion/english_vocabulary/pull/288)：沒有網路也能挑早就會的；[PR 289](https://github.com/Jyunlion/english_vocabulary/pull/289)：學完日期、猜書外的字、小考個數前後一致；[PR 293](https://github.com/Jyunlion/english_vocabulary/pull/293)：全書與短文單字更快；[PR 294](https://github.com/Jyunlion/english_vocabulary/pull/294)：小考個數一致、考試計畫的說明、填空數字鍵；[PR 295](https://github.com/Jyunlion/english_vocabulary/pull/295)：多 357 個字查得到意思、月初的學習紀錄；[PR 296](https://github.com/Jyunlion/english_vocabulary/pull/296)：停很久才回來、考試日期過了的說明；[PR 297](https://github.com/Jyunlion/english_vocabulary/pull/297)：學到一半跨過凌晨 4 點；[PR 298](https://github.com/Jyunlion/english_vocabulary/pull/298)：各頁個數與無障礙自動檢查 |
 
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
@@ -99,7 +95,17 @@
 - 無
 
 ## 執行摘要
-2026-12-28 的現況：第五次自主開發已在 2026-12-26 21:08 停止，PR 276 為止的功能都已上線，擁有者也重新匯入了單字檔。下次開始時先做需求清單裡的 #585 到 #587。
+2026-12-28 的現況：第六次自主開發已停止。PR 283 到 298 都已合併進 develop、自動檢查通過，等擁有者說「上線」。
+
+這一次改了什麼：
+- **早就會的單字**：「全書」多一頁「挑出早就會的」，一次勾掉，沒有網路也能用。勾起來的不再排進新單字，兩個星期後起每天最多問 10 個確認；答錯就照一般單字複習。
+- **學完日期**：照實際來的天數推算，早就會的也算進去；首頁、比較表和考試日期的說明用同一套算法。考試日期過了兩週內，會提醒把每天的份調輕鬆或填下一個日期。
+- **回來學**：停幾天或更久才回來，先看到「先做五分鐘也有用」；學到一半跨過凌晨 4 點時，完成頁和首頁的數字一致。
+- **小考與紀錄**：兩台裝置看到的個數一致；成績明顯低於「記牢」時說明原因；學習紀錄多了早就會的個數、最近一次小考，月初先打開有紀錄的月份。
+- **內容**：多 244 句拆解說明、357 個字查得到意思，連載小說前 22 集排得比較密。
+- **速度**：全書、短文單字與字首字根改成同時讀取，打開更快。
+
+沒有需要決定的重大決策。
 
 以前的摘要：[前四次](https://github.com/Jyunlion/english_vocabulary/blob/db1c7a8/docs/autopilot.md#執行摘要)、[第五次](https://github.com/Jyunlion/english_vocabulary/blob/4c23e8ea45f8d31b19e6b31ab8546b5f7fb9b67d/docs/autopilot.md#執行摘要)。
 
@@ -112,9 +118,10 @@
 - **穩定**：斷網、主機或資料庫停擺時照常學，紀錄不丟；手機和電腦接著學。
 
 ### 驗證
-- PR 194 到 272 整份檢查過，沒有會弄丟或重複計算紀錄的問題；PR 273 到 276 只跑過相關測試與自動檢查。
-- 用 PR 193 的資料庫演練過升級到 PR 264，紀錄都在；之後沒有新的 migration。
-- 模擬使用者試用做完 68 輪，阻擋的問題都已修正；第 69 輪因為測試環境沒準備好，沒有完成。
+- PR 283 到 297 的程式差異整份檢查過，沒有發現問題；CI 用 Chromium 與 WebKit 都通過。
+- 從線上版本更新到 PR 297 演練過：做到一半換版，學過的單字和紀錄都在。這一次沒有新的 migration。
+- 模擬使用者試用做完 75 輪，阻擋的問題都已修正。
+- 收尾前另外做過：23 個畫面的無障礙掃描、約 2,500 步隨機操作、52 天的個數比對、連續 34 天逐天看首頁、抽查 170 題與 400 多句說明，除了 PR 298 修正的一個標題，沒有找到別的問題。
 
 ### 已知的問題與限制
 - 主要流程用 WebKit 與 Chromium 測過，還沒有用真的手機和螢幕閱讀器測過。
