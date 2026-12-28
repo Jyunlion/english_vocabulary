@@ -62,7 +62,7 @@ func TestKnownWordsLeaveRoomForWordsToLearn(t *testing.T) {
 		t.Fatalf("got %d extra words with %d known", summary.NewInRound, summary.KnownToday)
 	}
 	history, err := f.service.History(context.Background())
-	if err != nil || history.Days[0].Learned != 10 {
+	if err != nil || history.Days[0].Learned != 10 || history.Days[0].Known != 4 {
 		t.Fatalf("got %+v, %v", history, err)
 	}
 }

@@ -174,7 +174,7 @@ test('the records also tell how the exam-like questions went', async () => {
 
 test('the calendar tells what was learned on a day', async () => {
   const days = [
-    { date: '2026-02-27', learned: 4, reviewed: 0 },
+    { date: '2026-02-27', learned: 4, known: 3, reviewed: 0 },
     { date: '2026-03-08', learned: 0, reviewed: 0, practiced: 34, read: 1 },
     { date: '2026-03-09', learned: 10, reviewed: 18 },
   ]
@@ -185,8 +185,10 @@ test('the calendar tells what was learned on a day', async () => {
       body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], recall: { reviewed: 40, remembered: 34 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, sectionsLately: [{ id: 3, affix: 're-', count: 6 }], forgottenLately: [{ ...word, status: 'learning', known: false, dueInDays: 7, times: 1 }] },
     },
   ]
+  replies['GET /api/exam-results'] = [{ status: 200, body: { results: [{ id: 'latest', date: '2026-03-09', correct: 18, total: 20 }, { id: 'before', date: '2026-03-01', correct: 12, total: 20 }] } }]
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: '看每個月的紀錄' }))
+  expect(await screen.findByText(/^最近一次小考.*20 題答對 18 題。/)).toBeInTheDocument()
   expect(await screen.findByRole('heading', { name: '2026 年 3 月' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '最近 30 天記得 85%' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '9 日，學了 10 個新單字，複習 18 個' }))
@@ -194,7 +196,7 @@ test('the calendar tells what was learned on a day', async () => {
   await userEvent.click(screen.getByRole('button', { name: '8 日，練習 34 題，讀完 1 篇短文' }))
   expect(screen.getByRole('button', { name: '下個月' })).toBeDisabled()
   await userEvent.click(screen.getByRole('button', { name: '上個月' }))
-  expect(screen.getByRole('status')).toHaveTextContent('這個月來了 1 天，學了 4 個新單字。')
+  expect(screen.getByRole('status')).toHaveTextContent('這個月來了 1 天，學了 4 個新單字，另外挑出早就會的 3 個。')
   expect(screen.getByRole('button', { name: '上個月' })).toBeDisabled()
   expect(screen.getByRole('link', { name: /re-.*新學 6 個/ })).toHaveAttribute('href', '/book/3')
   await userEvent.click(screen.getByRole('link', { name: '練習這 1 個' }))
