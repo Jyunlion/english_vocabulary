@@ -30,6 +30,7 @@ type BeyondWord struct {
 	Translation  string      `json:"translation"`
 	Wrong        []string    `json:"wrong"`
 	Affixes      []string    `json:"affixes"`
+	IsPlain      bool        `json:"isPlain,omitempty"`
 }
 
 type BeyondWords struct {
@@ -85,10 +86,30 @@ func (s *Service) BeyondWords(ctx context.Context) (BeyondWords, error) {
 		}
 	}
 	slices.SortStableFunc(waiting, func(a, b BeyondWord) int { return a.lastPlace(placeOf) - b.lastPlace(placeOf) })
+	if isPastHalf(sections) {
+		challenging, plain := []BeyondWord{}, []BeyondWord{}
+		for _, word := range waiting {
+			if word.IsPlain {
+				plain = append(plain, word)
+			} else {
+				challenging = append(challenging, word)
+			}
+		}
+		waiting = slices.Concat(challenging, plain)
+	}
 	waiting = append(again, waiting...)
 	beyond.Waiting = len(waiting)
 	beyond.Words = append(beyond.Words, waiting[:min(len(waiting), beyondWordsPerRound)]...)
 	return beyond, nil
+}
+
+func isPastHalf(sections []SectionProgress) bool {
+	words, learned := 0, 0
+	for _, section := range sections {
+		words += section.WordCount
+		learned += section.LearnedCount
+	}
+	return learned*2 > words
 }
 
 func (w BeyondWord) isGuessable(isMet map[string]bool) bool {

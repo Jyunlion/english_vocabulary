@@ -69,6 +69,7 @@ test('learned words are listed by day, with the often forgotten ones', async () 
         lookalikes: [{ ...word, id: 8, headword: 'refutable', status: 'learning', known: false, dueInDays: 7, looksLike: 'refillable' }],
         recall: { reviewed: 40, remembered: 36 },
         recallBefore: { reviewed: 20, remembered: 16 },
+        longRecall: { words: 120, longest: 'refutable', longestDays: 74 },
         firmCount: 12,
         upcoming: [{ date: '2026-03-11', count: 4 }],
       },
@@ -80,6 +81,7 @@ test('learned words are listed by day, with the often forgotten ones', async () 
   expect(screen.getByRole('heading', { name: '最近 30 天記得 90%' })).toBeInTheDocument()
   expect(screen.getByText(/再前 30 天是 80%，進步了 10%/)).toBeInTheDocument()
   expect(screen.getByText(/已經記牢 12 個/)).toBeInTheDocument()
+  expect(screen.getByText(/有 120 個單字，隔了一個月以上沒複習，再問時還想得起來/)).toHaveTextContent('隔最久的是 refutable，隔了 74 天。')
   expect(screen.getByRole('heading', { name: '常忘記的' })).toBeInTheDocument()
   expect(screen.queryByText('有 3 天忘過')).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('heading', { name: '常忘記的' }))

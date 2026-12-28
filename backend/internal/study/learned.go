@@ -56,6 +56,7 @@ type Learned struct {
 	SectionsLately  []LearnedSection `json:"sectionsLately"`
 	Recall          Recall           `json:"recall"`
 	RecallBefore    Recall           `json:"recallBefore"`
+	LongRecall      LongRecall       `json:"longRecall"`
 	FirmCount       int              `json:"firmCount"`
 	FirstWeek       *FirstWeek       `json:"firstWeek,omitempty"`
 	Upcoming        []DueDay         `json:"upcoming"`
@@ -102,6 +103,7 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 		concurrent.Into(&learned.RecallBefore, func(ctx context.Context) (Recall, error) {
 			return s.store.recall(ctx, recallStart.AddDate(0, 0, -recallDays), recallStart.AddDate(0, 0, -1))
 		}),
+		concurrent.IntoWith(&learned.LongRecall, s.store.longRecall, longGapDays),
 		concurrent.Into(&learned.FirmCount, s.store.firmCount),
 		concurrent.IntoWith(&learned.FirstWeek, s.store.firstWeek, today),
 		concurrent.Into(&learned.Upcoming, func(ctx context.Context) ([]DueDay, error) { return s.store.upcoming(ctx, today, upcomingDays) }),
