@@ -11,6 +11,7 @@ import { SharedStory } from '@/features/book/shared-story'
 import { WordItem } from '@/features/book/word-item'
 import { allMeanings, relationText } from '@/lib/book'
 import { keptSummary, useSummary } from '@/lib/summary'
+import { isPreparingExam } from '@/lib/target-date'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { describeForgottenLately, useRelatedTerms, useLearned } from './api'
 import { useBeyondWords } from './beyond-words'
@@ -20,7 +21,9 @@ import { listeningPath, practiceLeft } from './kept-practice'
 import { canListen } from './clips'
 import { examSize, keptExam } from './exam'
 import { listeningCount, listeningKey } from './listening-words'
+import { missedUseCount, missedUsesKey } from './missed-uses'
 import { canMixUses, mixedSize, mixedUsesKey } from './mixed-uses'
+import { useSyncedUses } from './synced-uses'
 import { UseStandings } from './use-standings'
 import { RecallShare, UpcomingReviews } from './recall-summary'
 
@@ -83,7 +86,8 @@ export function LearnedPage() {
                   </Fold>
                 )}
                 <SavedWords />
-                <MoreKinds hasMore={nearSynonyms.length + wordForms.length + patterns.length + collocations.length > 0}>
+                <MissedUses />
+                <MoreKinds isPreparing={summary ? isPreparingExam(summary) : false} hasMore={nearSynonyms.length + wordForms.length + patterns.length + collocations.length > 0}>
                   <MixedUses />
                   {nearSynonyms.length > 0 && (
                     <Fold title="意思相近的" count={nearSynonyms.length} practice="near-synonyms" hasSound={canListen(nearSynonyms)} hint="中文意思很像，用的時候卻不能互換。看句子，選出對的那一個。">
@@ -172,7 +176,14 @@ function SavedWords() {
   )
 }
 
-function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNode }) {
+function MissedUses() {
+  const { isLoading } = useSyncedUses()
+  const count = missedUseCount()
+  if (isLoading || count === 0) return null
+  return <Fold title="上次答錯的" count={count} practice={missedUsesKey} hasSound={false} hint="前幾天選詞性、介系詞、搭配、意思相近的單字或聽句子時答錯的，再考一次。" />
+}
+
+function MoreKinds({ isPreparing, hasMore, children }: { isPreparing: boolean; hasMore: boolean; children: ReactNode }) {
   const { data: terms } = useRelatedTerms()
   const { data: affixes = [] } = useAffixes()
   const { data: beyond } = useBeyondWords()
@@ -181,7 +192,7 @@ function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNod
   return (
     <KeptDetails
       name="kinds"
-      startsOpen={state?.opensKinds}
+      startsOpen={isPreparing || state?.opensKinds}
       className="group/kinds border-b"
       summary={
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
@@ -190,7 +201,7 @@ function MoreKinds({ hasMore, children }: { hasMore: boolean; children: ReactNod
         </summary>
       }
     >
-      <p className="mb-4 ml-4">考的是單字怎麼用，或想換口味時打開。沒練也不影響每天的份。</p>
+      <p className="mb-4 ml-4">{isPreparing ? '考試常考單字怎麼用，有時間就從「混著考」開始。沒練也不影響每天的份。' : '考的是單字怎麼用，或想換口味時打開。沒練也不影響每天的份。'}</p>
       <UseStandings className="mb-4 ml-4" />
       {terms && terms.remembered > 0 && (
         <p className="mb-4 ml-4">

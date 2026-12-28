@@ -122,15 +122,15 @@ export function storiesNamed(readings: ReadingTitle[], text: string) {
 export const daysBeforeRedoing = 3
 const dayMs = 86_400_000
 
-export type MissedPassage = { id: number; title: string; kind: string; missed: number; unit: string; path: string }
+export type MissedPassage = { id: number; title: string; kind: string; missed: number; unit: string; path: string; later: number }
 
 export function missedPassage(readings: ReadingTitle[], today: string): MissedPassage | undefined {
-  const [longest] = readings
+  const [longest, ...later] = readings
     .flatMap((reading) => (reading.missedOn && Date.parse(today) - Date.parse(reading.missedOn) >= daysBeforeRedoing * dayMs ? [{ ...reading, missedOn: reading.missedOn }] : []))
     .toSorted((a, b) => a.missedOn.localeCompare(b.missedOn))
   if (!longest) return undefined
   const { id, title, gapsMissed = 0, questionsMissed = 0 } = longest
   return gapsMissed > 0
-    ? { id, title, kind: '段落填空', missed: gapsMissed, unit: '格', path: 'gaps' }
-    : { id, title, kind: '閱讀測驗', missed: questionsMissed, unit: '題', path: 'questions' }
+    ? { id, title, kind: '段落填空', missed: gapsMissed, unit: '格', path: 'gaps', later: later.length }
+    : { id, title, kind: '閱讀測驗', missed: questionsMissed, unit: '題', path: 'questions', later: later.length }
 }
