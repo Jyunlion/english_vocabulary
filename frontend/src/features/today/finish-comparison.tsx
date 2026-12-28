@@ -83,14 +83,14 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
             {upcoming && <TargetVerdict {...describeTarget(data, summary, upcoming)} day={shortDate(upcoming, date)} minutesAfter={(change) => minutesFor((change.reviewsPerRound ?? reviewsPerRound) + (change.newPerDay ?? newPerDay) * 2)} minutesNow={minutesFor(reviewsPerRound + newPerDay * 2)} onChange={onChange} />}
             <Comparison title="每天新單字" daysPerWeek={daysPerWeek} options={data.newPerDay} chosen={newPerDay} date={date} target={upcoming} minutes={(count) => minutesFor(reviewsPerRound + count * 2)} />
             {addingWordsHardlyHelps(data.newPerDay, newPerDay) ? (
-              <p>每天學更多新單字，學完的時間也差不多，因為複習變多時，新單字會先減少。想早點學完，可以調多每輪複習。</p>
+              <p>每天學更多新單字，學完的時間也差不多，因為複習變多時，新單字會先減少。{moreReviewsHelp(data.reviewsPerRound, reviewsPerRound) && '想早點學完，可以調多每輪複習。'}</p>
             ) : (
-              largestAreAlike(data.newPerDay) && <p>個數調到很多時，學完的時間就差不多，因為複習變多時，新單字會先減少。</p>
+              largestAreAlike(data.newPerDay) && <p>每天 {secondLargest(data.newPerDay)} 個以上，學完的時間就差不多，因為複習變多時，新單字會先減少。</p>
             )}
             {newPerDay > 0 && (
               <Comparison title="每輪複習" daysPerWeek={daysPerWeek} options={data.reviewsPerRound} chosen={reviewsPerRound} date={date} target={upcoming} minutes={(count) => minutesFor(count + newPerDay * 2)} />
             )}
-            {newPerDay > 0 && largestAreAlike(data.reviewsPerRound) && <p>每輪複習調到很多時，學完的時間就差不多，因為每天到期的已經做得完。</p>}
+            {newPerDay > 0 && largestAreAlike(data.reviewsPerRound) && <p>每輪複習 {secondLargest(data.reviewsPerRound)} 個以上，學完的時間就差不多，因為每天到期的大多做得完了。</p>}
           </>
         )}
       </QueryState>
@@ -140,6 +140,15 @@ function addingWordsHardlyHelps(options: Option[], chosen: number) {
 function largestAreAlike(options: Option[]) {
   const [second, most] = options.slice(-2)
   return most !== undefined && Math.abs(second.days - most.days) < noticeableDays
+}
+
+function secondLargest(options: Option[]) {
+  return options.at(-2)?.count
+}
+
+function moreReviewsHelp(options: Option[], chosen: number) {
+  const now = options.find(({ count }) => count === chosen)
+  return now !== undefined && options.some(({ count, days }) => count > chosen && days <= now.days - noticeableDays)
 }
 
 function learnedBefore(count: number, isFinished: boolean) {
