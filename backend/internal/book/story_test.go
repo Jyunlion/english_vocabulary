@@ -3,6 +3,7 @@ package book_test
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
@@ -51,6 +52,9 @@ func TestWordsCarryTheirSentenceFromAStory(t *testing.T) {
 		got := ""
 		if word.Story != nil {
 			got = word.Story.Text
+			if !strings.Contains(word.Story.ParagraphText, strings.Trim(word.Story.Text, "“”")) {
+				t.Errorf("%s: got paragraph %q", word.Headword, word.Story.ParagraphText)
+			}
 			if word.Story.ParagraphTranslation != "她帶了燈籠。" {
 				t.Errorf("%s: got paragraph translation %q", word.Headword, word.Story.ParagraphTranslation)
 			}
