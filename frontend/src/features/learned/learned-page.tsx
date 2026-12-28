@@ -13,7 +13,7 @@ import { allMeanings, relationText } from '@/lib/book'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { isPreparingExam } from '@/lib/target-date'
 import { useClipPlayer } from '@/lib/use-clip-player'
-import { describeForgottenLately, useRelatedTerms, useLearned } from './api'
+import { describeForgottenLately, firmKey, useRelatedTerms, useLearned } from './api'
 import { useBeyondWords } from './beyond-words'
 import { affixRound, waitingAffixes } from './affix-practice'
 import { dayLabel } from './day-label'
@@ -38,7 +38,7 @@ export function LearnedPage() {
       <BackLink to="/" label="今天" />
       <h1 className="mb-6 text-3xl font-bold">學過的單字</h1>
       <QueryState query={learned}>
-        {({ today, days, oftenForgotten, forgottenLately = [], forgottenLatelyCount, lookalikes, nearSynonyms = [], patterns = [], collocations = [], wordForms = [], recall, recallBefore, firmCount, firstWeek, upcoming }) =>
+        {({ today, days, oftenForgotten, forgottenLately = [], forgottenLatelyCount, lookalikes, nearSynonyms = [], patterns = [], collocations = [], wordForms = [], firmWords = [], recall, recallBefore, firmCount, firstWeek, upcoming }) =>
           days.length === 0 ? (
             <>
               <p className="mb-6">{summary?.knownCount ? `還沒有學新的單字。早就會的 ${summary.knownCount} 個可以在「全書」找。` : '還沒有學過的單字。'}</p>
@@ -88,8 +88,11 @@ export function LearnedPage() {
                 )}
                 <SavedWords />
                 <MissedUses />
-                <MoreKinds isPreparing={summary ? isPreparingExam(summary) : false} hasMore={nearSynonyms.length + wordForms.length + patterns.length + collocations.length > 0}>
+                <MoreKinds isPreparing={summary ? isPreparingExam(summary) : false} hasMore={nearSynonyms.length + wordForms.length + patterns.length + collocations.length + firmWords.length > 0}>
                   <MixedUses />
+                  {firmWords.length > 0 && (
+                    <Fold title="看中文想英文" count={firmWords.length} practice={firmKey} hasSound={false} hint="已經記牢的單字，要說、要寫的時候想得出來嗎？每天換一批。" />
+                  )}
                   {nearSynonyms.length > 0 && (
                     <Fold title="意思相近的" count={nearSynonyms.length} practice="near-synonyms" hasSound={canListen(nearSynonyms)} hint="中文意思很像，用的時候卻不能互換。看句子，選出對的那一個。">
                       {nearSynonyms.map((word) => (

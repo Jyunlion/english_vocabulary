@@ -911,6 +911,19 @@ test('a finished day offers the kinds of questions that test how words are used'
   expect(screen.getByRole('link', { name: '選介系詞 1 題' })).toHaveAttribute('href', '/practice/patterns')
 })
 
+test('words that are firm are asked in Chinese for the English word', async () => {
+  const collocation = { phrase: 'hold a refillable', meaning: '拿著可補充的', text: 'Please hold the refillable cup.', translation: '請拿著可以補充的杯子。', focus: ['hold'], wrong: ['do', 'say', 'run'] }
+  const firmWords = [1, 2, 3, 4, 5].map((id) => ({ ...word, id, collocation, status: 'learning', known: false, dueInDays: 60 }))
+  replies['GET /api/exam-results'] = [examTakenToday]
+  replies['GET /api/summary'] = [{ status: 200, body: doneToday }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [], firmWords } }]
+  open('/')
+  await userEvent.click(await screen.findByRole('link', { name: '想 5 個' }))
+  expect(await screen.findByText('例如「拿著可補充的」')).toBeInTheDocument()
+  expect(screen.getByText(/是哪個單字，開頭是/)).toHaveTextContent('開頭是 r。')
+  expect(screen.queryByText('refillable')).not.toBeInTheDocument()
+})
+
 test('ten mixed questions keep their kinds when left halfway', async () => {
   const wordForm = { text: 'They refilled it quickly.', translation: '很快。', focus: ['quickly'], reason: '理由。', forms: ['quickly', 'quick', 'quickness', 'quicken'].map((term) => ({ term, partOfSpeech: '副', meaning: '快' })) }
   const learned = Array.from({ length: 10 }, (_, place) => ({ ...word, id: 20 + place, status: 'learning', known: false, dueInDays: 7, pattern: wordPattern, wordForm }))
