@@ -222,7 +222,8 @@ func (s *Store) recentlyIntroduced(ctx context.Context, days int) ([]introduced,
 	rows, err := s.pool.Query(ctx, `
 		SELECT word_id, introduced_on
 		FROM cards JOIN words ON words.id = word_id JOIN sections ON sections.id = section_id
-		WHERE introduced_on IN (SELECT DISTINCT introduced_on FROM cards ORDER BY introduced_on DESC LIMIT $1)
+		WHERE NOT already_known
+			AND introduced_on IN (SELECT DISTINCT introduced_on FROM cards WHERE NOT already_known ORDER BY introduced_on DESC LIMIT $1)
 		ORDER BY introduced_on DESC, part, start_page, sections.ordinal, words.ordinal`, days)
 	if err != nil {
 		return nil, fmt.Errorf("list recently introduced words: %w", err)

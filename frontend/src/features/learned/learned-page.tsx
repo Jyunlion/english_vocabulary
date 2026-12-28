@@ -37,7 +37,7 @@ export function LearnedPage() {
         {({ today, days, oftenForgotten, forgottenLately = [], forgottenLatelyCount, lookalikes, nearSynonyms = [], patterns = [], collocations = [], wordForms = [], recall, recallBefore, firmCount, firstWeek, upcoming }) =>
           days.length === 0 ? (
             <>
-              <p className="mb-6">還沒有學過的單字。</p>
+              <p className="mb-6">{summary?.knownCount ? `還沒有學新的單字。早就會的 ${summary.knownCount} 個可以在「全書」找。` : '還沒有學過的單字。'}</p>
               <SavedWords />
             </>
           ) : (
@@ -127,7 +127,7 @@ export function LearnedPage() {
                   </Fold>
                 ))}
                 <UpcomingReviews upcoming={upcoming} today={today} isLearning={summary?.notIntroduced !== 0} />
-                <p className="mt-6 text-muted-foreground">只列出最近 7 個有學新單字的日子。更早的單字可以在「全書」找。</p>
+                <p className="mt-6 text-muted-foreground">只列出最近 7 個有學新單字的日子。更早的{summary?.knownCount ? '和早就會的' : '單字'}可以在「全書」找。</p>
                 {player.failure && (
                   <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
                     {player.failure}
