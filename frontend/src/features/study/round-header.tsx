@@ -26,9 +26,12 @@ export function RoundHeader({ leaveTo = '/', label, done, total, remaining, undo
       </div>
       {remaining && <p className="shrink-0 px-2 tabular-nums">{remaining}</p>}
       {onUndo && (
-        <Button variant="ghost" className="ml-auto h-11 shrink-0 px-2" aria-label={undoLabel === '復原' ? '復原上一次評分' : '回到上一個單字'} aria-keyshortcuts="Z" onClick={onUndo}>
+        <Button variant="ghost" className="ml-auto h-11 shrink-0 px-2" aria-keyshortcuts="Z" onClick={onUndo}>
           <Undo2 className="size-5" />
-          {undoLabel}
+          <span>
+            {undoLabel}
+            <span className="sr-only">{undoLabel === '復原' ? '上一次評分' : '單字'}</span>
+          </span>
           <KeyHint>Z</KeyHint>
         </Button>
       )}
