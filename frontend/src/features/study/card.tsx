@@ -69,6 +69,9 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
 
   const hasOwnDetail = Boolean(word.relatedTo || word.listedAffix || word.isSaved)
 
+  const hasParts = Boolean(word.parts?.length)
+  const origin = hasOwnDetail ? null : word.origin
+
   const unlessDoubleTap = useDoubleTapGuard(revealed)
 
   function reveal() {
@@ -104,6 +107,22 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
     return () => window.removeEventListener('keydown', onKeyDown)
   })
 
+  const actions = (
+    <>
+      {mode === 'learn' && onPostponed && (
+        <Button variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground" onClick={unlessDoubleTap(onPostponed)}>
+          <ArrowDownToLine aria-hidden className="size-5" />
+          放到最後再學
+        </Button>
+      )}
+      {!word.isSaved && !word.listedAffix && (
+        <IconLine Icon={BookOpen} className="min-h-11 items-center text-muted-foreground">
+          第 {word.page} 頁{section && <span lang="en" className="ml-3">{section.affix}</span>}
+        </IconLine>
+      )}
+    </>
+  )
+
   return (
     <>
       <div className={cn('flex-1', fillsScreen && 'flex flex-col', revealed && 'sideways:grid sideways:grid-cols-2 sideways:content-start')}>
@@ -117,7 +136,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
         <section
           ref={field}
           className={cn(
-            'min-w-0 space-y-5 bg-field px-5 py-6 sideways:space-y-3 sideways:py-3 sm:px-8',
+            'min-w-0 space-y-5 bg-field px-5 pt-6 pb-5 sideways:space-y-3 sideways:py-3 sm:px-8',
             fillsScreen && '@container relative isolate',
             isFront && 'flex flex-1 flex-col before:flex-2 after:flex-3',
           )}
@@ -136,9 +155,10 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
               {mode === 'learn' && !isIntroduced && <p className="mb-3 w-fit bg-foreground px-2 py-0.5 text-sm font-bold text-background sideways:mb-1">新單字</p>}
               <WordHeading ref={heading} word={word} player={player} offersAutoPlay size={isFront ? 'front' : fillsScreen ? 'fitted' : undefined} />
               {revealed && !hasOwnDetail && <Meaning senses={word.senses} isLarge={fillsScreen} />}
-              {revealed && word.parts && word.parts.length > 0 && (
-                <div data-opens="parts">
+              {revealed && (hasParts || origin) && (
+                <div data-opens="parts" className="space-y-3">
                   <WordParts parts={word.parts} headword={word.headword} />
+                  {origin && <p className="text-lg leading-relaxed sideways:text-base">{origin}</p>}
                 </div>
               )}
               {context && (
@@ -155,7 +175,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           )}
         </section>
         {revealed && (
-          <div className={cn('min-w-0 space-y-7 px-5 py-7 sideways:py-4 sm:px-8', isIntroduced && isStarting && 'shows-lookups')}>
+          <div className={cn('min-w-0 space-y-5 px-5 pt-5 pb-2 sideways:py-4 sm:px-8', isIntroduced && isStarting && 'shows-lookups')}>
             {word.relatedTo ? (
               <RelatedDetail term={word.headword} origin={word.relatedTo} senses={word.senses} />
             ) : word.listedAffix ? (
@@ -163,20 +183,12 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
             ) : word.isSaved ? (
               <SavedDetail word={word} />
             ) : (
-              <WordDetail word={word} player={player} newSentence={newSentence} daysForgotten={daysForgotten} hintsLookups={isIntroduced && isStarting} />
+              <WordDetail word={word} player={player} newSentence={newSentence} daysForgotten={daysForgotten} hintsLookups={isIntroduced && isStarting}>
+                {actions}
+              </WordDetail>
             )}
-            {mode === 'learn' && onPostponed && (
-              <Button variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground" onClick={unlessDoubleTap(onPostponed)}>
-                <ArrowDownToLine aria-hidden className="size-5" />
-                放到最後再學
-              </Button>
-            )}
+            {hasOwnDetail && actions}
             {isIntroduced && isStarting && <WordPartsGuide opens="first-time" />}
-            {!word.isSaved && !word.listedAffix && (
-              <IconLine Icon={BookOpen} className="text-muted-foreground">
-                第 {word.page} 頁{section && <span lang="en" className="ml-3">{section.affix}</span>}
-              </IconLine>
-            )}
           </div>
         )}
       </div>

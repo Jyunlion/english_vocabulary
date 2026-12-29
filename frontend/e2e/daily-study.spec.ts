@@ -266,6 +266,7 @@ test('an own article marks words from the book and can be deleted', async ({ pag
   await page.goto('/book')
   await page.getByRole('searchbox').fill('sampleb')
   await page.locator('summary', { hasText: 'sampleb' }).click()
+  await page.locator('summary', { hasText: /還有 \d+ 句/ }).click()
   await page.getByRole('link', { name: '你貼的文章：My Notes' }).click()
   await page.getByRole('button', { name: '刪除這篇' }).click()
   await page.getByRole('button', { name: '確定刪除' }).click()
