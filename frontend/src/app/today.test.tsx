@@ -190,7 +190,7 @@ test('the calendar tells what was learned on a day', async () => {
   ]
   replies['GET /api/exam-results'] = [{ status: 200, body: { results: [{ id: 'latest', date: '2026-03-09', correct: 18, total: 20 }, { id: 'before', date: '2026-03-01', correct: 12, total: 20 }] } }]
   open('/')
-  await userEvent.click(await screen.findByRole('link', { name: '看每個月的紀錄' }))
+  await userEvent.click(await screen.findByRole('link', { name: '紀錄' }))
   expect(await screen.findByRole('link', { name: /^小考成績.*20 題答對 18 題/ })).toBeInTheDocument()
   expect(await screen.findByRole('heading', { name: '2026 年 3 月' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '最近 30 天記得 85%' })).toBeInTheDocument()
@@ -259,7 +259,7 @@ test('the finish dates of other settings can be compared', async () => {
   ]
   replies['GET /api/finish-options?daysPerWeek=3'] = [{ status: 200, body: { newPerDay: [{ count: 10, days: 95 }], reviewsPerRound: [{ count: 40, days: 95 }] } }]
   open('/')
-  expect(await screen.findByText('每天新單字 10 個，每天最多複習 40 個')).toBeInTheDocument()
+  await screen.findByText('調整每天的份、填考試日期')
   expect(requests.some(({ key }) => key.includes('finish-options'))).toBe(false)
   await userEvent.click(await screen.findByText('調整每天的份、填考試日期'))
   expect(await screen.findByRole('radio', { name: '每天新單字 5 個，三年以上學完，每天最多 13 分鐘' })).toBeInTheDocument()
@@ -295,8 +295,8 @@ test('a day to aim for shows how many words are learned before it', async () => 
 test('someone who studied before an update is told once what is new', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, startedOn: '2026-10-01', learnedCount: 450 } }]
   open('/')
-  expect(await screen.findByRole('heading', { name: '網站更新了，進度都還在' })).toBeInTheDocument()
-  await userEvent.click(screen.getByText('網站更新了，進度都還在'))
+  expect(await screen.findByRole('heading', { name: '網站更新了' })).toBeInTheDocument()
+  await userEvent.click(screen.getByText('網站更新了'))
   expect(screen.getByRole('link', { name: '小考和各種練習' })).toHaveAttribute('href', '/learned')
   await userEvent.click(screen.getByRole('button', { name: '收起更新通知' }))
   expect(screen.queryByRole('heading', { name: /網站更新了/ })).not.toBeInTheDocument()
@@ -372,8 +372,23 @@ test('the daily reminder is offered until one is set', async () => {
   await userEvent.click(screen.getByRole('link', { name: '加進行事曆' }))
   unmount()
   open('/')
-  await screen.findByRole('link', { name: '看每個月的紀錄' })
+  await screen.findByRole('heading', { name: '提醒、備份與設定' })
   expect(screen.queryByRole('button', { name: '每天提醒我' })).not.toBeInTheDocument()
+})
+
+test('every kind of work for the day gets its own column', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsInRound: 33, newInRound: 8, toRecall: 2 } }]
+  open('/')
+  const heading = await screen.findByRole('heading', { name: '複習 33 個，學 8 個新單字，回想看過的 2 個' })
+  const columns = heading.querySelector('[aria-hidden]')!.children
+  expect([...columns].map(({ textContent }) => textContent)).toEqual(['33複習', '8新單字', '2再想一次'])
+})
+
+test('the first day shows no empty record of attendance', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 0, activeDayCount: 0, streak: 0 } }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '全書進度' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: /最近兩週|連續/ })).not.toBeInTheDocument()
 })
 
 test('a finished day says it is time to rest', async () => {
@@ -447,7 +462,7 @@ test('before an exam the page of learned words opens the questions about use, an
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: forms }], oftenForgotten: [], lookalikes: [], wordForms: forms, recall: noReviews, recallBefore: noReviews, firmCount: 0, upcoming: [] } }]
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, targetDate: '2099-06-01' } }]
   open('/')
-  await userEvent.click(await screen.findByRole('link', { name: '看學過的單字' }))
+  await userEvent.click(await screen.findByRole('link', { name: '練習' }))
   expect(await screen.findByRole('heading', { name: '上次答錯的' })).toBeInTheDocument()
   expect(await screen.findByRole('heading', { name: '選詞性' })).toBeVisible()
 })

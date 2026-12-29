@@ -137,7 +137,7 @@ test('the serial goes on with the next episode, then tells how many words are le
     replies[`PUT /api/readings/${id}/finished`] = [{ status: 204 }]
   }
   open('/')
-  expect(await screen.findByRole('heading', { name: '連載小說，第 1 集' })).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: /The Lamp 1 讀第 1 集/ })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('link', { name: /The Lamp 1/ }))
   await userEvent.click(await screen.findByRole('button', { name: '讀完了' }))
   await userEvent.click(await screen.findByRole('link', { name: /The Lamp 2/ }))
@@ -176,7 +176,7 @@ test('a finished day suggests only the next episode, and it moves down once anot
   expect(screen.queryByRole('link', { name: /First Rain/ })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /The Lamp 1/ })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '推薦別的' }))
-  expect(screen.getByRole('heading', { name: '連載小說，第 1 集' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /The Lamp 1 讀第 1 集/ })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /The Lamp 1/ })).toHaveAttribute('href', '/readings/3')
 })
 
@@ -193,7 +193,7 @@ test('an episode put off today is not offered in its place again, and one alread
   page.unmount()
   rememberStarted(3)
   open('/')
-  expect(await screen.findByRole('heading', { name: '上次還沒讀完的' })).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: /接著讀$/ })).toBeInTheDocument()
   expect(await screen.findByRole('link', { name: /The Lamp 1/ })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /^讀第 1 集/ })).not.toBeInTheDocument()
 })
@@ -321,13 +321,13 @@ test('a story left halfway is offered again where it was left', async () => {
   localStorage.setItem('reading-2', '1')
   localStorage.setItem('reading-started', '2')
   open('/')
-  expect(await screen.findByRole('heading', { name: '上次還沒讀完的' })).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: /接著讀$/ })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('link', { name: /Story 2/ }))
   await screen.findByRole('button', { name: '讀完了' })
   expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()
   await userEvent.click(screen.getAllByRole('link', { name: '今天' })[0])
   await userEvent.click(await screen.findByRole('button', { name: '先不讀這篇' }))
-  expect(screen.getByRole('heading', { name: '用學過的單字讀一篇短文' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /讀這篇$/ })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /Story 3/ })).toBeInTheDocument()
   expect(localStorage.getItem('reading-started')).toBeNull()
 })
@@ -728,7 +728,7 @@ test('a story whose questions are half answered is listed once', async () => {
   open('/')
   expect(await screen.findByRole('link', { name: /Story 2.*還剩 1 題/ })).toBeInTheDocument()
   expect(screen.getAllByRole('link', { name: /Story 2/ })).toHaveLength(1)
-  expect(screen.queryByRole('heading', { name: '上次還沒讀完的' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /接著讀$/ })).not.toBeInTheDocument()
 })
 
 test('a quiz answered wrong comes back before the day is done, and can wait until tomorrow', async () => {
@@ -737,7 +737,9 @@ test('a quiz answered wrong comes back before the day is done, and can wait unti
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 3 } }]
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [story(1, 'First Rain'), story(2, 'Old Bridge', { finished: true, missedOn: before, questionsMissed: 1 })] } }]
   const page = open('/')
-  expect(await screen.findByRole('link', { name: /Old Bridge.*閱讀測驗上次錯了 1 題/ })).toHaveAttribute('href', '/readings/2/questions')
+  const redo = await screen.findByRole('link', { name: /Old Bridge.* 再做一次$/ })
+  expect(redo).toHaveAttribute('href', '/readings/2/questions')
+  expect(redo).toHaveAccessibleDescription('閱讀測驗上次錯了 1 題')
   expect(screen.queryByRole('link', { name: /First Rain/ })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '今天先不做' }))
   expect(screen.getByRole('link', { name: /First Rain/ })).toBeInTheDocument()
@@ -753,8 +755,8 @@ test('the next episode is what someone sees on coming back, before a quiz answer
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 3 } }]
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [episode(1, { finished: true, missedOn: before, questionsMissed: 1 }), episode(2)] } }]
   open('/')
-  expect(await screen.findByRole('heading', { name: '連載小說，第 2 集' })).toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: '之前錯的，再做一次' })).not.toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: /The Lamp 2 讀第 2 集/ })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /再做一次$/ })).not.toBeInTheDocument()
 })
 
 test('a finished day looks ahead to the episode that tomorrow opens', async () => {

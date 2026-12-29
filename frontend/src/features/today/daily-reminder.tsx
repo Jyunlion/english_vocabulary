@@ -4,6 +4,7 @@ import { IconLine } from '@/components/icon-line'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { isApplePhone } from '@/lib/home-screen'
+import { TileButton } from './tiles'
 
 export const preferencesId = 'preferences'
 const timeInputId = 'reminder-time'
@@ -56,10 +57,9 @@ export function ReminderLink() {
   const [isSet] = useState(() => rememberedReminder() !== null)
   if (isSet) return null
   return (
-    <Button variant="ghost" className="h-11 text-base text-muted-foreground" onClick={showReminder}>
-      <Bell aria-hidden className="size-5" />
+    <TileButton Icon={Bell} onClick={showReminder}>
       每天提醒我
-    </Button>
+    </TileButton>
   )
 }
 

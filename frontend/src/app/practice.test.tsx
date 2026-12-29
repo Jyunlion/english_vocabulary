@@ -76,7 +76,7 @@ test('learned words are listed by day, with the often forgotten ones', async () 
     },
   ]
   open('/')
-  await userEvent.click(await screen.findByRole('link', { name: '看學過的單字' }))
+  await userEvent.click(await screen.findByRole('link', { name: '練習' }))
   expect(await screen.findByRole('heading', { name: '昨天' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '最近 30 天記得 90%' })).toBeInTheDocument()
   expect(screen.getByText('80%')).toBeInTheDocument()
@@ -736,10 +736,10 @@ test('the next episode comes first, then what was missed, while the episode wait
   localStorage.setItem('missed-uses', JSON.stringify([{ wordId: 7, clue: 'preposition', on: '2026-03-01' }]))
   open('/')
   expect(await screen.findByRole('link', { name: /^讀第 1 集/ })).toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: '連載小說，第 1 集' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /The Lamp 1 讀第 1 集/ })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '推薦別的' }))
   expect(screen.getByRole('link', { name: /^再考這 1 個/ })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: '連載小說，第 1 集' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /The Lamp 1 讀第 1 集/ })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '推薦別的' }))
   expect(screen.getByText('「Lift Repairs」上次錯了 2 格，之後還有 1 篇')).toBeInTheDocument()
 })
@@ -754,7 +754,7 @@ test('before an exam, letters and questions about use take turns ahead of the se
   replies['GET /api/summary'] = [{ status: 200, body: { ...done, date: '2026-03-12' } }]
   open('/')
   expect(await screen.findByText(/電梯維修（公告），有閱讀測驗 4 題、段落填空 3 格/)).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: '連載小說，第 1 集' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /The Lamp 1 讀第 1 集/ })).toBeInTheDocument()
   cleanup()
   replies['GET /api/summary'] = [{ status: 200, body: { ...done, date: '2026-03-13' } }]
   open('/')

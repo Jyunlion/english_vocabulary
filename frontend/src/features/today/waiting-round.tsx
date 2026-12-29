@@ -27,7 +27,7 @@ type OfflineRoundProps = { session: Session; isExtra: boolean }
 
 export function OfflineRound(props: OfflineRoundProps) {
   return (
-    <div className="space-y-10">
+    <div className="space-y-7">
       <OfflineRoundState {...props} />
       <TodayPractices date={studyDay()} />
       <UnfinishedStory />

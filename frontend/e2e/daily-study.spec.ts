@@ -53,6 +53,18 @@ async function expectMapHoldsItsPlace(page: Page) {
   await expect(page.getByRole('link', { name: /^sample-/ })).toBeInViewport()
 }
 
+async function expectStartWithoutScrolling(page: Page) {
+  const before = page.viewportSize()!
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.evaluate(() => (document.documentElement.style.fontSize = '125%'))
+  const start = (await page.getByRole('link', { name: '開始' }).boundingBox())!
+  const nav = (await page.getByRole('navigation', { name: '主要' }).boundingBox())!
+  expect(start.y + start.height).toBeLessThanOrEqual(nav.y)
+  await expectAccessible(page)
+  await page.evaluate(() => (document.documentElement.style.fontSize = ''))
+  await page.setViewportSize(before)
+}
+
 async function expectWordFillsScreen(page: Page) {
   await expect(page.getByRole('button', { name: '看答案' })).toBeVisible()
   const { field, header, footer } = await page.evaluate(() => {
@@ -81,6 +93,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await page.getByRole('link', { name: '今天' }).click()
   await expect(page.getByRole('heading', { name: '學 5 個新單字' })).toBeVisible()
 
+  await expectStartWithoutScrolling(page)
   await page.getByRole('link', { name: '開始' }).click()
   await page.getByRole('button', { name: '播放發音' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-heard', /^0\.75/)
@@ -160,9 +173,9 @@ test('derivatives picked without a connection are remembered afterwards', async 
   await expect(page.getByRole('heading', { name: `${derivatives.length} 個都一次就記得了` })).toBeVisible()
   await context.setOffline(false)
   await page.getByRole('link', { name: '回到今天' }).click()
-  await expect(page.getByRole('link', { name: '看學過的單字' })).toBeVisible({ timeout: 40_000 })
+  await expect(page.getByRole('heading', { name: '全書進度' })).toBeVisible({ timeout: 40_000 })
   await expect(page.getByRole('link', { name: /練這/ })).toBeHidden()
-  await page.getByRole('link', { name: '看學過的單字' }).click()
+  await page.getByRole('link', { name: '練習', exact: true }).click()
   await page.getByText('其他種類的練習').click()
   await expect(page.getByText(new RegExp(`^記得的衍生字、同義字${derivatives.length} / `))).toBeVisible({ timeout: 40_000 })
 })
