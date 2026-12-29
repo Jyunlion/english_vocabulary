@@ -6,6 +6,7 @@ import { BackLink } from '@/components/back-link'
 import { Figures } from '@/components/figures'
 import { IconLine } from '@/components/icon-line'
 import { QueryState } from '@/components/query-state'
+import { SideColumn } from '@/components/side-column'
 import { RowLink } from '@/components/row-link'
 import { Steady } from '@/components/steady'
 import { Button } from '@/components/ui/button'
@@ -20,6 +21,7 @@ import { useOutbox } from '@/lib/outbox'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 import { translateURL } from '@/lib/translate'
+import { useIsWide } from '@/lib/use-is-wide'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { DeleteArticle } from './delete-article'
@@ -43,6 +45,7 @@ const origins: Record<string, { to: string; label: string } | undefined> = {
   [fromStudy.from]: { to: '/study', label: '回去學習' },
 }
 const toolClass = 'flex min-h-16 flex-col items-center justify-center gap-1 px-2 py-2 text-center text-sm leading-tight font-medium outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50'
+const toolRowClass = 'flex min-h-14 w-full items-center gap-3 border-b px-1 py-2 text-left outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50'
 const topMargin = 80
 const scrollSettledMs = 200
 const maxTranslatedLength = 4000
@@ -78,6 +81,7 @@ export function ReadingPage() {
 
 function Article({ reading, focus, resumes = false }: { reading: Reading; focus?: string; resumes?: boolean }) {
   const { id, title, translation, page, extra, own, finished, paragraphs, slips = [] } = reading
+  const isWide = useIsWide()
   const glosses = useGlosses()
   const { learnedCount, notLearned } = useOwnArticleWords(reading)
   const { data: readings } = useReadings()
@@ -135,9 +139,30 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
     setLookup({ text, tapped })
   }
 
+  const toolStyle = isWide ? toolRowClass : toolClass
+  const legend = learnedCount > 0 && <WordLegend learned={learnedCount} notLearned={notLearned.size} />
+  const forgotten = <ForgottenWords readingId={id} title="這兩週忘過的：" onLookup={(headword) => lookUp(headword)} className="mt-4" />
+  const tools = (
+    <>
+      {canReadAloud && (
+        <button type="button" className={toolStyle} onClick={() => (readingAloud === null ? read(texts, skipsRecap ? 1 : 0, texts.length - 1) : stop())}>
+          {readingAloud === null ? <Volume2 aria-hidden className="size-5" /> : <Square aria-hidden className="size-5" fill="currentColor" />}
+          {readingAloud === null ? '邊看邊聽' : '停止'}
+        </button>
+      )}
+      {canReadAloud && reading.questions && reading.questions.length > 0 && (
+        <Link to={`${readingPath(id)}/listening`} className={toolStyle}>
+          <Headphones aria-hidden className="size-5" />
+          只用聽的
+        </Link>
+      )}
+      {!finished && <GapsLink reading={reading} toolStyle={toolStyle} />}
+    </>
+  )
+
   return (
-    <article className={cn((lookup || plain) && 'pb-[55dvh]')}>
-      <header className="-mx-5 bg-field px-5 pt-6 sm:mx-0 sm:px-8 sm:pt-8">
+    <article className={cn('lg:grid lg:grid-cols-[minmax(0,1.7fr)_minmax(15rem,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10 xl:gap-x-14', (lookup || plain) && 'max-lg:pb-[55dvh]')}>
+      <header className="-mx-5 bg-field px-5 pt-6 sm:mx-0 sm:px-8 sm:pt-8 lg:pb-7">
         <h1 lang="en" className="text-[clamp(2rem,10vw,3rem)] leading-[1.1] font-bold text-balance wrap-anywhere">
           {title}
         </h1>
@@ -147,8 +172,8 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
           {!own && !extra && <p className="mt-1">書本第 {page} 頁</p>}
           {isLaterEpisode(reading) && <PreviousEpisode episode={reading} />}
         </div>
-        {learnedCount > 0 && <WordLegend learned={learnedCount} notLearned={notLearned.size} />}
-        <ForgottenWords readingId={id} title="這兩週忘過的：" onLookup={(headword) => lookUp(headword)} className="mt-4" />
+        {!isWide && legend}
+        {!isWide && forgotten}
         {slips.length > 0 && <IconLine Icon={TriangleAlert} className="mt-3">有 {slips.length} 處介系詞可能接錯</IconLine>}
         {place > 0 && place < paragraphs.length && !resumes && (
           <Button
@@ -158,77 +183,74 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
             從上次讀到的地方繼續
           </Button>
         )}
-        <div className="mt-5 grid auto-cols-fr grid-flow-col divide-x divide-foreground/15 border-t border-foreground/15 empty:border-0">
-          {canReadAloud && (
-            <button type="button" className={toolClass} onClick={() => (readingAloud === null ? read(texts, skipsRecap ? 1 : 0, texts.length - 1) : stop())}>
-              {readingAloud === null ? <Volume2 aria-hidden className="size-5" /> : <Square aria-hidden className="size-5" fill="currentColor" />}
-              {readingAloud === null ? '邊看邊聽' : '停止'}
-            </button>
-          )}
-          {canReadAloud && reading.questions && reading.questions.length > 0 && (
-            <Link to={`${readingPath(id)}/listening`} className={toolClass}>
-              <Headphones aria-hidden className="size-5" />
-              只用聽的
-            </Link>
-          )}
-          {!finished && <GapsLink reading={reading} isTool />}
-        </div>
+        {!isWide && <div className="mt-5 grid auto-cols-fr grid-flow-col divide-x divide-foreground/15 border-t border-foreground/15 empty:border-0">{tools}</div>}
       </header>
-      {isFirstRead && glosses !== noGlosses && (
-        <IconLine Icon={Pointer} className="mt-5">
-          點一個字，看它的意思
-        </IconLine>
-      )}
-      {failed && (
-        <p role="alert" className="mt-3 text-destructive">
-          這台裝置現在念不出英文。可以到系統設定確認有沒有英文語音。
-        </p>
-      )}
-      <div ref={body} className="max-w-[36rem] pt-3">
-        {paragraphs.map((paragraph, index) => (
-          <ReadingParagraph
-            key={index}
-            title={title}
-            paragraph={paragraph}
-            own={own}
-            slips={reading.slips?.filter((slip) => slip.paragraph === index + 1)}
-            notLearned={notLearned}
-            glosses={glosses}
-            isReadAloud={readingAloud === index}
-            isFolded={knowsStorySoFar && focusedParagraph !== index && hasRecap(paragraph)}
-            onReadAloud={() => (readingAloud === index ? stop() : read(texts, index))}
-            onLookup={(text, spelled) => lookUp(text, { spelled, passage: paragraph })}
-            onPlainLookup={(word) => {
-              stop()
-              setLookup(null)
-              setPlain({ word, passage: paragraph })
-            }}
-          />
-        ))}
-      </div>
-      <FinishReading
-        reading={reading}
-        onLookup={(headword) => lookUp(headword)}
-        secondsSpent={() => clock.current?.finish() ?? 0}
-        onFinished={() => {
-          setLookup(null)
-          setPlain(null)
-        }}
-      />
-      {own && (
-        <div className="mt-6 flex flex-wrap items-start gap-x-6">
-          <Button asChild variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground">
-            <Link to={`${readingPath(id)}/edit`}>
-              <Pencil aria-hidden />
-              修改這篇
-            </Link>
-          </Button>
-          <DeleteArticle id={id} />
+      <SideColumn isPinned className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        {isWide && (
+          <>
+            <div className="border-t empty:border-0">{tools}</div>
+            {forgotten}
+            {legend}
+          </>
+        )}
+      </SideColumn>
+      <div className="min-w-0">
+        {isFirstRead && glosses !== noGlosses && (
+          <IconLine Icon={Pointer} className="mt-5">
+            點一個字，看它的意思
+          </IconLine>
+        )}
+        {failed && (
+          <p role="alert" className="mt-3 text-destructive">
+            這台裝置現在念不出英文。可以到系統設定確認有沒有英文語音。
+          </p>
+        )}
+        <div ref={body} className="max-w-[36rem] pt-3">
+          {paragraphs.map((paragraph, index) => (
+            <ReadingParagraph
+              key={index}
+              title={title}
+              paragraph={paragraph}
+              own={own}
+              slips={reading.slips?.filter((slip) => slip.paragraph === index + 1)}
+              notLearned={notLearned}
+              glosses={glosses}
+              isReadAloud={readingAloud === index}
+              isFolded={knowsStorySoFar && focusedParagraph !== index && hasRecap(paragraph)}
+              onReadAloud={() => (readingAloud === index ? stop() : read(texts, index))}
+              onLookup={(text, spelled) => lookUp(text, { spelled, passage: paragraph })}
+              onPlainLookup={(word) => {
+                stop()
+                setLookup(null)
+                setPlain({ word, passage: paragraph })
+              }}
+            />
+          ))}
         </div>
-      )}
-      {!lookup && !plain && <WayBack isPartWay={focusedParagraph > 0} />}
-      {lookup && <WordLookup key={lookup.text} text={lookup.text} tapped={lookup.tapped} onClose={() => setLookup(null)} />}
-      {plain && <WordGloss word={plain.word} meaning={meaningOf(glosses, plain.word)} passage={plain.passage} onBookWord={(headword) => lookUp(headword.toLowerCase(), { spelled: plain.word, passage: plain.passage })} onClose={() => setPlain(null)} />}
+        <FinishReading
+          reading={reading}
+          onLookup={(headword) => lookUp(headword)}
+          secondsSpent={() => clock.current?.finish() ?? 0}
+          onFinished={() => {
+            setLookup(null)
+            setPlain(null)
+          }}
+        />
+        {own && (
+          <div className="mt-6 flex flex-wrap items-start gap-x-6">
+            <Button asChild variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground">
+              <Link to={`${readingPath(id)}/edit`}>
+                <Pencil aria-hidden />
+                修改這篇
+              </Link>
+            </Button>
+            <DeleteArticle id={id} />
+          </div>
+        )}
+        {!lookup && !plain && <WayBack isPartWay={focusedParagraph > 0} />}
+        {lookup && <WordLookup key={lookup.text} text={lookup.text} tapped={lookup.tapped} onClose={() => setLookup(null)} />}
+        {plain && <WordGloss word={plain.word} meaning={meaningOf(glosses, plain.word)} passage={plain.passage} onBookWord={(headword) => lookUp(headword.toLowerCase(), { spelled: plain.word, passage: plain.passage })} onClose={() => setPlain(null)} />}
+      </div>
     </article>
   )
 }
@@ -369,16 +391,16 @@ function WayBack({ isPartWay }: { isPartWay: boolean }) {
   )
 }
 
-type ExerciseProps = { reading: Reading; isTool?: boolean }
+type ExerciseProps = { reading: Reading; toolStyle?: string }
 
-type ExerciseLinkProps = { to: string; state?: unknown; Icon: LucideIcon; isTool?: boolean; children: string }
+type ExerciseLinkProps = { to: string; state?: unknown; Icon: LucideIcon; toolStyle?: string; children: string }
 
-function ExerciseLink({ to, state, Icon, isTool = false, children }: ExerciseLinkProps) {
+function ExerciseLink({ to, state, Icon, toolStyle, children }: ExerciseLinkProps) {
   return (
     <Link
       to={to}
       state={state}
-      className={isTool ? toolClass : '-mr-px -mb-px flex min-h-18 flex-col justify-between gap-2 border px-3 py-2.5 leading-snug outline-none last:odd:col-span-2 hover:z-10 hover:border-foreground focus-visible:z-20 focus-visible:ring-[3px] focus-visible:ring-ring/50'}
+      className={toolStyle ?? '-mr-px -mb-px flex min-h-18 flex-col justify-between gap-2 border px-3 py-2.5 leading-snug outline-none last:odd:col-span-2 hover:z-10 hover:border-foreground focus-visible:z-20 focus-visible:ring-[3px] focus-visible:ring-ring/50'}
     >
       <Icon aria-hidden className="size-5" />
       {children}
@@ -411,14 +433,14 @@ function QuestionsLink({ reading: { id, questions = [] } }: ExerciseProps) {
   )
 }
 
-function GapsLink({ reading: { id, finished, gaps = [] }, isTool }: ExerciseProps) {
+function GapsLink({ reading: { id, finished, gaps = [] }, toolStyle }: ExerciseProps) {
   if (gaps.length === 0) return null
   const attempt = keptGaps(id, gaps)
   const left = attempt ? emptyPlaces(attempt.answers).length : gaps.length
   const started = left > 0 ? `接著做段落填空，還剩 ${left} 格` : '接著做段落填空'
   const label = attempt?.checked ? '看段落填空的結果' : left < gaps.length ? started : finished ? '做段落填空' : '先不看，做段落填空'
   return (
-    <ExerciseLink to={`${readingPath(id)}/gaps`} Icon={TextCursorInput} isTool={isTool}>
+    <ExerciseLink to={`${readingPath(id)}/gaps`} Icon={TextCursorInput} toolStyle={toolStyle}>
       {label}
     </ExerciseLink>
   )

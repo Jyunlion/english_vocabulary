@@ -234,6 +234,25 @@ test('a text that was never opened can be read after reopening without a connect
   await expect(page.getByText('雨傘', { exact: true }).first()).toBeVisible()
 })
 
+async function expectLookupBesideText(page: Page, headword: string) {
+  const phone = page.viewportSize()!
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const tapped = page.getByRole('button', { name: headword, exact: true }).first()
+  await tapped.scrollIntoViewIfNeeded()
+  const before = await tapped.boundingBox()
+  await tapped.click()
+  const lookup = page.getByRole('region', { name: `查「${headword}」` })
+  await expect(lookup.locator('details[open]')).toBeVisible()
+  const [after, beside] = await Promise.all([tapped.boundingBox(), lookup.boundingBox()])
+  expect(after).toEqual(before)
+  expect(beside!.x).toBeGreaterThan(before!.x + before!.width)
+  expect(beside!.y).toBeLessThan(400)
+  await page.keyboard.press('Escape')
+  await expect(lookup).toBeHidden()
+  await page.setViewportSize(phone)
+  await expect.poll(() => page.evaluate(() => Boolean(history.state?.isPanel))).toBe(false)
+}
+
 test('an own article marks words from the book and can be deleted', async ({ page }) => {
   await page.getByRole('link', { name: '全書' }).click()
   await page.getByRole('link', { name: '貼上自己找的英文文章' }).click()
@@ -246,6 +265,7 @@ test('an own article marks words from the book and can be deleted', async ({ pag
   await page.getByRole('region', { name: '查「sampleb」' }).locator('summary').click()
   await page.getByRole('button', { name: '關閉' }).click()
   await expect.poll(() => page.evaluate(() => Boolean(history.state?.isPanel))).toBe(false)
+  await expectLookupBesideText(page, 'sampleb')
   await page.getByRole('button', { name: '讀完了' }).click()
   await page.getByRole('link', { name: '做文意選填' }).click()
   await page.getByRole('button', { name: /^第 1 格/ }).click()

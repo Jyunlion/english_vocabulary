@@ -125,15 +125,15 @@ function Gate() {
         <Route path="/affixes" element={<AffixesPage />} />
         <Route path="/learned" element={<LearnedPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
+        <Route path="/readings/:readingId" element={<ReadingPage />} />
+        <Route path="/guides/:guideId" element={<GuidePage />} />
+        <Route path="/sentences" element={<KeptSentencesPage />} />
+        <Route path="/articles/new" element={<NewArticlePage />} />
+        <Route path="/readings/:readingId/edit" element={<EditArticlePage />} />
+        <Route path="/import" element={<ImportPage />} />
         <Route element={<NarrowColumn />}>
           <Route path="/book/known" element={<KnownWordsPage />} />
           <Route path="/book/postponed" element={<PostponedWordsPage />} />
-          <Route path="/guides/:guideId" element={<GuidePage />} />
-          <Route path="/sentences" element={<KeptSentencesPage />} />
-          <Route path="/articles/new" element={<NewArticlePage />} />
-          <Route path="/readings/:readingId/edit" element={<EditArticlePage />} />
-          <Route path="/readings/:readingId" element={<ReadingPage />} />
-          <Route path="/import" element={<ImportPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

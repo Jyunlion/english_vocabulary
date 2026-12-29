@@ -32,13 +32,13 @@ export function KeptSentencesPage() {
                   autoCapitalize="none"
                   autoComplete="off"
                   spellCheck={false}
-                  className="mb-4 h-12 text-base md:text-base"
+                  className="mb-4 h-12 text-base md:text-base lg:max-w-[39.5rem]"
                   value={text}
                   onChange={(event) => setText(event.target.value)}
                 />
               )}
               {isSearching && shown.length === 0 && <p role="status">沒有找到「{text.trim()}」。</p>}
-              {shown.length > 0 && <KeptSentenceList sentences={shown} />}
+              {shown.length > 0 && <KeptSentenceList sentences={shown} isSplit />}
             </>
           )
         }}

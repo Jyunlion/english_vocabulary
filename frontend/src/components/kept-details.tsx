@@ -1,14 +1,16 @@
-import { useState, type ComponentProps, type ReactNode } from 'react'
+import { use, useState, type ComponentProps, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
+import { StartsOpenContext } from '@/lib/starts-open'
 
 const opened = new Map<string, boolean>()
 
 type Props = Omit<ComponentProps<'details'>, 'open' | 'onToggle'> & { name: string; startsOpen?: boolean; summary: ReactNode }
 
-export function KeptDetails({ name, startsOpen = false, summary, children, ...props }: Props) {
+export function KeptDetails({ name, startsOpen, summary, children, ...props }: Props) {
   const { key } = useLocation()
-  const place = `${key} ${name}`
-  const isOpen = opened.get(place) ?? startsOpen
+  const opensHere = use(StartsOpenContext)
+  const place = `${key} ${name}${opensHere ? ' opened' : ''}`
+  const isOpen = opened.get(place) ?? startsOpen ?? opensHere
   const [hasOpened, setHasOpened] = useState(isOpen)
 
   function rememberToggle(open: boolean) {
@@ -19,7 +21,7 @@ export function KeptDetails({ name, startsOpen = false, summary, children, ...pr
   return (
     <details {...props} open={isOpen} onToggle={(event) => rememberToggle(event.currentTarget.open)}>
       {summary}
-      {(hasOpened || isOpen) && children}
+      {(hasOpened || isOpen) && <StartsOpenContext value={false}>{children}</StartsOpenContext>}
     </details>
   )
 }
