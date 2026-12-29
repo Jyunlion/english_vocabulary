@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { ChevronDown } from 'lucide-react'
-import { Link } from 'react-router'
+import { ChevronDown, DatabaseBackup, LogOut, MonitorSmartphone } from 'lucide-react'
 import { AutoPlayToggle } from '@/components/auto-play-toggle'
 import { ReviewStyleSelect } from '@/components/review-style-select'
+import { RowLink } from '@/components/row-link'
 import { TextSizeSelect } from '@/components/text-size-select'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
@@ -36,18 +36,20 @@ export function Preferences({ onSignedOut }: { onSignedOut: () => void }) {
           <ReviewStyleSelect />
         </div>
         <HomeScreenSteps />
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="-ml-4 flex flex-wrap sm:ml-0">
-            <Button asChild variant="ghost" className="h-11 text-base">
-              <Link to="/import">匯入與備份</Link>
-            </Button>
-            <Button variant="ghost" className="h-11 text-base" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
-              登出
-            </Button>
-            <Button variant="ghost" className="h-11 text-base" aria-expanded={askingOthers} onClick={() => setAskingOthers(true)}>
-              登出其他裝置
-            </Button>
-          </div>
+        <div className="border-t">
+          <RowLink to="/import" Icon={DatabaseBackup}>
+            匯入與備份
+          </RowLink>
+        </div>
+        <div className="mt-3 -ml-4 flex flex-wrap">
+          <Button variant="ghost" className="h-11 text-base" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
+            <LogOut aria-hidden className="size-5" />
+            登出
+          </Button>
+          <Button variant="ghost" className="h-11 text-base" aria-expanded={askingOthers} onClick={() => setAskingOthers(true)}>
+            <MonitorSmartphone aria-hidden className="size-5" />
+            登出其他裝置
+          </Button>
         </div>
         {askingOthers && (
           <div className="mt-3">

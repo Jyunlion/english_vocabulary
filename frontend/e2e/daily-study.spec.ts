@@ -46,7 +46,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await page.getByLabel('單字檔和音檔').setInputFiles(files)
   await page.getByRole('link', { name: '看今天要學什麼' }).click()
   await page.getByText('調整每天的份').click()
-  await page.getByLabel('每天新單字').selectOption('5')
+  await page.getByRole('radio', { name: /^每天新單字 5 個/ }).click()
   await expect(page.getByRole('heading', { name: '學 5 個新單字' })).toBeVisible()
   await expectAccessible(page)
 
@@ -186,7 +186,7 @@ test.describe('without a service worker', () => {
 
   test('the next morning starts without a connection', async ({ page }) => {
     await page.getByText('調整每天的份').click()
-    await page.getByLabel('每天新單字').selectOption('5')
+    await page.getByRole('radio', { name: /^每天新單字 5 個/ }).click()
     await expect.poll(() => page.evaluate(() => localStorage.getItem('tomorrow-round'))).toContain('samplef')
     await page.route('**/api/**', (route) => route.abort())
     await page.clock.setSystemTime(Date.now() + oneDayMs)
