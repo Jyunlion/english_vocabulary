@@ -385,6 +385,13 @@ test('every kind of work for the day gets its own column', async () => {
   expect([...columns].map(({ textContent }) => textContent)).toEqual(['33複習', '8新單字', '2再想一次'])
 })
 
+test('a half finished round says how much of today is already done', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, introducedToday: 3, reviewedToday: 8, knownToday: 0, reviewsInRound: 32, newInRound: 8 } }]
+  open('/')
+  expect(await screen.findByText('做完 11 個')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /繼續/ })).toBeInTheDocument()
+})
+
 test('the first day shows no empty record of attendance', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 0, activeDayCount: 0, streak: 0 } }]
   open('/')
