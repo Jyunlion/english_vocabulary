@@ -237,6 +237,7 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
       )}
       {!current && (
         <PracticeFinished
+          chosen={chosen}
           total={total}
           missed={words.filter(({ id }) => practice.missed.includes(id))}
           noteOf={(word) => <UseNote word={word} use={usedClue(word, practice)} isRetest={clue === 'missed-use'} />}

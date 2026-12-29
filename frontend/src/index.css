@@ -196,8 +196,8 @@
   animation-duration: 220ms;
 }
 
-.finish-count {
-  animation: count-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+.finish-tick {
+  animation: tick-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 .delayed {
@@ -216,7 +216,7 @@
   }
 }
 
-@keyframes count-in {
+@keyframes tick-in {
   from {
     opacity: 0;
     transform: scale(0.4);

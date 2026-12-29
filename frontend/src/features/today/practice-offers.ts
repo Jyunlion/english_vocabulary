@@ -29,6 +29,7 @@ export type Offer = { name: string; lead: string; action: string; to: string }
 const storageKey = 'passed-offers'
 const passListeners = new Set<() => void>()
 const episodeOffer = 'episode'
+const readingOffers = [episodeOffer, 'work-reading']
 const fewestForUses = 30
 const fewestBeyond = 3
 const playlistPath = listeningPath('recent')
@@ -178,6 +179,10 @@ export function useIsEpisodeOffered(summary: Summary) {
   const offers = usePracticeOffers(summary)
   const passed = usePassedOffers()
   return firstNotPassed(offers ?? [], passed)?.name === episodeOffer
+}
+
+export function isReadingOffer(name: string) {
+  return readingOffers.includes(name)
 }
 
 export function firstNotPassed(offers: Offer[], passed: string[]) {
