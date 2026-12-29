@@ -38,7 +38,7 @@ export function forgottenLatelyTotal({ forgottenLately = [], forgottenLatelyCoun
 
 export function practiceForgottenLately(learned: Pick<Learned, 'forgottenLately' | 'forgottenLatelyCount'>) {
   const { length } = learned.forgottenLately
-  return forgottenLatelyTotal(learned) > length ? `先練最常忘的 ${length} 個` : `練習這 ${length} 個`
+  return forgottenLatelyTotal(learned) > length ? `練習最常忘的 ${length} 個` : `練習這 ${length} 個`
 }
 
 export function chosenWords({ days, oftenForgotten, forgottenLately, lookalikes, nearSynonyms, patterns, collocations, wordForms, firmWords }: Learned, chosen: string): StudiedWord[] {
