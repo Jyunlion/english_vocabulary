@@ -86,8 +86,8 @@ test('the end of a round tells how many words missed last time came back', () =>
 })
 
 test('words missed today are told apart by whether they came back', () => {
-  expect(describeMissed({ ...base, recoveredToday: 3 })).toBe('忘了又想起 3 個')
-  expect(describeMissed({ ...base, recoveredToday: 3, stillOutToday: 2 })).toBe('忘了又想起 3 個，2 個明天先問')
+  expect(describeMissed({ ...base, recoveredToday: 3 })).toBe('多問幾次才想起 3 個')
+  expect(describeMissed({ ...base, recoveredToday: 3, stillOutToday: 2 })).toBe('多問幾次才想起 3 個，2 個明天先問')
   expect(describeMissed({ ...base, stillOutToday: 2 })).toBe('2 個明天先問')
   expect(describeMissed(base)).toBeNull()
 })

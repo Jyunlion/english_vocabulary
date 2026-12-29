@@ -144,6 +144,10 @@ test('extra words left for later do not undo a finished day', async () => {
   open('/')
   expect(await screen.findByRole('heading', { name: '今天的份做完了' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: '學加的 5 個新單字' })).toBeInTheDocument()
+  replies['DELETE /api/extra-words'] = [{ status: 204 }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 0, introducedToday: 10, reviewedToday: 10 } }]
+  await userEvent.click(screen.getByRole('button', { name: '今天不加了' }))
+  expect(await screen.findByRole('button', { name: '再學 5 個新單字' })).toBeInTheDocument()
 })
 
 test('extra words left halfway do not undo a finished day either', async () => {

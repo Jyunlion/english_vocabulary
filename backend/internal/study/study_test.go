@@ -435,6 +435,39 @@ func TestWordsNotYetRecalledTakeThePlaceOfNewWordsTheNextDay(t *testing.T) {
 	}
 }
 
+func TestExtraWordsCanBeDropped(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 40)
+	learnAll := func() {
+		for _, item := range f.queue() {
+			f.introduce(item.Word.ID)
+			f.review(item.Word.ID, study.Recalled)
+		}
+	}
+	addExtra := func() {
+		if err := f.service.AddExtraWords(ctx, 5); err != nil {
+			t.Fatal(err)
+		}
+	}
+	learnAll()
+	addExtra()
+	learnAll()
+	addExtra()
+	if got := f.summary(); got.NewInRound != 5 || !got.ExtraRound {
+		t.Fatalf("got %+v", got)
+	}
+	if err := f.service.DropExtraWords(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.summary(); got.NewInRound != 0 || got.ExtraRound || got.IntroducedToday != 15 {
+		t.Fatalf("got %+v", got)
+	}
+	addExtra()
+	if got := f.summary(); got.NewInRound != 5 {
+		t.Fatalf("got %+v", got)
+	}
+}
+
 func TestExtraWordsLeftHalfwayStayAnExtraRound(t *testing.T) {
 	f := newFixture(t, 30)
 	for _, item := range f.queue() {

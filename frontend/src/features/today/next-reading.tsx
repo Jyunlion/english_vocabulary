@@ -86,7 +86,7 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
       </div>
     )
   }
-  if (!next) {
+  if (!next || (isEpisodeOffered && !started)) {
     return (
       <div className="space-y-2">
         {practices}

@@ -75,6 +75,7 @@ func NewRouter(options Options) http.Handler {
 	private.HandleFunc("GET /api/sections/{id}", studies.section)
 	private.HandleFunc("PUT /api/settings", studies.updateSettings)
 	private.HandleFunc("POST /api/extra-words", studies.addExtraWords)
+	private.HandleFunc("DELETE /api/extra-words", studies.dropExtraWords)
 	private.HandleFunc("POST /api/reviews/tomorrow", studies.reviewByTomorrow)
 	private.HandleFunc("GET /api/reminder.ics", studies.reminder)
 	private.HandleFunc("GET /api/backup", studies.backup)

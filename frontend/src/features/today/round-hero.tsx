@@ -16,7 +16,7 @@ export function RoundHero({ reviews, newWords, toRecall = 0, steps, done = 0, op
         <span aria-hidden className="flex flex-wrap items-end gap-x-7 gap-y-2">
           {reviews > 0 && <Amount count={reviews} name="複習" />}
           {newWords > 0 && <Amount count={newWords} name="新單字" />}
-          {toRecall > 0 && <Amount count={toRecall} name="再回想" />}
+          {toRecall > 0 && <Amount count={toRecall} name="再想一次" />}
         </span>
       </h1>
       {done > 0 && <progress aria-hidden className="book-progress mt-5" max={done + steps} value={done} />}

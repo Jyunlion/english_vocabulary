@@ -69,6 +69,10 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expectAccessible(page)
 
   await page.getByRole('link', { name: '回到今天' }).click()
+  await expect(page.getByRole('link', { name: '讀第 1 集' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Five Samples/ })).toBeHidden()
+  await page.getByRole('link', { name: '全書' }).click()
+  await page.getByText('延伸短文').click()
   await page.getByRole('link', { name: /Five Samples/ }).click()
   await expect(page.getByRole('button', { name: 'samplea' })).toBeVisible()
   await page.waitForLoadState('networkidle')
@@ -103,9 +107,8 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expectAccessible(page)
   await page.getByRole('link', { name: '回到短文' }).click()
   await context.setOffline(false)
-  await page.getByRole('link', { name: '回今天' }).click()
+  await page.getByRole('link', { name: '今天', exact: true }).first().click()
   await expect(page.getByRole('heading', { name: '今天的份做完了' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Five Samples/ })).toBeHidden()
 
   await page.getByRole('link', { name: '讀第 1 集' }).click()
   await page.getByRole('button', { name: '讀完了' }).click()

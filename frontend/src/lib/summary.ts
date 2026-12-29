@@ -139,7 +139,7 @@ export function describeRecalledAgain({ recalledAgain }: Summary) {
 }
 
 export function describeMissed({ recoveredToday = 0, stillOutToday = 0 }: Summary) {
-  const missed = [recoveredToday > 0 && `忘了又想起 ${recoveredToday} 個`, stillOutToday > 0 && `${stillOutToday} 個明天先問`].filter(Boolean)
+  const missed = [recoveredToday > 0 && `多問幾次才想起 ${recoveredToday} 個`, stillOutToday > 0 && `${stillOutToday} 個明天先問`].filter(Boolean)
   return missed.length > 0 ? missed.join('，') : null
 }
 

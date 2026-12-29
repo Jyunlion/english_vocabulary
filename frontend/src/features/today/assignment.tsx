@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { BookOpen } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { DoneTitle } from '@/components/done-title'
-import { ExtraWordsButton } from '@/components/extra-words-button'
+import { DropExtraWordsButton, ExtraWordsButton } from '@/components/extra-words-button'
 import { IconLine } from '@/components/icon-line'
 import { Button } from '@/components/ui/button'
 import { describeDayStart } from '@/lib/kept-today'
@@ -56,8 +56,9 @@ export function Assignment({ summary }: { summary: Summary }) {
     return (
       <FinishedRound title="今天的份做完了">
         {hasSeen && <p>多做的還剩 {total} 個，不做的之後會再問。</p>}
-        <div className="pt-4">
+        <div className="flex flex-col items-start gap-2 pt-4 sm:flex-row sm:items-center">
           <ToStudy>{hasSeen ? '接著學' : `學加的 ${summary.newInRound} 個新單字`}</ToStudy>
+          {!hasSeen && <DropExtraWordsButton />}
         </div>
       </FinishedRound>
     )
@@ -109,7 +110,7 @@ export function FinishedRound({ title, pages, children }: { title: string; pages
 export function PagesInBook({ pages = [] }: { pages?: number[] }) {
   if (pages.length === 0) return null
   return (
-    <IconLine Icon={BookOpen}>新單字在書本{describePages(pages)}</IconLine>
+    <IconLine Icon={BookOpen}>新單字在書本<span className="inline-block">{describePages(pages)}</span></IconLine>
   )
 }
 

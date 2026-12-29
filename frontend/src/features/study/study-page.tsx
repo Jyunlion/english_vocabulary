@@ -46,6 +46,7 @@ import {
   type Rating,
   type Session,
   type Step,
+  hasFinishedAWord,
   wordsPending,
 } from './session'
 import { postponementPath } from '@/features/book/api'
@@ -195,7 +196,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
         label="這一輪的進度"
         done={progress(session)}
         total={1}
-        remaining={current ? `還剩 ${wordsPending(session)} 個` : null}
+        remaining={current && hasFinishedAWord(session) ? `還剩 ${wordsPending(session)} 個` : null}
         undoLabel={lastStep?.reviewPath === null && !lastStep.isPostponed ? '上一個' : '復原'}
         onUndo={lastStep ? () => undo(lastStep) : null}
       />

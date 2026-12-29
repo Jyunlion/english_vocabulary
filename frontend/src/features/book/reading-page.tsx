@@ -539,7 +539,7 @@ function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, gloss
               {isReadAloud ? <Square className="size-5" fill="currentColor" /> : <Volume2 className="size-5" />}
             </Button>
           )}
-          <Button variant="ghost" size="icon" className="size-11 rounded-full" aria-label="留下句子" title="留下句子" aria-expanded={isKeeping} onClick={() => setIsKeeping(!isKeeping)}>
+          <Button variant={isKeeping ? 'secondary' : 'ghost'} size="icon" className="size-11 rounded-full" aria-label="留下句子" title="留下句子" aria-expanded={isKeeping} onClick={() => setIsKeeping(!isKeeping)}>
             <Bookmark className="size-5" fill={hasKept ? 'currentColor' : 'none'} />
           </Button>
           </div>
