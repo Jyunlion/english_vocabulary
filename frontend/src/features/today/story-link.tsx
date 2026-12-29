@@ -1,18 +1,23 @@
 import { useId, type ReactNode } from 'react'
+import { BookOpenText } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { fromToday, useReadings, type ReadingTitle } from '@/features/book/api'
 import { startedReading } from '@/features/book/reading-place'
 import { detailsOf } from '@/features/book/reading-record'
-import { episodeOf, exercisesIn, forgottenIn, isEpisode, type MissedPassage } from '@/features/book/stories'
+import { episodeOf, exercisesIn, forgottenIn, isEpisode, serialTitle, type MissedPassage } from '@/features/book/stories'
 import { isAnswering } from '@/features/learned/kept-questions'
 
-type InvitationProps = { title: string; to: string; state: unknown; action: string; other?: ReactNode; children: ReactNode }
+type InvitationProps = { kind: string; title: string; to: string; state: unknown; action: string; other?: ReactNode; children: ReactNode }
 
-function Invitation({ title, to, state, action, other, children }: InvitationProps) {
+function Invitation({ kind, title, to, state, action, other, children }: InvitationProps) {
   const id = useId()
   return (
     <section className="relative -mx-2 px-2 hover:bg-muted">
+      <p className="mb-1 flex items-center gap-2 text-muted-foreground">
+        <BookOpenText aria-hidden className="size-5 shrink-0" />
+        {kind}
+      </p>
       <h2 id={`${id}-title`} lang="en" className="text-2xl lg:text-3xl leading-tight font-bold text-balance">
         {title}
       </h2>
@@ -35,6 +40,7 @@ export function StoryLink({ story, resumes, other }: { story: ReadingTitle; resu
   const details = detailsOf(story, exercisesIn(story))
   return (
     <Invitation
+      kind={isEpisode(story) ? serialTitle : '短文'}
       title={story.title}
       to={`/readings/${story.id}`}
       state={{ ...fromToday, resumes }}
@@ -51,7 +57,7 @@ export function StoryLink({ story, resumes, other }: { story: ReadingTitle; resu
 
 export function PassageLink({ passage: { id, title, kind, missed, unit, path }, other }: { passage: MissedPassage; other?: ReactNode }) {
   return (
-    <Invitation title={title} to={`/readings/${id}/${path}`} state={fromToday} action="再做一次" other={other}>
+    <Invitation kind="短文" title={title} to={`/readings/${id}/${path}`} state={fromToday} action="再做一次" other={other}>
       {kind}上次錯了 {missed} {unit}
     </Invitation>
   )

@@ -14,7 +14,7 @@ const storageKey = 'exam'
 
 export type Question = { wordId: number; headword: string; meaning: string; sentence: NonNullable<Word['newSentence']> | null; options: Option[] }
 export type Exam = { id: string; questions: Question[]; answers: (string | null)[]; position: number; hasSeenAll: boolean; submitted: boolean; scheduled: boolean; learnedCount?: number }
-export type ExamResult = { id: string; date: string; correct: number; total: number }
+export type ExamResult = { id: string; date: string; submittedAt?: string; correct: number; total: number }
 
 export function keptExam() {
   return kept<Exam>(storageKey)

@@ -208,6 +208,10 @@ test('the calendar tells what was learned on a day', async () => {
   expect(screen.getByRole('status')).toHaveTextContent('2 月來了 1 天，學了 4 個新單字，另外挑出早就會的 3 個。')
   expect(screen.getByRole('button', { name: '上個月' })).toBeDisabled()
   expect(screen.getByRole('link', { name: /re-.*新學 9 個/ })).toHaveAttribute('href', '/book/3')
+  replies['GET /api/words?q=refillable'] = [{ status: 200, body: { words: [], similar: false } }]
+  await userEvent.click(screen.getByRole('button', { name: 'refillable' }))
+  expect(await screen.findByRole('region', { name: '查「refillable」' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '關閉' }))
   await userEvent.click(screen.getByRole('link', { name: '練習這 1 個' }))
   expect(await screen.findByRole('link', { name: '離開，進度已保留' })).toHaveAttribute('href', '/calendar')
 })
@@ -221,13 +225,29 @@ test('the calendar opens at the last month with records, so the first of a month
   expect(screen.getByRole('status')).toHaveTextContent('這個月還沒有紀錄。')
 })
 
-test('a phone is told how to keep the site on its home screen until that is turned down', async () => {
+function onPhone() {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)', addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+}
+
+test('after the first days, the home screen and the backup wait inside the settings', async () => {
+  onPhone()
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, activeDayCount: 90, backupOverdue: true } }]
+  open('/')
+  const settings = (await screen.findByRole('heading', { name: '字的大小與設定' })).closest('details')!
+  expect(within(settings).getByText('放到手機主畫面')).toBeInTheDocument()
+  expect(within(settings).getByRole('link', { name: /匯入與備份.*自己留一份學習進度/ })).toHaveAttribute('href', '/import')
+  expect(screen.getAllByText(/放到手機主畫面|自己留一份學習進度|每天提醒$/)).toHaveLength(3)
+})
+
+test('a phone is told how to keep the site on its home screen until that is turned down', async () => {
+  onPhone()
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, activeDayCount: 2 } }]
   open('/')
   expect(await screen.findByRole('heading', { name: '放到手機主畫面' })).toBeInTheDocument()
+  expect(screen.getAllByText('放到手機主畫面')).toHaveLength(1)
   await userEvent.click(screen.getByRole('button', { name: '不用放到主畫面' }))
   expect(screen.queryByRole('heading', { name: '放到手機主畫面' })).not.toBeInTheDocument()
-  expect(screen.getByText('怎麼放到手機主畫面')).toBeInTheDocument()
+  expect(screen.getByText('放到手機主畫面')).toBeInTheDocument()
 })
 
 test('finishing the whole book is told on the start page', async () => {
@@ -364,18 +384,6 @@ test('fewer new words than chosen are explained after some were learned', async 
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, toRecall: 0, newInRound: 4, newGoal: 14, newPerDay: 15, introducedToday: 10, knownToday: 0, reviewedToday: 50, extraRound: false, roundFinished: false } }]
   open('/')
   expect(await screen.findByText('複習比較多，新單字從 15 個減為 14 個。')).toBeInTheDocument()
-})
-
-test('the daily reminder is offered until one is set', async () => {
-  const { unmount } = open('/')
-  await userEvent.click(await screen.findByRole('button', { name: '每天提醒我' }))
-  expect(screen.getByLabelText('提醒我')).toHaveFocus()
-  expect(screen.getByLabelText('提醒我').closest('details')).toHaveAttribute('open')
-  await userEvent.click(screen.getByRole('link', { name: '加進行事曆' }))
-  unmount()
-  open('/')
-  await screen.findByRole('heading', { name: '字的大小與設定' })
-  expect(screen.queryByRole('button', { name: '每天提醒我' })).not.toBeInTheDocument()
 })
 
 test('every kind of work for the day gets its own column', async () => {

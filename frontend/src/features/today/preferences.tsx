@@ -9,12 +9,14 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { forgetDeviceBackup } from '@/lib/device-backup'
 import { cn } from '@/lib/utils'
-import { DailyReminder, preferencesId } from './daily-reminder'
-import { HomeScreenSteps } from './home-screen-hint'
+import { DailyReminder } from './daily-reminder'
+import { HomeScreenSetting } from './home-screen-hint'
 import { settingRow } from './setting-row'
 import { TileFold } from './tiles'
 
-export function Preferences({ onSignedOut }: { onSignedOut: () => void }) {
+type PreferencesProps = { isBackupOverdue: boolean; isHomeScreenHinted: boolean; onSignedOut: () => void }
+
+export function Preferences({ isBackupOverdue, isHomeScreenHinted, onSignedOut }: PreferencesProps) {
   const signOut = useMutation({
     mutationFn: () => api('/session', 'DELETE'),
     onSuccess: () => {
@@ -26,14 +28,14 @@ export function Preferences({ onSignedOut }: { onSignedOut: () => void }) {
   const signOutOthers = useMutation({ mutationFn: () => api('/sessions/others', 'DELETE'), onSettled: () => setAskingOthers(false) })
   const error = signOut.error ?? signOutOthers.error
   return (
-    <TileFold id={preferencesId} Icon={Settings} title="字的大小與設定">
+    <TileFold Icon={Settings} title="字的大小與設定">
       <div className="divide-y border-y">
         <TextSizeSelect className={settingRow} />
         <AutoPlayToggle className={cn(settingRow, 'w-full flex-row-reverse flex-nowrap leading-snug')} />
         <ReviewStyleSelect className={settingRow} />
         <DailyReminder />
-        <HomeScreenSteps />
-        <RowLink to="/import" Icon={DatabaseBackup} className="border-b-0">
+        {!isHomeScreenHinted && <HomeScreenSetting />}
+        <RowLink to="/import" Icon={DatabaseBackup} note={isBackupOverdue && '自己留一份學習進度'} className="border-b-0">
           匯入與備份
         </RowLink>
       </div>

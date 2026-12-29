@@ -99,6 +99,17 @@ test('an exam that cannot be sent still shows its result and is kept for later',
   expect(localStorage.getItem('unsaved-study')).toContain('/exam-results/')
 })
 
+test('two exams on one day are told apart by their time', async () => {
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords, readings: [] } }]
+  const results = [{ id: 'b', date: '2026-03-01', submittedAt: '2026-03-01T06:30:00Z', correct: 18, total: 20 }, { id: 'a', date: '2026-03-01', submittedAt: '2026-03-01T01:05:00Z', correct: 12, total: 20 }, { id: 'c', date: '2026-02-20', submittedAt: '2026-02-20T01:05:00Z', correct: 9, total: 20 }]
+  replies['GET /api/exam-results'] = [{ status: 200, body: { results } }]
+  open('/exam')
+  const listed = (await screen.findAllByText(/20 題答對/)).map(({ textContent }) => textContent)
+  expect(listed[0]).toMatch(/^2026 年 3 月 1 日（日） \d\d:30，20 題答對 18 題$/)
+  expect(listed[1]).toMatch(/^2026 年 3 月 1 日（日） \d\d:05，20 題答對 12 題$/)
+  expect(listed[2]).toBe('2026 年 2 月 20 日（五），20 題答對 9 題')
+})
+
 test('an exam is not offered before twenty words are learned', async () => {
   replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords.map((item, index) => ({ ...item, status: index < 19 ? 'learning' : 'new' })), readings: [] } }]
   open('/exam')

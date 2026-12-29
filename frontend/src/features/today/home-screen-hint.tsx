@@ -1,8 +1,8 @@
-import { Ellipsis, EllipsisVertical, Share, SquarePlus, X, type LucideIcon } from 'lucide-react'
-import { FoldSummary } from '@/components/fold-summary'
-import { Button } from '@/components/ui/button'
+import { Ellipsis, EllipsisVertical, Share, SquarePlus, type LucideIcon } from 'lucide-react'
 import { dismissHomeScreenHint, isApplePhone, useHomeScreenHint } from '@/lib/home-screen'
-import { DismissButton, TileButton, TileFold } from './tiles'
+import { cn } from '@/lib/utils'
+import { NoteLine } from './note-line'
+import { SettingFold, settingRow } from './setting-row'
 
 const appleSteps: Step[] = [
   { Icon: Ellipsis, name: '先按「⋯」，沒有就跳過' },
@@ -31,42 +31,30 @@ function Steps() {
 }
 
 export function HomeScreenHint() {
-  const { isWanted, prompt } = useHomeScreenHint()
-  if (!isWanted) return null
-  if (prompt) {
-    return (
-      <TileButton
-        Icon={SquarePlus}
-        onClick={() => void prompt.prompt().then(dismissHomeScreenHint)}
-        dismiss={
-          <Button variant="ghost" className="absolute inset-y-0 right-0 h-auto w-11" aria-label="不用放到主畫面" onClick={dismissHomeScreenHint}>
-            <X aria-hidden className="size-5" />
-          </Button>
-        }
-      >
-        加到手機主畫面
-      </TileButton>
-    )
-  }
+  const { prompt } = useHomeScreenHint()
+  const line = { Icon: SquarePlus, dismissLabel: '不用放到主畫面', onDismiss: dismissHomeScreenHint }
+  if (prompt) return <NoteLine {...line} title="加到手機主畫面" onClick={() => void prompt.prompt().then(dismissHomeScreenHint)} />
   return (
-    <TileFold Icon={SquarePlus} title="放到手機主畫面">
+    <NoteLine {...line} title="放到手機主畫面">
       <Steps />
-      <DismissButton onClick={dismissHomeScreenHint}>不用放到主畫面</DismissButton>
-    </TileFold>
+    </NoteLine>
   )
 }
 
-export function HomeScreenSteps() {
-  const { isTurnedDown } = useHomeScreenHint()
-  if (!isTurnedDown) return null
+export function HomeScreenSetting() {
+  const { isWanted, isTurnedDown, prompt } = useHomeScreenHint()
+  if (!isWanted && !isTurnedDown) return null
+  if (prompt) {
+    return (
+      <button type="button" className={cn(settingRow, 'w-full text-left outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50')} onClick={() => void prompt.prompt()}>
+        加到手機主畫面
+        <SquarePlus aria-hidden className="size-5" />
+      </button>
+    )
+  }
   return (
-    <details>
-      <FoldSummary className="min-h-14">
-        怎麼放到手機主畫面
-      </FoldSummary>
-      <div className="pt-1 pb-4">
-        <Steps />
-      </div>
-    </details>
+    <SettingFold title="放到手機主畫面" value="">
+      <Steps />
+    </SettingFold>
   )
 }
