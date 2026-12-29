@@ -1,6 +1,6 @@
 # 自主開發紀錄
 
-- 狀態：已結束（第七次，2026-12-29 08:35 到 13:37，擁有者說「這批做完，先停止自主開發」）；PR 332 之後的都在 develop，還沒上線。正式站是第六次為止的功能（[PR 331](https://github.com/Jyunlion/english_vocabulary/pull/331)）
+- 狀態：已結束（第七次，2026-12-29 08:35 到 13:37，擁有者說「這批做完，先停止自主開發」）；功能都已上線（2026-12-29，[PR 370](https://github.com/Jyunlion/english_vocabulary/pull/370)）
 - 優先方向：
   - 每天用手機打開（擁有者 2026-12-22 提出）。
   - 畫面「用視覺層次和 signifier 引導，不要加過多說明文字」，也寫進畫面開發規則（擁有者 2026-12-29 提出，這次的主軸）。
@@ -138,7 +138,7 @@
 | 2026-12-25 | 第四次自主開發：#402 到 #490，PR 194 到 224 | 第 51 到 72 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
 | 2026-12-26 | 第五次自主開發：#491 到 #584，PR 225 到 276 | 第 73 到 105 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
 | 2026-12-28 到 12-29 | 第六次自主開發：#585 到 #694，PR 283 到 327 | 第 106 到 150 批，2026-12-29 上線（[PR 331](https://github.com/Jyunlion/english_vocabulary/pull/331)）；[每個 PR 的內容](https://github.com/Jyunlion/english_vocabulary/blob/bf96734/docs/autopilot.md#批次紀錄) |
-| 2026-12-29 | 第七次自主開發：#695 到 #736，PR 333 到 369 | 第 151 到 184 批，已合併進 develop，還沒上線 |
+| 2026-12-29 | 第七次自主開發：#695 到 #736，PR 333 到 369 | 第 151 到 184 批，2026-12-29 上線（[PR 370](https://github.com/Jyunlion/english_vocabulary/pull/370)） |
 
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
@@ -149,7 +149,7 @@
 - 無
 
 ## 執行摘要
-第七次的主軸是「用視覺層次和 signifier 引導，不要加過多說明文字」，逐項和 PR 看上面的需求清單。都在 develop，還沒上線。
+第七次的主軸是「用視覺層次和 signifier 引導，不要加過多說明文字」，逐項和 PR 看上面的需求清單。都已上線（2026-12-29，[PR 370](https://github.com/Jyunlion/english_vocabulary/pull/370)）。
 
 - **規則**：寫進[設計](design.md)。去另一頁用 `>`，原地展開用 `⌄`，底線只給連結；一個畫面只有一個深色按鈕；次要的資訊與操作在電腦上移過去才出現，手機直接看得到。
 - **每天的份**：「今天」用大字、刻度和長條取代說明句；不再寫「一輪」，改成每天最多幾個、幾分鐘；加學的單字可以取消；做完後只推薦一篇連載小說。
