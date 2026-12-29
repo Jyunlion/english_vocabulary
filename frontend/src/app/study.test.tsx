@@ -1,6 +1,7 @@
-import { act, cleanup, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
+import { studyDay } from '@/lib/kept-today'
 import { promptFor } from '@/lib/review-style'
 import { section, word, summary, reviewed, replies, requests, open, pastDoubleTap, followAnimations } from './app-test-kit'
 
@@ -210,6 +211,29 @@ test('after two weeks a finished round offers another way of asking first, and t
   expect(screen.queryByRole('checkbox', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
   expect(screen.getByText('今天學了 2 個新單字，想起 4 個單字。')).toBeInTheDocument()
   expect(screen.getByText('全書還剩 8 個')).toBeInTheDocument()
+})
+
+function reopenFinishedRound(finished: Partial<typeof summary>) {
+  localStorage.setItem('study-round', JSON.stringify({ day: studyDay(), value: { pending: [], spare: [], learned: 4, recalled: 41, known: 0 } }))
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsInRound: 0, reviewsDue: 0, newInRound: 0, toRecall: 0, ...finished } }]
+  open('/study')
+}
+
+test('a finished round opens at the top with the biggest count and one main way out', async () => {
+  reopenFinishedRound({})
+  const title = await screen.findByRole('heading', { name: '今天的份做完了' })
+  expect(title).toHaveFocus()
+  expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+  expect(screen.getByText('個單字想起來了').parentElement).toHaveTextContent('41個單字想起來了')
+  expect(within(screen.getByRole('contentinfo')).getAllByRole('link').map((link) => link.textContent)).toEqual(['回到今天'])
+})
+
+test('finishing the whole book shows how many words it had', async () => {
+  reopenFinishedRound({ wordCount: 1200, learnedCount: 1200, notIntroduced: 0, finished: { date: '2026-03-10', activeDays: 40, steadyReviews: 12 } })
+  expect(await screen.findByRole('heading', { name: '整本書學完了' })).toBeInTheDocument()
+  expect(screen.getByText('個單字都學過了').parentElement).toHaveTextContent('1,200')
+  expect(screen.getByText('今天學了 4 個新單字，想起 41 個單字。')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '看記得多少' })).toHaveAttribute('href', '/calendar')
 })
 
 test('a double tap does not rate a word before its answer is seen', async () => {

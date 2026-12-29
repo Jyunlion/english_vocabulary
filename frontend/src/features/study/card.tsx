@@ -135,7 +135,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
             <>
               {mode === 'learn' && !isIntroduced && <p className="mb-3 w-fit bg-foreground px-2 py-0.5 text-sm font-bold text-background sideways:mb-1">新單字</p>}
               <WordHeading ref={heading} word={word} player={player} offersAutoPlay size={isFront ? 'front' : fillsScreen ? 'fitted' : undefined} />
-              {revealed && !hasOwnDetail && <Meaning senses={word.senses} />}
+              {revealed && !hasOwnDetail && <Meaning senses={word.senses} isLarge={fillsScreen} />}
               {revealed && word.parts && word.parts.length > 0 && (
                 <div data-opens="parts">
                   <WordParts parts={word.parts} headword={word.headword} />

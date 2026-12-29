@@ -3,9 +3,10 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { fromToday } from '@/features/book/api'
 import type { Summary } from '@/lib/summary'
+import { cn } from '@/lib/utils'
 import { afterPassingOffer, firstNotPassed, keepPassedOffers, usePassedOffers, usePracticeOffers } from './practice-offers'
 
-export function PracticeOffer({ summary }: { summary: Summary }) {
+export function PracticeOffer({ summary, isOnField = true }: { summary: Summary; isOnField?: boolean }) {
   const offers = usePracticeOffers(summary)
   const passed = usePassedOffers()
 
@@ -18,9 +19,9 @@ export function PracticeOffer({ summary }: { summary: Summary }) {
   }
 
   return (
-    <div className="mt-7 border-t border-foreground/20 pt-5">
+    <div className={cn('mt-7', isOnField && 'border-t border-foreground/20 pt-5')}>
       <h2 className="font-bold">還有時間的話</h2>
-      <Link to={offer.to} state={fromToday} className="mt-2 flex min-h-16 items-center gap-3 bg-background px-4 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <Link to={offer.to} state={fromToday} className={cn('mt-2 flex min-h-16 items-center gap-3 px-4 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50', isOnField ? 'bg-background' : 'bg-field')}>
         <span className="flex-1">
           <span className="block text-xl font-bold">{offer.action}</span>
           <span className="block text-base">{offer.lead}</span>
