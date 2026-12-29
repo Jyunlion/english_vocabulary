@@ -55,6 +55,7 @@ private/               書的內容與音檔（git 忽略）
 - 前端：`app` → `features` → `components`、`lib`。`features` 之間會共用彼此的 API hook 與小元件，主要是用到 `book` 和 `learned`；`components/word` 也用到 `book` 的 API 和 `study` 記住卡片打開的函式。新增共用的東西時優先放 `components` 或 `lib`。
 - 收合的清單用 `components/kept-details.tsx`：裡面的內容第一次打開才畫出來，離開再回來會保留開合。單字多的頁面靠這樣在慢的手機上也不卡。
 - 一頁的內容分好幾份載入時，用 `components/steady.tsx` 等會影響高低的都到齊再一起出現，最多等 1 秒。
+- 主要頁面用到的清單在 `app/main-copies.ts` 登記，打開時先放進存好的那一份（`lib/copy-first.ts`，算作過期）；練習和連續播放要等新的內容才開始。
 
 ## 資料模型
 
