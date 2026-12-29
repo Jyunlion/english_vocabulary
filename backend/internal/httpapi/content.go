@@ -3,9 +3,12 @@ package httpapi
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"regexp"
+	"slices"
 	"strconv"
 	"time"
 
@@ -15,7 +18,10 @@ import (
 const (
 	maxImportBytes  = 10 << 20
 	maxArticleBytes = 1 << 20
+	maxWordForms    = 20
 )
+
+var wordForm = regexp.MustCompile(`^[a-z]{1,40}$`)
 
 type contentHandler struct {
 	book *book.Store
@@ -145,6 +151,20 @@ func (h contentHandler) guidePage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, max-age=86400")
 	w.Header().Set("Content-Type", "image/jpeg")
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(image))
+}
+
+func (h contentHandler) paragraphsUsing(w http.ResponseWriter, r *http.Request) {
+	forms := r.URL.Query()["form"]
+	if len(forms) == 0 || len(forms) > maxWordForms || slices.ContainsFunc(forms, func(form string) bool { return !wordForm.MatchString(form) }) {
+		writeProblem(w, http.StatusUnprocessableEntity, fmt.Sprintf("要找的字要在 1 到 %d 個之間，只能用英文字母。", maxWordForms))
+		return
+	}
+	paragraphs, err := h.book.ParagraphsUsing(r.Context(), forms)
+	if err != nil {
+		writeInternalError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"paragraphs": paragraphs})
 }
 
 func (h contentHandler) glosses(w http.ResponseWriter, r *http.Request) {

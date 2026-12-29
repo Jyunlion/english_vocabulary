@@ -6,7 +6,10 @@ import { allowedTypos, typosBetween } from '@/lib/typos'
 import { copySavedOn, saveCopy, savedCopy, withFallback } from '@/lib/copies'
 import { baseForms } from '@/lib/glosses'
 import { studyDay } from '@/lib/kept-today'
+import { wholeWord } from '@/lib/word-forms'
 import { placeIn, wordsAt } from './place'
+import { isEpisode } from './stories'
+import type { UsingParagraph } from './using-sentences'
 import type { Reading, SearchResult, SearchResults, SectionDetail, SectionProgress, StudiedWord } from './api'
 
 type OfflineWord = SearchResult
@@ -149,6 +152,19 @@ function recognizableForms({ headword, related }: SearchResult) {
   const name = headword.toLowerCase()
   const terms = (related ?? []).filter(({ relation }) => relation === 'derivative').map(({ term }) => term.toLowerCase())
   return [name, ...terms.filter((term) => term.startsWith(name.slice(0, sharedOpening)))]
+}
+
+const mostUsingParagraphs = 4
+
+export function paragraphsUsing(readings: Pick<OfflineReading, 'id' | 'title' | 'translation' | 'own' | 'finished' | 'page' | 'paragraphs'>[], forms: string[]): UsingParagraph[] {
+  return readings
+    .filter((reading) => reading.finished || !isEpisode(reading))
+    .toSorted((a, b) => Number(b.own) - Number(a.own) || Number(b.finished) - Number(a.finished) || a.page - b.page || a.id - b.id)
+    .flatMap(({ id, title, paragraphs }) => {
+      const used = paragraphs.find(({ text }) => wholeWord(forms).test(text))
+      return used ? [{ readingId: id, title, text: used.text, translation: used.translation ?? '' }] : []
+    })
+    .slice(0, mostUsingParagraphs)
 }
 
 export function exampleWith({ examples }: Pick<StudiedWord, 'examples'>, typed: string) {

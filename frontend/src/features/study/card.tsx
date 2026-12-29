@@ -136,7 +136,8 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
         <section
           ref={field}
           className={cn(
-            'min-w-0 space-y-5 bg-field px-5 pt-6 pb-5 sideways:space-y-3 sideways:py-3 sm:px-8',
+            'min-w-0 bg-field px-5 sideways:space-y-3 sideways:py-3 sm:px-8',
+            fillsScreen && revealed ? 'space-y-3.5 pt-2 pb-3.5' : 'space-y-5 pt-6 pb-5',
             fillsScreen && '@container relative isolate',
             isFront && 'flex flex-1 flex-col before:flex-2 after:flex-3',
           )}
@@ -152,11 +153,10 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           {asksParts && (word.relatedTo ? <RelatedPrompt term={word.headword} origin={word.relatedTo} senses={word.senses} /> : <PartsPrompt word={word} />)}
           {!hidesHeading && (
             <>
-              {mode === 'learn' && !isIntroduced && <p className="mb-3 w-fit bg-foreground px-2 py-0.5 text-sm font-bold text-background sideways:mb-1">新單字</p>}
               <WordHeading ref={heading} word={word} player={player} offersAutoPlay size={isFront ? 'front' : fillsScreen ? 'fitted' : undefined} />
               {revealed && !hasOwnDetail && <Meaning senses={word.senses} isLarge={fillsScreen} />}
               {revealed && (hasParts || origin) && (
-                <div data-opens="parts" className="space-y-3">
+                <div data-opens="parts" className="space-y-2">
                   <WordParts parts={word.parts} headword={word.headword} />
                   {origin && <p className="text-lg leading-relaxed sideways:text-base">{origin}</p>}
                 </div>
@@ -175,7 +175,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           )}
         </section>
         {revealed && (
-          <div className={cn('min-w-0 space-y-5 px-5 pt-5 pb-2 sideways:py-4 sm:px-8', isIntroduced && isStarting && 'shows-lookups')}>
+          <div className={cn('min-w-0 space-y-3.5 px-5 pt-3.5 pb-2 sideways:py-4 sm:px-8', isIntroduced && isStarting && 'shows-lookups')}>
             {word.relatedTo ? (
               <RelatedDetail term={word.headword} origin={word.relatedTo} senses={word.senses} />
             ) : word.listedAffix ? (

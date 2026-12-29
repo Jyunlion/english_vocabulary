@@ -388,3 +388,16 @@ test('a related word can be tapped to hear it', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'refiller' }))
   expect(within(screen.getByRole('region', { name: '查「refiller」' })).getByText('補充的人')).toBeInTheDocument()
 })
+
+test('a word outside the book comes with the sentences of the stories that use it', async () => {
+  const paragraphs = [{ readingId: 3, title: 'Two Pens', text: 'It was late. Both lamps went out.', translation: '很晚了。兩盞燈都滅了。' }]
+  replies['GET /api/glosses'] = [{ status: 200, body: { glosses: { lamp: '燈' } } }]
+  replies['GET /api/words?q=lamp'] = [{ status: 200, body: { words: [], similar: false } }]
+  replies['GET /api/paragraphs?form=lamp&form=lamps&form=lamped&form=lamping'] = [{ status: 200, body: { paragraphs } }]
+  open('/book?q=lamp')
+  const sentence = within(await screen.findByRole('list', { name: '短文裡的句子' }))
+  expect(sentence.getByText('lamps')).toBeInTheDocument()
+  expect(sentence.getByText('兩盞燈都滅了。')).toBeInTheDocument()
+  expect(sentence.queryByText(/It was late/)).not.toBeInTheDocument()
+  expect(sentence.getByRole('link', { name: 'Two Pens' })).toHaveAttribute('href', '/readings/3')
+})

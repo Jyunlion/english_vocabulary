@@ -4,12 +4,12 @@ import { StartsOpenContext } from '@/lib/starts-open'
 
 const opened = new Map<string, boolean>()
 
-type Props = Omit<ComponentProps<'details'>, 'open' | 'onToggle'> & { name: string; startsOpen?: boolean; summary: ReactNode }
+type Props = Omit<ComponentProps<'details'>, 'open' | 'onToggle'> & { name: string; startsOpen?: boolean; keptFor?: string; summary: ReactNode }
 
-export function KeptDetails({ name, startsOpen, summary, children, ...props }: Props) {
+export function KeptDetails({ name, startsOpen, keptFor, summary, children, ...props }: Props) {
   const { key } = useLocation()
   const opensHere = use(StartsOpenContext)
-  const place = `${key} ${name}${opensHere ? ' opened' : ''}`
+  const place = `${keptFor ?? key} ${name}${opensHere ? ' opened' : ''}`
   const isOpen = opened.get(place) ?? startsOpen ?? opensHere
   const [hasOpened, setHasOpened] = useState(isOpen)
 

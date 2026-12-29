@@ -40,11 +40,18 @@ test('a meaning shared by several senses is said once', () => {
 test('phrases the book underlines are split from the rest of the sentence', () => {
   const pieces = splitByMarks({ text: 'Please tie the lantern to a pole.', focus: ['tie'], underlines: [{ start: 7, end: 10 }, { start: 23, end: 32 }] })
   expect(pieces).toEqual([
-    { text: 'Please ', isFocus: false, isUnderlined: false },
-    { text: 'tie', isFocus: true, isUnderlined: true },
-    { text: ' the lantern ', isFocus: false, isUnderlined: false },
-    { text: 'to a pole', isFocus: false, isUnderlined: true },
-    { text: '.', isFocus: false, isUnderlined: false },
+    { text: 'Please ', isFocus: false, isUnderlined: false, isInPhrase: false },
+    { text: 'tie', isFocus: true, isUnderlined: true, isInPhrase: false },
+    { text: ' the lantern ', isFocus: false, isUnderlined: false, isInPhrase: false },
+    { text: 'to a pole', isFocus: false, isUnderlined: true, isInPhrase: false },
+    { text: '.', isFocus: false, isUnderlined: false, isInPhrase: false },
   ])
   expect(splitByMarks({ text: 'A lantern.', focus: ['lantern'] }).map(({ text }) => text)).toEqual(['A ', 'lantern', '.'])
+})
+
+test('an underlined phrase is a phrase of the word only with the word and more than an article in it', () => {
+  const inPhrase = (start: number, end: number) => splitByMarks({ text: 'Please light the lantern now.', focus: ['lantern'], underlines: [{ start, end }] }).filter(({ isInPhrase }) => isInPhrase).map(({ text }) => text)
+  expect(inPhrase(7, 24)).toEqual(['light the ', 'lantern'])
+  expect(inPhrase(13, 24)).toEqual([])
+  expect(inPhrase(0, 12)).toEqual([])
 })
