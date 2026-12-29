@@ -1,12 +1,12 @@
 # 自主開發紀錄
 
-- 狀態：執行中（第七次，擁有者 2026-12-29 08:35 說「開始自主開發」）；第六次為止的功能都已上線（2026-12-29，[PR 331](https://github.com/Jyunlion/english_vocabulary/pull/331)）
+- 狀態：已結束（第七次，2026-12-29 08:35 到 13:37，擁有者說「這批做完，先停止自主開發」）；PR 332 之後的都在 develop，還沒上線。正式站是第六次為止的功能（[PR 331](https://github.com/Jyunlion/english_vocabulary/pull/331)）
 - 優先方向：
   - 每天用手機打開（擁有者 2026-12-22 提出）。
   - 畫面「用視覺層次和 signifier 引導，不要加過多說明文字」，也寫進畫面開發規則（擁有者 2026-12-29 提出，這次的主軸）。
 
 ## 排程
-- 自動繼續：繼續自主開發（`trig_01JQBNnPyhrjxFRXVtbwtytG`，每 2 小時）
+- 自動繼續：無（自主開發結束時已刪除）
 - 每週研究：英文字彙：每週研究（`trig_01DsVnqLj9s6gWg35JBB943M`，每週六 14:51，台北時間）
 
 ## 產品願景
@@ -66,8 +66,8 @@
 | 732 | 電腦上，單字卡例句的書籤改成移過去才出現 | 完成，[PR 366](https://github.com/Jyunlion/english_vocabulary/pull/366) |
 | 733 | 答題中、答錯、登入和貼文章的畫面，再看一次按鈕主次和說明 | 完成，[PR 367](https://github.com/Jyunlion/english_vocabulary/pull/367) |
 | 734 | 第 93 輪試用（把紙本書攤在旁邊學的人，學了半年）和修正 | 完成，[PR 368](https://github.com/Jyunlion/english_vocabulary/pull/368) |
-| 735 | 全部的練習：每一列都有「練習」按鈕，不用先猜要不要展開 | 進行中，[PR 369](https://github.com/Jyunlion/english_vocabulary/pull/369) |
-| 736 | 沒訊號、讀取中和出錯的畫面，看得出發生什麼事、下一步按哪裡 | 待辦 |
+| 735 | 全部的練習：每一列都有「練習」按鈕，不用先猜要不要展開 | 完成，[PR 369](https://github.com/Jyunlion/english_vocabulary/pull/369) |
+| 736 | 沒訊號、讀取中和出錯的畫面，看得出發生什麼事、下一步按哪裡 | 完成，看過，不用改 |
 
 #1 到 #694 都已結案。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
@@ -138,6 +138,7 @@
 | 2026-12-25 | 第四次自主開發：#402 到 #490，PR 194 到 224 | 第 51 到 72 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
 | 2026-12-26 | 第五次自主開發：#491 到 #584，PR 225 到 276 | 第 73 到 105 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
 | 2026-12-28 到 12-29 | 第六次自主開發：#585 到 #694，PR 283 到 327 | 第 106 到 150 批，2026-12-29 上線（[PR 331](https://github.com/Jyunlion/english_vocabulary/pull/331)）；[每個 PR 的內容](https://github.com/Jyunlion/english_vocabulary/blob/bf96734/docs/autopilot.md#批次紀錄) |
+| 2026-12-29 | 第七次自主開發：#695 到 #736，PR 333 到 369 | 第 151 到 184 批，已合併進 develop，還沒上線 |
 
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
@@ -148,14 +149,22 @@
 - 無
 
 ## 執行摘要
-2026-12-29 的現況：PR 283 到 327 都已上線（[PR 331](https://github.com/Jyunlion/english_vocabulary/pull/331)），擁有者 01:19 已重新匯入單字檔.zip。
+第七次的主軸是「用視覺層次和 signifier 引導，不要加過多說明文字」，逐項和 PR 看上面的需求清單。都在 develop，還沒上線。
 
-第七次進行中，做到哪裡看上面的需求清單。第六次改了什麼、怎麼驗證，看[當時的摘要](https://github.com/Jyunlion/english_vocabulary/blob/9b2f5343ed9c714a00caef044896bb052f53ff26/docs/autopilot.md#執行摘要)；更早的：[前四次](https://github.com/Jyunlion/english_vocabulary/blob/db1c7a8/docs/autopilot.md#執行摘要)、[第五次](https://github.com/Jyunlion/english_vocabulary/blob/4c23e8ea45f8d31b19e6b31ab8546b5f7fb9b67d/docs/autopilot.md#執行摘要)。網站現在做得到什麼，看[設計](design.md)。
+- **規則**：寫進[設計](design.md)。去另一頁用 `>`，原地展開用 `⌄`，底線只給連結；一個畫面只有一個深色按鈕；次要的資訊與操作在電腦上移過去才出現，手機直接看得到。
+- **每天的份**：「今天」用大字、刻度和長條取代說明句；不再寫「一輪」，改成每天最多幾個、幾分鐘；加學的單字可以取消；做完後只推薦一篇連載小說。
+- **單字卡與完成畫面**：說明句改成圖示和數字；第一天記得第一個單字之後才顯示還剩幾個；書本頁碼點了就到那一頁。
+- **全書、短文、練習、小考**：每一種練習都有「練習」按鈕；答對和答錯有圖示；沒答完的小考不凸顯交卷；空的畫面都有下一步。
+- **修正的錯誤**：做完的練習再點進去，成績會變成都記得了（[PR 368](https://github.com/Jyunlion/english_vocabulary/pull/368)）。
+
+第六次改了什麼、怎麼驗證，看[當時的摘要](https://github.com/Jyunlion/english_vocabulary/blob/9b2f5343ed9c714a00caef044896bb052f53ff26/docs/autopilot.md#執行摘要)；更早的：[前四次](https://github.com/Jyunlion/english_vocabulary/blob/db1c7a8/docs/autopilot.md#執行摘要)、[第五次](https://github.com/Jyunlion/english_vocabulary/blob/4c23e8ea45f8d31b19e6b31ab8546b5f7fb9b67d/docs/autopilot.md#執行摘要)。網站現在做得到什麼，看[設計](design.md)。
 
 ### 驗證
-- PR 283 到 325 整份 code review 過，沒有發現問題；PR 326、327 沒有再整份重看。CI 用 Chromium 與 WebKit 都通過。
-- 演練過從上線前的版本升級到 PR 325：62 天的資料、做到一半換版、重新匯入，紀錄都在。之後沒有新的 migration（最新 00046）。
-- 模擬使用者試用做完 85 輪，阻擋的問題都已修正。
+- 每個 PR 的 CI 都用 Chromium 與 WebKit 通過；最後一批單元測試 517 個、e2e 6 個通過。
+- 上線版本之後的前後端程式差異分段看過，著重邏輯，只找到上面那個成績的錯誤。
+- 在測試站隨機亂按約 2,500 步（手機、320 px、電腦寬度），沒有程式錯誤、伺服器錯誤、空白頁或跑版。
+- 模擬使用者試用做到第 93 輪，採納的問題都已修正。
+- 演練過從上線前的版本升級到 PR 325；之後沒有新的 migration（最新 00046）。
 
 ### 已知的問題與限制
 - 主要流程用 WebKit 與 Chromium 測過，還沒有用真的手機和螢幕閱讀器測過。
