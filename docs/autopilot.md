@@ -1,12 +1,12 @@
 # 自主開發紀錄
 
-- 狀態：已結束（第七次，2026-12-29 08:35 到 13:37，擁有者說「這批做完，先停止自主開發」）；功能都已上線（2026-12-29，[PR 370](https://github.com/Jyunlion/english_vocabulary/pull/370)）
+- 狀態：執行中（第八次，擁有者 2026-12-29 19:35 說「開始自主開發，這次一樣從畫面設計為主」）；第七次為止的功能都已上線（[PR 370](https://github.com/Jyunlion/english_vocabulary/pull/370)）
 - 優先方向：
   - 每天用手機打開（擁有者 2026-12-22 提出）。
-  - 畫面「用視覺層次和 signifier 引導，不要加過多說明文字」，也寫進畫面開發規則（擁有者 2026-12-29 提出，這次的主軸）。
+  - 畫面「用視覺層次和 signifier 引導，不要加過多說明文字」，也寫進畫面開發規則（擁有者 2026-12-29 提出，第七、八次的主軸）。
 
 ## 排程
-- 自動繼續：無（自主開發結束時已刪除）
+- 自動繼續：英文字彙：自動繼續開發（`trig_01K8hpR2pZAu5QRJHL2CTSMv`，每 2 小時）
 - 每週研究：英文字彙：每週研究（`trig_01DsVnqLj9s6gWg35JBB943M`，每週六 14:51，台北時間）
 
 ## 開發速度
@@ -17,12 +17,6 @@
 - **小改動每 3～5 項合成一個 PR**，每項一個 commit。做好的不等還沒做完的；`develop` 壞掉、資料遺失和資安問題單獨先修。
 - **比較基準**（第七次，約 5 小時、34 個 PR）：一次只做一項；第 93 輪使用者測試讓開發停了約 21 分鐘；每個 PR 從開到合併平均約 3 分鐘。下次結束時用同樣的方法量一次，記在批次紀錄。
 
-## 產品願景
-- 目標使用者：擁有者一人，手上有字首字根單字書與隨書音檔。
-- 核心價值：每天打開就知道要學什麼，持續到學完整本書。
-- 內容範圍：書是基底，全部內容一定要涵蓋；可以另外加入文章、例句與練習方式（擁有者 2026-12-23 提出）。
-- 主要使用情境：每天用手機學新單字、複習到期單字，並看到全書進度。
-
 ## 類別
 - 手機與上線：部署、從手機開啟、主畫面圖示、載入速度
 - 學習體驗：每日學習、複習、發音、進度
@@ -30,60 +24,27 @@
 - 維運與品質：備份、安全、測試、文件
 
 ## 需求清單
-這次要做的，驗收條件都一樣：說明文字換成版面、圖形或狀態，看得懂、按得到，錯誤和後果仍寫清楚。
+第七次把說明文字減到最少後，剩下的問題是構圖：每頁都是一樣粗細的橫線清單，主要的東西不突出。這次重新安排版面。驗收條件都一樣：第一眼看得出這頁最重要的是什麼、主要動作不用捲動就按得到；320 px、放大字、深色和電腦寬度都不跑版；沒有功能消失。
 
-| # | 需求 | 狀態 |
-|---|------|------|
-| 695 | 把「視覺層次和 signifier 優先，少用說明文字」寫進畫面開發規則 | 完成，[PR 333](https://github.com/Jyunlion/english_vocabulary/pull/333) |
-| 696 | 「今天」：步數、進度、學完日期改用大字與圖形，說明句拿掉 | 完成，[PR 333](https://github.com/Jyunlion/english_vocabulary/pull/333) |
-| 697 | 單字卡與完成畫面 | 完成，[PR 334](https://github.com/Jyunlion/english_vocabulary/pull/334) |
-| 698 | 學過的單字與學習紀錄 | 完成，[PR 335](https://github.com/Jyunlion/english_vocabulary/pull/335) |
-| 699 | 全書、挑早就會的、短文 | 完成，[PR 337](https://github.com/Jyunlion/english_vocabulary/pull/337) |
-| 700 | 練習與小考 | 完成，[PR 338](https://github.com/Jyunlion/english_vocabulary/pull/338) |
-| 701 | 匯入與備份、設定 | 完成，[PR 338](https://github.com/Jyunlion/english_vocabulary/pull/338) |
-| 702 | 請沒看過網站的人試用，記錄每件事不看說明能不能完成 | 完成，第 86 輪：10 個目標有 9 個不看說明就完成 |
-| 703 | 照新版 `wf-design` 重看主要流程和所有畫面，次要的資訊與操作改用 Hover Reveal（擁有者 12-29 09:12） | 完成，[PR 339](https://github.com/Jyunlion/english_vocabulary/pull/339) |
-| 704 | 修正第 86 輪發現的 9 個問題 | 完成，[PR 342](https://github.com/Jyunlion/english_vocabulary/pull/342) |
-| 705 | 每天的份直接點一列就改；提醒、設定與搜尋剩下的說明句 | 完成，[PR 343](https://github.com/Jyunlion/english_vocabulary/pull/343) |
-| 706 | 放大字、深色、橫放、離線與讀不到資料時各看一遍，重複的句子合成一句 | 完成，[PR 344](https://github.com/Jyunlion/english_vocabulary/pull/344) |
-| 707 | 練習附英文示範，留下句子後看得到存到哪裡 | 完成，[PR 345](https://github.com/Jyunlion/english_vocabulary/pull/345) |
-| 708 | 修正第 87 輪發現的 9 個問題 | 完成，[PR 346](https://github.com/Jyunlion/english_vocabulary/pull/346) |
-| 709 | 練習的答案不重複列；標出正在填的格子；小考沒答完不凸顯交卷 | 完成，[PR 347](https://github.com/Jyunlion/english_vocabulary/pull/347) |
-| 710 | 單字說明先列中文意思；匯入結果用圖示和數字；說明頁的重點分段 | 完成，[PR 348](https://github.com/Jyunlion/english_vocabulary/pull/348) |
-| 711 | 更新通知改成這一輪的內容，點了直接到那個畫面 | 完成，[PR 349](https://github.com/Jyunlion/english_vocabulary/pull/349) |
-| 712 | 換一種使用者試用（只用電腦鍵盤、或常用聽的），找出下一批要改的 | 完成，第 88 輪（電腦和手機交替用） |
-| 713 | 修正第 88 輪試用發現的問題：學完日期、搜尋、小考的按鍵、用詞 | 完成，[PR 350](https://github.com/Jyunlion/english_vocabulary/pull/350) |
-| 714 | 「今天」和學習紀錄再看一次主次，合併重複的數字；導覽標出屬於哪一個 | 完成，[PR 351](https://github.com/Jyunlion/english_vocabulary/pull/351) |
-| 715 | 修正第 89 輪試用發現的問題：學完日期、書外的字、用詞 | 完成，[PR 352](https://github.com/Jyunlion/english_vocabulary/pull/352) |
-| 716 | 從「今天」就找得到用聽的 | 完成，[PR 353](https://github.com/Jyunlion/english_vocabulary/pull/353) |
-| 717 | 每個練習和短文畫面，再看一次第一眼看得出下一步：會展開的小按鈕加箭頭 | 完成，[PR 354](https://github.com/Jyunlion/english_vocabulary/pull/354) |
-| 718 | 換沒用過網站的人只看截圖，說出每個畫面哪裡能按、按了會怎樣，找出看不出來的 | 完成，第 90 輪，[PR 355](https://github.com/Jyunlion/english_vocabulary/pull/355) |
-| 719 | 用同一種看截圖的方法檢查練習、做完和電腦畫面 | 完成，[PR 356](https://github.com/Jyunlion/english_vocabulary/pull/356) |
-| 720 | 練習和小考的結果分得出先按哪個按鈕 | 完成，[PR 357](https://github.com/Jyunlion/english_vocabulary/pull/357) |
-| 721 | 換一個角色試用（第 91 輪），再看一次先前的問題 | 完成，常常三天就放棄的人，第一次打開 |
-| 722 | 打開和做完時先看到小說的下一集 | 完成，[PR 358](https://github.com/Jyunlion/english_vocabulary/pull/358) |
-| 723 | 第 91 輪其他看不懂的：還剩幾個、忘過的個數、練習清單的箭頭、例句能點 | 完成，[PR 359](https://github.com/Jyunlion/english_vocabulary/pull/359) |
-| 724 | 「今天」往下滑太長，次要的收起來 | 完成，[PR 360](https://github.com/Jyunlion/english_vocabulary/pull/360) |
-| 725 | 還沒有內容的畫面都給下一步的按鈕，不只寫一句話 | 完成，[PR 361](https://github.com/Jyunlion/english_vocabulary/pull/361) |
-| 726 | 電腦大小的每個畫面，再看一次第一眼看得出下一步 | 完成，[PR 362](https://github.com/Jyunlion/english_vocabulary/pull/362) |
-| 727 | 搜尋、單字說明、自己貼文章的畫面，再看一次按鈕主次；會離開這頁的列都有 `>`，會展開的都用 `⌄` | 完成，[PR 363](https://github.com/Jyunlion/english_vocabulary/pull/363) |
-| 728 | 第 92 輪試用（第一次使用、不熟電腦的人）和修正 | 完成，[PR 364](https://github.com/Jyunlion/english_vocabulary/pull/364) |
-| 729 | 「調整每天的份」不用「一輪」也看得懂；設定、匯入、提醒再看一次 | 完成，[PR 365](https://github.com/Jyunlion/english_vocabulary/pull/365) |
-| 730 | 平板和橫放的畫面，按鈕主次和手機一致 | 完成，看過截圖，不用改 |
-| 731 | 單字卡從第一張到做完，再看一次每一步第一眼看得出下一步 | 完成，看過，不用改 |
-| 732 | 電腦上，單字卡例句的書籤改成移過去才出現 | 完成，[PR 366](https://github.com/Jyunlion/english_vocabulary/pull/366) |
-| 733 | 答題中、答錯、登入和貼文章的畫面，再看一次按鈕主次和說明 | 完成，[PR 367](https://github.com/Jyunlion/english_vocabulary/pull/367) |
-| 734 | 第 93 輪試用（把紙本書攤在旁邊學的人，學了半年）和修正 | 完成，[PR 368](https://github.com/Jyunlion/english_vocabulary/pull/368) |
-| 735 | 全部的練習：每一列都有「練習」按鈕，不用先猜要不要展開 | 完成，[PR 369](https://github.com/Jyunlion/english_vocabulary/pull/369) |
-| 736 | 沒訊號、讀取中和出錯的畫面，看得出發生什麼事、下一步按哪裡 | 完成，看過，不用改 |
+| # | 類別 | 類型 | 需求 | 狀態 | PR |
+|---|------|------|------|------|----|
+| 737 | 手機與上線 | 功能 | 導覽改成四個有圖示的入口（今天、全書、練習、紀錄），手機放在畫面下方拇指按得到的地方 | 進行中 | 分支 feat/thumb-navigation |
+| 738 | 書的內容 | 功能 | 「全書」改成一眼看完的地圖：每一章一格，看得出學到哪裡；常用工具不再各佔一整列 | 進行中 | 分支 feat/book-map |
+| 739 | 學習體驗 | 功能 | 單字卡用滿手機畫面：看答案前單字更大、放在視線中間，下半部不再空白 | 進行中 | 分支 feat/fuller-study-card |
+| 740 | 學習體驗 | 功能 | 「今天」的個數排成等寬的欄，不會落單換行；下面的次要項目分出輕重，頁面變短 | 待辦 | |
+| 741 | 書的內容 | 功能 | 字首字根一覽表可以直接跳到某個字母，一個畫面看得到更多個 | 待辦 | |
+| 742 | 學習體驗 | 功能 | 「學過的單字」專心放練習，「學習紀錄」專心放成績，同一張卡不出現兩次 | 待辦（等 #737） | |
+| 743 | 手機與上線 | 功能 | 電腦寬螢幕用到兩側空間，不只是放大的手機版面 | 待辦（等 #737、#738） | |
+| 744 | 維運與品質 | 品質 | 第 94 輪試用：請沒看過新版面的人用 | 待辦（第一批合併後） | |
 
-#1 到 #694 都已結案。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
+#1 到 #736 都已結案。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
 - [#1 到 #239](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#需求清單)
 - [#240 到 #287](https://github.com/Jyunlion/english_vocabulary/blob/31c824c2755842c81878a41229669c5a1b6a6d6f/docs/autopilot.md#需求清單)（#281、#285 到 #287 在 [PR 156](https://github.com/Jyunlion/english_vocabulary/pull/156) 完成）
 - [#288 到 #457](https://github.com/Jyunlion/english_vocabulary/blob/a37c523/docs/autopilot.md#需求清單)
 - [#458 到 #545](https://github.com/Jyunlion/english_vocabulary/blob/6898d3d/docs/autopilot.md#需求清單)
 - [#546 到 #584](https://github.com/Jyunlion/english_vocabulary/blob/4c23e8ea45f8d31b19e6b31ab8546b5f7fb9b67d/docs/autopilot.md#需求清單)
+- [#695 到 #736](https://github.com/Jyunlion/english_vocabulary/blob/a0b8bf1/docs/autopilot.md#需求清單)
 - #585 到 #694 沒有集中的清單，看[每個 PR 的內容](https://github.com/Jyunlion/english_vocabulary/blob/bf96734/docs/autopilot.md#批次紀錄)
 
 ### 評估後不做的
