@@ -154,6 +154,7 @@ type SectionProgress struct {
 	WordCount    int  `json:"wordCount"`
 	LearnedCount int  `json:"learnedCount"`
 	FirmCount    int  `json:"firmCount"`
+	LaterCount   int  `json:"laterCount,omitempty"`
 	IsTaught     bool `json:"-"`
 }
 
@@ -701,6 +702,10 @@ func (s *Service) Sections(ctx context.Context) ([]SectionProgress, error) {
 				item.LearnedCount++
 			case "learning":
 				item.LearnedCount++
+			default:
+				if standings.postponed[id] {
+					item.LaterCount++
+				}
 			}
 		}
 		item.IsTaught = item.IsTaught || item.LearnedCount == item.WordCount

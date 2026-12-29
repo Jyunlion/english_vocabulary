@@ -16,6 +16,14 @@ test('sections are grouped in book order and the first unfinished group is the c
   expect(currentGroup(groups)).toBe(groups[1])
 })
 
+test('a group with only postponed words left is not the current one until nothing else is new', () => {
+  const postponed = { ...section(1, '甲', 3, 2), laterCount: 1 }
+  const learning = groupSections([postponed, section(1, '乙', 4, 1)])
+  expect(currentGroup(learning)).toBe(learning[1])
+  const rest = groupSections([postponed, section(1, '乙', 4, 4)])
+  expect(currentGroup(rest)).toBe(rest[0])
+})
+
 test('a tile keeps only the meaning of its group, and the part names the kind they share', () => {
   expect(tileLabel('表示「高」與「低」的字首②')).toEqual({ name: '高與低②', kind: '字首' })
   expect(tileLabel('其他字彙')).toEqual({ name: '其他字彙', kind: '' })
