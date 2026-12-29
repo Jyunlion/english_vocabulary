@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
 import { RowLink } from '@/components/row-link'
-import { Input } from '@/components/ui/input'
+import { SearchField } from '@/components/search-field'
 import { AffixSample } from '@/components/word/affix-sample'
 import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { AffixPracticeLink } from '@/features/learned/affix-practice-link'
@@ -64,20 +64,7 @@ function AffixList({ affixes }: { affixes: ListedAffix[] }) {
   return (
     <>
       <div className="lg:mt-4 lg:mb-3 lg:flex lg:gap-6">
-        <Input
-          ref={searchField}
-          type="search"
-          aria-keyshortcuts="/"
-          aria-label="找字首字根"
-          placeholder="輸入拼法或意思，例如 aud、聽"
-          autoCapitalize="none"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={50}
-          className="mt-2 h-12 text-base md:text-base lg:mt-0"
-          defaultValue={text}
-          onChange={(event) => change({ text: event.target.value })}
-        />
+        <SearchField field={searchField} hasShortcut label="找字首字根" placeholder="拼法或意思，例如 aud、聽" className="mt-2 lg:mt-0 lg:flex-1" value={text} onChange={(typed) => change({ text: typed })} />
         <div className="mt-2 mb-1 flex flex-wrap justify-between gap-2 lg:my-0 lg:shrink-0 lg:flex-nowrap">
           {filters.length > 1 && (
             <div role="group" aria-label="顯示" className="flex">

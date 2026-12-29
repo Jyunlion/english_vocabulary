@@ -5,7 +5,7 @@ import { api } from '@/lib/api'
 import { savedFirst } from '@/lib/outbox'
 import { createUUID } from '@/lib/uuid'
 import { postponementPath, type StudiedWord } from './api'
-import { nextReviewText } from './standing'
+import { nextReviewText, standingLabel } from './standing'
 
 const changedQueries = ['sections', 'summary', 'learned', 'affixes']
 
@@ -28,10 +28,11 @@ export function WordStanding({ word }: { word: StudiedWord }) {
   })
   const isAwaited = isNew && word.dueInDays === null
   const canAskTomorrow = !isNew && (word.dueInDays ?? 0) > 1
-  const choices = isNew ? [...(isAwaited ? [learnToday] : []), alreadyKnown, ...(isAwaited ? [word.postponed ? stopPostponing : postpone] : [])] : canAskTomorrow && isUnsure ? [askTomorrow] : []
+  const isLearnedElsewhere = isAwaited && Boolean(word.learnedElsewhere)
+  const choices = isLearnedElsewhere ? (word.postponed ? [stopPostponing] : []) : isNew ? [...(isAwaited ? [learnToday] : []), alreadyKnown, ...(isAwaited ? [word.postponed ? stopPostponing : postpone] : [])] : canAskTomorrow && isUnsure ? [askTomorrow] : []
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <p role="status" className="mr-2">{isAwaited ? word.postponed ? '放到最後' : '還沒輪到' : canAskTomorrow && isUnsure ? '要重新記這個單字嗎？明天考你，之後也會比較常問。' : nextReviewText(word)}</p>
+      <p role="status" className="mr-2">{isLearnedElsewhere ? standingLabel(word) : isAwaited ? word.postponed ? '放到最後' : '還沒輪到' : canAskTomorrow && isUnsure ? '要重新記這個單字嗎？明天考你，之後也會比較常問。' : nextReviewText(word)}</p>
       {choices.map((choice) => (
         <Button key={choice.label} variant="outline" className="h-auto min-h-11 max-w-full px-3 py-2 text-base whitespace-normal" disabled={change.isPending} onClick={() => change.mutate(choice)}>
           {choice.label}

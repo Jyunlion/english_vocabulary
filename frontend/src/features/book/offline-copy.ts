@@ -12,7 +12,7 @@ import type { Reading, SearchResult, SearchResults, SectionDetail, SectionProgre
 type OfflineWord = SearchResult
 type OfflineReading = Reading & { wordIds: number[] }
 export type OfflineCopy = { content?: string; words: OfflineWord[]; readings: OfflineReading[] }
-type WordProgress = Pick<OfflineWord, 'id' | 'status' | 'known' | 'dueInDays' | 'mixUps'>
+type WordProgress = Pick<OfflineWord, 'id' | 'status' | 'known' | 'dueInDays' | 'mixUps' | 'learnedElsewhere'>
 type ReadingProgress = Pick<OfflineReading, 'id' | 'finished' | 'gapsRight' | 'questionsRight' | 'gapsMissed' | 'questionsMissed' | 'missedOn' | 'finishedAt' | 'readSeconds' | 'liked'>
 type OfflineProgress = { content: string; progress: { words: WordProgress[]; readings: ReadingProgress[] } }
 
@@ -62,7 +62,7 @@ export function withProgress(copy: OfflineCopy, progress: OfflineProgress['progr
   const readings = new Map(progress.readings.map((reading) => [reading.id, reading]))
   return {
     ...copy,
-    words: copy.words.map((word) => ({ ...word, mixUps: undefined, ...words.get(word.id) })),
+    words: copy.words.map((word) => ({ ...word, mixUps: undefined, learnedElsewhere: undefined, ...words.get(word.id) })),
     readings: copy.readings.map((reading) => ({ ...reading, ...readings.get(reading.id) })),
   }
 }
@@ -175,20 +175,25 @@ function rankOf({ headword, senses, related, note, examples, pattern, collocatio
     name.startsWith(typed),
     name.includes(typed),
     terms.some((term) => hasWordStarting(term, typed)),
-    [...senses, ...(related ?? [])].some(({ meaning }) => meaning.includes(typed)),
+    senses.some(({ meaning }) => meaning.split(/[；，、]/).includes(typed)),
+    senses.some(({ meaning }) => meaning.includes(typed)),
+    (related ?? []).some(({ meaning }) => meaning.includes(typed)),
     note.toLowerCase().includes(typed),
     hasPhrase(phrases, typed),
   ]
   return matches.indexOf(true) + 1
 }
 
-function viaRelated({ headword, related }: SearchResult, typed: string, forms: string[]): Related | null {
+function viaRelated({ headword, senses, related }: SearchResult, typed: string, forms: string[]): Related | null {
   const name = headword.toLowerCase()
   if (forms.includes(name)) return null
   const exact = related?.find(({ term }) => forms.includes(term.toLowerCase()))
   if (exact) return exact
   if (name.includes(typed)) return null
-  return related?.find(({ term }) => hasWordStarting(term.toLowerCase(), typed)) ?? null
+  const started = related?.find(({ term }) => hasWordStarting(term.toLowerCase(), typed))
+  if (started) return started
+  if (senses.some(({ meaning }) => meaning.includes(typed))) return null
+  return related?.find(({ meaning }) => meaning.includes(typed)) ?? null
 }
 
 function hasWordStarting(term: string, typed: string) {

@@ -21,7 +21,7 @@ export function PostponedWordsPage() {
               <ul className="border-t">
                 {data.map((word) => (
                   <li key={word.id} className="border-b">
-                    <WordItem word={word} affix={word.affix} note={`第 ${word.page} 頁`} player={player} />
+                    <WordItem word={word} affix={word.affix} part={word.part} note={`第 ${word.page} 頁`} player={player} />
                   </li>
                 ))}
               </ul>

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { useReadings } from './api'
 import type { KeptSentence } from './kept-sentences'
 
-export function KeptSentenceList({ sentences, isSplit = false }: { sentences: KeptSentence[]; isSplit?: boolean }) {
+export function KeptSentenceList({ sentences, isSplit = false, namesSource = false }: { sentences: KeptSentence[]; isSplit?: boolean; namesSource?: boolean }) {
   const { data: readings = [] } = useReadings()
   return (
     <ul className={cn('border-t', isSplit && 'lg:grid lg:grid-cols-2 lg:gap-x-10 xl:gap-x-14')}>
@@ -20,13 +20,13 @@ export function KeptSentenceList({ sentences, isSplit = false }: { sentences: Ke
               </p>
               {translation && <p className="mt-0.5 text-muted-foreground whitespace-pre-line">{translation}</p>}
               <span className="relative block">
-                <Ellipsis aria-hidden className="reveal-cue pointer-events-none absolute top-3 left-0 size-5 text-muted-foreground" />
+                {!namesSource && <Ellipsis aria-hidden className="reveal-cue pointer-events-none absolute top-3 left-0 size-5 text-muted-foreground" />}
                 <Link
                   to={reading ? `/readings/${reading.id}` : `/book?q=${encodeURIComponent(source)}`}
-                  lang="en"
-                  className="revealed inline-flex min-h-11 items-center text-sm text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className={cn(!namesSource && 'revealed', 'inline-flex min-h-11 flex-wrap content-center items-center gap-x-2 text-sm text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50')}
                 >
-                  {source}
+                  <span lang="en">{source}</span>
+                  {reading?.translation}
                 </Link>
               </span>
             </div>

@@ -8,12 +8,12 @@ import type { AffixDetail, Related, Section, Word } from '@/lib/book'
 
 export type SectionProgress = Section & { wordCount: number; learnedCount: number; firmCount: number; laterCount?: number }
 type WordStatus = 'new' | 'learning' | 'firm'
-export type StudiedWord = Word & { status: WordStatus; known: boolean; dueInDays: number | null; postponed?: boolean }
+export type StudiedWord = Word & { status: WordStatus; known: boolean; dueInDays: number | null; postponed?: boolean; learnedElsewhere?: boolean }
 
 export const postponementPath = (wordId: number) => `/words/${wordId}/postponement`
 export type ReadingWord = StudiedWord & { forgottenLately?: boolean }
 export type SectionDetail = Section & { words: StudiedWord[] }
-export type SearchResult = StudiedWord & { affix: string; via: Related | null }
+export type SearchResult = StudiedWord & { affix: string; part?: number; via: Related | null }
 export type StoryPassage = { readingId: number; text: string; translation: string }
 export type SearchResults = { words: SearchResult[]; similar: boolean; passages?: StoryPassage[] }
 export type ReadingTitle = { id: number; title: string; translation: string; page: number; extra: boolean; own: boolean; finished: boolean; gapCount?: number; questionCount?: number; gapsRight?: number | null; questionsRight?: number | null; gapsMissed?: number; questionsMissed?: number; missedOn?: string | null; forgottenCount?: number; wordsLeft?: number; wordCount?: number; opening?: string; finishedAt?: string | null; readSeconds?: number | null; liked?: boolean }

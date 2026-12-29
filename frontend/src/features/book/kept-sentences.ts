@@ -57,8 +57,9 @@ export function useKeepSentence() {
   return { keep, drop }
 }
 
-export function sentencesNamed(sentences: KeptSentence[], text: string) {
+export function sentencesNamed(sentences: KeptSentence[], text: string, readings: { title: string; translation: string }[] = []) {
   const typed = text.trim().toLowerCase()
   if (typed.length < 2) return []
-  return sentences.filter((sentence) => [sentence.text, sentence.translation, sentence.source].some((part) => part.toLowerCase().includes(typed)))
+  const translations = new Map(readings.map(({ title, translation }) => [title, translation]))
+  return sentences.filter((sentence) => [sentence.text, sentence.translation, sentence.source, translations.get(sentence.source) ?? ''].some((part) => part.toLowerCase().includes(typed)))
 }
