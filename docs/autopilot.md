@@ -35,7 +35,9 @@
 | 701 | 匯入與備份、設定 | 完成，[PR 338](https://github.com/Jyunlion/english_vocabulary/pull/338) |
 | 702 | 請沒看過網站的人試用，記錄每件事不看說明能不能完成 | 完成，第 86 輪：10 個目標有 9 個不看說明就完成 |
 | 703 | 照新版 `wf-design` 重看主要流程和所有畫面，次要的資訊與操作改用 Hover Reveal（擁有者 12-29 09:12） | 完成，[PR 339](https://github.com/Jyunlion/english_vocabulary/pull/339) |
-| 704 | 修正第 86 輪發現的 9 個問題 | 進行中，[PR 342](https://github.com/Jyunlion/english_vocabulary/pull/342) |
+| 704 | 修正第 86 輪發現的 9 個問題 | 完成，[PR 342](https://github.com/Jyunlion/english_vocabulary/pull/342) |
+| 705 | 每天的份直接點一列就改；提醒、設定與搜尋剩下的說明句 | 進行中，[PR 343](https://github.com/Jyunlion/english_vocabulary/pull/343) |
+| 706 | 主要流程放大字、深色、橫放、電腦大小各走一遍，檢查改版後的畫面 | 待辦 |
 
 #1 到 #694 都已結案。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
