@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { RotateCcw } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
+import { IconLine } from '@/components/icon-line'
 import { Highlighted } from '@/components/word/highlighted'
 import { KeepSentenceButton } from '@/components/word/keep-sentence-button'
 import { PlayButton } from '@/components/word/play-button'
@@ -62,7 +64,9 @@ export function WordDetail({ word, player, showsMeaning = true, newSentence, day
       {note && <WordNote note={note} onSave={setNote} />}
       {needsAnotherWay && (
         <section aria-label="換個方法記">
-          <p className="leading-relaxed">這個單字以前有 {daysForgotten} 天忘過。換個方法記：寫下你聯想到的畫面、諧音，或在哪裡看過它。</p>
+          <IconLine Icon={RotateCcw} className="font-bold">
+            忘過 {daysForgotten} 天了，換個方法記
+          </IconLine>
           <WordNote note="" onSave={setNote} />
         </section>
       )}

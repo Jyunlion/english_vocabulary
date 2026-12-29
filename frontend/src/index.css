@@ -84,6 +84,11 @@
   }
 }
 
+.shows-lookups .lookup {
+  text-decoration: underline dotted color-mix(in srgb, var(--muted-foreground) 60%, transparent) 1.5px;
+  text-underline-offset: 0.3em;
+}
+
 .word-part + .word-part {
   margin-left: 0.75rem;
   border-left-width: 2px;
@@ -144,6 +149,11 @@
   appearance: none;
   border: 0;
   background: var(--field);
+}
+
+.bg-field .book-progress,
+.bg-field .book-progress::-webkit-progress-bar {
+  background: var(--background);
 }
 
 .book-progress::-webkit-progress-bar {

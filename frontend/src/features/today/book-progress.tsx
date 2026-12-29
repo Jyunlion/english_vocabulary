@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, ChevronDown, ChevronRight, TrendingUp } from 'lucide-react'
 import { Link } from 'react-router'
+import { IconLine } from '@/components/icon-line'
 import { StackedBar } from '@/components/stacked-bar'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -17,11 +18,24 @@ const newPerDayChoices = [0, 5, 10, 15, 20, 30]
 const reviewsPerRoundChoices = [20, 30, 40, 50]
 
 export function BookProgress({ summary }: { summary: Summary }) {
+  const { learnedCount, wordCount } = summary
+  const firmCount = Math.min(summary.firmCount, learnedCount)
   if (hasFinishedBook(summary)) {
     return (
       <section className="bg-field px-5 py-8 sm:px-8">
         <h2 className="text-3xl font-bold">整本書學完了</h2>
         <p className="mt-3 text-lg">{describeJourney(summary)}</p>
+        <div className="mt-5">
+          <StackedBar
+            label="記牢的單字"
+            max={wordCount}
+            value={firmCount}
+            portions={[
+              { name: '記牢', count: firmCount },
+              { name: '還在複習', count: wordCount - firmCount },
+            ]}
+          />
+        </div>
         <Button asChild variant="outline" className="mt-7 h-12 text-base">
           <Link to="/learned">看記得多少</Link>
         </Button>
@@ -29,8 +43,6 @@ export function BookProgress({ summary }: { summary: Summary }) {
       </section>
     )
   }
-  const { learnedCount, wordCount } = summary
-  const firmCount = Math.min(summary.firmCount, learnedCount)
   const gains = describeRecentGains(summary)
   const timeLeft = describeTimeLeft(summary, targetDateOf(summary))
   return (
@@ -49,10 +61,9 @@ export function BookProgress({ summary }: { summary: Summary }) {
         />
       </div>
       {gains && (
-        <p className="mt-3 flex items-start gap-2">
-          <TrendingUp aria-hidden className="mt-0.5 size-5 shrink-0" />
+        <IconLine Icon={TrendingUp} className="mt-3">
           {gains}
-        </p>
+        </IconLine>
       )}
       {summary.newPerDay === 0 && summary.notIntroduced > 0 && <p className="mt-3">每天新單字設為 0 個，現在只複習。</p>}
       <dl className="mt-6 space-y-4 empty:hidden">
@@ -64,10 +75,9 @@ export function BookProgress({ summary }: { summary: Summary }) {
         ))}
       </dl>
       {timeLeft && (
-        <p className="mt-4 flex items-start gap-2 font-bold">
-          <CalendarDays aria-hidden className="mt-0.5 size-5 shrink-0" />
+        <IconLine Icon={CalendarDays} className="mt-4 font-bold">
           {timeLeft}
-        </p>
+        </IconLine>
       )}
       <DailyAmount summary={summary} />
       {summary.notIntroduced < wordCount && (

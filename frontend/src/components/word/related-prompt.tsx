@@ -1,28 +1,26 @@
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordParts } from '@/components/word/word-parts'
-import { relationText, shortMeaning, type Sense, type Word } from '@/lib/book'
+import { LetterSlots } from '@/components/word/letter-slots'
+import { relationLabel, relationText, shortMeaning, type Sense, type Word } from '@/lib/book'
 
 type Origin = NonNullable<Word['relatedTo']>
 type Props = { term: string; origin: Origin; senses: Sense[] }
 
 export function RelatedPrompt({ term, origin, senses }: Props) {
-  const headword = (
-    <strong lang="en" className="text-xl">
-      {origin.headword}
-    </strong>
-  )
   return (
     <div>
       <Senses senses={senses} className="text-2xl leading-snug font-bold" />
       <p className="mt-6 text-lg">
-        {origin.relation === 'derivative' ? (
-          <>和 {headword} 是同一組，是哪個字？</>
-        ) : (
-          <>
-            和 {headword} 意思{origin.relation === 'synonym' ? '相近' : '相反'}，<span lang="en">{term[0]}</span> 開頭，是哪個{term.includes(' ') ? '說法' : '字'}？
-          </>
-        )}
+        <strong lang="en" className="text-xl">
+          {origin.headword}
+        </strong>{' '}
+        的{relationLabel[origin.relation]}{term.includes(' ') ? '說法' : '字'}
       </p>
+      {origin.relation !== 'derivative' && (
+        <p className="mt-3 text-3xl">
+          <LetterSlots text={term} />
+        </p>
+      )}
     </div>
   )
 }
@@ -66,11 +64,6 @@ function OriginParts({ origin: { headword, parts, origin } }: { origin: Origin }
   if (!parts?.length) return null
   return (
     <div className="mt-3">
-      <p className="mb-2">
-        把{' '}
-        <strong lang="en">{headword}</strong>{' '}
-        拆開來看：
-      </p>
       <WordParts parts={parts} headword={headword} />
       {origin && <p className="mt-4 leading-relaxed">{origin}</p>}
     </div>

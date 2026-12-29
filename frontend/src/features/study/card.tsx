@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { ArrowDownToLine, BookOpen, ListChecks } from 'lucide-react'
+import { IconLine } from '@/components/icon-line'
 import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { AffixDetail } from '@/components/word/affix-detail'
@@ -99,8 +101,8 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
             <AffixIntroduction section={section} introduction={introduction} />
           </div>
         ) : null}
-        {learnedOnPage ? <p className="col-span-full px-5 pb-6 text-muted-foreground sm:px-8">這個單字你在書本第 {learnedOnPage} 頁學過，這裡又出現一次。</p> : null}
-        {confirmsKnown && <p className="col-span-full px-5 pb-6 text-muted-foreground sm:px-8">你說過這個早就會了，確認一次。</p>}
+        {learnedOnPage ? <IconLine Icon={BookOpen} className="col-span-full px-5 pb-4 text-muted-foreground sm:px-8">第 {learnedOnPage} 頁學過，書裡又出現一次</IconLine> : null}
+        {confirmsKnown && <IconLine Icon={ListChecks} className="col-span-full px-5 pb-4 text-muted-foreground sm:px-8">早就會了的，確認一次</IconLine>}
         <section className="min-w-0 space-y-5 bg-field px-5 py-6 sideways:space-y-3 sideways:py-3 sm:px-8">
           {sentence && <SentencePrompt example={sentence} />}
           {sound && <SoundPrompt player={player} track={word.track} clip={sound} onShowWord={onShowWord} />}
@@ -112,7 +114,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           {asksParts && (word.relatedTo ? <RelatedPrompt term={word.headword} origin={word.relatedTo} senses={word.senses} /> : <PartsPrompt word={word} />)}
           {!hidesHeading && (
             <>
-              {mode === 'learn' && !isIntroduced && <p className="mb-1 font-bold sideways:mb-0">新單字</p>}
+              {mode === 'learn' && !isIntroduced && <p className="mb-3 w-fit bg-foreground px-2 py-0.5 text-sm font-bold text-background sideways:mb-1">新單字</p>}
               <WordHeading ref={heading} word={word} player={player} offersAutoPlay />
               {revealed && !hasOwnDetail && <Meaning senses={word.senses} />}
               {revealed && <WordParts parts={word.parts} headword={word.headword} />}
@@ -126,7 +128,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           )}
         </section>
         {revealed && (
-          <div className="min-w-0 space-y-7 px-5 py-7 sideways:py-4 sm:px-8">
+          <div className={cn('min-w-0 space-y-7 px-5 py-7 sideways:py-4 sm:px-8', isIntroduced && isStarting && 'shows-lookups')}>
             {word.relatedTo ? (
               <RelatedDetail term={word.headword} origin={word.relatedTo} senses={word.senses} />
             ) : word.listedAffix ? (
@@ -137,24 +139,16 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
               <WordDetail word={word} player={player} showsMeaning={false} newSentence={newSentence} daysForgotten={daysForgotten} />
             )}
             {mode === 'learn' && onPostponed && (
-              <p>
-                {word.frequency === 'rare' ? '少見字可以晚一點再學：' : '想晚一點再學的話：'}
-                <button type="button" className="inline-flex min-h-11 items-center underline underline-offset-4" onClick={unlessDoubleTap(onPostponed)}>
-                  放到最後再學
-                </button>
-              </p>
+              <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" onClick={unlessDoubleTap(onPostponed)}>
+                <ArrowDownToLine aria-hidden className="size-5" />
+                放到最後再學
+              </Button>
             )}
-            {isIntroduced && isStarting && <p>例句裡看不懂的字，點一下就看得到意思。</p>}
             {isIntroduced && isStarting && <WordPartsGuide opens="first-time" />}
             {!word.isSaved && !word.listedAffix && (
-              <p className="text-muted-foreground">
-                {section && (
-                  <>
-                    <span lang="en">{section.affix}</span>，
-                  </>
-                )}
-                書本第 {word.page} 頁
-              </p>
+              <IconLine Icon={BookOpen} className="text-muted-foreground">
+                第 {word.page} 頁{section && <span lang="en" className="ml-3">{section.affix}</span>}
+              </IconLine>
             )}
           </div>
         )}

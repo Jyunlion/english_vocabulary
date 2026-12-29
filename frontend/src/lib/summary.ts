@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { keep, kept, rememberTimeZone } from '@/lib/kept-today'
 import { savedFirst } from '@/lib/outbox'
-import { describePages } from '@/lib/pages'
 
 export type Summary = {
   date: string
@@ -103,19 +102,12 @@ function fullDate(date: string) {
   return `${year} 年 ${month} 月 ${day} 日`
 }
 
-export function describeJourney({ startedOn, activeDayCount, wordCount, firmCount, finished }: Summary) {
-  const firm = firmCount > 0 ? `，其中 ${firmCount} 個已經記牢，預計隔三個星期還想得起來` : ''
-  const studied = finished ? `${fullDate(finished.date)}學完，中間來學了 ${finished.activeDays} 天` : `來學了 ${activeDayCount} 天`
-  return `從 ${fullDate(startedOn)}開始，${studied}，${wordCount} 個單字都學過了${firm}。`
-}
-
-function describeGains(days: number, learned: number, firm: number) {
-  const gains = [learned > 0 && `新學 ${learned} 個`, firm > 0 && `新記牢 ${firm} 個${learned > 0 && firm > learned ? '（包含更早學的）' : ''}，預計隔三個星期還想得起來`].filter(Boolean)
-  return gains.length > 0 ? `最近 ${days} 天${gains.join('，')}。` : null
+export function describeJourney({ startedOn, activeDayCount, finished }: Summary) {
+  return finished ? `${fullDate(startedOn)}開始，${fullDate(finished.date)}學完，來了 ${finished.activeDays} 天` : `${fullDate(startedOn)}開始，來了 ${activeDayCount} 天`
 }
 
 export function describeWeek({ weekFirm = 0 }: Summary) {
-  return describeGains(7, 0, weekFirm)
+  return listGains(7, 0, weekFirm)
 }
 
 const daysPerMonth = 30
@@ -143,14 +135,12 @@ export function overcomeWords({ overcame = [] }: Summary) {
 export function describeRecalledAgain({ recalledAgain }: Summary) {
   if (!recalledAgain || recalledAgain.recalled === 0) return null
   const { asked, recalled } = recalledAgain
-  return `今天問到上次複習時忘了的 ${asked} 個，${recalled === asked ? '都想起來了' : `想起 ${recalled} 個`}。`
+  return `上次忘了的 ${asked} 個，${recalled === asked ? '這次都想起來了' : `這次想起 ${recalled} 個`}`
 }
 
 export function describeMissed({ recoveredToday = 0, stillOutToday = 0 }: Summary) {
-  const recovered = recoveredToday > 0 && `今天有 ${recoveredToday} 個先忘了，再問一次才想起來`
-  const stillOut = stillOutToday > 0 && `${recovered ? '另外 ' : '今天有 '}${stillOutToday} 個一直沒想起來，明天會先問`
-  const missed = [recovered, stillOut].filter(Boolean)
-  return missed.length > 0 ? `${missed.join('；')}。` : null
+  const missed = [recoveredToday > 0 && `忘了又想起 ${recoveredToday} 個`, stillOutToday > 0 && `${stillOutToday} 個明天先問`].filter(Boolean)
+  return missed.length > 0 ? missed.join('，') : null
 }
 
 export type FirstWeek = { learned: number; reviewed: number; remembered: number }
@@ -161,9 +151,8 @@ const lastLookBack = 43
 
 export function describeFirstWeek(firstWeek: FirstWeek | undefined) {
   if (!firstWeek || firstWeek.remembered * 2 < firstWeek.reviewed) return null
-  const { learned, reviewed, remembered } = firstWeek
-  const asked = reviewed === learned ? `第一週學的 ${learned} 個單字裡` : `第一週學的 ${learned} 個單字，再問過的 ${reviewed} 個裡`
-  return `${asked}，最近一次有 ${remembered} 個還想得起來。`
+  const { reviewed, remembered } = firstWeek
+  return `第一週學的 ${reviewed} 個，還記得 ${remembered} 個`
 }
 
 export function looksBackToday({ activeDayCount }: Summary) {
@@ -303,8 +292,4 @@ export function stepsInRound({ reviewsInRound, newInRound, repeatsInRound, toRec
 
 export function inRound(summary: Summary) {
   return summary.reviewsInRound + summary.newInRound + summary.toRecall
-}
-
-export function describePagesToday({ pagesToday = [] }: Summary) {
-  return pagesToday.length > 0 && `今天的新單字在書本${describePages(pagesToday)}。`
 }

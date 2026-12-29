@@ -9,10 +9,11 @@ type Props = { section: Section; introduction: Introduction }
 export function AffixIntroduction({ section: { part, affix, variants, meaning }, introduction: { translation, wordCount } }: Props) {
   return (
     <div className="px-5 pb-4 sideways:flex sideways:flex-wrap sideways:items-baseline sideways:gap-x-4 sideways:pb-2 sm:px-8">
-      <p className="text-muted-foreground">
-        開始學新的{partNames[part]}，共 {wordCount} 個單字
+      <p className="flex items-center gap-3">
+        <span className="bg-foreground px-2 py-0.5 text-sm font-bold text-background">新{partNames[part]}</span>
+        <span className="text-muted-foreground">{wordCount} 個單字</span>
       </p>
-      <p className="mt-1 text-lg sideways:mt-0">
+      <p className="mt-2 text-lg sideways:mt-0">
         <span lang="en" className={cn('mr-3 text-2xl font-bold sideways:text-lg', affixColor(part))}>
           {affix}
         </span>

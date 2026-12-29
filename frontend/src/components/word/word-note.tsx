@@ -42,7 +42,7 @@ export function WordNote({ note, onSave }: { note: string; onSave: (text: string
           aria-label="我的記法"
           rows={3}
           maxLength={maxNoteLength}
-          placeholder="例如：聯想、諧音、在哪裡看過"
+          placeholder="聯想的畫面、諧音、在哪裡看過"
           className="w-full rounded-md border bg-background px-3 py-3 text-base leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
