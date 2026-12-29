@@ -15,6 +15,7 @@
 - **使用者測試不單獨跑**，用自己的連接埠、資料庫和建置。這個環境就算加 `run_in_background: true`，主流程仍會等到同一次派出的子代理全部結束（第八次實測），所以和其他項目一起派出，並讓前一批的 CI 和合併在這段時間跑完。
 - **同時做 2～3 項**，同一個類別也可以，但不能改到同一個畫面或檔案。每個子代理用自己的 git worktree（工具的隔離模式不能用時，自己用 `git worktree add` 建）、連接埠和測試資料庫。測試因為搶 CPU 而逾時，就降為 2 項。
 - **小改動每 3～5 項合成一個 PR**，每項一個 commit。做好的不等還沒做完的；`develop` 壞掉、資料遺失和資安問題單獨先修。
+- **下一批的分支從合併後的 `develop` 開**：疊在還沒合併的分支上，rebase 合併後 commit 編號會變，下一個 PR 就會衝突、CI 不跑（PR 380 等了 8 分鐘才發現）。非疊不可時，合併後把自己的 commit 重新 cherry-pick 到 `develop`。
 - **比較基準**（第七次，約 5 小時、34 個 PR）：一次只做一項；第 93 輪使用者測試讓開發停了約 21 分鐘；每個 PR 從開到合併平均約 3 分鐘。下次結束時用同樣的方法量一次，記在批次紀錄。
 
 ## 類別
@@ -38,12 +39,13 @@
 | 745 | 書的內容 | 功能 | 章節頁和單字清單：按鈕收成一組，單字清單一個畫面看得到更多個 | 完成 | [PR 378](https://github.com/Jyunlion/english_vocabulary/pull/378) |
 | 746 | 學習體驗 | 功能 | 練習的題目和小考用滿畫面，和每天的單字卡同一種樣子；選練法和開始的按鈕在拇指按得到的地方 | 完成 | [PR 379](https://github.com/Jyunlion/english_vocabulary/pull/379) |
 | 747 | 書的內容 | 功能 | 短文清單、閱讀頁、連續播放、搜尋的版面分出輕重；紀錄裡同一個字根合在一起 | 完成 | [PR 379](https://github.com/Jyunlion/english_vocabulary/pull/379) |
-| 748 | 學習體驗 | 功能 | 閱讀測驗、段落填空、文意選填和練習的題目同一種版面 | 進行中 | [PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
-| 749 | 學習體驗 | 功能 | 做完今天的份、登入、斷網、出錯等其餘畫面跟上新版面 | 進行中 | [PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
-| 751 | 書的內容 | 功能 | 電腦上讀短文時，查字的說明放在文章右邊，不從下面蓋住；搜尋結果用到寬螢幕 | 進行中 | 分支 feat/reading-side-panel |
-| 752 | 學習體驗 | 功能 | 單字說明分出主次：先意思和拆解，例句、搭配、同字根和自己的記法各有固定位置 | 進行中 | 分支 feat/word-explanation |
-| 753 | 手機與上線 | 功能 | 手機上像 app：狀態列顏色跟著畫面、按下去有反應、讀取中先畫出版面、換頁不閃 | 進行中 | 分支 feat/app-feel |
-| 750 | 維運與品質 | 品質 | 第 95 輪（第一次用、手機）與第 96 輪（午休用電腦）試用，並檢查第一到三批的程式 | 完成 | [user-feedback.md](user-feedback.md)、[PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
+| 748 | 學習體驗 | 功能 | 閱讀測驗、段落填空、文意選填和練習的題目同一種版面 | 進行中 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 749 | 學習體驗 | 功能 | 做完今天的份、登入、斷網、出錯等其餘畫面跟上新版面 | 進行中 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 751 | 書的內容 | 功能 | 電腦上讀短文時，查字的說明放在文章右邊，不從下面蓋住；搜尋結果用到寬螢幕 | 進行中 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 752 | 學習體驗 | 功能 | 單字說明分出主次：先意思和拆解，例句、搭配、同字根和自己的記法各有固定位置 | 進行中 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 753 | 手機與上線 | 功能 | 手機上像 app：狀態列顏色跟著畫面、按下去有反應、讀取中先畫出版面、換頁不閃 | 進行中 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 754 | 維運與品質 | 品質 | 第 97 輪試用（用不出來的 PM）、請沒參與的人重看所有畫面、檢查第四到五批的程式 | 進行中 | |
+| 750 | 維運與品質 | 品質 | 第 95 輪（第一次用、手機）與第 96 輪（午休用電腦）試用，並檢查第一到三批的程式 | 完成 | [user-feedback.md](user-feedback.md)、[PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
 | 744 | 維運與品質 | 品質 | 第 94 輪試用：請沒看過新版面的人用 | 完成 | 紀錄在 [user-feedback.md](user-feedback.md) |
 
 #1 到 #736 都已結案。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：

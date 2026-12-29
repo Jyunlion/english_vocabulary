@@ -217,17 +217,17 @@
 |---|------|------|---------|--------|------|----------|
 | 1 | 錯誤 | 紀錄的某一天 | 寫 1 篇短文，下面列了 11 篇 | 嚴重 | 不採納：測試換日的工具沒有移動讀完的日期，不是網站的問題 |  |
 | 2 | 困惑 | 預計學完 | 最近 30 天學 189 個，算起來要到四月，寫三月上旬 | 嚴重 | 不採納：用 56 天算才不會跳來跳去（第 25、93 輪） |  |
-| 3 | 錯誤 | 全書 | 「正在學」一直停在只剩一個「放到最後」單字的那一類 | 嚴重 | 採納 | [PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
-| 4 | 卡住 | 小考 | 全部答完後按 Enter 不能交卷 | 輕微 | 採納 | [PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
-| 5 | 困惑 | 選練法 | 按空白鍵沒反應 | 輕微 | 採納 | [PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
-| 6 | 想要 | 全書、一覽表 | 想直接打字就開始找 | 輕微 | 採納：按 / 到搜尋 | [PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
-| 7 | 困惑 | 搜尋結果 | 同一個字出現兩次，個數不對 | 輕微 | 採納：個數不重複算；兩筆是書裡不同的章節，都留著 | [PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
+| 3 | 錯誤 | 全書 | 「正在學」一直停在只剩一個「放到最後」單字的那一類 | 嚴重 | 採納 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 4 | 卡住 | 小考 | 全部答完後按 Enter 不能交卷 | 輕微 | 採納 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 5 | 困惑 | 選練法 | 按空白鍵沒反應 | 輕微 | 採納 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 6 | 想要 | 全書、一覽表 | 想直接打字就開始找 | 輕微 | 採納：按 / 到搜尋 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 7 | 困惑 | 搜尋結果 | 同一個字出現兩次，個數不對 | 輕微 | 採納：個數不重複算；兩筆是書裡不同的章節，都留著 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
 | 8 | 困惑 | 搜尋、短文 | 右邊整片空白 | 輕微 | 採納 | #751 |
 | 9 | 困惑 | 短文裡查字 | 字義從畫面底下跳出來，右邊空著卻不用 | 輕微 | 採納 | #751 |
-| 10 | 錯誤 | 今天（1024 px） | 「再學 5 個」凸出左欄 | 輕微 | 採納 | [PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
-| 11 | 困惑 | 紀錄 | 左欄中間空一塊 | 輕微 | 採納 | [PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
+| 10 | 錯誤 | 今天（1024 px） | 「再學 5 個」凸出左欄 | 輕微 | 採納 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 11 | 困惑 | 紀錄 | 左欄中間空一塊 | 輕微 | 採納 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
 | 12 | 困惑 | 紀錄、練習 | 「最近 7 天」兩邊差 3 個 | 輕微 | 不採納：練習列的是最近 7 個有學新單字的日子，日期都寫在上面 |  |
-| 13 | 困惑 | 完成畫面 | 50 個想起來，紀錄寫 40 個複習 | 輕微 | 採納：最大的數字寫明是想起幾個，新單字排在下面 | [PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
+| 13 | 困惑 | 完成畫面 | 50 個想起來，紀錄寫 40 個複習 | 輕微 | 採納：最大的數字寫明是想起幾個，新單字排在下面 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
 | 14 | 喜歡 | 多處 | 全程鍵盤、字根頁左邊固定、全書格子圖、記得 85% 像成績單、離開再回來都接得上 |  |  |  |
 
 ## 2026-12-29 第 95 輪：第一次使用、不熟電腦的人
@@ -239,8 +239,8 @@
 | # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
 |---|------|------|---------|--------|------|----------|
 | 1 | 錯誤 | 短文裡查字 | 中文意思被下面四個按鈕蓋住 | 阻擋 | 採納 | [PR 379](https://github.com/Jyunlion/english_vocabulary/pull/379) |
-| 2 | 困惑 | 接下來 7 天 | 寫明天 0 個，以為不用來 | 嚴重 | 採納：做完後寫明天學幾個新單字 | [PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
-| 3 | 卡住 | 今天 | 第二天找不到「字的大小」 | 嚴重 | 採納：名稱改成「字的大小與設定」 | [PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
+| 2 | 困惑 | 接下來 7 天 | 寫明天 0 個，以為不用來 | 嚴重 | 採納：做完後寫明天學幾個新單字 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 3 | 卡住 | 今天 | 第二天找不到「字的大小」 | 嚴重 | 採納：名稱改成「字的大小與設定」 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
 | 4 | 錯誤 | 紀錄、短文 | 第一天就寫讀完 78 篇、小說第 16 集 | 嚴重 | 不採納：測試資料沒清乾淨，新的使用者不會這樣 |  |
 | 5 | 困惑 | 練習的格子 | 按字開始考，按數字卻打開名單 | 輕微 | 先觀察：第 96 輪沒有這個問題 |  |
 | 6 | 困惑 | 練習的名稱 | 選搭配、選介系詞看不懂差在哪 | 輕微 | 不採納：最上面只推薦一種，不必先挑（第 92 輪） |  |
