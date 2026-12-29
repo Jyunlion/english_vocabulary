@@ -65,6 +65,31 @@ async function expectStartWithoutScrolling(page: Page) {
   await page.setViewportSize(before)
 }
 
+async function onWideScreen(page: Page, check: () => Promise<void>) {
+  const before = page.viewportSize()!
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const nav = (await page.getByRole('navigation', { name: '主要' }).boundingBox())!
+  const main = (await page.getByRole('main').boundingBox())!
+  expect(nav.x + nav.width).toBeLessThan(main.x)
+  await check()
+  await expectAccessible(page)
+  await page.setViewportSize(before)
+}
+
+async function expectAffixStaysBesideWords(page: Page) {
+  await page.getByRole('link', { name: /^sample-/ }).click()
+  const affix = page.getByRole('heading', { level: 1 })
+  const word = page.getByRole('main').locator('summary').first()
+  await expect(affix).toHaveText('sample-')
+  expect((await affix.boundingBox())!.x).toBeLessThan((await word.boundingBox())!.x)
+  await page.setViewportSize({ width: 1280, height: 400 })
+  await page.mouse.wheel(0, 200)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100)
+  await expect(affix).toBeInViewport({ ratio: 1 })
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: '全書' })).toBeVisible()
+}
+
 async function expectWordFillsScreen(page: Page) {
   await expect(page.getByRole('button', { name: '看答案' })).toBeVisible()
   const { field, header, footer } = await page.evaluate(() => {
@@ -109,9 +134,14 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await page.getByRole('link', { name: '回到今天' }).click()
   await expect(page.getByRole('link', { name: '讀第 1 集' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Five Samples/ })).toBeHidden()
+  await onWideScreen(page, async () => {
+    await expect(page.getByRole('link', { name: '讀第 1 集' })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('progressbar', { name: '全書進度' })).toBeInViewport({ ratio: 1 })
+  })
   await page.getByRole('link', { name: '全書' }).click()
   await expectMapHoldsItsPlace(page)
   await expectAccessible(page)
+  await onWideScreen(page, () => expectAffixStaysBesideWords(page))
   await page.getByRole('button', { name: '短文' }).click()
   await page.getByText('延伸短文').click()
   await page.getByRole('link', { name: /Five Samples/ }).click()
@@ -184,6 +214,7 @@ test('derivatives picked without a connection are remembered afterwards', async 
   await expect(page.getByRole('heading', { name: '練習', exact: true })).toBeVisible()
   await expectAccessible(page)
   await page.getByRole('link', { name: '紀錄', exact: true }).click()
+  await onWideScreen(page, () => expect(page.getByText('28', { exact: true })).toBeInViewport({ ratio: 1 }))
   await page.getByText('各種練習的成績').click()
   await expect(page.getByText(new RegExp(`^記得的衍生字、同義字${derivatives.length} / `))).toBeVisible({ timeout: 40_000 })
 })

@@ -36,20 +36,22 @@ export function BookPage() {
 
   return (
     <>
-      <h1 className="text-3xl font-bold">全書</h1>
-      <Input
-        type="search"
-        aria-label="搜尋單字"
-        placeholder="搜尋單字、意思、頁碼或短文"
-        autoCapitalize="none"
-        autoComplete="off"
-        spellCheck={false}
-        maxLength={50}
-        className={cn('mt-6 h-12 text-base md:text-base', isSearching ? 'mb-5' : 'mb-8')}
-        value={text}
-        onChange={(event) => search(event.target.value)}
-      />
-      {isSearching ? <SearchResults text={text.trim()} /> : <Contents />}
+      <div className="lg:mb-6 lg:flex lg:items-center lg:gap-8">
+        <h1 className="shrink-0 text-3xl font-bold">全書</h1>
+        <Input
+          type="search"
+          aria-label="搜尋單字"
+          placeholder="搜尋單字、意思、頁碼或短文"
+          autoCapitalize="none"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={50}
+          className={cn('mt-6 h-12 text-base md:text-base lg:my-0', isSearching ? 'mb-5' : 'mb-8')}
+          value={text}
+          onChange={(event) => search(event.target.value)}
+        />
+      </div>
+      {isSearching ? <div className="lg:max-w-[39.5rem]"><SearchResults text={text.trim()} /></div> : <Contents />}
     </>
   )
 }
@@ -74,16 +76,18 @@ function Contents() {
           )
         }
       </QueryState>
-      <ReadingLists />
-      {sections.data && sections.data.length > 0 && (
-        <section className="mb-10">
-          <h2 className="mb-3 text-xl font-bold">說明</h2>
-          <div className="border-t">
-            <Guides />
-            {terms.data && <BookSize wordCount={sections.data.reduce((sum, { wordCount }) => sum + wordCount, 0)} repeatsLeft={summary.data?.repeatsLeft ?? 0} terms={terms.data} />}
-          </div>
-        </section>
-      )}
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-14">
+        <ReadingLists />
+        {sections.data && sections.data.length > 0 && (
+          <section className="mb-10">
+            <h2 className="mb-3 text-xl font-bold">說明</h2>
+            <div className="border-t">
+              <Guides />
+              {terms.data && <BookSize wordCount={sections.data.reduce((sum, { wordCount }) => sum + wordCount, 0)} repeatsLeft={summary.data?.repeatsLeft ?? 0} terms={terms.data} />}
+            </div>
+          </section>
+        )}
+      </div>
     </Steady>
   )
 }

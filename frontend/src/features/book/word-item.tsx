@@ -84,7 +84,7 @@ export function WordItem({ word, here, affix, note, showsPage, via, example, isT
         </summary>
       }
     >
-      <div className="space-y-6 pt-2 pb-8">
+      <div className="space-y-6 pt-2 pb-8 lg:max-w-[40.5rem]">
         <div className="flex flex-wrap items-center gap-1">
           <span className="text-lg">{word.pronunciations.map((ipa) => `[${ipa}]`).join(' ')}</span>
           <PlayButton player={player} track={word.track} clip={word.audio} label={`播放 ${word.headword} 的發音`} />

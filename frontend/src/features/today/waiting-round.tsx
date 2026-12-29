@@ -27,7 +27,7 @@ type OfflineRoundProps = { session: Session; isExtra: boolean }
 
 export function OfflineRound(props: OfflineRoundProps) {
   return (
-    <div className="space-y-7">
+    <div className="space-y-7 lg:grid lg:grid-cols-2 lg:gap-x-14 lg:gap-y-9 lg:space-y-0">
       <OfflineRoundState {...props} />
       <TodayPractices date={studyDay()} />
       <UnfinishedStory />
@@ -40,21 +40,19 @@ function OfflineRoundState({ session, isExtra }: OfflineRoundProps) {
   const saved = outbox.waiting > 0 || outbox.isStorageFull ? waitingText(outbox) : '現在連不上網站，紀錄先存在這台裝置，連上後自動儲存。'
   if (session.pending.length === 0) {
     return (
-      <FinishedRound title="這一輪做完了">
+      <FinishedRound title="這一輪做完了" aside={<OfflineReading />}>
         <IconLine Icon={CloudOff}>{saved}</IconLine>
-        <OfflineReading />
       </FinishedRound>
     )
   }
   if (isExtra) {
     const left = wordsPending(session)
     return (
-      <FinishedRound title="今天的份做完了">
+      <FinishedRound title="今天的份做完了" aside={<OfflineReading />}>
         <IconLine Icon={CloudOff}>{saved}</IconLine>
         <div className="pt-4">
           <ToStudy>接著學，還剩 {left} 個</ToStudy>
         </div>
-        <OfflineReading />
       </FinishedRound>
     )
   }

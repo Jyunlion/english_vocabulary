@@ -13,7 +13,7 @@ function Invitation({ title, to, state, action, other, children }: InvitationPro
   const id = useId()
   return (
     <section className="relative -mx-2 px-2 hover:bg-muted">
-      <h2 id={`${id}-title`} lang="en" className="text-2xl leading-tight font-bold text-balance">
+      <h2 id={`${id}-title`} lang="en" className="text-2xl lg:text-3xl leading-tight font-bold text-balance">
         {title}
       </h2>
       <div id={`${id}-about`} className="mt-1.5">

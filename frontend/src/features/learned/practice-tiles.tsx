@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 import { ChevronDown, Headphones, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -24,16 +24,19 @@ const cell = 'relative -mr-px -mb-px border'
 const focused = 'outline-none focus-visible:z-20 focus-visible:ring-[3px] focus-visible:ring-ring/50'
 const opened = 'z-10 border-foreground outline-2 -outline-offset-2 outline-foreground after:absolute after:top-full after:left-1/2 after:z-10 after:-translate-x-1/2 after:border-x-8 after:border-t-8 after:border-x-transparent after:border-t-foreground'
 
+const evenRow = 'lg:grid-cols-[repeat(auto-fill,minmax(max(6.75rem,calc(100%/var(--in-row)-1px)),1fr))]'
+const rowOf = (count: number) => ({ '--in-row': count }) as CSSProperties
+
 function startLabel({ practice, count, practiceCount = count, practiceLabel }: PracticeSet) {
   const left = practiceLeft(practice)
   if (left > 0) return `接著練，還剩 ${left} 個`
   return practiceLabel ?? `${count > practiceCount ? '練習其中' : '練習這'} ${practiceCount} 個`
 }
 
-export function PracticeTiles({ name, tiles }: { name: string; tiles: PracticeTile[] }) {
+export function PracticeTiles({ name, tiles, inRow }: { name: string; tiles: PracticeTile[]; inRow: number }) {
   const [open, toggle] = useKeptChoice(name)
   return (
-    <ul className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(6.75rem,1fr))] pr-px pb-px">
+    <ul style={rowOf(inRow)} className={`grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(6.75rem,1fr))] pr-px pb-px ${evenRow}`}>
       {tiles.map((tile) => (
         <Tile key={tile.practice} tile={tile} isOpen={open === tile.practice} onToggle={() => toggle(tile.practice)} />
       ))}
@@ -138,7 +141,7 @@ export type PracticeDay = PracticeSet & { shortTitle: string }
 export function PracticeDays({ days }: { days: PracticeDay[] }) {
   const [open, toggle] = useKeptChoice('days', days.length === 1 ? days[0].practice : null)
   return (
-    <ul className="grid grid-flow-row-dense grid-cols-[repeat(auto-fit,minmax(2.875rem,1fr))] pr-px pb-px">
+    <ul style={rowOf(days.length)} className="grid grid-flow-row-dense grid-cols-[repeat(auto-fit,minmax(2.875rem,1fr))] pr-px pb-px lg:grid-cols-[repeat(var(--in-row),minmax(0,1fr))]">
       {days.map((day) => (
         <Day key={day.practice} day={day} isOpen={open === day.practice} onToggle={() => toggle(day.practice)} />
       ))}

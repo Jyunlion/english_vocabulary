@@ -15,22 +15,22 @@ export function RecallShare({ recall, recallBefore, ...kept }: RecallShareProps)
   const figures = keptFigures(kept)
   return (
     <section className="mb-8">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:gap-y-6">
         <h2>
           <span className="block font-bold">最近 30 天記得</span>{' '}
-          <span className="mt-1 block text-7xl leading-none font-bold tracking-tight tabular-nums">
+          <span className="mt-1 block text-7xl lg:text-[9rem] leading-none font-bold tracking-tight tabular-nums">
             {now}
-            <span className="text-4xl">%</span>
+            <span className="text-4xl lg:text-6xl">%</span>
           </span>
         </h2>
         {figures.length > 0 && (
-          <div className="grow">
+          <div className="grow lg:basis-full">
             <p className="sr-only">{figures.map(spokenFigure).join('，')}</p>
-            <ul aria-hidden className="space-y-0.5 leading-snug">
+            <ul aria-hidden className="space-y-0.5 leading-snug lg:grid lg:grid-cols-3 lg:gap-x-3 lg:space-y-0">
               {figures.map(({ name, count, of }) => (
-                <li key={name} className="grid grid-cols-[1fr_auto] items-baseline gap-x-2.5">
-                  <span className="text-right text-muted-foreground">{name}</span>
-                  <span className="text-right text-lg leading-snug font-bold tabular-nums">
+                <li key={name} className="grid grid-cols-[1fr_auto] items-baseline gap-x-2.5 lg:flex lg:flex-col-reverse lg:justify-end">
+                  <span className="text-right text-muted-foreground lg:text-left">{name}</span>
+                  <span className="text-right text-lg lg:text-2xl leading-snug font-bold tabular-nums">
                     {count.toLocaleString('en-US')}
                     {of !== undefined && <span className="text-base font-normal"> / {of.toLocaleString('en-US')}</span>}
                   </span>

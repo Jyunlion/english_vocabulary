@@ -17,9 +17,11 @@ type View = { text: string; covered: boolean; filter: AffixFilter; revealed: str
 
 const firstView: View = { text: '', covered: false, filter: 'all', revealed: [], opened: [] }
 
-const belowStrip = 'scroll-mt-14 sm:scroll-mt-26 sideways:scroll-mt-14'
+const belowStrip = 'scroll-mt-14 sm:scroll-mt-26 xl:scroll-mt-14 sideways:scroll-mt-14'
 const chosen = 'z-1 border-foreground bg-foreground font-bold text-background'
 const choice = 'relative min-h-11 border px-2.5 outline-none focus-visible:z-2 focus-visible:ring-[3px] focus-visible:ring-ring/50'
+
+const openedRow = 'lg:border-foreground lg:shadow-[0_1px_0_var(--foreground)] lg:after:absolute lg:after:top-full lg:after:left-8 lg:after:border-x-8 lg:after:border-t-8 lg:after:border-x-transparent lg:after:border-t-foreground'
 
 function useKeptView() {
   const { state } = useLocation()
@@ -58,32 +60,34 @@ function AffixList({ affixes }: { affixes: ListedAffix[] }) {
 
   return (
     <>
-      <Input
-        type="search"
-        aria-label="找字首字根"
-        placeholder="輸入拼法或意思，例如 aud、聽"
-        autoCapitalize="none"
-        autoComplete="off"
-        spellCheck={false}
-        maxLength={50}
-        className="mt-2 h-12 text-base md:text-base"
-        defaultValue={text}
-        onChange={(event) => change({ text: event.target.value })}
-      />
-      <div className="mt-2 mb-1 flex flex-wrap justify-between gap-2">
-        {filters.length > 1 && (
-          <div role="group" aria-label="顯示" className="flex">
-            {filters.map(({ value, label }) => (
-              <button key={value} type="button" aria-pressed={value === filter} className={cn(choice, '-ml-px first:ml-0', value === filter ? chosen : 'hover:bg-muted')} onClick={() => change({ filter: value as AffixFilter })}>
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-        <button type="button" aria-pressed={covered} className={cn(choice, 'flex items-center gap-1.5', covered ? chosen : 'hover:bg-muted')} onClick={() => change({ covered: !covered, revealed: [], opened: [] })}>
-          <EyeOff aria-hidden className="size-5" />
-          遮住意思
-        </button>
+      <div className="lg:mt-4 lg:mb-3 lg:flex lg:gap-6">
+        <Input
+          type="search"
+          aria-label="找字首字根"
+          placeholder="輸入拼法或意思，例如 aud、聽"
+          autoCapitalize="none"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={50}
+          className="mt-2 h-12 text-base md:text-base lg:mt-0"
+          defaultValue={text}
+          onChange={(event) => change({ text: event.target.value })}
+        />
+        <div className="mt-2 mb-1 flex flex-wrap justify-between gap-2 lg:my-0 lg:shrink-0 lg:flex-nowrap">
+          {filters.length > 1 && (
+            <div role="group" aria-label="顯示" className="flex">
+              {filters.map(({ value, label }) => (
+                <button key={value} type="button" aria-pressed={value === filter} className={cn(choice, '-ml-px first:ml-0', value === filter ? chosen : 'hover:bg-muted')} onClick={() => change({ filter: value as AffixFilter })}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          <button type="button" aria-pressed={covered} className={cn(choice, 'flex items-center gap-1.5', covered ? chosen : 'hover:bg-muted')} onClick={() => change({ covered: !covered, revealed: [], opened: [] })}>
+            <EyeOff aria-hidden className="size-5" />
+            遮住意思
+          </button>
+        </div>
       </div>
       {groups.length === 0 ? (
         <p role="status" className="mt-6">
@@ -97,7 +101,7 @@ function AffixList({ affixes }: { affixes: ListedAffix[] }) {
               <h2 id={letterId(letter)} tabIndex={-1} className={cn('pt-2 text-2xl leading-tight font-bold outline-none', belowStrip)}>
                 {letter}
               </h2>
-              <ul>
+              <ul className="lg:grid lg:grid-flow-row-dense lg:grid-cols-2 lg:gap-x-14">
                 {group.map((affix) => (
                   <Row
                     key={affix.affix}
@@ -127,12 +131,12 @@ function Row({ affix, isCovered, isOpen, showsForgotten, onPress }: RowProps) {
   const { variants, meaning, translation, timesForgotten, sectionId, sample } = affix
   const shows = isOpen && !isCovered
   return (
-    <li className="border-b">
+    <li className="group/row border-b lg:contents">
       <button
         type="button"
         aria-expanded={isCovered ? undefined : isOpen}
         aria-controls={shows ? panelId : undefined}
-        className={cn('grid min-h-15 w-full grid-cols-[minmax(6rem,32%)_1fr_auto] items-center gap-x-3 py-1.5 text-left leading-snug outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50', belowStrip)}
+        className={cn('grid min-h-15 w-full grid-cols-[minmax(6rem,32%)_1fr_auto] items-center gap-x-3 py-1.5 text-left leading-snug outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 lg:relative lg:border-b', shows && openedRow, belowStrip)}
         onClick={onPress}
       >
         <span lang="en" className="min-w-0 break-words">
@@ -155,14 +159,16 @@ function Row({ affix, isCovered, isOpen, showsForgotten, onPress }: RowProps) {
         <ChevronDown aria-hidden className={cn('size-5 shrink-0', shows && 'rotate-180')} />
       </button>
       {shows && (
-        <div id={panelId} className="pb-4">
-          <AffixSample sample={sample} />
-          {!showsForgotten && timesForgotten > 0 && <p className="mt-3 text-muted-foreground">單字忘過 {timesForgotten} 次</p>}
-          {sectionId !== null && (
-            <RowLink to={`/book/${sectionId}`} className="border-b-0">
-              看這一組單字
-            </RowLink>
-          )}
+        <div id={panelId} className="pb-4 lg:col-span-full lg:mb-4 lg:grid lg:grid-cols-2 lg:gap-x-14 lg:border-b">
+          <AffixSample sample={sample} className="lg:group-even/row:order-last" />
+          <div>
+            {!showsForgotten && timesForgotten > 0 && <p className="mt-3 text-muted-foreground">單字忘過 {timesForgotten} 次</p>}
+            {sectionId !== null && (
+              <RowLink to={`/book/${sectionId}`} className="border-b-0">
+                看這一組單字
+              </RowLink>
+            )}
+          </div>
         </div>
       )}
     </li>

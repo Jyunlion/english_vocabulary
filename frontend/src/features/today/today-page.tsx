@@ -97,21 +97,23 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
   }
   const isFinishDay = finishedToday(summary)
   return (
-    <div className="space-y-7">
+    <div className="space-y-7 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-14 lg:gap-y-9 lg:space-y-0">
       {isFinishDay && <FinishedBook summary={summary} isHero />}
       <Assignment summary={summary} />
       {summary.learnedCount === 0 && (
-        <div>
-          <RowLink to="/book/known" Icon={ListChecks} className="mb-4 border-t">
+        <div className="lg:col-span-full lg:flex lg:items-center lg:gap-14">
+          <RowLink to="/book/known" Icon={ListChecks} className="mb-4 border-t lg:mb-0 lg:flex-1">
             挑出早就會的單字，不用再學
           </RowLink>
           <TextSizeSelect />
         </div>
       )}
-      <Steady until={loading} className="space-y-7">
-        <NextReading summary={summary} />
-        {isUnfinished ? <UnfinishedImport /> : isOutdated && <ContentUpdate onDismiss={dismiss} />}
-        <div className="space-y-5">
+      <Steady until={loading} className="space-y-7 lg:space-y-0">
+        <div className="peer space-y-7 empty:hidden">
+          <NextReading summary={summary} />
+          {isUnfinished ? <UnfinishedImport /> : isOutdated && <ContentUpdate onDismiss={dismiss} />}
+        </div>
+        <div className="space-y-5 lg:peer-empty:col-span-full">
           {summary.activeDayCount > 0 && <Attendance summary={summary} />}
           {!isFinishDay && (hasFinishedBook(summary) ? <FinishedBook summary={summary} /> : <BookProgress summary={summary} />)}
         </div>
