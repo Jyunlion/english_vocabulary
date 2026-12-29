@@ -19,6 +19,7 @@ import { ChoiceCard } from './choice-card'
 import { useExamWords } from './exam-api'
 import { ClueChoices, type ClueChoice } from './clue-choices'
 import { answer, answerPath, dropGoneWords, keepClue, keepPractice, lastClueFirst, markDone, markScheduled, onlyThoseWith, resumePractice, startPractice, undoAnswer, withSkippedWords, type Clue, type Practice, type SingleClue } from './kept-practice'
+import { listName } from './list-names'
 import { fillIn, withMeaningOptions, withOtherOptions } from './meaning-options'
 import { forgetMissedUse, isUseClue, markMissedUse, missedUseOf, restoreMissedUse, settleMissedUse, type UseClue } from './missed-uses'
 import { mixedClue } from './mixed-clue'
@@ -49,9 +50,9 @@ function rememberedPath({ beyond, relatedTo, isSaved, listedAffix, headword }: S
   return isSaved ? `${savedWordPath(headword)}/remembered` : null
 }
 
-type RoundProps = { chosen: string; title?: string; words: StudiedWord[]; leaveTo?: string; others?: StudiedWord[]; onlyClue?: Clue | null; asks?: Practice['asks'] }
+type RoundProps = { chosen: string; title?: string; name?: string; words: StudiedWord[]; leaveTo?: string; others?: StudiedWord[]; onlyClue?: Clue | null; asks?: Practice['asks'] }
 
-export function PracticeRound({ chosen, title, words: startingWords, others = [], leaveTo: usualLeaveTo = '/learned', onlyClue = null, asks }: RoundProps) {
+export function PracticeRound({ chosen, title, name, words: startingWords, others = [], leaveTo: usualLeaveTo = '/learned', onlyClue = null, asks }: RoundProps) {
   const queryClient = useQueryClient()
   const state = useLocation().state as { from?: string; showsFinished?: boolean } | null
   const leaveTo = state?.from === fromToday.from ? '/' : usualLeaveTo
@@ -189,16 +190,16 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
         )}
       </RoundHeader>
       {current && !clue && (
-        <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
-          <ClueChoices
-            choices={lastClueFirst(everyClue.filter(({ isOffered }) => isOffered))}
-            startsWide={isChanging}
-            onChosen={(choice) => {
-              keepClue(choice)
-              update(startWith(choice, practice))
-            }}
-          />
-        </section>
+        <ClueChoices
+          name={title ?? name ?? listName(chosen, startedOn)}
+          wordCount={pending.length}
+          choices={lastClueFirst(everyClue.filter(({ isOffered }) => isOffered))}
+          startsWide={isChanging}
+          onChosen={(choice) => {
+            keepClue(choice)
+            update(startWith(choice, practice))
+          }}
+        />
       )}
       {current && asked && (
         <>
