@@ -1,6 +1,6 @@
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
+import { expect, onTestFinished, test, vi } from 'vitest'
 import { promptFor } from '@/lib/review-style'
 import { section, word, summary, reviewed, replies, requests, open, pastDoubleTap } from './app-test-kit'
 
@@ -133,6 +133,38 @@ test('the answer stays hidden until asked for', async () => {
   await userEvent.keyboard(' ')
   expect(screen.getByText('可重新裝填的')).toBeInTheDocument()
   expect(screen.getByRole('list', { name: '構詞' })).toHaveTextContent('reagainfillable')
+})
+
+function followAnimations(prefersReducedMotion: boolean) {
+  const animate = vi.fn((_frames: unknown, options: KeyframeAnimationOptions) => options)
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: prefersReducedMotion && query.includes('reduced-motion'), addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  Object.assign(Element.prototype, { animate })
+  onTestFinished(() => {
+    Reflect.deleteProperty(Element.prototype, 'animate')
+    vi.unstubAllGlobals()
+  })
+  return animate
+}
+
+test('the word travels to its answer in one short motion, seen from the top', async () => {
+  const animate = followAnimations(false)
+  open('/study')
+  await screen.findByRole('button', { name: /看答案/ })
+  vi.mocked(window.scrollTo).mockClear()
+  await userEvent.keyboard(' ')
+  expect(await screen.findByText('可重新裝填的')).toBeInTheDocument()
+  expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+  expect(animate.mock.contexts).toContain(screen.getByRole('heading', { name: 'refillable' }))
+  expect(Math.max(...animate.mock.calls.map(([, { duration }]) => Number(duration)))).toBeLessThanOrEqual(250)
+})
+
+test('the answer opens at once for someone who prefers less motion', async () => {
+  const animate = followAnimations(true)
+  open('/study')
+  await screen.findByRole('button', { name: /看答案/ })
+  await userEvent.keyboard(' ')
+  expect(await screen.findByText('可重新裝填的')).toBeInTheDocument()
+  expect(animate).not.toHaveBeenCalled()
 })
 
 test('the last forgotten word is hidden again and its next rating is a new one', async () => {

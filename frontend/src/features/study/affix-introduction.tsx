@@ -14,7 +14,7 @@ export function AffixIntroduction({ section: { part, affix, variants, meaning },
         <span className="text-muted-foreground">{wordCount} 個單字</span>
       </p>
       <p className="mt-2 text-lg sideways:mt-0">
-        <span lang="en" className={cn('mr-3 text-2xl font-bold sideways:text-lg', affixColor(part))}>
+        <span lang="en" className={cn('mr-3 text-4xl leading-tight font-bold sideways:text-lg', affixColor(part))}>
           {affix}
         </span>
         {translation && <span className="mr-2">{translation}</span>}

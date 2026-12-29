@@ -184,7 +184,7 @@ export function WordDetail({ word, player, newSentence, daysForgotten = 0, hints
 
 export function Meaning({ senses }: { senses: Word['senses'] }) {
   return (
-    <ul className="space-y-1 text-xl font-bold">
+    <ul data-opens="meaning" className="space-y-1 text-xl font-bold">
       {senses.map((sense, index) => (
         <li key={index}>
           <PartOfSpeech value={sense.partOfSpeech} />

@@ -53,6 +53,16 @@ async function expectMapHoldsItsPlace(page: Page) {
   await expect(page.getByRole('link', { name: /^sample-/ })).toBeInViewport()
 }
 
+async function expectWordFillsScreen(page: Page) {
+  await expect(page.getByRole('button', { name: '看答案' })).toBeVisible()
+  const { field, header, footer } = await page.evaluate(() => {
+    const place = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().toJSON() as DOMRect
+    return { field: place('main section'), header: place('main header'), footer: place('main footer') }
+  })
+  expect(field.top).toBeCloseTo(header.bottom, 0)
+  expect(field.bottom).toBeCloseTo(footer.top, 0)
+}
+
 test('content is imported, learned for a day and read in a story', async ({ page, context }) => {
   await page.getByRole('link', { name: '匯入單字檔和音檔' }).click()
   await page.getByLabel('單字檔和音檔').setInputFiles(files)
@@ -76,6 +86,9 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expect(page.locator('html')).toHaveAttribute('data-heard', /^0\.75/)
   await expectAccessible(page)
   await learn(page, 5)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expectWordFillsScreen(page)
+  await expectAccessible(page)
   await recall(page, 5)
   await expect(page.getByRole('heading', { name: '今天的份做完了' })).toBeVisible()
   await expectAccessible(page)

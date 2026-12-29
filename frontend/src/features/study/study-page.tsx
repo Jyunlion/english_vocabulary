@@ -228,6 +228,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           item={current}
           choices={ratingsFor(current)}
           startRevealed={restored}
+          fillsScreen
           clue={prompt === 'sound' ? 'sound' : 'word'}
           withSentence={prompt === 'sentence'}
           onShowWord={stayQuiet}
