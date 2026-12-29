@@ -38,7 +38,7 @@ export function suggestedStories(readings: ReadingTitle[], { learnedThroughPage,
   return [...(episode && episode.page <= learnedThroughPage ? [episode] : []), ...stories.toSorted((a, b) => Number(comesFirst(b)) - Number(comesFirst(a)))]
 }
 
-const suggestedKey = 'suggested-story'
+export const suggestedKey = 'suggested-story'
 
 export function storyToRead(readings: ReadingTitle[], summary: Parameters<typeof suggestedStories>[1]) {
   const stories = suggestedStories(readings, summary)
