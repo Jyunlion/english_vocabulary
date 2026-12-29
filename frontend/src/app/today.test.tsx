@@ -186,7 +186,7 @@ test('the calendar tells what was learned on a day', async () => {
   replies['GET /api/learned'] = [
     {
       status: 200,
-      body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], recall: { reviewed: 40, remembered: 34 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, sectionsLately: [{ id: 3, affix: 're-', count: 6 }], forgottenLately: [{ ...word, status: 'learning', known: false, dueInDays: 7, times: 1 }] },
+      body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], recall: { reviewed: 40, remembered: 34 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, sectionsLately: [{ id: 3, affix: 're-', count: 6 }, { id: 5, affix: 'port', count: 2 }, { id: 8, affix: 're-', count: 3 }], forgottenLately: [{ ...word, status: 'learning', known: false, dueInDays: 7, times: 1 }] },
     },
   ]
   replies['GET /api/exam-results'] = [{ status: 200, body: { results: [{ id: 'latest', date: '2026-03-09', correct: 18, total: 20 }, { id: 'before', date: '2026-03-01', correct: 12, total: 20 }] } }]
@@ -206,7 +206,7 @@ test('the calendar tells what was learned on a day', async () => {
   await userEvent.click(screen.getByRole('button', { name: '上個月' }))
   expect(screen.getByRole('status')).toHaveTextContent('2 月來了 1 天，學了 4 個新單字，另外挑出早就會的 3 個。')
   expect(screen.getByRole('button', { name: '上個月' })).toBeDisabled()
-  expect(screen.getByRole('link', { name: /re-.*新學 6 個/ })).toHaveAttribute('href', '/book/3')
+  expect(screen.getByRole('link', { name: /re-.*新學 9 個/ })).toHaveAttribute('href', '/book/3')
   await userEvent.click(screen.getByRole('link', { name: '練習這 1 個' }))
   expect(await screen.findByRole('link', { name: '離開，進度已保留' })).toHaveAttribute('href', '/calendar')
 })

@@ -44,7 +44,7 @@ export function ImportPage() {
       </Link>
       <h1 className="text-3xl font-bold">匯入與備份</h1>
       <Steady until={loading}>
-        <div className="mt-8 space-y-10 [&>*+*]:border-t [&>*+*]:pt-8">
+        <div className="mt-5 space-y-8">
           <QueryState query={summary}>
             {({ wordCount, learnedCount }) => {
               const backup = <ProgressBackup key={`backup ${lastImport.data?.importedAt}`} learnedCount={learnedCount} />
@@ -54,7 +54,7 @@ export function ImportPage() {
           </QueryState>
           <section>
             <h2 className="text-xl font-bold">網站怪怪的時候</h2>
-            <IconLine Icon={ShieldCheck} className="mt-3 mb-5 text-muted-foreground">不含密碼、記法和文章</IconLine>
+            <IconLine Icon={ShieldCheck} className="mt-1.5 mb-4 text-muted-foreground">不含密碼、記法和文章</IconLine>
             <ProblemReport />
           </section>
         </div>
@@ -69,13 +69,16 @@ function ContentImport({ wordCount, audio, last }: ContentImportProps) {
   return (
     <section>
       <h2 className="text-xl font-bold">匯入內容</h2>
-      <div className="mt-5">
+      <div className="mt-3">
         <QueryState query={audio}>
           {({ tracks }) => (
             <>
               <Figures isSmall spoken={`目前有${describeContent(wordCount, tracks.length, last?.glossCount ?? 0)}`} figures={contentFigures(wordCount, tracks.length, last?.glossCount ?? 0)} />
-              {last?.importedAt && !last.unfinished && <p className="mt-3 text-muted-foreground">{dayLabel(studyDay(new Date(last.importedAt)), studyDay())}匯入</p>}
-              <ul className="mt-6 mb-5 space-y-2">
+              {last?.importedAt && !last.unfinished && <p className="mt-2 text-muted-foreground">{dayLabel(studyDay(new Date(last.importedAt)), studyDay())}匯入</p>}
+              <div className="mt-4">
+                <Uploader tracks={tracks} isFirstImport={wordCount === 0} isUnfinished={last?.unfinished === true} importedAt={last?.importedAt} />
+              </div>
+              <ul className="mt-4 space-y-1 text-muted-foreground">
                 <li>
                   <IconLine Icon={FileText}>單字檔：.json 或 .zip</IconLine>
                 </li>
@@ -88,7 +91,6 @@ function ContentImport({ wordCount, audio, last }: ContentImportProps) {
                   </li>
                 )}
               </ul>
-              <Uploader tracks={tracks} isFirstImport={wordCount === 0} isUnfinished={last?.unfinished === true} importedAt={last?.importedAt} />
             </>
           )}
         </QueryState>

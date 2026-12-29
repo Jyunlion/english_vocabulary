@@ -111,9 +111,9 @@ function ReadingList({ title, note, readings, total = readings.length, isChosen 
   )
 }
 
-function StoryRows({ readings, learnedThroughPage }: { readings: ReadingTitle[]; learnedThroughPage?: number }) {
+export function StoryRows({ readings, learnedThroughPage }: { readings: ReadingTitle[]; learnedThroughPage?: number }) {
   return (
-    <ul>
+    <ul className="border-t">
       {readings.map((reading) => (
         <li key={reading.id} className="border-b">
           <ReadingLink reading={reading} learnedThroughPage={learnedThroughPage} />
@@ -138,7 +138,7 @@ function FoldedStories({ name, mark, label, readings, learnedThroughPage }: Fold
         </summary>
       }
     >
-      <div className="border-t [&_li:last-child]:border-b-0">
+      <div className="[&_li:last-child]:border-b-0">
         <StoryRows readings={readings} learnedThroughPage={learnedThroughPage} />
       </div>
     </KeptDetails>
@@ -168,7 +168,7 @@ function statusOf(reading: ReadingTitle, learnedThroughPage: number): StoryStatu
   return savedPlace(reading.id) > 0 ? 'started' : 'ready'
 }
 
-export function ReadingLink({ reading, learnedThroughPage = Infinity }: { reading: ReadingTitle; learnedThroughPage?: number }) {
+function ReadingLink({ reading, learnedThroughPage = Infinity }: { reading: ReadingTitle; learnedThroughPage?: number }) {
   const { id, title, translation, page, finished, wordsLeft = 0, opening } = reading
   const status = statusOf(reading, learnedThroughPage)
   const about = (

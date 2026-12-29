@@ -18,7 +18,25 @@ export function ArticleForm({ draft: { title, text }, onChange, label, saving, u
   }
 
   return (
-    <form className="mt-7 space-y-6" onSubmit={submit}>
+    <form className="mt-5 space-y-4" onSubmit={submit}>
+      <div>
+        <Label htmlFor="article-text" className="mb-2 text-base">
+          內文
+        </Label>
+        <textarea
+          id="article-text"
+          required
+          lang="en"
+          className="block h-[max(10rem,calc(100dvh-28rem))] w-full resize-y rounded-md border bg-background px-3 py-3 text-base leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          value={text}
+          onChange={(event) => onChange({ title, text: event.target.value })}
+        />
+        {text.length > maxTextLength && (
+          <p role="alert" className="mt-2 text-destructive">
+            文章太長，請分成幾篇，每篇 {maxTextLength.toLocaleString()} 個字元以內。
+          </p>
+        )}
+      </div>
       <div>
         <Label htmlFor="article-title" className="mb-2 text-base">
           標題（可以不填）
@@ -31,25 +49,6 @@ export function ArticleForm({ draft: { title, text }, onChange, label, saving, u
           value={title}
           onChange={(event) => onChange({ title: event.target.value, text })}
         />
-      </div>
-      <div>
-        <Label htmlFor="article-text" className="mb-2 text-base">
-          內文
-        </Label>
-        <textarea
-          id="article-text"
-          required
-          rows={12}
-          lang="en"
-          className="w-full rounded-md border bg-background px-3 py-3 text-base leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          value={text}
-          onChange={(event) => onChange({ title, text: event.target.value })}
-        />
-        {text.length > maxTextLength && (
-          <p role="alert" className="mt-2 text-destructive">
-            文章太長，請分成幾篇，每篇 {maxTextLength.toLocaleString()} 個字元以內。
-          </p>
-        )}
       </div>
       <Button type="submit" className="h-14 w-full text-lg sm:w-56" disabled={saving.isPending || text.length > maxTextLength}>
         {saving.isPending ? '正在存' : label}

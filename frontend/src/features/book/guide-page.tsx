@@ -17,13 +17,13 @@ export function GuidePage() {
       <QueryState query={guide}>
         {({ id, title, summary, pages }) => (
           <article>
-            <h1 className="text-3xl font-bold">{title}</h1>
+            <h1 className="text-3xl leading-tight font-bold text-balance">{title}</h1>
             {summary.length > 0 && (
-              <section className="mt-6 bg-field px-5 py-6 sm:px-8">
+              <section className="-mx-5 mt-5 bg-field px-5 py-5 sm:mx-0 sm:px-8">
                 <h2 className="text-xl font-bold">重點</h2>
-                <ul className="mt-4 divide-y divide-foreground/20 border-y border-foreground/20 text-lg leading-relaxed">
+                <ul className="mt-2 list-disc space-y-2 pl-5 text-lg leading-normal marker:text-muted-foreground">
                   {summary.map((point) => (
-                    <li key={point} className="py-4">{point}</li>
+                    <li key={point}>{point}</li>
                   ))}
                 </ul>
               </section>

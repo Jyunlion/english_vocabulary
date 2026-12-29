@@ -40,7 +40,7 @@ test('searching for a common word outside the book shows what it means', async (
   replies['PUT /api/saved-words/lamp'] = [{ status: 204 }]
   replies['GET /api/words?q=lamps'] = [{ status: 200, body: { words: [{ ...word, status: 'new', known: false, dueInDays: null, affix: 're-' }], similar: true } }]
   open('/book?q=lamps')
-  expect(await screen.findByText('「lamps」不是這本書的單字，一般的意思是：燈')).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('「lamps」不是這本書的單字，一般的意思是：燈'))
   expect(screen.queryByText(/拼法接近/)).not.toBeInTheDocument()
   expect(screen.queryByText('refillable')).not.toBeInTheDocument()
   await userEvent.click(await screen.findByRole('button', { name: '加入練習' }))
@@ -66,7 +66,7 @@ test('a misspelt common word leads to the right spelling', async () => {
   replies['GET /api/words?q=friend'] = [{ status: 200, body: { words: [], similar: false } }]
   open('/book?q=freind')
   await userEvent.click(await screen.findByRole('link', { name: /^friend ?朋友/ }))
-  expect(await screen.findByText('「friend」不是這本書的單字，一般的意思是：朋友')).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('「friend」不是這本書的單字，一般的意思是：朋友'))
   expect(screen.getByRole('searchbox', { name: '搜尋單字' })).toHaveValue('friend')
 })
 
@@ -79,7 +79,7 @@ test('a common word outside the book is found by its Chinese meaning', async () 
   open(`/book?q=${query}`)
   expect(await screen.findByText('這本書沒有「冰箱」，意思裡有的常用字：')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('link', { name: /^fridge ?冰箱/ }))
-  expect(await screen.findByText('「fridge」不是這本書的單字，一般的意思是：冰箱')).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('「fridge」不是這本書的單字，一般的意思是：冰箱'))
 })
 
 test('coming back to the book keeps the search', async () => {
