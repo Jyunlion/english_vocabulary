@@ -323,6 +323,11 @@ func TestKeptSentencesAreListedUntilDropped(t *testing.T) {
 		t.Fatalf("got %s", got)
 	}
 	c.expect(http.StatusNoContent, "DELETE", path, "")
+	c.expect(http.StatusNoContent, "PUT", path, `{"text":"Top up the tank.","keptAt":"2020-03-01T08:00:00Z"}`)
+	if got := c.expect(http.StatusOK, "GET", "/api/kept-sentences", "").Body.String(); !strings.Contains(got, "2020-03-01T") {
+		t.Fatalf("a sentence put back lost its date: %s", got)
+	}
+	c.expect(http.StatusNoContent, "DELETE", path, "")
 	if got := c.expect(http.StatusOK, "GET", "/api/kept-sentences", "").Body.String(); !strings.Contains(got, `"sentences":[]`) {
 		t.Fatalf("got %s", got)
 	}

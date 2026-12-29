@@ -976,4 +976,22 @@ test('a sentence of a story can be kept and found again', async () => {
   replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: [] } }]
   await userEvent.click(screen.getByRole('button', { name: '不留這一句了' }))
   expect(await screen.findByText(/在例句或短文旁邊按書籤/)).toBeInTheDocument()
+  replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: [kept] } }]
+  await userEvent.click(screen.getByRole('button', { name: '復原' }))
+  expect(await screen.findByRole('button', { name: '不留這一句了' })).toBeInTheDocument()
+  expect(requests.findLast(({ key }) => key === 'PUT /api/kept-sentences/a')?.body).toMatchObject({ text: kept.text })
+})
+
+test('a kept sentence is copied with one tap', async () => {
+  const sentence = (id: number) => ({ id: `s${id}`, text: `Lamp ${id} is on.`, translation: '燈亮著。', source: 'lamp', keptAt: `2026-03-${String(id + 1).padStart(2, '0')}T00:00:00Z` })
+  replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: Array.from({ length: 31 }, (_, id) => sentence(id)) } }]
+  const user = userEvent.setup()
+  open('/sentences')
+  await user.click((await screen.findAllByRole('button', { name: '複製' }))[0])
+  expect(await navigator.clipboard.readText()).toBe('Lamp 30 is on.')
+  expect(screen.getByRole('status')).toHaveTextContent('複製好了')
+  expect(screen.getByRole('button', { name: '已複製' })).toBeInTheDocument()
+  expect(screen.queryByText(/Lamp 0/)).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: '看其他 1 句' }))
+  expect(screen.getAllByRole('button', { name: '複製' })).toHaveLength(30)
 })
