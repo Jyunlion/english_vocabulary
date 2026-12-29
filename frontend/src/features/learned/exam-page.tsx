@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { CalendarCheck, ChevronDown, TrendingUp, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
+import { BarRow } from '@/components/bar-row'
+import { Figures } from '@/components/figures'
+import { IconLine } from '@/components/icon-line'
 import { QueryState } from '@/components/query-state'
 import { KeyHint } from '@/components/key-hint'
+import { ScoreTitle } from '@/components/score-title'
 import { Button } from '@/components/ui/button'
 import { Highlighted } from '@/components/word/highlighted'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
@@ -13,6 +17,7 @@ import { studyDay } from '@/lib/kept-today'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { isProceedKey } from '@/lib/shortcuts'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
+import { cn } from '@/lib/utils'
 import { useReviewTomorrow } from './api'
 import { TranslationOnDemand } from '@/components/word/translation-on-demand'
 import { dayLabel } from './day-label'
@@ -101,13 +106,14 @@ function Offer({ words, onStart }: { words: StudiedWord[]; onStart: (questions: 
   const learnedCount = learnedOnce(words).length
   const { data: summary } = useSummary()
   const hasJustLearned = summary !== undefined && summary.learnedCount > learnedIn(words)
-  const hasRepeats = learnedCount < learnedIn(words)
   if (learnedCount < examSize) return <p className="mt-3 text-lg">學過 {examSize} 個單字後就可以考，現在學過 {learnedCount} 個。</p>
   if (questions.length < examSize) return <p className="mt-3 text-lg">學過的單字意思太接近，還湊不出 {examSize} 題。再多學幾個就可以考。</p>
   return (
     <>
-      <p className="mt-3 text-lg">從學過的 {learnedCount} 個單字裡隨機出 {examSize} 題，看看還記得多少。{hasRepeats && '在書裡出現兩次以上的只算一個。'}{hasJustLearned && '今天剛學的先不考。'}</p>
-      <p className="mt-3">交卷前可以改答案，也可以先離開，今天用這台裝置回來都能接著考。不影響複習安排。</p>
+      <div className="mt-5">
+        <Figures spoken={`從學過的 ${learnedCount} 個單字裡隨機出 ${examSize} 題`} figures={[{ count: examSize, name: '題' }, { count: learnedCount, name: '個單字裡隨機抽' }]} />
+      </div>
+      {hasJustLearned && <p className="mt-4 text-muted-foreground">今天剛學的先不考</p>}
       <Button className="mt-7 h-14 w-full text-lg sm:w-56" onClick={() => onStart(questions, learnedCount)}>
         開始
       </Button>
@@ -117,19 +123,17 @@ function Offer({ words, onStart }: { words: StudiedWord[]; onStart: (questions: 
 
 function PastResults() {
   const { data: results = [], isError } = useExamResults()
-  const gain = gainOverLast(results)
   if (isError) return <p className="mt-8">之前的成績現在讀不到，連上後再打開就看得到。</p>
   if (results.length === 0) return null
   return (
     <section className="mt-10">
       <h2 className="text-xl font-bold">之前的成績</h2>
-      {gain !== null && <p className="mt-3">{gain > 0 ? `最近一次比前一次多答對 ${gain} 題。` : '最近兩次一樣。'}</p>}
-      <ul className="mt-3 divide-y border-y">
+      <ul className="mt-3 space-y-2">
         {results.map(({ id, date, correct, total }) => (
-          <li key={id} className="flex flex-wrap justify-between gap-x-4 py-3">
-            <span>{dayLabel(date, studyDay())}</span>
-            <span className="tabular-nums">
-              {total} 題答對 {correct} 題
+          <li key={id}>
+            <span className="sr-only">{`${dayLabel(date, studyDay())}，${total} 題答對 ${correct} 題`}</span>
+            <span aria-hidden>
+              <BarRow name={dayLabel(date, studyDay())} value={correct} max={total} figure={`${correct} / ${total}`} />
             </span>
           </li>
         ))}
@@ -237,15 +241,7 @@ function HandInScreen({ exam, onChanged, onHandedIn }: { exam: Exam; onChanged: 
     return () => window.removeEventListener('keydown', onKeyDown)
   })
 
-  const answered = exam.questions.map((_, position) => position).filter((position) => !unanswered.includes(position))
 
-  function questionButton(position: number) {
-    return (
-      <Button key={position} variant="outline" className="h-auto min-h-12 text-base" onClick={unlessDoubleTap(() => onChanged(goTo(exam, position)))}>
-        第 {position + 1} 題
-      </Button>
-    )
-  }
 
   return (
     <>
@@ -254,19 +250,23 @@ function HandInScreen({ exam, onChanged, onHandedIn }: { exam: Exam; onChanged: 
           <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
             {unanswered.length > 0 ? `還有 ${unanswered.length} 題沒答` : `${exam.questions.length} 題都答了`}
           </h1>
-          <p className="mt-3 text-lg">{unanswered.length > 0 ? '可以回去補，也可以直接交卷。' : '交卷後就會看到答對幾題。'}</p>
-          {unanswered.length > 0 && (
-            <div className="mt-6 flex flex-wrap gap-3">{unanswered.map(questionButton)}</div>
-          )}
-          {answered.length > 0 && (
-            <details className="group/fold mt-6">
-              <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-                改已經答的題目
-                <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
-              </summary>
-              <div className="mt-3 flex flex-wrap gap-3">{answered.map(questionButton)}</div>
-            </details>
-          )}
+          <ol className="mt-6 grid grid-cols-5 gap-2">
+            {exam.questions.map((_, position) => {
+              const isEmpty = unanswered.includes(position)
+              return (
+                <li key={position}>
+                  <Button
+                    variant="outline"
+                    className={cn('h-12 w-full text-base tabular-nums', isEmpty ? 'border-2 border-dashed border-foreground' : 'border-transparent bg-foreground/15 shadow-none')}
+                    aria-label={`第 ${position + 1} 題，${isEmpty ? '還沒答' : '答了，可以改'}`}
+                    onClick={unlessDoubleTap(() => onChanged(goTo(exam, position)))}
+                  >
+                    {position + 1}
+                  </Button>
+                </li>
+              )
+            })}
+          </ol>
         </section>
       </div>
       <Footer>
@@ -300,35 +300,32 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
     <>
       <RoundHeader leaveTo={leaveTo} label="小考進度" done={1} total={1} remaining={null} onUndo={null} />
       <section className="mx-5 mt-6 mb-10 bg-field px-5 py-10 sm:mx-8 sm:px-8">
-        <h1 ref={heading} tabIndex={-1} className="text-3xl leading-snug font-bold outline-none">
-          {answers.length} 題答對 {right.length} 題
-        </h1>
-        {gain !== null && <p className="mt-3 text-lg">{gain > 0 ? `比上次多答對 ${gain} 題。` : '和上次一樣。'}</p>}
-        {remembered && (
-          <p className="mt-3">
-            只考 {answers.length} 題抓不準，學過的 {exam.learnedCount} 個大約記得 {remembered.fewest} 到 {remembered.most} 個。
-          </p>
+        <ScoreTitle ref={heading} right={right.length} total={answers.length} unit="題" />
+        {gain !== null && gain > 0 && (
+          <IconLine Icon={TrendingUp} className="mt-4 text-lg">
+            比上次多 {gain} 題
+          </IconLine>
         )}
-        {expectsMore && (
-          <p className="mt-3">
-            「已經記牢」寫 {firmCount} 個，比這次考的多，因為那是照你每次按的推算的。不太確定卻按「想起來了」時就會算得太多，之後沒把握的按「忘了」會更準。
-          </p>
-        )}
+        {remembered && exam.learnedCount && <RememberedRange {...remembered} learnedCount={exam.learnedCount} firmCount={expectsMore ? firmCount : null} />}
+        {expectsMore && <p className="mt-3">沒把握時按「忘了」，記牢的個數會更準。</p>}
         {wrong.length > 0 && (
           <>
-            <h2 className="mt-7 text-xl font-bold">可以再看看的 {wrong.length} 個</h2>
+            <h2 className="mt-7 text-xl font-bold">答錯的 {wrong.length} 個</h2>
             <ul className="mt-3 divide-y divide-foreground/20 border-y border-foreground/20">
               {wrong.map(({ wordId, headword, meaning, sentence, chosen }) => (
                 <li key={wordId} className="py-3">
                   <WordMeaning headword={headword} meaning={meaning} />
-                  <p className="mt-1">
-                    {chosen ? (
-                      <>
-                        你選的是 <span lang="en">{chosen.term}</span>（{chosen.meaning}）
-                      </>
-                    ) : (
-                      '這題沒有作答'
-                    )}
+                  <p className="mt-1 flex items-start gap-2 text-muted-foreground">
+                    <X aria-label="你選的" className="mt-0.5 size-5 shrink-0 text-destructive" />
+                    <span className="min-w-0">
+                      {chosen ? (
+                        <>
+                          <span lang="en">{chosen.term}</span> {chosen.meaning}
+                        </>
+                      ) : (
+                        '沒有作答'
+                      )}
+                    </span>
                   </p>
                   {sentence && (
                     <>
@@ -359,9 +356,9 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
           </details>
         )}
         {exam.scheduled && (
-          <p role="status" className="mt-5">
-            好，明天會先複習這幾個。答錯表示還不熟，先不算記牢。
-          </p>
+          <div role="status" className="mt-5">
+            <IconLine Icon={CalendarCheck}>明天會先複習這幾個</IconLine>
+          </div>
         )}
         {review.error && (
           <p role="alert" className="mt-5 text-destructive">
@@ -388,6 +385,25 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
         </div>
       </section>
     </>
+  )
+}
+
+function RememberedRange({ fewest, most, learnedCount, firmCount }: { fewest: number; most: number; learnedCount: number; firmCount: number | null }) {
+  const place = (count: number) => `${Math.min(100, (count / learnedCount) * 100)}%`
+  return (
+    <div className="mt-6">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <span className="font-bold">
+          大約記得 {fewest} 到 {most} 個
+        </span>
+        <span className="text-muted-foreground">學過 {learnedCount} 個</span>
+      </p>
+      <div aria-hidden className="relative mt-2 h-4 bg-background">
+        <span className="absolute inset-y-0 bg-foreground/45" style={{ left: place(fewest), width: place(most - fewest) }} />
+        {firmCount !== null && <span className="absolute -inset-y-1 w-1 -translate-x-1/2 bg-foreground" style={{ left: place(firmCount) }} />}
+      </div>
+      {firmCount !== null && <p className="mt-2 text-right">「記牢了」有 {firmCount} 個</p>}
+    </div>
   )
 }
 

@@ -24,7 +24,7 @@ export function ProblemReport() {
       </Button>
       {copied !== null && (
         <p role="status" className="mt-3">
-          {copied ? '複製好了，貼給幫你維護網站的人就行。' : '沒辦法自動複製，請打開下面的內容，長按選取後複製。'}
+          {copied ? '複製好了，貼給維護網站的人' : '沒辦法自動複製，請打開下面的內容，長按選取後複製。'}
         </p>
       )}
       <details className="mt-3">

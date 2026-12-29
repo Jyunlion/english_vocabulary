@@ -10,7 +10,7 @@ const wordPattern = { phrase: 'refillable at', meaning: '可以在……補充',
 const noReviews = { reviewed: 0, remembered: 0 }
 const learnedLately = { today: '2026-03-10', days: [{ date: '2026-03-09', words: [{ ...word, status: 'learning', known: false, dueInDays: 7 }] }], oftenForgotten: [], lookalikes: [], recall: noReviews, recallBefore: noReviews, firmCount: 0, upcoming: [] }
 
-async function pickClue(name: string) {
+async function pickClue(name: string | RegExp) {
   await userEvent.click(await screen.findByRole('button', { name: /^其他 \d 種練法$/ }))
   await userEvent.click(screen.getByRole('button', { name }))
 }
@@ -20,7 +20,7 @@ async function openPrepositionPractice() {
   const words = [{ ...learned, pattern: wordPattern }, { ...learned, id: 8, headword: 'lamp', pattern: null }, { ...learned, id: 9, headword: 'river' }]
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words }], oftenForgotten: [] } }]
   open('/practice/2026-03-09')
-  await pickClue('四個選一個，選介系詞（1 個有題目）')
+  await pickClue(/^選介系詞/)
 }
 
 const nearSynonym = {
@@ -103,13 +103,13 @@ test('practicing forgotten words repeats the unsure ones and leaves the reviews 
   await userEvent.keyboard(' 2')
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' 2')
-  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: /一次就(記得|猜對)/ })).toBeInTheDocument()
   await waitFor(() => expect(answersCounted()).toBe(3))
   expect(changesSent()).toEqual([])
   await userEvent.click(screen.getByRole('link', { name: '回到今天' }))
   await userEvent.click(await screen.findByRole('link', { name: '常忘記的這一輪做完了，其中還不熟的有 1 個' }))
   await userEvent.click(await screen.findByRole('button', { name: '明天複習這 1 個' }))
-  expect(await screen.findByText('好，明天會先複習這幾個。答錯表示還不熟，先不算記牢。')).toBeInTheDocument()
+  expect(await screen.findByText('明天會先複習這幾個')).toBeInTheDocument()
   expect(requests.at(-1)?.body).toEqual({ wordIds: [word.id] })
 })
 
@@ -165,7 +165,7 @@ test('the related terms of learned words can be practised from the word they com
   await screen.findByText('可補充的特性')
   expect(screen.getByText('再問 1 個')).toBeInTheDocument()
   await userEvent.keyboard(' 2')
-  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: /一次就(記得|猜對)/ })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /明天複習/ })).not.toBeInTheDocument()
   await waitFor(() => expect(changesSent()).toEqual(['DELETE /api/related-terms/refillability']))
   cleanup()
@@ -206,8 +206,8 @@ test('words that are not in the book are guessed from the parts that are known',
   }
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
-  expect(await screen.findByText(/3 個裡，一次就猜對 2 個/)).toBeInTheDocument()
-  expect(await screen.findByText('到現在總共猜對 9 個沒背過的字。')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: '3 個一次就猜對 2 個' })).toBeInTheDocument()
+  expect(await screen.findByText('一共猜對過 9 個沒背過的字')).toBeInTheDocument()
   await waitFor(() => expect(changesSent().toSorted()).toEqual([`DELETE /api/beyond-words/${missed}/remembered`, ...words.filter(({ headword }) => headword !== missed).map(({ headword }) => `PUT /api/beyond-words/${headword}/remembered`)].toSorted()))
   requests.length = 0
   await userEvent.click(screen.getByRole('button', { name: '再練這 1 個' }))
@@ -215,7 +215,7 @@ test('words that are not in the book are guessed from the parts that are known',
   await userEvent.click(await screen.findByRole('button', { name: new RegExp(answerOf()) }))
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
-  expect(await screen.findByText('剛看過答案，這次猜對的不算，下次練習會再出現。')).toBeInTheDocument()
+  expect(await screen.findByText('剛看過答案，這次不算')).toBeInTheDocument()
   expect(changesSent()).toEqual([])
 }, 15_000)
 
@@ -241,7 +241,7 @@ test('remembered related terms are saved and the others are asked again', async 
   await userEvent.keyboard('2')
   await screen.findByRole('heading', { name: asked! })
   await userEvent.keyboard(' 2')
-  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: /一次就(記得|猜對)/ })).toBeInTheDocument()
   await waitFor(() =>
     expect(changesSent()).toEqual([
       `DELETE /api/related-terms/${asked}`,
@@ -261,7 +261,7 @@ test('a synonym can be picked out of four, and a wrong pick is asked again', asy
   ]
   replies['DELETE /api/related-terms/top%20up'] = [{ status: 204 }]
   open('/practice/related')
-  await userEvent.click(await screen.findByRole('button', { name: '四個選一個，像考試那樣' }))
+  await userEvent.click(await screen.findByRole('button', { name: /選意思/ }))
   expect(screen.getByRole('heading', { name: '和 refillable 意思最接近的是哪一個？' })).toBeInTheDocument()
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: 'look out' }))
@@ -278,7 +278,7 @@ test('a synonym can be picked out of four, and a wrong pick is asked again', asy
   expect(screen.getByRole('status')).toHaveTextContent('答對了')
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
-  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: /一次就(記得|猜對)/ })).toBeInTheDocument()
   await waitFor(() => expect(changesSent()).toEqual(['DELETE /api/related-terms/top%20up']))
 })
 
@@ -297,8 +297,8 @@ test('a sentence never read before is completed with one of four words', async (
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: forgotten } }]
   open('/practice/forgotten')
   expect(await screen.findByRole('button', { name: '看英文，想意思' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: '四個選一個，填進沒讀過的句子' })).not.toBeInTheDocument()
-  await pickClue('四個選一個，填進沒讀過的句子')
+  expect(screen.queryByRole('button', { name: /填進沒讀過的句子/ })).not.toBeInTheDocument()
+  await pickClue('填進沒讀過的句子')
   expect(screen.getByRole('heading', { name: '空格裡是哪一個單字？' })).toBeInTheDocument()
   expect(screen.getByRole('img', { name: '空格' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '看句子的中文' }))
@@ -331,7 +331,7 @@ test('learned prefixes and roots are practised from the table until they are rem
   open('/affixes')
   await userEvent.click(await screen.findByRole('link', { name: '練習學過的 2 個' }))
   expect(screen.queryByRole('button', { name: /想單字/ })).not.toBeInTheDocument()
-  await userEvent.click(await screen.findByRole('button', { name: '四個選一個，像考試那樣' }))
+  await userEvent.click(await screen.findByRole('button', { name: /選意思/ }))
   const asked = () => listed.find(({ affix }) => screen.getByRole('heading', { level: 1 }).textContent?.startsWith(affix))!
   for (let turn = 0; turn < 3; turn++) {
     const { affix, translation, sample } = asked()
@@ -343,7 +343,7 @@ test('learned prefixes and roots are practised from the table until they are rem
     await userEvent.click(screen.getByRole('button', { name: '下一個' }))
     if (isMissed) await waitFor(() => expect(changesSent()).toContain('DELETE /api/affixes/lum/remembered'))
   }
-  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: /一次就(記得|猜對)/ })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: '回到一覽表' })).toHaveAttribute('href', '/affixes')
   await waitFor(() => expect(changesSent().toSorted()).toEqual(['DELETE /api/affixes/lum/remembered', 'PUT /api/affixes/re-/remembered']))
 })
@@ -361,7 +361,7 @@ test('tapping twice neither answers the next question nor skips the explanation'
   }))
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: forgotten } }]
   open('/practice/forgotten')
-  await pickClue('四個選一個，像考試那樣')
+  await pickClue(/選意思$/)
   await userEvent.click(screen.getByRole('button', { name: '燈' }))
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
   await pastDoubleTap()
@@ -386,7 +386,7 @@ test('often forgotten words can be picked out of four meanings', async () => {
   }))
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: forgotten } }]
   open('/practice/forgotten')
-  await pickClue('四個選一個，像考試那樣')
+  await pickClue(/選意思$/)
   const asked = screen.getByRole('heading', { level: 1 }).textContent
   const answer = forgotten.find(({ headword }) => asked?.startsWith(headword))!
   await pastDoubleTap()
@@ -448,7 +448,7 @@ test('a word is picked out of a sentence that is only heard', async () => {
   replies['GET /api/audio/1'] = [{ status: 404 }]
   replies['GET /api/offline-copy'] = [{ status: 200, body: { words, readings: [] } }]
   open('/practice/2026-03-09')
-  await pickClue('聽句子，選出聽到的單字（1 個有題目）')
+  await pickClue(/^聽句子，選出聽到的單字/)
   expect(await screen.findByRole('heading', { name: '句子裡有哪一個單字？' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: '再聽一次' })).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('She left')
@@ -537,8 +537,8 @@ test('the preposition after a word is picked out of four', async () => {
   expect(screen.getByText(wordPattern.again.translation)).toBeInTheDocument()
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
-  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
-  expect(screen.getByText(/1 個裡，一次就記得 0 個/)).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: /一次就(記得|猜對)/ })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '1 個一次就記得 0 個' })).toBeInTheDocument()
 })
 
 test('a double tap neither answers nor skips a preposition question', async () => {
@@ -564,7 +564,7 @@ test('the right form of a word is picked out of four', async () => {
   const words = [{ ...learned, wordForm }, { ...learned, id: 8, headword: 'lamp' }]
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words }], oftenForgotten: [] } }]
   open('/practice/2026-03-09')
-  await pickClue('四個選一個，選詞性（1 個有題目）')
+  await pickClue(/^選詞性/)
   expect(screen.getByRole('heading', { name: '空格裡要填哪一種變化？' })).toHaveFocus()
   expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('副詞')
@@ -638,7 +638,7 @@ test('a missed near synonym comes back in another sentence', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'refillable' }))
   expect(screen.getByText(nearSynonym.again.translation)).toBeInTheDocument()
   await userEvent.keyboard(' ')
-  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: /一次就(記得|猜對)/ })).toBeInTheDocument()
   expect(screen.getByText(nearSynonym.difference).parentElement).toHaveTextContent(nearSynonym.text)
 })
 
@@ -660,7 +660,7 @@ test('the right one of two near synonyms is picked for a sentence', async () => 
   await userEvent.click(screen.getByRole('button', { name: 'refillable' }))
   expect(screen.getByRole('status')).toHaveTextContent('答對了')
   await userEvent.keyboard(' ')
-  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: /一次就(記得|猜對)/ })).toBeInTheDocument()
 })
 
 test('a started practice of near synonyms is offered again today and goes on where it stopped', async () => {
@@ -861,7 +861,7 @@ test('a retest lists the sentence that was asked this time', async () => {
     await pastDoubleTap()
     await userEvent.click(screen.getByRole('button', { name: '下一個' }))
   }
-  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: /一次就(記得|猜對)/ })).toBeInTheDocument()
   expect(screen.getByText(nearSynonym.difference).parentElement).toHaveTextContent(nearSynonym.again.text)
 })
 
@@ -988,7 +988,7 @@ test('a word is practised with the word it usually goes with, and its phrase sho
   expect(screen.getByRole('status')).toHaveTextContent('答錯了')
   expect(screen.getByText('hold a refillable')).toBeInTheDocument()
   expect(screen.getByText('拿著東西用 hold。')).toBeInTheDocument()
-  expect(screen.getByText(/^正確答案：/)).toHaveTextContent('正確答案：hold')
+  expect(screen.getByText('正確答案：').parentElement).toHaveTextContent('正確答案：hold')
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
   expect(missedNow()).toMatchObject([{ wordId: 7, clue: 'collocation' }])
@@ -998,7 +998,7 @@ test('a word is practised with the word it usually goes with, and its phrase sho
   expect(screen.getByRole('status')).toHaveTextContent('答錯了，明天再問一次')
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
-  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: /一次就(記得|猜對)/ })).toBeInTheDocument()
   expect(screen.getByText('hold a refillable')).toBeInTheDocument()
 })
 

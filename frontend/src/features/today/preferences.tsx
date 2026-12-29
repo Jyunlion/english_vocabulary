@@ -51,7 +51,7 @@ export function Preferences({ onSignedOut }: { onSignedOut: () => void }) {
         </div>
         {askingOthers && (
           <div className="mt-3">
-            <p>其他手機和電腦要重新輸入密碼才能用。這台不受影響。</p>
+            <p>其他手機和電腦要重新輸入密碼。</p>
             <div className="mt-3 flex flex-wrap gap-3">
               <Button className="h-12 text-base" disabled={signOutOthers.isPending} onClick={() => signOutOthers.mutate()}>
                 確定登出其他裝置

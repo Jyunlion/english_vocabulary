@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { Cloud, Download, Upload } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { IconLine } from '@/components/icon-line'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { readBackup, type BackupFile } from '@/lib/backup-file'
@@ -50,7 +52,7 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
   return (
     <section>
       <h2 className="text-xl font-bold">備份學習進度</h2>
-      <p className="mt-3">進度平常就存在網站上，換手機時登入同一個網址就看得到。備份檔是多留一份，有每個單字的複習紀錄、你寫的記法和貼上的文章，不含音檔。</p>
+      <IconLine Icon={Cloud} className="mt-3 text-muted-foreground">進度已經存在網站，換手機登入就看得到</IconLine>
       <input
         ref={picker}
         type="file"
@@ -63,24 +65,29 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
       <div className="mt-5 flex flex-wrap gap-3">
         <Button asChild variant="outline" className="h-12 text-base">
           <a href="/api/backup" download onClick={() => setDownloaded(true)}>
+            <Download aria-hidden className="size-5" />
             下載備份
           </a>
         </Button>
         <Button variant="ghost" className="h-12 text-base" disabled={restore.isPending} onClick={() => picker.current?.click()}>
+          <Upload aria-hidden className="size-5" />
           從備份還原
         </Button>
       </div>
       {automatic && (
-        <p className="mt-4">
-          這台裝置在 {automatic.createdAt.toLocaleDateString('zh-TW', { month: 'long', day: 'numeric' })} 自動留了一份，學過 {automatic.learnedCount} 個單字。
-          <button type="button" className="block min-h-11 underline underline-offset-4" onClick={() => chooseAutomatic(automatic)}>
+        <div className="mt-6 flex flex-wrap items-center gap-x-4 border-y py-2">
+          <p className="flex-1">
+            {automatic.createdAt.toLocaleDateString('zh-TW', { month: 'long', day: 'numeric' })} 自動備份
+            <span className="block text-muted-foreground">學過 {automatic.learnedCount} 個，存在這台裝置</span>
+          </p>
+          <Button variant="ghost" className="h-12 text-base" onClick={() => chooseAutomatic(automatic)}>
             用這份還原
-          </button>
-        </p>
+          </Button>
+        </div>
       )}
       {downloaded && (
         <p role="status" className="mt-4">
-          備份檔已經交給瀏覽器下載，檔名是 vocabulary-progress 加上今天的日期。
+          下載到這台裝置了，檔名是 vocabulary-progress 加今天的日期
         </p>
       )}
       {backup && (

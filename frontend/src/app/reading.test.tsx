@@ -308,7 +308,7 @@ test('a plain word in a pasted article can be kept and practised', async () => {
   await userEvent.keyboard(' ')
   expect(screen.getByText('在文章裡讀到的')).toBeInTheDocument()
   await userEvent.keyboard('2')
-  expect(await screen.findByRole('heading', { name: '練習完了' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: /一次就(記得|猜對)/ })).toBeInTheDocument()
   await waitFor(() => expect(changesSent()).toContain('PUT /api/saved-words/pen/remembered'))
 })
 
@@ -401,7 +401,7 @@ test('the questions about a story can be answered, left for the text and continu
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '看結果' }))
   expect(screen.getByRole('heading', { name: '2 題答對 1 題' })).toBeInTheDocument()
-  expect(screen.getByText('第一次就答錯的，3 天後會在「今天」請你再做一次。')).toBeInTheDocument()
+  expect(screen.getByText('答錯的，3 天後再做一次')).toBeInTheDocument()
   expect(screen.getAllByRole('listitem')).toHaveLength(1)
   expect(screen.getByRole('listitem')).toHaveTextContent('What color is the pen?正確答案：Blue')
   await waitFor(() => expect(answersCounted()).toBe(2))
@@ -484,7 +484,7 @@ test('the blanks of a story are filled from a word bank, left, checked once and 
   expect(changesSent()).toEqual(['PUT /api/readings/3/finished'])
   replies['POST /api/reviews'] = [{ status: 204 }]
   await userEvent.click(screen.getByRole('button', { name: '明天複習填錯的 2 個' }))
-  expect(await screen.findByText('好，明天會先複習這幾個。')).toBeInTheDocument()
+  expect(await screen.findByText('明天會先複習這幾個')).toBeInTheDocument()
   expect(requests.find(({ key }) => key === 'POST /api/reviews/tomorrow')?.body).toEqual({ wordIds: [30, 34] })
   await userEvent.click(screen.getByRole('link', { name: '回到短文' }))
   await userEvent.click(await screen.findByRole('link', { name: '看文意選填的結果' }))

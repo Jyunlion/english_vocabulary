@@ -1,5 +1,11 @@
+import { CalendarClock } from 'lucide-react'
+import { IconLine } from '@/components/icon-line'
 import { daysBeforeRedoing } from '@/features/book/stories'
 
 export function RedoNotice() {
-  return <p className="mt-3">第一次就答錯的，{daysBeforeRedoing} 天後會在「今天」請你再做一次。</p>
+  return (
+    <IconLine Icon={CalendarClock} className="mt-5">
+      答錯的，{daysBeforeRedoing} 天後再做一次
+    </IconLine>
+  )
 }
