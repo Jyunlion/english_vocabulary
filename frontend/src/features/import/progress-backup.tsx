@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { Cloud, Download, Upload } from 'lucide-react'
+import { ChevronDown, Cloud, Download, History, Upload } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { IconLine } from '@/components/icon-line'
 import { Button } from '@/components/ui/button'
@@ -71,27 +71,36 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
             下載備份
           </a>
         </Button>
-        <Button variant="ghost" className="h-12 text-base" disabled={restore.isPending} onClick={() => picker.current?.click()}>
-          <Upload aria-hidden className="size-5" />
-          從備份還原
-        </Button>
       </div>
-      {automatic && (
-        <div className="mt-6 flex flex-wrap items-center gap-x-4 border-t pt-4">
-          <p className="flex-1">
-            自動備份，{dayLabel(studyDay(automatic.createdAt), studyDay())}
-            <span className="block text-muted-foreground">學過 {automatic.learnedCount.toLocaleString('en-US')} 個，存在這台裝置</span>
-          </p>
-          <Button variant="outline" className="h-12 text-base" onClick={() => chooseAutomatic(automatic)}>
-            用這份還原
-          </Button>
-        </div>
-      )}
       {downloaded && (
         <p role="status" className="mt-4">
           下載到這台裝置了，檔名是 vocabulary-progress 加今天的日期
         </p>
       )}
+      <details className="group/fold mt-6 border-y">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <History aria-hidden className="size-5 shrink-0" />
+          <span className="flex-1 group-open/fold:font-bold">換回以前的進度</span>
+          <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
+        </summary>
+        <div className="space-y-3 pt-1 pb-5">
+          {automatic && (
+            <div className="flex flex-wrap items-center gap-x-4">
+              <p className="flex-1">
+                自動備份，{dayLabel(studyDay(automatic.createdAt), studyDay())}
+                <span className="block text-muted-foreground">學過 {automatic.learnedCount.toLocaleString('en-US')} 個，存在這台裝置</span>
+              </p>
+              <Button variant="outline" className="h-12 text-base" onClick={() => chooseAutomatic(automatic)}>
+                用這份還原
+              </Button>
+            </div>
+          )}
+          <Button variant="outline" className="h-12 text-base" disabled={restore.isPending} onClick={() => picker.current?.click()}>
+            <Upload aria-hidden className="size-5" />
+            選備份檔
+          </Button>
+        </div>
+      </details>
       {backup && (
         <div ref={question} className="mt-6 scroll-mb-6 bg-field px-5 py-6">
           <p>

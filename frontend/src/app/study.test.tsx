@@ -294,7 +294,7 @@ test('a round that runs past four in the morning counts only what was done since
   await userEvent.keyboard(' 2')
   vi.setSystemTime(new Date(2026, 2, 10, 4, 1))
   await userEvent.keyboard(' 2')
-  expect(screen.getByText('還剩 1 步')).toBeInTheDocument()
+  expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
   await userEvent.keyboard(' 2')
   expect(await screen.findByText('今天想起 2 個單字。')).toBeInTheDocument()
   expect(await screen.findByText('過了凌晨 4 點，算新的一天。新的一輪睡醒再做就好。')).toBeInTheDocument()

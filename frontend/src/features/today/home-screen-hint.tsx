@@ -20,9 +20,7 @@ function Steps() {
       {(isApplePhone() ? appleSteps : otherSteps).map(({ Icon, name }, index) => (
         <li key={name} className="flex items-center gap-3">
           <span className="w-4 text-muted-foreground tabular-nums">{index + 1}</span>
-          <span aria-hidden className="grid size-10 shrink-0 place-items-center border">
-            <Icon className="size-5" />
-          </span>
+          <Icon aria-hidden className="size-5 shrink-0" />
           {name}
         </li>
       ))}

@@ -89,7 +89,7 @@ function Picker({ words }: { words: UnlearnedWord[] }) {
             上一頁
           </Button>
         )}
-        <p role="status">{count > 0 && `挑出 ${count} 個，不用再學`}</p>
+        <p role="status">{count > 0 && `${count} 個存好了，不用再學`}</p>
       </div>
     </>
   )

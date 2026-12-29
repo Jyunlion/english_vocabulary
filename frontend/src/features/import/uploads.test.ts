@@ -49,7 +49,7 @@ test('a progress backup chosen as a word file points to restoring instead', asyn
   const fetched = vi.fn()
   vi.stubGlobal('fetch', fetched)
   const { uploads } = sortFiles([file('progress.json', JSON.stringify({ createdAt: '2026-03-09T04:00:00Z', cards: [] }))])
-  expect(await outcomes(uploads)).toEqual({ 'progress.json': { status: 'failed', message: '這是學習進度的備份檔，請改按下面的「從備份還原」。' } })
+  expect(await outcomes(uploads)).toEqual({ 'progress.json': { status: 'failed', message: '這是學習進度的備份檔，請改到「換回以前的進度」選。' } })
   expect(fetched).not.toHaveBeenCalled()
 })
 

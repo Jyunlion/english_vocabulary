@@ -153,6 +153,8 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
   const chosen = exam.answers[exam.position]
   const { position, questions, hasSeenAll } = exam
   const next = nextPosition(exam)
+  const isReturning = hasSeenAll && next === questions.length
+  const isSkipping = !chosen && !isReturning
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -215,8 +217,8 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
             上一題
           </Button>
         )}
-        <Button className={footerButton} onClick={unlessDoubleTap(() => onChanged(goTo(exam, next)))}>
-          {hasSeenAll && next === questions.length ? '回去交卷' : '下一題'}
+        <Button variant={isSkipping ? 'outline' : 'default'} className={footerButton} onClick={unlessDoubleTap(() => onChanged(goTo(exam, next)))}>
+          {isReturning ? '回去交卷' : isSkipping ? '先跳過' : '下一題'}
         </Button>
       </Footer>
     </>

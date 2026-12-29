@@ -179,9 +179,9 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
                 填第 {missing[0] + 1} 格
               </Button>
             )}
-            <Button variant={missing.length > 0 ? 'outline' : 'default'} className={footerButton} onClick={unlessDoubleTap(() => (isAsking || missing.length === 0 ? onChecked() : setIsAsking(true)))}>
+            {missing.length < answers.length && <Button variant={missing.length > 0 ? 'outline' : 'default'} className={footerButton} onClick={unlessDoubleTap(() => (isAsking || missing.length === 0 ? onChecked() : setIsAsking(true)))}>
               {isAsking ? '直接對答案' : '對答案'}
-            </Button>
+            </Button>}
           </div>
         </footer>
       )}

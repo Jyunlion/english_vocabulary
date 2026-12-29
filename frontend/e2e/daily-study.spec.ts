@@ -52,7 +52,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
 
   await page.getByRole('link', { name: '挑出早就會的' }).click()
   await page.getByRole('checkbox').first().check()
-  await expect(page.getByRole('status')).toHaveText('挑出 1 個，不用再學')
+  await expect(page.getByRole('status')).toHaveText('1 個存好了，不用再學')
   await expectAccessible(page)
   await page.getByRole('checkbox').first().uncheck()
   await expect(page.getByRole('status')).toBeEmpty()

@@ -39,7 +39,6 @@ import {
   replacementFor,
   isLastTry,
   returnsIn,
-  stepsLeft,
   undoStep,
   withNextReview,
   type NextReview,
@@ -47,6 +46,7 @@ import {
   type Rating,
   type Session,
   type Step,
+  wordsPending,
 } from './session'
 import { postponementPath } from '@/features/book/api'
 import { useKeptTomorrow } from './use-kept-tomorrow'
@@ -195,7 +195,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
         label="這一輪的進度"
         done={progress(session)}
         total={1}
-        remaining={current ? `還剩 ${stepsLeft(session)} 步` : null}
+        remaining={current ? `還剩 ${wordsPending(session)} 個` : null}
         undoLabel={lastStep?.reviewPath === null && !lastStep.isPostponed ? '上一個' : '復原'}
         onUndo={lastStep ? () => undo(lastStep) : null}
       />
