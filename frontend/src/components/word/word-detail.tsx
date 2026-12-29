@@ -64,10 +64,10 @@ export function WordDetail({ word, player, newSentence, daysForgotten = 0, hints
       {note && <WordNote note={note} onSave={setNote} />}
       {needsAnotherWay && (
         <section aria-label="換個方法記">
-          <IconLine Icon={RotateCcw} className="font-bold">
-            有 {daysForgotten} 天忘記過，換個方法記
+          <IconLine Icon={RotateCcw} className="text-muted-foreground">
+            有 {daysForgotten} 天忘記過
           </IconLine>
-          <WordNote note="" onSave={setNote} />
+          <WordNote note="" isUrged onSave={setNote} />
         </section>
       )}
       {showsHint && glosses !== noGlosses && <IconLine Icon={Pointer}>點一個字，看它的意思</IconLine>}

@@ -276,7 +276,7 @@ function Finished({ hasSound, learned, recalled, known, hasPassedDayStart, onNex
   const canRest = remaining === 0 || hasPassedDayStart || upToDate?.roundFinished === true
   const nextRound = remaining > 0 && (
     <Button variant={canRest ? 'outline' : 'default'} className="h-auto min-h-14 w-full px-8 py-3 text-lg whitespace-normal sm:w-auto" onClick={onNextRound}>
-      再做一輪
+      {upToDate?.roundFinished && upToDate.reviewsInRound > 0 ? `再複習 ${upToDate.reviewsInRound} 個` : '再做一輪'}
     </Button>
   )
   const figures = [

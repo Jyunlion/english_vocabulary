@@ -44,7 +44,7 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGu
       )}
       {!asksUse && <ReviewTomorrow wordIds={missedInBook.map(({ id }) => id)} isOffered={canSchedule} isScheduled={isScheduled} onScheduled={onScheduled} />}
       <div role="status" className="mt-5 empty:hidden">
-        {asksUse && missed.length > 0 && <IconLine Icon={CalendarClock}>答錯的，明天再考一次</IconLine>}
+        {asksUse && missed.length > 0 && <IconLine Icon={CalendarClock}>答錯的收在「上次答錯的」，明天起可以再考</IconLine>}
         {!asksUse && !canSchedule && isRepeat && <p>剛看過答案，這次不算</p>}
       </div>
       {isGuessing && total > 0 && <GuessedSoFar />}

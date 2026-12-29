@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react'
-import { BookOpen } from 'lucide-react'
+import { BookOpen, ChevronRight } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { DoneTitle } from '@/components/done-title'
 import { DropExtraWordsButton, ExtraWordsButton } from '@/components/extra-words-button'
-import { IconLine } from '@/components/icon-line'
 import { Button } from '@/components/ui/button'
 import { describeDayStart } from '@/lib/kept-today'
 import { describePages } from '@/lib/pages'
 import { canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, describeReturn, describeTomorrow, inRound, stepsInRound, type Summary } from '@/lib/summary'
 import { useReadings } from '@/features/book/api'
 import { AwaitedEpisode } from '@/features/book/awaited-episode'
+import { pageLink } from '@/features/book/place'
 import { PracticeOffer } from './practice-offer'
 import { RoundHero } from './round-hero'
 
@@ -39,7 +39,7 @@ export function Assignment({ summary }: { summary: Summary }) {
   }
   if (summary.roundFinished) {
     return (
-      <FinishedRound title="今天的份做完了">
+      <FinishedRound title="今天的份做完了" pages={summary.pagesToday}>
         <p>{describeBacklog(summary)}</p>
         <EpisodeAhead summary={summary} />
         {dayStart && <p>{dayStart}</p>}
@@ -110,7 +110,13 @@ export function FinishedRound({ title, pages, children }: { title: string; pages
 export function PagesInBook({ pages = [] }: { pages?: number[] }) {
   if (pages.length === 0) return null
   return (
-    <IconLine Icon={BookOpen}>新單字在書本<span className="inline-block">{describePages(pages)}</span></IconLine>
+    <Link to={pageLink(pages[0])} className="-mx-2 flex min-h-11 w-fit items-center gap-2.5 px-2 outline-none hover:bg-background/50 focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <BookOpen aria-hidden className="size-[1.2em] shrink-0" />
+      <span className="min-w-0">
+        新單字在書本<span className="inline-block">{describePages(pages)}</span>
+      </span>
+      <ChevronRight aria-hidden className="size-5 shrink-0" />
+    </Link>
   )
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 const maxNoteLength = 500
 
@@ -8,7 +9,7 @@ function showWholeForm(form: HTMLFormElement | null) {
   form?.scrollIntoView({ block: 'center' })
 }
 
-export function WordNote({ note, onSave }: { note: string; onSave: (text: string) => void }) {
+export function WordNote({ note, isUrged = false, onSave }: { note: string; isUrged?: boolean; onSave: (text: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
   const saveUnsaved = useRef(() => {})
 
@@ -60,9 +61,9 @@ export function WordNote({ note, onSave }: { note: string; onSave: (text: string
   }
   if (note === '') {
     return (
-      <Button variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground" onClick={() => setDraft('')}>
+      <Button variant={isUrged ? 'outline' : 'ghost'} className={cn('h-11 text-base', isUrged ? 'mt-2' : '-ml-3 text-muted-foreground')} onClick={() => setDraft('')}>
         <Pencil aria-hidden className="size-4" />
-        寫自己的記法
+        {isUrged ? '換個方法記' : '寫自己的記法'}
       </Button>
     )
   }
