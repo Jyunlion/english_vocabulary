@@ -13,7 +13,7 @@ import { standingLabel } from './standing'
 import { trackName } from './place'
 import { WordStanding } from './word-standing'
 
-type WordItemProps = { word: StudiedWord; here?: string | null; affix?: string; note?: string; showsPage?: boolean; via?: Related | null; example?: string; player: ReturnType<typeof useClipPlayer> }
+type WordItemProps = { word: StudiedWord; here?: string | null; affix?: string; note?: string; showsPage?: boolean; via?: Related | null; example?: string; isTitled?: boolean; player: ReturnType<typeof useClipPlayer> }
 
 function isLetter(affix: string) {
   return affix.length === 1
@@ -39,7 +39,7 @@ function StandingMark({ word }: { word: StudiedWord }) {
   )
 }
 
-export function WordItem({ word, here, affix, note, showsPage, via, example, player }: WordItemProps) {
+export function WordItem({ word, here, affix, note, showsPage, via, example, isTitled = false, player }: WordItemProps) {
   return (
     <KeptDetails
       name={`word ${word.id}`}
@@ -48,7 +48,7 @@ export function WordItem({ word, here, affix, note, showsPage, via, example, pla
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
             <span className="max-w-full min-w-min flex-[1_1_8rem]">
-              <span lang="en" className="block text-xl font-bold break-words">
+              <span lang="en" className={isTitled ? 'sr-only' : 'block text-xl font-bold break-words'}>
                 {word.headword}
               </span>
               {via && (

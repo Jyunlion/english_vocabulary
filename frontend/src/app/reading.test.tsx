@@ -403,7 +403,7 @@ test('the questions about a story can be answered, left for the text and continu
   expect(screen.getByRole('heading', { name: '2 題答對 1 題' })).toBeInTheDocument()
   expect(screen.getByText('答錯的，3 天後再做一次')).toBeInTheDocument()
   expect(screen.getAllByRole('listitem')).toHaveLength(1)
-  expect(screen.getByRole('listitem')).toHaveTextContent('What color is the pen?正確答案：Blue')
+  expect(screen.getByRole('listitem')).toHaveTextContent('What color is the pen?你選的：Red正確答案：Blue')
   await waitFor(() => expect(answersCounted()).toBe(2))
   expect(changesSent()).toEqual(['PUT /api/readings/3/finished'])
   await userEvent.click(screen.getByRole('link', { name: '回到短文' }))

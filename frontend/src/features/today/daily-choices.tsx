@@ -77,8 +77,9 @@ export function DailyChoices({
     if (!day || day > date) save.mutate({ targetDate: day });
   }
 
-  function chooseDays(count: number) {
-    setPlanned(count);
+  function chooseDays(chosen: string) {
+    const count = chosen === recently ? 0 : Number(chosen);
+    setPlanned(count || undefined);
     save.mutate({ daysPerWeek: count });
   }
 
@@ -154,9 +155,9 @@ export function DailyChoices({
               id="days-per-week"
               className="h-11 max-w-full border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               value={planned ?? (recentDays ? recently : everyDay)}
-              onChange={(event) => chooseDays(Number(event.target.value))}
+              onChange={(event) => chooseDays(event.target.value)}
             >
-              {planned === undefined && recentDays && (
+              {recentDays && (
                 <option value={recently}>
                   照最近這樣（{summary.latelyDays} 天來 {summary.activeLately}{" "}
                   天）
@@ -165,9 +166,6 @@ export function DailyChoices({
               {weeks.map((count) => (
                 <option key={count} value={count}>
                   {describePlan({ daysPerWeek: count })}
-                  {planned !== undefined &&
-                    count === recentDays &&
-                    "（最近大約這樣）"}
                 </option>
               ))}
             </select>

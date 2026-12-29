@@ -62,13 +62,20 @@ export function BookProgress({ summary }: { summary: Summary }) {
         </IconLine>
       )}
       {summary.newPerDay === 0 && summary.notIntroduced > 0 && <p className="mt-3">每天新單字設為 0 個，現在只複習。</p>}
-      <dl className="mt-6 space-y-4 empty:hidden">
-        {finishForecasts(summary).map(({ finish, basis }) => (
-          <div key={basis}>
-            <dt className="text-muted-foreground">預計學完（{basis}）</dt>
-            <dd className="text-2xl leading-tight font-bold">{finish}</dd>
-          </div>
-        ))}
+      <dl className="mt-6 space-y-2 empty:hidden">
+        {finishForecasts(summary).map(({ finish, basis }, index) =>
+          index === 0 ? (
+            <div key={basis}>
+              <dt className="text-muted-foreground">預計學完（{basis}）</dt>
+              <dd className="text-2xl leading-tight font-bold">{finish}</dd>
+            </div>
+          ) : (
+            <div key={basis} className="flex flex-wrap justify-between gap-x-4">
+              <dt className="text-muted-foreground">{basis}</dt>
+              <dd>{finish}</dd>
+            </div>
+          ),
+        )}
       </dl>
       {timeLeft && (
         <IconLine Icon={CalendarDays} className="mt-4 font-bold">
@@ -96,12 +103,13 @@ function DailyAmount({ summary }: { summary: Summary }) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['summary'] }),
   })
   const [isOpen, setIsOpen] = useState(false)
+  const [hasChosen, setHasChosen] = useState(false)
   useShareTargetDate(summary)
   const { newPerDay, reviewsPerRound } = { ...summary, ...(save.isPending ? save.variables : {}) }
   const hasNewWords = summary.notIntroduced > 0
   const target = targetDateOf(summary)
   const smaller = smallerRound(summary)
-  const more = smaller ? null : moreReviews(summary)
+  const more = smaller || hasChosen ? null : moreReviews(summary)
   return (
     <details className="group/fold mt-5 border-y" onToggle={(event) => setIsOpen(event.currentTarget.open)}>
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
@@ -126,7 +134,10 @@ function DailyAmount({ summary }: { summary: Summary }) {
             大約早 {more.saved}學完
           </Suggestion>
         )}
-        <DailyChoices summary={summary} newPerDay={newPerDay} reviewsPerRound={reviewsPerRound} isOpen={isOpen} onChange={save.mutate} />
+        <DailyChoices summary={summary} newPerDay={newPerDay} reviewsPerRound={reviewsPerRound} isOpen={isOpen} onChange={(change) => {
+            setHasChosen(true)
+            save.mutate(change)
+          }} />
         {save.error && (
           <p role="alert" className="mt-3 text-destructive">
             {save.error.message}
