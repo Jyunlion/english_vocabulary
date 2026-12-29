@@ -1,4 +1,5 @@
 import { ChevronDown, X } from 'lucide-react'
+import { RowLink } from '@/components/row-link'
 import { Button } from '@/components/ui/button'
 import { siteNews, useSiteNews } from '@/lib/site-news'
 import type { Summary } from '@/lib/summary'
@@ -13,9 +14,12 @@ export function SiteUpdate({ summary }: { summary: Summary }) {
           <h2 className="font-bold">網站更新了，進度都還在</h2>
           <ChevronDown aria-hidden className="size-5 shrink-0 group-open/news:rotate-180" />
         </summary>
-        <ul className="list-disc space-y-1 pt-1 pb-5 pl-5">
-          {siteNews.map((item) => (
-            <li key={item}>{item}</li>
+        <h3 className="pt-1 text-muted-foreground">畫面重新整理過，這些在這裡：</h3>
+        <ul className="divide-y">
+          {siteNews.map(({ text, to }) => (
+            <li key={to}>
+              <RowLink to={to} className="border-b-0">{text}</RowLink>
+            </li>
           ))}
         </ul>
       </details>

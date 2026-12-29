@@ -292,6 +292,8 @@ test('someone who studied before an update is told once what is new', async () =
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, startedOn: '2026-10-01', learnedCount: 450 } }]
   open('/')
   expect(await screen.findByRole('heading', { name: '網站更新了，進度都還在' })).toBeInTheDocument()
+  await userEvent.click(screen.getByText('網站更新了，進度都還在'))
+  expect(screen.getByRole('link', { name: '小考和各種練習' })).toHaveAttribute('href', '/learned')
   await userEvent.click(screen.getByRole('button', { name: '收起更新通知' }))
   expect(screen.queryByRole('heading', { name: /網站更新了/ })).not.toBeInTheDocument()
   cleanup()
