@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { ZoomIn, ZoomOut } from 'lucide-react'
 import { useParams } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
@@ -29,7 +30,6 @@ export function GuidePage() {
             )}
             <section className="mt-10">
               <h2 className="text-xl font-bold">原書頁面</h2>
-              <p className="mt-2 text-muted-foreground">字太小時，點一下頁面可以放大，再點一下縮回來。</p>
               {pages.map(({ number, width, height }) => (
                 <PageImage
                   key={number}
@@ -52,7 +52,8 @@ type PageImageProps = { source: string; label: string; width: number; height: nu
 function PageImage({ source, label, width, height }: PageImageProps) {
   const [enlarged, setEnlarged] = useState(false)
   return (
-    <div className="mt-6 overflow-x-auto border bg-white">
+    <div className="relative mt-6">
+      <div className="overflow-x-auto border bg-white">
       <button
         type="button"
         aria-pressed={enlarged}
@@ -62,6 +63,10 @@ function PageImage({ source, label, width, height }: PageImageProps) {
       >
         <img src={source} alt="" loading="lazy" width={width} height={height} className="h-auto w-full" />
       </button>
+      </div>
+      <span aria-hidden className="pointer-events-none absolute top-2 right-2 grid size-9 place-items-center rounded-full bg-foreground text-background">
+        {enlarged ? <ZoomOut className="size-5" /> : <ZoomIn className="size-5" />}
+      </span>
     </div>
   )
 }

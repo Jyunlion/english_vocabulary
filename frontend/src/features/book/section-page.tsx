@@ -44,7 +44,7 @@ function Section({ section }: { section: SectionDetail }) {
       {listed?.translation && <p className="mt-1 text-lg">{listed.translation}</p>}
       {listed && <AffixSample sample={listed.sample} />}
       <SectionPractice section={section} />
-      <SharedStory words={learnedWords(section)} label="同一篇短文用到" origin={{ from: `/book/${section.id}` }} className="mt-4 mb-0" />
+      <SharedStory words={learnedWords(section)} label="一篇用到這組" origin={{ from: `/book/${section.id}` }} className="mt-4 mb-0" />
       <ul className="mt-6 border-t">
         {section.words.map((word) => (
           <li key={word.id} className="border-b">

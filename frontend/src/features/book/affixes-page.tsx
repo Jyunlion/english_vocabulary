@@ -1,12 +1,13 @@
+import { Eye, EyeOff } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { AffixPracticeLink } from '@/features/learned/affix-practice-link'
 import { AffixSample } from '@/components/word/affix-sample'
+import { cn } from '@/lib/utils'
 import { byFirstLetter, filterAffixes, matchingAffixes, type AffixFilter } from './affixes'
 import { useAffixes, type ListedAffix } from './api'
 
@@ -27,7 +28,6 @@ export function AffixesPage() {
     <>
       <BackLink to="/book" label="全書" />
       <h1 className="text-3xl font-bold">字首字根一覽表</h1>
-      <p className="mt-3">每個都附一個常見的單字，幫你記住它的意思。</p>
       <WordPartsGuide />
       <QueryState query={affixes}>{(data) => <AffixList affixes={data} />}</QueryState>
     </>
@@ -57,26 +57,23 @@ function AffixList({ affixes }: { affixes: ListedAffix[] }) {
         onChange={(event) => change({ text: event.target.value })}
       />
       {filters.length > 1 && (
-        <div className="mt-3 flex items-center gap-3">
-          <Label htmlFor="affix-filter" className="text-base font-normal">
-            顯示
-          </Label>
-          <select
-            id="affix-filter"
-            className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            value={filter}
-            onChange={(event) => change({ filter: event.target.value as AffixFilter })}
-          >
-            {filters.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+        <div role="group" aria-label="顯示" className="mt-3 flex">
+          {filters.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={value === filter}
+              className={cn('min-h-11 flex-1 border border-l-0 px-2 outline-none first:border-l focus-visible:ring-[3px] focus-visible:ring-ring/50', value === filter ? 'border-foreground bg-foreground font-bold text-background' : 'hover:bg-muted')}
+              onClick={() => change({ filter: value as AffixFilter })}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       )}
       <Button variant="outline" aria-pressed={covered} className="mt-3 mb-8 h-auto min-h-12 max-w-full py-2 text-base whitespace-normal" onClick={() => change({ covered: !covered, revealed: [] })}>
-        {covered ? '顯示全部意思' : '遮住意思，自己想想看'}
+        {covered ? <Eye aria-hidden className="size-5" /> : <EyeOff aria-hidden className="size-5" />}
+        {covered ? '顯示全部意思' : '遮住意思'}
       </Button>
       <Letters
         byLetter={filter !== 'forgotten'}

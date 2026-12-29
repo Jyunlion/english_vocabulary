@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { ProgressFigure } from '@/components/progress-figure'
 import { affixColor } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { useAffixes, type SectionProgress } from './api'
@@ -26,15 +27,7 @@ export function SectionLinks({ sections, showsGroup = false }: { sections: Secti
                 </span>
               )}
             </span>
-            <span>
-              學過 {section.learnedCount}，共 {section.wordCount}
-            </span>
-            <progress
-              aria-hidden
-              className="book-progress col-span-2 h-1.5!"
-              max={section.wordCount}
-              value={section.learnedCount}
-            />
+            <ProgressFigure spoken={`學過 ${section.learnedCount}，共 ${section.wordCount} 個`} done={section.learnedCount} total={section.wordCount} />
           </Link>
         </li>
       ))}

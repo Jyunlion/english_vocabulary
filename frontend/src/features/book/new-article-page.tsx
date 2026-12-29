@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { Lock } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { BackLink } from '@/components/back-link'
+import { IconLine } from '@/components/icon-line'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { ArticleForm } from './article-form'
@@ -44,7 +46,7 @@ export function NewArticlePage() {
     <>
       <BackLink to="/book" label="全書" />
       <h1 className="text-3xl font-bold">貼上英文文章</h1>
-      <p className="mt-3">網站會標出書裡有的單字，點了就能查。文章只存在這個網站，登入才看得到。</p>
+      <IconLine Icon={Lock} className="mt-3 text-muted-foreground">只有登入的你看得到</IconLine>
       {shared && (
         <p role="status" className="mt-5 border-l-4 border-foreground pl-4">
           {shared === 'text' ? '分享過來的文字已經放進內文，檢查一下再存。' : '分享過來的只有網址，沒有文章內容。請回到原本的網頁，選取文字後再分享。'}

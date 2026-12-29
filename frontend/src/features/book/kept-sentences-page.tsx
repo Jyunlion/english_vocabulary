@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { Bookmark } from 'lucide-react'
 import { BackLink } from '@/components/back-link'
+import { IconLine } from '@/components/icon-line'
 import { QueryState } from '@/components/query-state'
 import { Input } from '@/components/ui/input'
 import { KeptSentenceList } from './kept-sentence-list'
@@ -13,14 +15,14 @@ export function KeptSentencesPage() {
   return (
     <>
       <BackLink to="/book" label="全書" />
-      <h1 className="text-3xl font-bold">留下來的句子</h1>
+      <h1 className="mb-6 text-3xl font-bold">留下來的句子</h1>
       <QueryState query={kept}>
         {(sentences) => {
           const isSearching = text.trim().length > 1
           const shown = isSearching ? sentencesNamed(sentences, text) : sentences
           return (
             <>
-              <p className="mt-3 mb-6">{sentences.length === 0 ? '還沒有留下句子。在例句或短文旁邊按書籤，就會放在這裡，寫信或開會前打開就找得到。' : '再按一次書籤就不留了。'}</p>
+              {sentences.length === 0 && <IconLine Icon={Bookmark}>在例句或短文旁邊按書籤，就會放在這裡。</IconLine>}
               {sentences.length >= fewestToSearch && (
                 <Input
                   type="search"
