@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router'
+import { useLocation, useNavigationType, useSearchParams } from 'react-router'
+import { EmptyState } from '@/components/empty-state'
+import { ProgressFigure } from '@/components/progress-figure'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
 import { Input } from '@/components/ui/input'
@@ -10,9 +12,11 @@ import { cn } from '@/lib/utils'
 import { useAffixes, useGuides, useReadings, useSections } from './api'
 import { BookSize } from './book-size'
 import { currentGroup, groupKey, groupSections, type Group } from './groups'
+import { Guides } from './guides'
 import { ReadingLists } from './reading-list'
 import { SearchResults } from './search-results'
 import { SectionLinks } from './section-links'
+import { WordTools } from './word-tools'
 
 export function BookPage() {
   const [params, setParams] = useSearchParams()
@@ -54,23 +58,28 @@ export function BookPage() {
 function Contents() {
   const sections = useSections()
   const terms = useRelatedTerms()
-  const loading = [sections, terms, useReadings(), useSummary(), useAffixes(), useGuides()]
+  const summary = useSummary()
+  const loading = [sections, terms, useReadings(), summary, useAffixes(), useGuides()]
   return (
     <Steady until={loading}>
+      <WordTools />
       <ReadingLists />
       <QueryState query={sections}>
         {(data) =>
           data.length === 0 ? (
-            <p>
-              還沒有單字。
-              <Link to="/import" className="inline-flex min-h-11 items-center underline underline-offset-4">
-                匯入內容
-              </Link>
-            </p>
+            <EmptyState to="/import" action="匯入單字檔和音檔">
+              還沒有單字
+            </EmptyState>
           ) : (
             <>
-              {terms.data && <BookSize wordCount={data.reduce((sum, { wordCount }) => sum + wordCount, 0)} terms={terms.data} />}
               <Groups groups={groupSections(data)} />
+              <section className="mb-10">
+                <h2 className="mb-3 text-xl font-bold">說明</h2>
+                <div className="border-t">
+                  <Guides />
+                  {terms.data && <BookSize wordCount={data.reduce((sum, { wordCount }) => sum + wordCount, 0)} repeatsLeft={summary.data?.repeatsLeft ?? 0} terms={terms.data} />}
+                </div>
+              </section>
             </>
           )
         }
@@ -80,6 +89,22 @@ function Contents() {
 }
 
 const allClosed = 'none'
+const meaningGroup = /^表示(.+)的(字首|字根|字尾)(.*)$/
+
+function GroupName({ title, isOpen }: { title: string; isOpen: boolean }) {
+  const [, meaning, kind, rest] = meaningGroup.exec(title) ?? []
+  return (
+    <span className={cn('flex-1', isOpen && 'font-bold')}>
+      {meaning ? (
+        <>
+          {meaning.replaceAll(/[「」]/g, '')} <span className="text-muted-foreground">{kind}{rest}</span>
+        </>
+      ) : (
+        title
+      )}
+    </span>
+  )
+}
 
 function Groups({ groups }: { groups: Group[] }) {
   const [params, setParams] = useSearchParams()
@@ -113,11 +138,8 @@ function Groups({ groups }: { groups: Group[] }) {
                     className="flex min-h-14 w-full items-center gap-3 py-2 text-left outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     onClick={() => setParams({ open: isOpen ? allClosed : key }, { replace: true })}
                   >
-                    <span className={cn('flex-1', isOpen && 'font-bold')}>{group.title}</span>
-                    <span className="shrink-0 text-muted-foreground tabular-nums">
-                      <span className="sr-only">學過 </span>
-                      {group.learnedCount}/{group.wordCount}
-                    </span>
+                    <GroupName title={group.title} isOpen={isOpen} />
+                    <ProgressFigure spoken={`學過 ${group.learnedCount}，共 ${group.wordCount} 個`} done={group.learnedCount} total={group.wordCount} />
                     <ChevronDown aria-hidden className={cn('size-5 shrink-0', isOpen && 'rotate-180')} />
                   </button>
                 </h3>

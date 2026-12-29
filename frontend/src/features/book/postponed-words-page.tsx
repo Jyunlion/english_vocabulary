@@ -1,4 +1,5 @@
 import { BackLink } from '@/components/back-link'
+import { EmptyState } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { usePostponedWords } from './api'
@@ -10,11 +11,11 @@ export function PostponedWordsPage() {
   return (
     <>
       <BackLink to="/book" label="全書" />
-      <h1 className="text-3xl font-bold">放到最後的單字</h1>
+      <h1 className="mb-6 text-3xl font-bold">放到最後的單字</h1>
       <QueryState query={words}>
         {(data) => (
           <>
-            <p className="mt-3 mb-6">{data.length === 0 ? '現在沒有放到最後的單字。' : '其他單字都學完才會出現。想早點學，打開單字，按「今天就學」或「照原來的順序學」。'}</p>
+            {data.length === 0 && <EmptyState to="/book" action="回到全書">沒有放到最後的單字</EmptyState>}
             {data.length > 0 && (
               <ul className="border-t">
                 {data.map((word) => (

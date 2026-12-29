@@ -213,7 +213,7 @@ func (s *Store) setTarget(ctx context.Context, day *time.Time) error {
 }
 
 func (s *Store) setDaysPerWeek(ctx context.Context, count int) error {
-	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET days_per_week = $1`, count); err != nil {
+	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET days_per_week = NULLIF($1, 0)`, count); err != nil {
 		return fmt.Errorf("save days per week: %w", err)
 	}
 	return nil

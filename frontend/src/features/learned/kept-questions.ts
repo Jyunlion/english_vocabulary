@@ -60,5 +60,8 @@ export function undoPick(attempt: Attempt): Attempt {
 }
 
 export function missedQuestions(attempt: Attempt, questions: Question[]) {
-  return questions.filter((_, index) => attempt.answers[index]?.option !== answerOption)
+  return questions.flatMap((question, index) => {
+    const option = attempt.answers[index]?.option
+    return option === answerOption ? [] : [{ question, chosen: option === undefined ? undefined : question.distractors[option - 1] }]
+  })
 }

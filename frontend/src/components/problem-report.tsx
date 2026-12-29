@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FoldSummary } from '@/components/fold-summary'
 import { Button } from '@/components/ui/button'
 import { useOutbox } from '@/lib/outbox'
 import { problemReport } from '@/lib/problems'
@@ -24,11 +25,11 @@ export function ProblemReport() {
       </Button>
       {copied !== null && (
         <p role="status" className="mt-3">
-          {copied ? '複製好了，貼給幫你維護網站的人就行。' : '沒辦法自動複製，請打開下面的內容，長按選取後複製。'}
+          {copied ? '複製好了，貼給維護網站的人' : '沒辦法自動複製，請打開下面的內容，長按選取後複製。'}
         </p>
       )}
       <details className="mt-3">
-        <summary className="flex min-h-11 cursor-pointer items-center underline underline-offset-4">看紀錄的內容</summary>
+        <FoldSummary>看紀錄的內容</FoldSummary>
         <pre className="bg-field p-4 text-sm break-words whitespace-pre-wrap select-text">{report}</pre>
       </details>
     </>

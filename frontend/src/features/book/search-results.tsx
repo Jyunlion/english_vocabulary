@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight } from 'lucide-react'
+import { ChevronDown, ExternalLink, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
@@ -12,11 +12,13 @@ import { dictionaryForm, meaningOf, useGlosses } from '@/lib/glosses'
 import { chineseCharacters } from '@/lib/similar-meanings'
 import { useSummary } from '@/lib/summary'
 import { closestSpellings } from '@/lib/typos'
-import { useClipPlayer } from '@/lib/use-clip-player'
+import { useClipPlayer, type ClipPlayer } from '@/lib/use-clip-player'
 import { searchQuery, useAffixes, useReadings, useSections, type SearchResult } from './api'
 import { KeptSentenceList } from './kept-sentence-list'
 import { sentencesNamed, useKeptSentences } from './kept-sentences'
 import { placeIn } from './place'
+import { exampleWith } from './offline-copy'
+import { translateURL } from '@/lib/translate'
 import { PlaceResults } from './place-results'
 import { groupKey, groupLink, matchingGroups, matchingSections } from './groups'
 import { ReadingLink } from './reading-list'
@@ -25,10 +27,12 @@ import { rankedPassages, storiesNamed } from './stories'
 import { WordItem } from './word-item'
 
 const typingPauseMs = 250
-const maxResults = 30
+const shownAtFirst = 30
+const mostFound = 100
+const englishWord = /^[a-z][a-z'’-]+$/
 
 export function SearchResults({ text }: { text: string }) {
-  const settled = useSettled(text)
+  const settled = withoutHyphens(useSettled(text))
   const place = placeIn(settled)
   return place ? <PlaceResults text={settled} place={place} /> : <Matches settled={settled} />
 }
@@ -60,8 +64,22 @@ function Matches({ settled }: { settled: string }) {
         const suggested = isMisspelt ? (asksInChinese ? sameMeaning : closest).filter((spelling) => !found.some(({ headword }) => headword.toLowerCase() === spelling)) : []
         const isNotFound = !asksAboutParts && !isCommonWord && suggested.length === 0 && words.length === 0 && sections.length + groups.length + stories.length + kept.length === 0
         const isUnknownPhrase = isNotFound && wordsOfPhrase(settled).length > 1
+        const namesStory = stories.length > 0 && wordsOfPhrase(settled).length > 1
+        const storyList = stories.length > 0 && (
+          <section className={namesStory ? 'mb-8' : 'mt-8'}>
+        <h2 className="mb-3 text-xl font-bold">短文</h2>
+        <ul className="border-t">
+          {stories.map((story) => (
+            <li key={story.id} className="border-b">
+              <ReadingLink reading={story} />
+            </li>
+          ))}
+        </ul>
+      </section>
+        )
         return (
           <>
+            {namesStory && storyList}
             {asksAboutParts && <WordPartsGuide opens="always" />}
             {groups.length > 0 && (
               <ul className="mb-8 border-t">
@@ -94,15 +112,23 @@ function Matches({ settled }: { settled: string }) {
               {isNotFound && passages.length > 0 && `沒有意思是「${settled}」的單字，不過下面的短文用到了。`}
               {isNotFound && passages.length === 0 && `這本書裡找不到「${settled}」。${isUnknownPhrase ? '可以只找其中一個字：' : '可以檢查拼法，或換個意思找。'}`}
               {similar && !isCommonWord && suggested.length === 0 && `找不到「${settled}」，${asksInChinese ? '意思' : '拼法'}接近的有：`}
-              {!similar && words.length > 0 && words.length < maxResults && `找到 ${words.length} 個單字。`}
-              {!similar && words.some(({ headword }, index) => words.findIndex((word) => word.headword === headword) < index) && '同一個單字在書裡不只出現一次時，每一處都列出來。'}
-              {words.length >= maxResults && `先列出 ${maxResults} 個，多打幾個字可以縮小範圍。`}
+              {!similar && words.length > 0 && `找到 ${words.length} 個${words.length >= mostFound ? '以上' : ''}單字。`}
             </p>
             {isCommonWord && (
               <>
                 <ReadAloudButton key={settled} text={settled.trim()} label="聽這個字" />
                 <SaveWord key={`save-${settled}`} term={dictionaryForm(glosses, settled.trim())} focus="" meaning={plainMeaning} sentence="" />
               </>
+            )}
+            {isNotFound && englishWord.test(typed) && (
+              <div key={settled} className="mt-3 flex flex-wrap items-center gap-3">
+                <Button asChild variant="outline" className="h-12 text-base">
+                  <a href={translateURL(typed)} target="_blank" rel="noreferrer">
+                    <ExternalLink aria-hidden className="size-5" />用 Google 翻譯
+                  </a>
+                </Button>
+                <SaveWord term={typed} focus="" meaning={null} sentence="" />
+              </div>
             )}
             {isUnknownPhrase && passages.length === 0 && <WordsOfPhrase phrase={settled} />}
             {suggested.length > 0 && (
@@ -125,33 +151,14 @@ function Matches({ settled }: { settled: string }) {
                 {words.length > 0 && <p>這本書裡{asksInChinese ? '意思' : '拼法'}接近的單字：</p>}
               </>
             )}
-            {words.length > 0 && (
-              <ul className="mt-4 border-t">
-                {words.map((word) => (
-                  <li key={word.id} className="border-b">
-                    <WordItem word={word} affix={word.affix} note={isLearnedElsewhere(word, words) ? '別頁學過了' : undefined} showsPage={words.some(({ id, headword }) => id !== word.id && headword === word.headword)} via={word.via} player={player} />
-                  </li>
-                ))}
-              </ul>
-            )}
+            {words.length > 0 && <FoundWords key={settled} typed={settled} words={words} player={player} />}
             {kept.length > 0 && (
               <section className="mt-8">
                 <h2 className="mb-3 text-xl font-bold">留下來的句子</h2>
                 <KeptSentenceList sentences={kept} />
               </section>
             )}
-            {stories.length > 0 && (
-              <section className="mt-8">
-                <h2 className="mb-3 text-xl font-bold">短文</h2>
-                <ul className="border-t">
-                  {stories.map((story) => (
-                    <li key={story.id} className="border-b">
-                      <ReadingLink reading={story} />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            {!namesStory && storyList}
             {passages.length > 0 && <Passages passages={passages} />}
             {player.failure && (
               <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
@@ -162,6 +169,28 @@ function Matches({ settled }: { settled: string }) {
         )
       }}
     </QueryState>
+  )
+}
+
+function FoundWords({ typed, words, player }: { typed: string; words: SearchResult[]; player: ClipPlayer }) {
+  const [showsAll, setShowsAll] = useState(false)
+  const shown = showsAll ? words : words.slice(0, shownAtFirst)
+  return (
+    <>
+      <ul className="mt-4 border-t">
+        {shown.map((word) => (
+          <li key={word.id} className="border-b">
+            <WordItem word={word} affix={word.affix} note={isLearnedElsewhere(word, words) ? '別頁學過了' : undefined} showsPage={words.some(({ id, headword }) => id !== word.id && headword === word.headword)} via={word.via} example={exampleWith(word, typed)} player={player} />
+          </li>
+        ))}
+      </ul>
+      {shown.length < words.length && (
+        <Button variant="outline" className="mt-4 h-12 text-base" onClick={() => setShowsAll(true)}>
+          看其他 {words.length - shown.length} 個
+          <ChevronDown aria-hidden className="size-5" />
+        </Button>
+      )}
+    </>
   )
 }
 
@@ -176,16 +205,19 @@ function Passages({ passages }: { passages: ReturnType<typeof rankedPassages> })
       <ul className="border-t">
         {shown.map(({ story, text, translation }) => (
           <li key={story.id} className="border-b">
-            <Link to={`/readings/${story.id}`} className="block py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-              {text && (
-                <span lang="en" className="block text-lg">
-                  {text}
+            <Link to={`/readings/${story.id}`} className="flex items-center gap-3 py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+              <span className="min-w-0 flex-1">
+                {text && (
+                  <span lang="en" className="block text-lg">
+                    {text}
+                  </span>
+                )}
+                {translation}
+                <span className="block text-muted-foreground">
+                  <span lang="en">{story.title}</span> {story.translation}
                 </span>
-              )}
-              {translation}
-              <span className="block text-muted-foreground">
-                <span lang="en">{story.title}</span> {story.translation}
               </span>
+              <ChevronRight aria-hidden className="size-5 shrink-0" />
             </Link>
           </li>
         ))}
@@ -229,6 +261,10 @@ function useMatches(text: string) {
   const { data: affixes = [] } = useAffixes()
   const translations = Object.fromEntries(affixes.map(({ affix, translation }) => [affix, translation]))
   return { sections: matchingSections(sections, text, translations), groups: matchingGroups(sections, text) }
+}
+
+function withoutHyphens(text: string) {
+  return text.trim().replace(/^-+|-+$/g, '') || text
 }
 
 function useSettled(text: string) {

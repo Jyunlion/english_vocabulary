@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { keep, kept, rememberTimeZone } from '@/lib/kept-today'
 import { savedFirst } from '@/lib/outbox'
-import { describePages } from '@/lib/pages'
 
 export type Summary = {
   date: string
@@ -90,11 +89,6 @@ export function wordsLeft({ wordCount, learnedCount }: Summary) {
   return learnedCount * 2 >= wordCount ? wordCount - learnedCount : 0
 }
 
-export function describeRepeatsLeft(summary: Summary) {
-  const { repeatsLeft = 0 } = summary
-  return wordsLeft(summary) > 0 && repeatsLeft > 0 ? `還剩的裡面有 ${repeatsLeft} 個在書裡重複出現，真正沒學過的是 ${wordsLeft(summary) - repeatsLeft} 個。` : null
-}
-
 export function finishedToday({ date, finished }: Summary) {
   return finished?.date === date
 }
@@ -108,35 +102,27 @@ function fullDate(date: string) {
   return `${year} 年 ${month} 月 ${day} 日`
 }
 
-export function describeJourney({ startedOn, activeDayCount, wordCount, firmCount, finished }: Summary) {
-  const firm = firmCount > 0 ? `，其中 ${firmCount} 個已經記牢，預計隔三個星期還想得起來` : ''
-  const studied = finished ? `${fullDate(finished.date)}學完，中間來學了 ${finished.activeDays} 天` : `來學了 ${activeDayCount} 天`
-  return `從 ${fullDate(startedOn)}開始，${studied}，${wordCount} 個單字都學過了${firm}。`
-}
-
-function describeGains(days: number, learned: number, firm: number) {
-  const gains = [learned > 0 && `新學 ${learned} 個`, firm > 0 && `新記牢 ${firm} 個${learned > 0 && firm > learned ? '（包含更早學的）' : ''}，預計隔三個星期還想得起來`].filter(Boolean)
-  return gains.length > 0 ? `最近 ${days} 天${gains.join('，')}。` : null
+export function describeJourney({ startedOn, activeDayCount, finished }: Summary) {
+  return finished ? `${fullDate(startedOn)}開始，${fullDate(finished.date)}學完，來了 ${finished.activeDays} 天` : `${fullDate(startedOn)}開始，來了 ${activeDayCount} 天`
 }
 
 export function describeWeek({ weekFirm = 0 }: Summary) {
-  return describeGains(7, 0, weekFirm)
+  return listGains(7, 0, weekFirm)
 }
 
 const daysPerMonth = 30
 const dayMs = 24 * 60 * 60 * 1000
 
-export function describeRecentGains({ date, startedOn, learnedCount, weekLearned = 0, weekFirm = 0, monthLearned, monthFirm, firmCount }: Summary) {
+export function describeRecentGains({ date, startedOn, learnedCount, weekLearned = 0, weekFirm = 0, monthLearned, monthFirm }: Summary) {
   const hasMonth = Date.parse(date) - Date.parse(startedOn) >= daysPerMonth * dayMs
   if (weekLearned === learnedCount && weekFirm === 0) return null
-  if (!hasMonth || monthLearned === undefined || monthFirm === undefined) return describeGains(7, weekLearned, weekFirm)
-  const firm = firmCount > monthFirm && monthFirm > 0 ? `記牢的一共 ${firmCount} 個。` : ''
-  return describeGains(daysPerMonth, monthLearned, monthFirm)?.concat(firm) ?? null
+  if (!hasMonth || monthLearned === undefined || monthFirm === undefined) return listGains(7, weekLearned, weekFirm)
+  return listGains(daysPerMonth, monthLearned, monthFirm)
 }
 
-export function describeKnown({ learnedCount, knownCount = 0 }: Pick<Summary, 'learnedCount' | 'knownCount'>) {
-  if (knownCount === 0) return null
-  return knownCount >= learnedCount ? '都是你早就會的。' : `其中 ${knownCount} 個是你早就會的。`
+function listGains(days: number, learned: number, firm: number) {
+  const gains = [learned > 0 && `新學 ${learned} 個`, firm > 0 && `記牢 ${firm} 個`].filter(Boolean)
+  return gains.length > 0 ? `最近 ${days} 天${gains.join('，')}` : null
 }
 
 const mostNamed = 3
@@ -149,14 +135,12 @@ export function overcomeWords({ overcame = [] }: Summary) {
 export function describeRecalledAgain({ recalledAgain }: Summary) {
   if (!recalledAgain || recalledAgain.recalled === 0) return null
   const { asked, recalled } = recalledAgain
-  return `今天問到上次複習時忘了的 ${asked} 個，${recalled === asked ? '都想起來了' : `想起 ${recalled} 個`}。`
+  return `上次忘了的 ${asked} 個，${recalled === asked ? '這次都想起來了' : `這次想起 ${recalled} 個`}`
 }
 
 export function describeMissed({ recoveredToday = 0, stillOutToday = 0 }: Summary) {
-  const recovered = recoveredToday > 0 && `今天有 ${recoveredToday} 個先忘了，再問一次才想起來`
-  const stillOut = stillOutToday > 0 && `${recovered ? '另外 ' : '今天有 '}${stillOutToday} 個一直沒想起來，明天會先問`
-  const missed = [recovered, stillOut].filter(Boolean)
-  return missed.length > 0 ? `${missed.join('；')}。` : null
+  const missed = [recoveredToday > 0 && `多問幾次才想起 ${recoveredToday} 個`, stillOutToday > 0 && `${stillOutToday} 個明天先問`].filter(Boolean)
+  return missed.length > 0 ? missed.join('，') : null
 }
 
 export type FirstWeek = { learned: number; reviewed: number; remembered: number }
@@ -167,9 +151,8 @@ const lastLookBack = 43
 
 export function describeFirstWeek(firstWeek: FirstWeek | undefined) {
   if (!firstWeek || firstWeek.remembered * 2 < firstWeek.reviewed) return null
-  const { learned, reviewed, remembered } = firstWeek
-  const asked = reviewed === learned ? `第一週學的 ${learned} 個單字裡` : `第一週學的 ${learned} 個單字，再問過的 ${reviewed} 個裡`
-  return `${asked}，最近一次有 ${remembered} 個還想得起來。`
+  const { reviewed, remembered } = firstWeek
+  return `第一週學的 ${reviewed} 個，還記得 ${remembered} 個`
 }
 
 export function looksBackToday({ activeDayCount }: Summary) {
@@ -177,7 +160,7 @@ export function looksBackToday({ activeDayCount }: Summary) {
 }
 
 export function describeBacklog(summary: Summary) {
-  return `今天最該複習的都做完了，可以休息了。${describeCatchingUp(summary)}${describeFewerNewWords(summary)}${describeLaterReviews(summary) ?? ''}`
+  return `可以休息了。${describeCatchingUp(summary)}${describeFewerNewWords(summary)}${describeLaterReviews(summary) ?? ''}`
 }
 
 const daysUntilSteady = 90
@@ -188,17 +171,18 @@ export function describeLaterReviews({ date, finished, reviewsPerRound }: Summar
   return `複習會越來越少，照推算兩三個月後每天大約 ${finished.steadyReviews} 個。`
 }
 
-export function reviewsTomorrow({ dueTomorrow, reviewsPerRound }: Summary) {
-  return Math.min(dueTomorrow, reviewsPerRound)
+export function describeTomorrow({ dueTomorrow, reviewsPerRound }: Summary) {
+  if (dueTomorrow === 0) return '學過的單字快忘記時會再出現。'
+  if (dueTomorrow <= reviewsPerRound) return `明天複習 ${dueTomorrow} 個。`
+  return `明天要複習的有 ${dueTomorrow} 個，先問最容易忘的 ${reviewsPerRound} 個。`
 }
 
 function describeFewerNewWords({ extraWordsPaused, newGoal, newPerDay }: Summary) {
   if (!extraWordsPaused) return ''
-  if (newGoal < newPerDay) return `複習多的時候每天先學 ${newGoal} 個新單字，等複習變少就會回到 ${newPerDay} 個。`
-  return `這段時間每天仍有 ${newGoal} 個新單字，先不再多加。`
+  if (newGoal < newPerDay) return `複習變少以前，每天先學 ${newGoal} 個新單字。`
+  return `每天仍有 ${newGoal} 個新單字，先不再多加。`
 }
 
-const longBacklogDays = 21
 const fewDays = 10
 const mostReviewsPerRound = 50
 
@@ -208,14 +192,10 @@ function canDoMoreReviews({ reviewsPerRound, activeLately = 0, unfinishedLately 
   return reviewsPerRound < mostReviewsPerRound && unfinishedLately <= activeLately * oftenUnfinished
 }
 
-export function describeCatchingUp(summary: Summary) {
-  const { daysToCatchUp, finished } = summary
-  if (daysToCatchUp === undefined) return '其他的之後幾天會輪到，不用一次補完。'
-  const advice = canDoMoreReviews(summary) ? '，想快一點可以把每輪複習調多' : ''
-  if (daysToCatchUp >= farthestProjectedDay) return `其他的之後會輪到；照現在的個數，等著複習的會一直有${advice}。`
-  if (finished && daysToCatchUp > 0 && daysToCatchUp <= fewDays) return `其他的之後會輪到，不用一次補完。每天還有新到期的，照每天一輪，大約 ${daysToCatchUp} 天後就不會再積著。`
-  if (daysToCatchUp <= fewDays) return '其他的之後會輪到，不用一次補完，每天做一輪就跟得上。'
-  return `其他的之後會輪到，不用一次補完。每天還有新到期的，照每天一輪，大約 ${roughly(daysToCatchUp)}後就不會再積著${daysToCatchUp >= longBacklogDays ? advice : ''}。`
+export function describeCatchingUp({ daysToCatchUp }: Summary) {
+  if (daysToCatchUp === undefined || daysToCatchUp <= fewDays) return '其他的之後幾天會輪到。'
+  if (daysToCatchUp >= farthestProjectedDay) return '其他的之後會輪到。'
+  return `其他的之後會輪到，大約 ${roughly(daysToCatchUp)}後就不會再積著。`
 }
 
 const mostDaysByHalfMonth = 180
@@ -234,52 +214,52 @@ export const everyDay = 7
 const farthestProjectedDay = 1095
 const daysPerYear = 365
 const nearlyAsPlanned = 0.9
-const noticeablyLater = 1.15
 
-export function finishEstimate({ date, newPerDay, daysToFinish, notIntroduced }: Summary) {
-  if (newPerDay === 0 || notIntroduced === 0) return null
-  return finishText(date, daysToFinish)
+export type Forecast = { finish: string; basis: string }
+
+export function finishForecasts(summary: Summary): Forecast[] {
+  const { date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace, daysPerWeek } = summary
+  if (newPerDay === 0 || notIntroduced === 0) return []
+  const planned = { finish: finishDate(date, daysToFinish), basis: `${describePlan(summary)}的話` }
+  const recent = finishAtRecentPace(summary)
+  const basis = '照最近的步調'
+  if (daysPerWeek === undefined && daysToFinishAtPace >= farthestProjectedDay && daysToFinish < farthestProjectedDay) return [{ finish: finishDate(date, daysToFinishAtPace), basis }, planned]
+  if (!recent) return [daysPerWeek === undefined && isAlmostAsPlanned(summary) ? { finish: finishDate(date, daysToFinishAtPace), basis } : planned]
+  const lately = { finish: recent, basis }
+  return daysPerWeek === undefined ? [lately] : [planned, lately]
 }
 
-export function finishAtRecentPace({ date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace, activeLately, latelyDays, unfinishedLately }: Summary) {
-  if (newPerDay === 0 || notIntroduced === 0 || daysToFinishAtPace >= farthestProjectedDay) return null
+function isAlmostAsPlanned({ daysToFinish, daysToFinishAtPace }: Summary) {
+  return daysToFinishAtPace !== daysToFinish && daysToFinishAtPace < farthestProjectedDay
+}
+
+function finishAtRecentPace({ date, daysToFinish, daysToFinishAtPace }: Summary) {
+  if (daysToFinishAtPace >= farthestProjectedDay) return null
   if (Math.min(daysToFinish, daysToFinishAtPace) >= Math.max(daysToFinish, daysToFinishAtPace) * nearlyAsPlanned) return null
-  return `${describeRecentDays({ activeLately, latelyDays, unfinishedLately })}大約 ${roughFinish(date, daysToFinishAtPace)}學完。`
-}
-
-function describeRecentDays({ activeLately, latelyDays, unfinishedLately = 0 }: Pick<Summary, 'activeLately' | 'latelyDays' | 'unfinishedLately'>) {
-  if (activeLately === latelyDays && unfinishedLately === 0) return '照最近做的份量，'
-  const partial = unfinishedLately > 0 ? `，其中 ${unfinishedLately} 天沒做完一輪` : ''
-  return `到昨天為止的 ${latelyDays} 天來了 ${activeLately} 天${partial}。照這樣，`
+  return roughFinish(date, daysToFinishAtPace)
 }
 
 const fewestDaysSaved = 30
 const fewestShareSaved = 0.1
 
-export function describeMoreReviews(summary: Summary) {
+export function moreReviews(summary: Summary) {
   const { daysToFinishAtPace, daysSavedByReviews = 0, reviewsPerRound } = summary
   if (!canDoMoreReviews(summary)) return null
   if (daysSavedByReviews < fewestDaysSaved || daysSavedByReviews < daysToFinishAtPace * fewestShareSaved) return null
-  return `每輪複習改成 ${reviewsPerRound + 10} 個的話，大約早 ${roughly(daysSavedByReviews)}學完。`
+  return { reviewsPerRound: reviewsPerRound + 10, saved: roughly(daysSavedByReviews) }
 }
 
 export function describePlan({ daysPerWeek = everyDay }: Pick<Summary, 'daysPerWeek'>) {
   return daysPerWeek < everyDay ? `一週來 ${daysPerWeek} 天、都做完` : '每天都做完'
 }
 
-export function isSlowedByReviews({ newPerDay, daysToFinish, notIntroduced, daysPerWeek = everyDay }: Summary) {
-  return newPerDay > 0 && (daysToFinish * daysPerWeek) / everyDay > (notIntroduced / newPerDay) * noticeablyLater
-}
-
 const longBreak = 7
 
 export function describeReturn({ days, learnedCount, reviewsDue, reviewsInRound, reviewedToday, introducedToday }: Summary) {
   if (reviewsInRound === 0 || reviewedToday + introducedToday > 0 || days.at(-2)?.active !== false) return null
-  if (reviewsDue > reviewsInRound) {
-    const hasBeenAway = days.slice(-1 - longBreak).every(({ active }) => !active)
-    return `${hasBeenAway ? `隔了一陣子也沒關係，學過的 ${learnedCount} 個都還留著。` : ''}先做五分鐘也有用。`
-  }
-  return `${days.at(-3)?.active ? '昨天' : '沒來那幾天'}沒做的複習也排在今天，做完就跟上了。最容易忘的排在前面，先做五分鐘也有用。`
+  if (reviewsDue <= reviewsInRound) return `${days.at(-3)?.active ? '昨天' : '沒來那幾天'}沒做的也在裡面，做完就跟上了。`
+  const hasBeenAway = days.slice(-1 - longBreak).every(({ active }) => !active)
+  return hasBeenAway ? `學過的 ${learnedCount} 個都還留著，先做五分鐘也有用。` : '先做五分鐘也有用。'
 }
 
 const fewDaysLeft = 45
@@ -296,10 +276,6 @@ function dayAfter(date: string, days: number) {
   const day = new Date(`${date}T00:00:00Z`)
   day.setUTCDate(day.getUTCDate() + days)
   return day
-}
-
-function finishText(date: string, daysLater: number) {
-  return daysLater >= farthestProjectedDay ? '要三年以上才會學完' : `大約 ${partOfMonth(date, daysLater)}學完`
 }
 
 export function finishDate(date: string, daysLater: number) {
@@ -324,8 +300,4 @@ export function stepsInRound({ reviewsInRound, newInRound, repeatsInRound, toRec
 
 export function inRound(summary: Summary) {
   return summary.reviewsInRound + summary.newInRound + summary.toRecall
-}
-
-export function describePagesToday({ pagesToday = [] }: Summary) {
-  return pagesToday.length > 0 && `今天的新單字在書本${describePages(pagesToday)}。`
 }

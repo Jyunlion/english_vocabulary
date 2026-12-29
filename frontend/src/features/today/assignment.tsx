@@ -1,116 +1,129 @@
+import type { ReactNode } from 'react'
+import { BookOpen, ChevronRight } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
-import { ExtraWordsButton } from '@/components/extra-words-button'
+import { DoneTitle } from '@/components/done-title'
+import { DropExtraWordsButton, ExtraWordsButton } from '@/components/extra-words-button'
 import { Button } from '@/components/ui/button'
 import { describeDayStart } from '@/lib/kept-today'
 import { describePages } from '@/lib/pages'
-import { minutesFor } from '@/lib/pace'
-import { useEnterToOpen } from '@/lib/shortcuts'
-import { canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, describePagesToday, describeReturn, inRound, reviewsTomorrow, stepsInRound, type Summary } from '@/lib/summary'
+import { canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, describeReturn, describeTomorrow, inRound, stepsInRound, type Summary } from '@/lib/summary'
+import { useReadings } from '@/features/book/api'
+import { AwaitedEpisode } from '@/features/book/awaited-episode'
+import { pageLink } from '@/features/book/place'
 import { PracticeOffer } from './practice-offer'
-
-const reviewsBetweenNewWords = 10
-const askedAgainLater = '學過的單字會在快忘記時再問你，通常隔幾天。'
+import { RoundHero } from './round-hero'
 
 export function Assignment({ summary }: { summary: Summary }) {
   const navigate = useNavigate()
   const total = inRound(summary)
-  const comeback = describeReturn(summary)
   const started = summary.introducedToday + summary.reviewedToday > 0
   const recalledToday = summary.reviewedToday - summary.knownToday
   const dayStart = describeDayStart(summary.days.at(-2)?.active === true)
   if (total === 0) {
     return (
-      <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
-        <h1 className="text-3xl font-bold sm:text-4xl">{started ? '今天的份做完了' : '今天沒有要學的'}</h1>
-        <p className="mt-3 text-lg">
-          {started && '可以休息了。'}
-          {describePagesToday(summary)}
-          {summary.dueTomorrow > 0 ? `明天要複習 ${reviewsTomorrow(summary)} 個單字。${describeLaterReviews(summary) ?? ''}` : `明天沒有要複習的單字。${summary.learnedCount > 0 ? askedAgainLater : ''}`}
+      <FinishedRound title={started ? '今天的份做完了' : '今天沒有要學的'} pages={summary.pagesToday}>
+        <p>
+          {describeTomorrow(summary)}
+          {summary.dueTomorrow > 0 && describeLaterReviews(summary)}
         </p>
-        {dayStart && <p className="mt-3">{dayStart}</p>}
+        <EpisodeAhead summary={summary} />
+        {dayStart && <p>{dayStart}</p>}
         {canLearnMore(summary) && (
-          <div className="mt-7">
+          <div className="pt-4">
             <ExtraWordsButton summary={summary} onAdded={() => void navigate('/study')} />
           </div>
         )}
         <PracticeOffer summary={summary} />
-      </section>
+      </FinishedRound>
     )
   }
   if (summary.roundFinished) {
     return (
-      <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
-        <h1 className="text-3xl leading-snug font-bold sm:text-4xl">今天的一輪做完了</h1>
-        <p className="mt-3 text-lg">{describeBacklog(summary)}</p>
-        {dayStart && <p className="mt-3">{dayStart}</p>}
-        <Button asChild variant="outline" className="mt-7 h-14 w-full text-lg sm:w-56">
-          <Link to="/study">再複習 {summary.reviewsInRound} 個</Link>
-        </Button>
-        {canLearnMore(summary) && (
-          <div className="mt-3">
-            <ExtraWordsButton summary={summary} onAdded={() => void navigate('/study')} />
-          </div>
-        )}
+      <FinishedRound title="今天的份做完了" pages={summary.pagesToday}>
+        <p>{describeBacklog(summary)}</p>
+        <EpisodeAhead summary={summary} />
+        {dayStart && <p>{dayStart}</p>}
+        <div className="flex flex-col gap-3 pt-4 sm:flex-row">
+          <ToStudy>再複習 {summary.reviewsInRound} 個</ToStudy>
+          {canLearnMore(summary) && <ExtraWordsButton summary={summary} onAdded={() => void navigate('/study')} />}
+        </div>
         <PracticeOffer summary={summary} />
-      </section>
+      </FinishedRound>
     )
   }
   if (summary.extraRound) {
     const hasSeen = summary.toRecall + summary.reviewsInRound > 0
     return (
-      <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
-        <h1 className="text-3xl leading-snug font-bold sm:text-4xl">今天的份做完了</h1>
-        <p className="mt-3 text-lg">{hasSeen ? `多學的還剩 ${stepsInRound(summary)} 步，想做再做；不做的話，看過的明天會再問。` : `你加了 ${summary.newInRound} 個新單字，想學再學，不學也沒關係。`}</p>
-        <Button asChild variant="outline" className="mt-7 h-14 w-full text-lg sm:w-56">
-          <Link to="/study">{hasSeen ? '接著學' : `學這 ${summary.newInRound} 個`}</Link>
-        </Button>
-      </section>
+      <FinishedRound title="今天的份做完了">
+        {hasSeen && <p>多做的還剩 {total} 個，不做的之後會再問。</p>}
+        <div className="flex flex-col items-start gap-2 pt-4 sm:flex-row sm:items-center">
+          <ToStudy>{hasSeen ? '接著學' : `學加的 ${summary.newInRound} 個新單字`}</ToStudy>
+          {!hasSeen && <DropExtraWordsButton />}
+        </div>
+      </FinishedRound>
     )
   }
-  const parts = [
-    summary.reviewsInRound > 0 && `複習 ${summary.reviewsInRound} 個`,
-    summary.newInRound > 0 && `學 ${summary.newInRound} 個新單字`,
-    summary.toRecall > 0 && `回想看過的 ${summary.toRecall} 個`,
-  ].filter((part) => part !== false)
+  const isFewerNewWords = summary.newInRound > 0 && summary.introducedToday - summary.knownToday + summary.newInRound <= summary.newGoal && summary.newGoal < summary.newPerDay
   return (
-    <section className="bg-field px-5 py-8 sm:px-8 sm:py-10">
-      <h1 className="text-[min(1.875rem,7.4vw)] leading-snug font-bold sm:text-4xl">
-        {parts.map((part, index) => (
-          <span key={part} className="inline-block">
-            {part}
-            {index < parts.length - 1 && '，'}
-          </span>
-        ))}
-      </h1>
-      {comeback && <p className="mt-3 text-lg font-bold">{comeback}</p>}
-      <p className="mt-3 text-lg">共 {stepsInRound(summary)} 步，大約 {minutesFor(stepsInRound(summary))} 分鐘，隨時可以離開，下次接著學。</p>
-      <StartButton>{started ? '繼續' : '開始'}</StartButton>
-      <div className="mt-6 space-y-3 empty:hidden">
-        {dayStart && <p>{dayStart}</p>}
-        {summary.reviewsDue > summary.reviewsInRound && (
-          <p>
-            {summary.reviewsInRound > 0 ? '先複習最容易忘的。' : '複習今天做滿一輪了。'}
-            {describeCatchingUp(summary)}
-          </p>
-        )}
-        {summary.newInRound > 0 && summary.introducedToday - summary.knownToday + summary.newInRound <= summary.newGoal && summary.newGoal < summary.newPerDay && (
-          <p>等著複習的比較多，今天的新單字從 {summary.newPerDay} 個減為 {summary.newGoal} 個{(summary.carriedOverToday ?? 0) > 0 && `，包含之前看過、還沒回想的 ${summary.carriedOverToday} 個`}。</p>
-        )}
-        {!started && summary.learnedCount > 0 && summary.reviewsDue + summary.toRecall === 0 && <p>今天沒有要複習的。{askedAgainLater}</p>}
-        {recalledToday > 0 && <p>今天已經回想 {recalledToday} 個。</p>}
-        {summary.newInRound > 0 && <p>新單字{summary.newPages && summary.newPages.length > 0 && `在書本${describePages(summary.newPages)}，`}{summary.reviewsInRound > reviewsBetweenNewWords && '穿插在複習之間，'}先看一遍，等一下再回想一遍。</p>}
+    <RoundHero
+      opening={describeReturn(summary)}
+      reviews={summary.reviewsInRound}
+      newWords={summary.newInRound}
+      toRecall={summary.toRecall}
+      steps={stepsInRound(summary)}
+      done={summary.introducedToday + recalledToday}
+    >
+      {dayStart && <p>{dayStart}</p>}
+      {summary.newInRound > 0 && <PagesInBook pages={summary.newPages} />}
+      {summary.reviewsDue > summary.reviewsInRound && (
+        <p>
+          {summary.reviewsInRound > 0 && '先複習最容易忘的。'}
+          {describeCatchingUp(summary)}
+        </p>
+      )}
+      {isFewerNewWords && (
+        <p>
+          複習比較多，新單字從 {summary.newPerDay} 個減為 {summary.newGoal} 個。
+        </p>
+      )}
+    </RoundHero>
+  )
+}
+
+export function EpisodeAhead({ summary: { learnedThroughPage, newPerDay, extraWordsPaused } }: { summary: Summary }) {
+  const { data: readings = [] } = useReadings()
+  return <AwaitedEpisode readings={readings} learnedThroughPage={learnedThroughPage} newPerDay={extraWordsPaused ? 0 : newPerDay} />
+}
+
+export function FinishedRound({ title, pages, children }: { title: string; pages?: number[]; children: ReactNode }) {
+  return (
+    <section className="bg-field px-5 py-7 sm:px-8 sm:py-9">
+      <DoneTitle>{title}</DoneTitle>
+      <div className="mt-3 space-y-2 text-lg">
+        <PagesInBook pages={pages} />
+        {children}
       </div>
     </section>
   )
 }
 
-function StartButton({ children }: { children: string }) {
-  useEnterToOpen('/study')
+export function PagesInBook({ pages = [] }: { pages?: number[] }) {
+  if (pages.length === 0) return null
   return (
-    <Button asChild className="mt-6 h-14 w-full text-lg sm:w-56">
-      <Link to="/study" aria-keyshortcuts="Enter">
-        {children}
-      </Link>
+    <Link to={pageLink(pages[0])} className="-mx-2 flex min-h-11 w-fit items-center gap-2.5 px-2 outline-none hover:bg-background/50 focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <BookOpen aria-hidden className="size-[1.2em] shrink-0" />
+      <span className="min-w-0">
+        新單字在書本<span className="inline-block">{describePages(pages)}</span>
+      </span>
+      <ChevronRight aria-hidden className="size-5 shrink-0" />
+    </Link>
+  )
+}
+
+export function ToStudy({ children }: { children: ReactNode }) {
+  return (
+    <Button asChild variant="outline" className="h-14 w-full text-lg sm:w-56">
+      <Link to="/study">{children}</Link>
     </Button>
   )
 }

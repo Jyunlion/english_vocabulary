@@ -399,8 +399,12 @@ func TestReviewsAreNotRefilledUntilTheNewWordsOfTheRoundAreDone(t *testing.T) {
 	for _, id := range newWords {
 		f.review(id, study.Recalled)
 	}
-	if got := f.summary(); got.ReviewsInRound != 8 || !got.RoundFinished {
+	if got := f.summary(); got.ReviewsInRound != 8 || !got.RoundFinished || got.ExtraRound {
 		t.Fatalf("next round: got %+v", got)
+	}
+	f.review(f.queue()[0].Word.ID, study.Recalled)
+	if got := f.summary(); got.ReviewsInRound != 7 || got.RoundFinished || !got.ExtraRound {
+		t.Fatalf("next round left halfway: got %+v", got)
 	}
 }
 
@@ -426,6 +430,39 @@ func TestWordsNotYetRecalledTakeThePlaceOfNewWordsTheNextDay(t *testing.T) {
 	if err := f.service.AddExtraWords(context.Background(), 5); err != nil {
 		t.Fatal(err)
 	}
+	if got := f.summary(); got.NewInRound != 5 {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestExtraWordsCanBeDropped(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 40)
+	learnAll := func() {
+		for _, item := range f.queue() {
+			f.introduce(item.Word.ID)
+			f.review(item.Word.ID, study.Recalled)
+		}
+	}
+	addExtra := func() {
+		if err := f.service.AddExtraWords(ctx, 5); err != nil {
+			t.Fatal(err)
+		}
+	}
+	learnAll()
+	addExtra()
+	learnAll()
+	addExtra()
+	if got := f.summary(); got.NewInRound != 5 || !got.ExtraRound {
+		t.Fatalf("got %+v", got)
+	}
+	if err := f.service.DropExtraWords(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.summary(); got.NewInRound != 0 || got.ExtraRound || got.IntroducedToday != 15 {
+		t.Fatalf("got %+v", got)
+	}
+	addExtra()
 	if got := f.summary(); got.NewInRound != 5 {
 		t.Fatalf("got %+v", got)
 	}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BackLink } from '@/components/back-link'
+import { EmptyState } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { allMeanings } from '@/lib/book'
@@ -12,7 +13,7 @@ export function KnownWordsPage() {
     <>
       <BackLink to="/book" label="全書" />
       <h1 className="text-3xl font-bold">挑出早就會的</h1>
-      <QueryState query={words}>{(data) => (data.length === 0 ? <p className="mt-3 text-lg">書裡的單字都排進來了，沒有要挑的。</p> : <Picker words={data} />)}</QueryState>
+      <QueryState query={words}>{(data) => (data.length === 0 ? <div className="mt-6"><EmptyState to="/" action="回到今天">書裡的單字都排進來了</EmptyState></div> : <Picker words={data} />)}</QueryState>
     </>
   )
 }
@@ -50,10 +51,14 @@ function Picker({ words }: { words: UnlearnedWord[] }) {
 
   return (
     <>
-      <p className="mt-3">看到英文就知道意思的，勾起來。勾了會出現書上的意思，不一樣就取消。勾起來的不用再學，兩個星期後起會慢慢問你一次確認。常見的字排在前面，看到大多不會時就可以停。</p>
-      <p ref={list} tabIndex={-1} className="mt-6 scroll-mt-4 outline-none">
-        還沒學的第 {start + 1} 到 {start + shown.length} 個，共 {words.length} 個。書裡重複的只列一次。
+      <p ref={list} tabIndex={-1} className="mt-6 flex scroll-mt-4 items-baseline justify-between gap-4 outline-none">
+        <span>常見的排在前面</span>
+        <span className="text-muted-foreground tabular-nums">
+          <span className="sr-only">第 </span>
+          {start + 1}–{start + shown.length} / {words.length}
+        </span>
       </p>
+      <progress aria-hidden className="book-progress mt-2" max={words.length} value={start + shown.length} />
       <ul className="mt-3 border-t">
         {shown.map((word) => (
           <li key={word.id} className="border-b">
@@ -74,7 +79,7 @@ function Picker({ words }: { words: UnlearnedWord[] }) {
           {waitingText(outbox)}
         </p>
       )}
-      <div className="mt-6 flex flex-wrap items-center gap-3">
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 bg-background pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {next < words.length && (
           <Button className="h-12 px-6 text-base" onClick={() => move(next)}>
             看下 {Math.min(wordsAtATime, words.length - next)} 個
@@ -85,7 +90,7 @@ function Picker({ words }: { words: UnlearnedWord[] }) {
             上一頁
           </Button>
         )}
-        <p role="status">{count > 0 && `挑出 ${count} 個`}</p>
+        <p role="status">{count > 0 && `${count} 個存好了，不用再學`}</p>
       </div>
     </>
   )

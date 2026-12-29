@@ -156,7 +156,7 @@ export function afterPassing(stories: ReadingTitle[], passed: number[], id: numb
 export function storiesNamed(readings: ReadingTitle[], text: string) {
   const typed = text.trim().toLowerCase()
   if (typed.length < 2) return []
-  return readings.filter((story) => story.finished || !isEpisode(story)).filter(({ title, translation }) => title.toLowerCase().includes(typed) || translation.includes(typed))
+  return readings.filter((story) => story.finished || !isEpisode(story)).filter(({ title, translation }) => ` ${title.toLowerCase()}`.includes(` ${typed}`) || translation.includes(typed))
 }
 
 export function rankedPassages(passages: StoryPassage[], readings: ReadingTitle[], learnedThroughPage: number) {

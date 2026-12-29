@@ -1,3 +1,5 @@
+import { BarRow } from '@/components/bar-row'
+
 const examSecondsPerQuestion = 45
 
 function inWords(seconds: number) {
@@ -7,9 +9,13 @@ function inWords(seconds: number) {
 
 export function TimeSpent({ seconds = 0, count, unit, isForPleasure = false }: { seconds?: number; count: number; unit: string; isForPleasure?: boolean }) {
   if (seconds < count) return null
+  const each = Math.round(seconds / count)
+  if (isForPleasure) return <p className="mt-4 text-muted-foreground">共 {inWords(seconds)}</p>
+  const longest = Math.max(each, examSecondsPerQuestion)
   return (
-    <p className="mt-3 text-lg">
-      看文章和作答花了 {inWords(seconds)}，平均一{unit} {inWords(Math.round(seconds / count))}。{!isForPleasure && `多益閱讀平均一題有 ${examSecondsPerQuestion} 秒。`}
-    </p>
+    <div className="mt-5 space-y-1">
+      <BarRow name={`平均一${unit}`} value={each} max={longest} figure={inWords(each)} />
+      <BarRow name="多益閱讀" value={examSecondsPerQuestion} max={longest} figure={inWords(examSecondsPerQuestion)} />
+    </div>
   )
 }

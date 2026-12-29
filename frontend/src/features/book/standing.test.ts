@@ -4,7 +4,7 @@ import { nextReviewText, standingLabel } from './standing'
 test('a word marked as known is labelled until it is confirmed', () => {
   expect(standingLabel({ status: 'learning', known: true, dueInDays: 16 })).toBe('早就會')
   expect(standingLabel({ status: 'firm', known: true, dueInDays: 90 })).toBe('記牢了')
-  expect(standingLabel({ status: 'learning', known: false, dueInDays: 4 })).toBe('學習中')
+  expect(standingLabel({ status: 'learning', known: false, dueInDays: 4 })).toBe('還在複習')
 })
 
 test('the next review is told in days or months', () => {

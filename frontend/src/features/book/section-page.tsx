@@ -1,3 +1,4 @@
+import { Headphones } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { canListen } from '@/features/learned/clips'
@@ -44,7 +45,7 @@ function Section({ section }: { section: SectionDetail }) {
       {listed?.translation && <p className="mt-1 text-lg">{listed.translation}</p>}
       {listed && <AffixSample sample={listed.sample} />}
       <SectionPractice section={section} />
-      <SharedStory words={learnedWords(section)} label="同一篇短文用到" origin={{ from: `/book/${section.id}` }} className="mt-4 mb-0" />
+      <SharedStory words={learnedWords(section)} label="一篇用到這組" origin={{ from: `/book/${section.id}` }} className="mt-4 mb-0" />
       <ul className="mt-6 border-t">
         {section.words.map((word) => (
           <li key={word.id} className="border-b">
@@ -76,7 +77,10 @@ function SectionPractice({ section }: { section: SectionDetail }) {
       </Button>
       {canListen(words) && (
         <Button asChild variant="outline" className="h-12 text-base">
-          <Link to={`${path}/listen`}>連續播放</Link>
+          <Link to={`${path}/listen`}>
+            <Headphones aria-hidden className="size-5" />
+            連續播放
+          </Link>
         </Button>
       )}
       {related.length > 0 && (

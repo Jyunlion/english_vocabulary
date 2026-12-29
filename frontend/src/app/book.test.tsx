@@ -18,6 +18,14 @@ test('searching replaces the section list and waits for typing to pause', async 
   expect(await screen.findByRole('heading', { name: 'Part 1' })).toBeInTheDocument()
 })
 
+test('a prefix typed with its hyphen finds the words spelled with it', async () => {
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...section, wordCount: 1, learnedCount: 0, firmCount: 0 }] } }]
+  replies['GET /api/words?q=re'] = [{ status: 200, body: { words: [{ ...word, status: 'new', known: false, dueInDays: null, affix: 're-' }], similar: false } }]
+  open('/book?q=re-')
+  expect(await screen.findByText('找到 1 個單字。')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '字首、字根、字尾' })).toBeInTheDocument()
+})
+
 test('a misspelled search offers words with a similar spelling', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [] } }]
   replies['GET /api/words?q=refilable'] = [{ status: 200, body: { words: [{ ...word, status: 'new', known: false, dueInDays: null, affix: 're-' }], similar: true } }]
@@ -99,10 +107,10 @@ test('the book explains how all of its words are learned', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', wordCount: 1898, learnedCount: 0, firmCount: 0 }] } }]
   replies['GET /api/related-terms'] = [{ status: 200, body: { ...noRelatedTerms, size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 5 } }]
   open('/book')
-  await userEvent.click(await screen.findByText('主要單字、衍生字和同義字怎麼學'))
-  expect(screen.getByText('主要單字 1,704 個')).toBeInTheDocument()
-  expect(screen.getByText(/進度算 1,898 個/)).toBeInTheDocument()
-  expect(screen.getByText(/已經記得 5 個/)).toBeInTheDocument()
+  await userEvent.click(await screen.findByText('書裡有幾個字'))
+  expect(screen.getByText('1,704')).toBeInTheDocument()
+  expect(screen.getByText(/共 1,898 個/)).toBeInTheDocument()
+  expect(screen.getByText(/記得的衍生字、同義字 5 個/)).toBeInTheDocument()
 })
 
 test('a word in the book can be marked as known and questioned again', async () => {
@@ -118,7 +126,7 @@ test('a word in the book can be marked as known and questioned again', async () 
   open('/book')
   await userEvent.type(await screen.findByRole('searchbox', { name: '搜尋單字' }), 'refill')
   await userEvent.click(await screen.findByText('refillable'))
-  await userEvent.click(await screen.findByRole('button', { name: '早就會了，不用學' }))
+  await userEvent.click(await screen.findByRole('button', { name: '早就會了，約半個月後確認' }))
   expect(await screen.findByText('16 天後會再考你。')).toBeInTheDocument()
   expect(screen.getByText('早就會')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '其實不會，明天考我', hidden: true }))
@@ -143,7 +151,7 @@ test('a word that has not come up yet can be learned today', async () => {
   expect(await screen.findByText('今天會考你這個單字。')).toBeInTheDocument()
   expect(screen.getByText('還沒回想')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '今天就學' })).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: '早就會了，不用學' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '早就會了，約半個月後確認' })).toBeInTheDocument()
 })
 
 test('a word that has not come up yet can be left for the end, and put back', async () => {
@@ -154,10 +162,10 @@ test('a word that has not come up yet can be left for the end, and put back', as
   open('/book?q=refill')
   await userEvent.click(await screen.findByText('refillable', { selector: 'summary span' }))
   await userEvent.click(await screen.findByRole('button', { name: '放到最後再學' }))
-  expect(await screen.findByText('這個單字放到最後，其他單字學完才會出現。')).toBeInTheDocument()
-  expect(screen.getByText('放到最後')).toBeInTheDocument()
+  expect(await screen.findByText('放到最後', { selector: '[role=status]' })).toBeInTheDocument()
+  expect(screen.getByText('放到最後', { selector: 'summary span' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '照原來的順序學' }))
-  expect(await screen.findByText('這個單字還沒輪到。')).toBeInTheDocument()
+  expect(await screen.findByText('還沒輪到')).toBeInTheDocument()
 })
 
 test('postponed words are listed in one place', async () => {
@@ -175,10 +183,10 @@ test('a group names the other groups of the same root', async () => {
   replies['GET /api/sections/1'] = [{ status: 200, body: { ...section, id: 1, words: [{ ...word, status: 'learning', known: false, dueInDays: 7 }] } }]
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...progress, id: 1 }, { ...progress, id: 9, part: 4 }, { ...progress, id: 10, affix: 'other-' }] } }]
   open('/book/1')
-  const other = await screen.findByRole('link', { name: section.affix })
+  const other = await screen.findByRole('link', { name: /Part 4/ })
   expect(other).toHaveAttribute('href', '/book/9')
-  expect(other.closest('p')).toHaveTextContent(/Part 4.*學過 2，共 5。/)
-  expect(screen.getAllByText(/書裡還有另一組/)).toHaveLength(1)
+  expect(other).toHaveTextContent('學過 2，共 5 個')
+  expect(screen.queryByRole('link', { name: /other-/ })).not.toBeInTheDocument()
 })
 
 test('words known already are picked out a batch at a time', async () => {
@@ -189,22 +197,22 @@ test('words known already are picked out a batch at a time', async () => {
   replies['DELETE /api/words/101/reviews'] = [{ status: 204 }]
   const { unmount } = open('/book')
   await userEvent.click(await screen.findByRole('link', { name: '挑出早就會的單字' }))
-  expect(await screen.findByText('還沒學的第 1 到 20 個，共 25 個。書裡重複的只列一次。')).toBeInTheDocument()
+  expect(await screen.findByText(/1–20 \/ 25/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('checkbox', { name: 'sample0' }))
   expect(screen.getByText('樣本0')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('checkbox', { name: 'sample1' }))
   await userEvent.click(screen.getByRole('checkbox', { name: /^sample1 ?樣本1$/ }))
   expect(screen.queryByText('樣本1')).not.toBeInTheDocument()
-  expect(screen.getByText('挑出 1 個')).toBeInTheDocument()
+  expect(screen.getByText('1 個存好了，不用再學')).toBeInTheDocument()
   await waitFor(() => expect(changesSent()).toHaveLength(3))
   const [, marked, unmarked] = changesSent()
   expect(unmarked.split('/').at(-1)).toBe(marked.split('/').at(-1))
   await userEvent.click(screen.getByRole('button', { name: '看下 5 個' }))
-  expect(screen.getByText('還沒學的第 21 到 25 個，共 25 個。書裡重複的只列一次。')).toBeInTheDocument()
+  expect(screen.getByText(/21–25 \/ 25/)).toBeInTheDocument()
   unmount()
   replies['GET /api/unlearned-words'] = [{ status: 200, body: { words: words.slice(1) } }]
   open('/book/known')
-  expect(await screen.findByText('還沒學的第 20 到 24 個，共 24 個。書裡重複的只列一次。')).toBeInTheDocument()
+  expect(await screen.findByText(/20–24 \/ 24/)).toBeInTheDocument()
   expect(screen.getByRole('checkbox', { name: 'sample20' })).toBeInTheDocument()
 })
 
@@ -229,6 +237,25 @@ test('a page number lists the words on that page, ready to practise', async () =
   await waitFor(() => expect(requests.some(({ key }) => key === `GET /api/words?q=${page}`)).toBe(true))
   expect(window.location.pathname).toBe('/pages/62/practice')
   expect(await screen.findByText('還剩 1 個')).toBeInTheDocument()
+})
+
+test('a phrase found in an example shows that example, and a long list opens in two steps', async () => {
+  const examples = [{ text: 'The red kite flew over the hill.', translation: '紅色風箏飛過山丘。', focus: null, audio: null }]
+  const words = Array.from({ length: 32 }, (_, index) => ({ ...word, id: index + 1, headword: `kite${index}`, examples: index === 0 ? examples : [], affix: '', via: null }))
+  replies['GET /api/words?q=red%20kite'] = [{ status: 200, body: { words, similar: false } }]
+  open('/book?q=red%20kite')
+  expect(await screen.findByText('找到 32 個單字。')).toBeInTheDocument()
+  expect(screen.getAllByText('The red kite flew over the hill.')[0]).toHaveAttribute('lang', 'en')
+  expect(screen.queryByText('kite31')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '看其他 2 個' }))
+  expect(screen.getByText('kite31')).toBeInTheDocument()
+})
+
+test('a word that is not in the book can still be looked up and kept', async () => {
+  replies['GET /api/words?q=blorptastic'] = [{ status: 200, body: { words: [], similar: false } }]
+  open('/book?q=blorptastic')
+  expect(await screen.findByRole('link', { name: '用 Google 翻譯' })).toHaveAttribute('target', '_blank')
+  expect(await screen.findByRole('button', { name: '自己寫意思，加入練習' })).toBeInTheDocument()
 })
 
 test('a phrase that is not in the book offers its words', async () => {

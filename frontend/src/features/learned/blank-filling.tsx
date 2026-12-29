@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Check, X } from 'lucide-react'
 import { Link } from 'react-router'
+import { RevealButton } from '@/components/reveal-button'
 import { KeyHint } from '@/components/key-hint'
+import { ScoreTitle } from '@/components/score-title'
 import { Button } from '@/components/ui/button'
 import { hideArticle, splitTrailingMarks } from '@/lib/book'
 import { useCloseOnBack } from '@/lib/use-close-on-back'
@@ -52,7 +54,7 @@ type Option<T> = { value: T; form: string }
 
 type BlankFillingProps<T extends Value> = {
   title: string
-  hint: string
+  hint?: string
   paragraphs: Piece[][]
   answers: (T | null)[]
   optionsOf: (blank: number) => Option<T>[]
@@ -117,7 +119,7 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
         <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
           {title}
         </h1>
-        <p className="mt-3 text-lg">{hint}</p>
+        {hint && <p className="mt-3 text-muted-foreground">{hint}</p>}
         {paragraphs.map((pieces, index) => (
           <div key={index} className="pt-6">
             <BlankedText
@@ -134,7 +136,8 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
                     aria-expanded={active === blank}
                     className={cn(
                       'ml-0.5 inline-flex min-h-10 max-w-full min-w-24 items-center gap-2 rounded-t-sm border-b-2 border-foreground px-2 text-left align-middle leading-tight whitespace-normal outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                      active === blank && 'bg-field outline-2 outline-foreground',
+                      !form && 'bg-field',
+                      active === blank && 'bg-field ring-2 ring-foreground',
                     )}
                     onClick={(event) => {
                       if (active !== blank) open(blank)
@@ -171,14 +174,14 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
             </p>
           )}
           <div className="flex flex-wrap gap-3">
-            {isAsking && (
+            {missing.length > 0 && (
               <Button className={footerButton} onClick={unlessDoubleTap(() => open(missing[0]))}>
                 填第 {missing[0] + 1} 格
               </Button>
             )}
-            <Button variant={isAsking ? 'outline' : 'default'} className={footerButton} onClick={unlessDoubleTap(() => (isAsking || missing.length === 0 ? onChecked() : setIsAsking(true)))}>
+            {missing.length < answers.length && <Button variant={missing.length > 0 ? 'outline' : 'default'} className={footerButton} onClick={unlessDoubleTap(() => (isAsking || missing.length === 0 ? onChecked() : setIsAsking(true)))}>
               {isAsking ? '直接對答案' : '對答案'}
-            </Button>
+            </Button>}
           </div>
         </footer>
       )}
@@ -287,9 +290,7 @@ export function BlankResult({ hint, paragraphs, right, chosen, leaveTo, onRepeat
   return (
     <div className="pb-10">
       <section className="mt-3 bg-field px-5 py-8 sm:px-8">
-        <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
-          {rightCount === total ? `${total} 格都答對了` : `${total} 格答對 ${rightCount} 格`}
-        </h1>
+        <ScoreTitle ref={heading} right={rightCount} total={total} unit="格" />
         {hint}
       </section>
       <div className="px-5 sm:px-8">
@@ -352,9 +353,9 @@ function ResultParagraph({ translation, children }: { translation: string; child
       {children}
       {translated && <p className="mt-2 leading-relaxed">{translation}</p>}
       {translation && (
-        <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" aria-expanded={translated} onClick={() => setTranslated(!translated)}>
+        <RevealButton isOpen={translated} onClick={() => setTranslated(!translated)}>
           {translated ? '收起翻譯' : '看翻譯'}
-        </Button>
+        </RevealButton>
       )}
     </section>
   )

@@ -18,7 +18,7 @@ type OfflineProgress = { content: string; progress: { words: WordProgress[]; rea
 
 const path = '/offline-copy'
 const listPaths = ['/sections', '/affixes', '/learned', '/related-terms', '/beyond-words', '/split-words', '/history', '/saved-words', '/kept-sentences', '/exam-results']
-const mostResults = 30
+const mostResults = 100
 const mostSimilar = 5
 const sharedOpening = 3
 const shortestPhrase = 5
@@ -149,6 +149,10 @@ function recognizableForms({ headword, related }: SearchResult) {
   const name = headword.toLowerCase()
   const terms = (related ?? []).filter(({ relation }) => relation === 'derivative').map(({ term }) => term.toLowerCase())
   return [name, ...terms.filter((term) => term.startsWith(name.slice(0, sharedOpening)))]
+}
+
+export function exampleWith({ examples }: Pick<StudiedWord, 'examples'>, typed: string) {
+  return (examples ?? []).find(({ text }) => hasPhrase([text], typed.toLowerCase()))?.text
 }
 
 function hasPhrase(texts: string[], typed: string) {

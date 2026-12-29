@@ -29,7 +29,7 @@ test('a new word that is already known tells that another takes its place', asyn
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard('3')
   expect(await screen.findByRole('heading', { name: 'refit' })).toBeInTheDocument()
-  expect(screen.getByRole('status')).toHaveTextContent('refillable 記成早就會了，換一個新的單字。')
+  expect(screen.getByRole('status')).toHaveTextContent('refillable 記成早就會了，補一個新單字')
 })
 
 test('a new word can be postponed to the end of the book and taken back', async () => {
@@ -40,7 +40,7 @@ test('a new word can be postponed to the end of the book and taken back', async 
   open('/study')
   await userEvent.click(await screen.findByRole('button', { name: '放到最後再學' }))
   expect(await screen.findByRole('heading', { name: 'refit' })).toBeInTheDocument()
-  expect(screen.getByRole('status')).toHaveTextContent('refillable 放到最後，其他單字學完才會出現，換一個新的單字。')
+  expect(screen.getByRole('status')).toHaveTextContent('refillable 放到最後再學，補一個新單字')
   expect(screen.queryByRole('button', { name: '放到最後再學' })).not.toBeInTheDocument()
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
@@ -86,6 +86,19 @@ test('a group whose last word was learned today can be opened when done', async 
   expect(screen.getByText('gone-')).toBeInTheDocument()
 })
 
+test('the first card says that words can be tapped, until one has been', async () => {
+  const items = [{ mode: 'learn', word, section, next: null, introduction: { translation: '再，重新', wordCount: 4 } }]
+  replies['GET /api/queue'] = [{ status: 200, body: { items, learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
+  const page = open('/study')
+  expect(await screen.findByText('點一個字，看它的意思')).toBeInTheDocument()
+  await userEvent.click(screen.getAllByText('pen')[0])
+  expect(screen.getByRole('region', { name: '查「pen」' })).toHaveTextContent('筆')
+  page.unmount()
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  expect(screen.queryByText('點一個字，看它的意思')).not.toBeInTheDocument()
+})
+
 test('the first new word of a prefix introduces the prefix', async () => {
   const introduction = { translation: '再，重新', wordCount: 4 }
   const items = [
@@ -95,11 +108,11 @@ test('the first new word of a prefix introduces the prefix', async () => {
   replies['GET /api/queue'] = [{ status: 200, body: { items, learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
   replies['PUT /api/words/7/card'] = [{ status: 204 }]
   open('/study')
-  expect(await screen.findByText('開始學新的字首，共 4 個單字')).toBeInTheDocument()
+  expect(await screen.findByText('新字首')).toBeInTheDocument()
   expect(screen.getByText('再，重新')).toBeInTheDocument()
   await userEvent.keyboard(' ')
   expect(await screen.findByRole('heading', { name: 'refit' })).toBeInTheDocument()
-  expect(screen.queryByText(/開始學新的字首/)).not.toBeInTheDocument()
+  expect(screen.queryByText('新字首')).not.toBeInTheDocument()
 })
 
 test('how the parts lead to the meaning is told with the answer', async () => {
@@ -119,7 +132,7 @@ test('the answer stays hidden until asked for', async () => {
   expect(screen.queryByRole('button', { name: /忘了/ })).not.toBeInTheDocument()
   await userEvent.keyboard(' ')
   expect(screen.getByText('可重新裝填的')).toBeInTheDocument()
-  expect(screen.getByRole('list', { name: '構詞' })).toHaveTextContent('reagainfillfillableable')
+  expect(screen.getByRole('list', { name: '構詞' })).toHaveTextContent('reagainfillable')
 })
 
 test('the last forgotten word is hidden again and its next rating is a new one', async () => {
@@ -158,7 +171,7 @@ test('the last words can be learned at once, even with reviews waiting', async (
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 70, reviewsInRound: 40, reviewsPerRound: 40, roundFinished: true, newInRound: 0, toRecall: 0, reviewedToday: 40, notIntroduced: 26 } }]
   replies['POST /api/extra-words'] = [{ status: 204 }]
   open('/')
-  expect(await screen.findByText(/不用一次補完/)).toBeInTheDocument()
+  expect(await screen.findByText(/其他的之後幾天會輪到/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '把剩下的 26 個學完' }))
   expect(await screen.findByRole('button', { name: '看答案' })).toBeInTheDocument()
   expect(requests.find(({ key }) => key === 'POST /api/extra-words')?.body).toEqual({ count: 26 })
@@ -166,17 +179,16 @@ test('the last words can be learned at once, even with reviews waiting', async (
 
 test('after two weeks a finished round offers another way of asking first, and tells how many words are left', async () => {
   const spoken = { ...word, audio: { start: 1.5, end: 2.5 } }
-  replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'review', word: spoken, section, next: { recalled: 3, easy: 9 } }], learnedToday: 2, repeatedToday: 1, recalledToday: 3, spare: [], knownToday: 0 } }]
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'review', word: spoken, section, next: { recalled: 3, easy: 9 } }], learnedToday: 2, recalledToday: 3, spare: [], knownToday: 0 } }]
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsInRound: 0, reviewsDue: 0, newInRound: 0, toRecall: 0, activeDayCount: 40, wordCount: 20, learnedCount: 12 } }]
   replies['PUT /api/words/7/reviews'] = [reviewed]
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' 2')
-  expect(await screen.findByText('每天都一樣會膩的話，可以換個問法：')).toBeInTheDocument()
+  expect(await screen.findByLabelText('複習時')).toBeInTheDocument()
   expect(screen.queryByRole('checkbox', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
   expect(screen.getByText('今天學了 2 個新單字，想起 4 個單字。')).toBeInTheDocument()
-  expect(screen.getByText('想起的單字裡，有 1 個在書裡又出現一次，也算進學過的個數。')).toBeInTheDocument()
-  expect(screen.getByText('整本書還剩 8 個單字。')).toBeInTheDocument()
+  expect(screen.getByText('全書還剩 8 個')).toBeInTheDocument()
 })
 
 test('a double tap does not rate a word before its answer is seen', async () => {
@@ -254,14 +266,12 @@ test('playing a word for the first time offers to play the next ones by itself',
   replies['GET /api/queue'][0].body = { items: [{ mode: 'learn', word: spoken, section, next: null }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
   open('/study')
   await userEvent.click(await screen.findByRole('button', { name: '播放發音' }))
-  expect(screen.getByText('跟著唸出聲，之後比較容易想起來。')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('checkbox', { name: '新單字和看答案時，自動念發音' }))
   expect(localStorage.getItem('auto-play-pronunciation')).toBe('on')
   cleanup()
   open('/study')
   await userEvent.click(await screen.findByRole('button', { name: '播放發音' }))
   expect(screen.queryByRole('checkbox', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
-  expect(screen.queryByText('跟著唸出聲，之後比較容易想起來。')).not.toBeInTheDocument()
 })
 
 test('coming back after a while shows the round as it is on the server', async () => {
@@ -297,10 +307,10 @@ test('a round that runs past four in the morning counts only what was done since
   await userEvent.keyboard(' 2')
   vi.setSystemTime(new Date(2026, 2, 10, 4, 1))
   await userEvent.keyboard(' 2')
-  expect(screen.getByText('還剩 1 步')).toBeInTheDocument()
+  expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
   await userEvent.keyboard(' 2')
   expect(await screen.findByText('今天想起 2 個單字。')).toBeInTheDocument()
-  expect(await screen.findByText('過了凌晨 4 點，已經算新的一天，4 點以前做的算前一天。新的這一天還有一輪，睡醒再做就好。')).toBeInTheDocument()
+  expect(await screen.findByText('過了凌晨 4 點，算新的一天。新的一輪睡醒再做就好。')).toBeInTheDocument()
   expect(screen.queryByText(/今天最該複習的都做完了/)).not.toBeInTheDocument()
   vi.useRealTimers()
 })
@@ -312,7 +322,7 @@ test('words seen the day before are said to be part of the new ones today', asyn
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' 2')
-  expect(await screen.findByText('之前看過、還沒回想的 7 個，也算在今天的新單字裡。')).toBeInTheDocument()
+  expect(await screen.findByText('有 7 個新單字之前看過，今天才回想')).toBeInTheDocument()
 })
 
 test('a review asked by sound can show the word instead', async () => {
@@ -505,8 +515,8 @@ test('a word forgotten on several days asks for another way to remember it until
   await screen.findByRole('heading', { name: 'refillable' })
   expect(screen.queryByText(/換個方法記/)).not.toBeInTheDocument()
   await userEvent.keyboard(' ')
-  expect(screen.getByText(/這個單字以前有 3 天忘過/)).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '寫自己的記法' }))
+  expect(screen.getByText(/有 3 天忘記過/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '換個方法記' }))
   await userEvent.type(screen.getByRole('textbox', { name: '我的記法' }), '再倒滿一杯')
   await userEvent.click(screen.getByRole('button', { name: '存起來' }))
   expect(screen.getByText('再倒滿一杯')).toBeInTheDocument()
@@ -576,11 +586,11 @@ test('a day with many words known already points to picking them out at once', a
   replies['GET /api/queue'] = [finished(2), finished(3)]
   const { unmount } = open('/study')
   expect(await screen.findByRole('heading', { name: '今天的份做完了' })).toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: '一次挑出來' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: '一次挑出早就會的單字' })).not.toBeInTheDocument()
   unmount()
   localStorage.clear()
   open('/study')
-  expect(await screen.findByRole('link', { name: '一次挑出來' })).toHaveAttribute('href', '/book/known')
+  expect(await screen.findByRole('link', { name: '一次挑出早就會的單字' })).toHaveAttribute('href', '/book/known')
 })
 
 test('a word asked again before the server answers offers the same two choices as after', async () => {
@@ -598,8 +608,8 @@ test('the first check of a word said to be known says so until it is forgotten',
   replies['GET /api/queue'] = [{ status: 200, body: { items: [known], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
   replies['PUT /api/words/7/reviews'] = [reviewed]
   open('/study')
-  expect(await screen.findByText('你說過這個早就會了，確認一次。')).toBeInTheDocument()
+  expect(await screen.findByText('早就會了的，確認一次')).toBeInTheDocument()
   await userEvent.keyboard(' 1')
-  await waitFor(() => expect(screen.queryByText('你說過這個早就會了，確認一次。')).not.toBeInTheDocument())
+  await waitFor(() => expect(screen.queryByText('早就會了的，確認一次')).not.toBeInTheDocument())
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
 })

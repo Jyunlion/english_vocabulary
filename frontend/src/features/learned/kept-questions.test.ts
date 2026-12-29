@@ -24,7 +24,7 @@ test('an answered question stays on screen until moving on, and wrong ones are l
   expect(answered.current).toBe(0)
   const done = moveOn(pick(moveOn(answered), 0, 'b'))
   expect(done.current).toBe(2)
-  expect(missedQuestions(done, questions)).toEqual([questions[0]])
+  expect(missedQuestions(done, questions)).toMatchObject([{ question: questions[0], chosen: 'first green' }])
 })
 
 test('undoing clears the current answer, or returns to the question before', () => {

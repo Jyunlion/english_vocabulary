@@ -2,7 +2,7 @@ import type { StudiedWord } from './api'
 
 type Standing = Pick<StudiedWord, 'status' | 'known' | 'dueInDays' | 'postponed'>
 
-const labels = { new: '還沒學', learning: '學習中', firm: '記牢了' }
+const labels = { new: '還沒學', learning: '還在複習', firm: '記牢了' }
 
 export function standingLabel({ status, known, dueInDays, postponed }: Standing) {
   if (status === 'new' && dueInDays !== null) return '還沒回想'

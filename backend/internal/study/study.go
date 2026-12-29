@@ -24,7 +24,7 @@ const (
 	MinReviewsPerRound     = 10
 	MaxReviewsPerRound     = 100
 	defaultReviewsPerRound = 40
-	searchLimit            = 30
+	searchLimit            = 100
 	MaxExtraWords          = 30
 	forgottenForStories    = 200
 	reviewsBetweenNewWords = 10
@@ -294,8 +294,15 @@ func (p plan) roundFinished() bool {
 }
 
 func (p plan) isExtraRound() bool {
+	if p.isRepeatRound() {
+		return true
+	}
 	metGoal := p.counts.introduced-p.counts.known+p.counts.carriedOver >= p.newGoal
 	return p.extra > 0 && metGoal && len(p.newWords)+len(p.toRecall)+p.reviewsInRound() > 0
+}
+
+func (p plan) isRepeatRound() bool {
+	return p.counts.reviewsDone > p.settings.reviewsPerRound && !p.reviewsFinished() && len(p.newWords)+len(p.toRecall) == 0 && p.dueInRound() > 0
 }
 
 func (p plan) reviewsExpected() int {
@@ -666,6 +673,10 @@ func (s *Service) AddExtraWords(ctx context.Context, count int) error {
 		return err
 	}
 	return s.store.addExtraWords(ctx, p.today, count, p.newGoal)
+}
+
+func (s *Service) DropExtraWords(ctx context.Context) error {
+	return s.AddExtraWords(ctx, 0)
 }
 
 func (s *Service) Sections(ctx context.Context) ([]SectionProgress, error) {

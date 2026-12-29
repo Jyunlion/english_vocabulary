@@ -228,6 +228,14 @@ func (h studyHandler) addExtraWords(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (h studyHandler) dropExtraWords(w http.ResponseWriter, r *http.Request) {
+	if err := h.study.DropExtraWords(r.Context()); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (h studyHandler) reviewByTomorrow(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		WordIDs []int64 `json:"wordIds"`
@@ -346,12 +354,12 @@ func (h studyHandler) settingSaver(change settingsChange) (save func(context.Con
 		return func(ctx context.Context) error { return h.study.SetNewPerDay(ctx, *change.NewPerDay) }, ""
 	case change.ReviewsPerRound != nil:
 		if *change.ReviewsPerRound < study.MinReviewsPerRound || *change.ReviewsPerRound > study.MaxReviewsPerRound {
-			return nil, fmt.Sprintf("每輪複習要在 %d 到 %d 個之間。", study.MinReviewsPerRound, study.MaxReviewsPerRound)
+			return nil, fmt.Sprintf("每天最多複習要在 %d 到 %d 個之間。", study.MinReviewsPerRound, study.MaxReviewsPerRound)
 		}
 		return func(ctx context.Context) error { return h.study.SetReviewsPerRound(ctx, *change.ReviewsPerRound) }, ""
 	case change.DaysPerWeek != nil:
-		if *change.DaysPerWeek < 1 || *change.DaysPerWeek > 7 {
-			return nil, "一週的天數要是 1 到 7。"
+		if *change.DaysPerWeek < 0 || *change.DaysPerWeek > 7 {
+			return nil, "一週的天數要是 0 到 7。"
 		}
 		return func(ctx context.Context) error { return h.study.SetDaysPerWeek(ctx, *change.DaysPerWeek) }, ""
 	case *change.TargetDate == "":

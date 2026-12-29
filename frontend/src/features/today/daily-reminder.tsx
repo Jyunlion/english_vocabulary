@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Bell, CalendarCheck } from 'lucide-react'
+import { IconLine } from '@/components/icon-line'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { isApplePhone } from '@/lib/home-screen'
@@ -55,6 +57,7 @@ export function ReminderLink() {
   if (isSet) return null
   return (
     <Button variant="ghost" className="h-11 text-base text-muted-foreground" onClick={showReminder}>
+      <Bell aria-hidden className="size-5" />
       每天提醒我
     </Button>
   )
@@ -116,11 +119,20 @@ export function DailyReminder() {
           加進行事曆
         </a>
       </Button>
-      {!added && previous && <p className="mt-3">這台裝置加過{describe(previous)} 的提醒，要改時間或取消，在行事曆裡改。</p>}
+      {!added && previous && (
+        <IconLine Icon={CalendarCheck} className="mt-3">
+          {describe(previous)}，要改或取消到行事曆
+        </IconLine>
+      )}
       {added && (
-        <p role="status" className="mt-3">
-          {isApplePhone() ? '畫面跳出行事曆後，按「加入」就好。' : '手機會下載一個檔案。從畫面最上面往下滑，點剛下載的 vocabulary-reminder，用行事曆打開，再按儲存。'}加好之後，{describe(added)} 手機會自己提醒。要改時間或取消，在行事曆裡改。
-        </p>
+        <div role="status" className="mt-4">
+          <p className="font-bold">還差一步，{describe(added)} 就會提醒</p>
+          <ol className="mt-1 list-decimal space-y-1 pl-6">
+            {(isApplePhone() ? ['跳出行事曆後，按「加入」'] : ['從畫面最上面往下滑，點 vocabulary-reminder', '用行事曆打開，按儲存']).map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </div>
       )}
     </div>
   )

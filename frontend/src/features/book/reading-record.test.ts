@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import type { ReadingTitle } from './api'
-import { describeReadingSpeed, describeReadingTime, detailsOf, finishedIn, latestFirst, wordsIn } from './reading-record'
+import { readingSpeed, describeReadingTime, detailsOf, finishedIn, latestFirst, wordsIn } from './reading-record'
 
 beforeEach(() => localStorage.setItem('time-zone', 'Asia/Taipei'))
 
@@ -26,7 +26,7 @@ test('the length of a text is told with its exercises', () => {
 
 test('reading speed waits for five timed stories, then is compared with the ones before', () => {
   const timed = (count: number, seconds: (index: number) => number) => Array.from({ length: count }, (_, index) => story(index, `2026-12-${String(index + 1).padStart(2, '0')}T02:00:00Z`, seconds(index)))
-  expect(describeReadingSpeed(timed(4, () => 204))).toBeNull()
-  expect(describeReadingSpeed(timed(5, () => 204))).toBe('最近 5 篇每分鐘約讀 60 字。查單字的時間也算在內。')
-  expect(describeReadingSpeed(timed(16, (index) => (index < 6 ? 306 : 204)))).toBe('最近 10 篇每分鐘約讀 60 字，再前 6 篇約 40 字。查單字的時間也算在內。')
+  expect(readingSpeed(timed(4, () => 204))).toBeNull()
+  expect(readingSpeed(timed(5, () => 204))).toEqual({ now: 60 })
+  expect(readingSpeed(timed(16, (index) => (index < 6 ? 306 : 204)))).toEqual({ now: 60, before: 40 })
 })

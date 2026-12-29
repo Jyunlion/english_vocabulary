@@ -170,7 +170,7 @@ func TestSettingsAreValidated(t *testing.T) {
 	for _, body := range []string{`{}`, `{"newPerDay":-1}`, `{"newPerDay":51}`} {
 		c.expect(http.StatusUnprocessableEntity, "PUT", "/api/settings", body)
 	}
-	for _, body := range []string{`{"reviewsPerRound":9}`, `{"reviewsPerRound":101}`, `{"reviewsPerRound":30,"newPerDay":10}`, `{"daysPerWeek":0}`, `{"daysPerWeek":8}`, `{"targetDate":"soon"}`} {
+	for _, body := range []string{`{"reviewsPerRound":9}`, `{"reviewsPerRound":101}`, `{"reviewsPerRound":30,"newPerDay":10}`, `{"daysPerWeek":-1}`, `{"daysPerWeek":8}`, `{"targetDate":"soon"}`} {
 		c.expect(http.StatusUnprocessableEntity, "PUT", "/api/settings", body)
 	}
 	c.expect(http.StatusNoContent, "PUT", "/api/settings", `{"reviewsPerRound":20}`)
@@ -185,6 +185,7 @@ func TestSettingsAreValidated(t *testing.T) {
 	}
 	c.expect(http.StatusUnprocessableEntity, "POST", "/api/extra-words", `{"count":31}`)
 	c.expect(http.StatusNoContent, "POST", "/api/extra-words", `{"count":30}`)
+	c.expect(http.StatusNoContent, "DELETE", "/api/extra-words", "")
 	c.expect(http.StatusNoContent, "POST", "/api/reviews/tomorrow", `{"wordIds":[1]}`)
 }
 

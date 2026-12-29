@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Headphones } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
@@ -26,7 +27,10 @@ export function PlaceResults({ text, place }: { text: string; place: Place }) {
                 </Button>
                 {canListen(learned) && (
                   <Button asChild variant="outline" className="h-12 text-base">
-                    <Link to={`${pagePath(place.number)}/listen`}>連續播放</Link>
+                    <Link to={`${pagePath(place.number)}/listen`}>
+                      <Headphones aria-hidden className="size-5" />
+                      連續播放
+                    </Link>
                   </Button>
                 )}
               </div>

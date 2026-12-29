@@ -84,13 +84,54 @@
   }
 }
 
+.shows-lookups .lookup {
+  text-decoration: underline dotted color-mix(in srgb, var(--muted-foreground) 60%, transparent) 1.5px;
+  text-underline-offset: 0.3em;
+}
+
+.revealed,
+.reveal-cue {
+  transition: opacity 120ms ease-out;
+}
+
+.reveal-cue {
+  display: none;
+}
+
+@media (hover: hover) {
+  .reveal-cue {
+    display: block;
+  }
+
+  .reveals:not(:hover, :focus-within, [data-revealed='true']) .revealed,
+  .reveals:is(:hover, :focus-within, [data-revealed='true']) .reveal-cue {
+    opacity: 0;
+  }
+}
+
+@media (hover: hover) {
+  .lookup:hover {
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+}
+
 .word-part + .word-part {
   margin-left: 0.75rem;
   border-left-width: 2px;
   padding-left: 0.75rem;
 }
 
-.word-parts:has(> :nth-child(4)) > .word-part + .word-part {
+.word-parts:has(> :nth-child(4)) > @media (hover: hover) {
+  .lookup:hover {
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+}
+
+.word-part + .word-part {
   margin-left: 0.375rem;
   padding-left: 0.375rem;
 }
@@ -144,6 +185,11 @@
   appearance: none;
   border: 0;
   background: var(--field);
+}
+
+.bg-field .book-progress,
+.bg-field .book-progress::-webkit-progress-bar {
+  background: var(--background);
 }
 
 .book-progress::-webkit-progress-bar {

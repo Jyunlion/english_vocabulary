@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { BookOpen } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
+import { FoldSummary } from '@/components/fold-summary'
+import { EmptyState } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
 import { KeyHint } from '@/components/key-hint'
+import { ScoreTitle } from '@/components/score-title'
+import { RevealButton } from '@/components/reveal-button'
 import { Button } from '@/components/ui/button'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
-import { fromListening, fromQuestions, fromReading, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
+import { fromListening, fromReading, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
 import { isEasy, isEpisode } from '@/features/book/stories'
 import { usePassageLookup } from '@/features/book/use-passage-lookup'
 import { LeaveLink } from '@/features/study/leave-link'
@@ -24,7 +29,8 @@ import { isAnswerOption, keepAttempt, keptAttempt, missedQuestions, moveOn, opti
 import { RedoNotice } from './redo-notice'
 import { saveReadingAnswer } from './reading-answers'
 import { TimeSpent } from './time-spent'
-import { RightAnswer } from './right-answer'
+import { RightAnswer, SpokenRightAnswer, WrongAnswer } from './right-answer'
+import { Verdict } from './verdict'
 
 export function QuestionsPage() {
   const { readingId = '' } = useParams()
@@ -41,7 +47,7 @@ export function QuestionsPage() {
         <div className="px-5 py-6">
           <LeaveLink to={leaveTo} />
           <div className="mt-6">
-            <QueryState query={reading}>{() => <p className="text-lg">這篇沒有閱讀測驗。</p>}</QueryState>
+            <QueryState query={reading}>{() => <EmptyState to={leaveTo} action="回到短文">這篇沒有閱讀測驗</EmptyState>}</QueryState>
           </div>
         </div>
       )}
@@ -104,12 +110,15 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isFor
         <BesidePassage paragraphs={isListening ? null : paragraphs} isOpen={showsPassage} renderText={answers.length > current ? withLookup : ({ text }) => text}>
           {!isListening && (
             <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3 lg:hidden" aria-expanded={showsPassage} onClick={() => setShowsPassage(!showsPassage)}>
+              <BookOpen aria-hidden className="size-5" />
               {showsPassage ? '收起短文' : '看短文'}
             </Button>
           )}
-          <Button asChild variant="ghost" className={cn('mr-1 mb-1 h-11 self-end text-base sm:mr-3', !isListening && 'hidden lg:inline-flex')}>
-            <Link to={isListening ? `${leaveTo}/listening` : leaveTo} state={isListening ? null : fromQuestions}>{isListening ? '再聽一次' : '回去看短文'}</Link>
-          </Button>
+          {isListening && (
+            <Button asChild variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3">
+              <Link to={`${leaveTo}/listening`}>再聽一次</Link>
+            </Button>
+          )}
           <QuestionCard
             key={turn}
             question={question}
@@ -231,25 +240,16 @@ function QuestionCard({ question, order, evidence, heard, isPassageBeside, chose
         </ul>
         {isAnswered && (
           <div className="px-5 pb-7 sm:px-8">
-            <p ref={status} role="status" tabIndex={-1} className="scroll-mt-4 text-xl font-bold outline-none">
+            <Verdict ref={status} isRight={isRight} className="scroll-mt-4">
               {isRight ? '答對了' : '答錯了'}
-            </p>
-            {!isRight && (
-              <div className="mt-3">
-                <RightAnswer term={question.answer} />
-              </div>
-            )}
+            </Verdict>
+            {!isRight && <SpokenRightAnswer term={question.answer} />}
             <p className="mt-3 text-lg leading-relaxed">{question.explanation}</p>
             {heard}
             {evidence && (
-              <Button
-                variant="ghost"
-                className={cn('mt-2 -ml-4 h-11 text-base text-muted-foreground', isPassageBeside && 'lg:hidden')}
-                aria-expanded={showsEvidence}
-                onClick={() => setShowsEvidence(!showsEvidence)}
-              >
+              <RevealButton isOpen={showsEvidence} className={cn('mt-2', isPassageBeside && 'lg:hidden')} onClick={() => setShowsEvidence(!showsEvidence)}>
                 {showsEvidence ? '收起原文' : '看原文這一段'}
-              </Button>
+              </RevealButton>
             )}
             {showsEvidence && evidence && (
               <p ref={evidenceText} lang="en" className="mt-2 scroll-mt-4 scroll-mb-28 text-lg leading-relaxed break-words">
@@ -274,7 +274,7 @@ function Evidence({ text }: { text?: string }) {
   if (!text) return null
   return (
     <details>
-      <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">看原文這一段</summary>
+      <FoldSummary>看原文這一段</FoldSummary>
       <p lang="en" className="pb-2 text-lg leading-relaxed break-words">
         {text}
       </p>
@@ -282,7 +282,7 @@ function Evidence({ text }: { text?: string }) {
   )
 }
 
-type ResultProps = { total: number; isForPleasure: boolean; seconds?: number; missed: Question[]; texts: string[]; isListening: boolean; leaveTo: string; onRepeat: () => void }
+type ResultProps = { total: number; isForPleasure: boolean; seconds?: number; missed: ReturnType<typeof missedQuestions>; texts: string[]; isListening: boolean; leaveTo: string; onRepeat: () => void }
 
 function Result({ total, isForPleasure, seconds, missed, texts, isListening, leaveTo, onRepeat }: ResultProps) {
   const goBack = useWayBack(leaveTo)
@@ -296,25 +296,20 @@ function Result({ total, isForPleasure, seconds, missed, texts, isListening, lea
 
   return (
     <section className="mx-5 mt-6 mb-10 bg-field px-5 py-10 sm:mx-8 sm:px-8">
-      <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
-        {missed.length === 0 ? `${total} 題都答對了` : `${total} 題答對 ${total - missed.length} 題`}
-      </h1>
+      <ScoreTitle ref={heading} right={total - missed.length} total={total} unit="題" />
       <TimeSpent seconds={seconds} count={total} unit="題" isForPleasure={isForPleasure} />
       {missed.length > 0 && (
         <>
-          <p className="mt-3 text-lg">答錯的是：</p>
-          <ul className="mt-3 divide-y border-y border-foreground/20">
-            {missed.map((missedQuestion) => (
+          <ul className="mt-6 divide-y border-y border-foreground/20">
+            {missed.map(({ question: missedQuestion, chosen }) => (
               <li key={missedQuestion.question} className="py-3">
                 <p lang="en" className="text-lg break-words">
                   {missedQuestion.question}
                 </p>
-                <p className="mt-1">
-                  正確答案：
-                  <span lang="en" className="text-lg font-bold break-words">
-                    {missedQuestion.answer}
-                  </span>
-                </p>
+                <div className="mt-1">
+                  {chosen && <WrongAnswer term={chosen} />}
+                  <RightAnswer term={missedQuestion.answer} />
+                </div>
                 {isListening && <HeardParagraph texts={texts} question={missedQuestion} />}
                 <Evidence text={texts.at(missedQuestion.paragraph - 1)} />
               </li>

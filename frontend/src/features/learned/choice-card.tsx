@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check, X } from 'lucide-react'
+import { RevealButton } from '@/components/reveal-button'
 import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { AffixExplanation } from '@/components/word/affix-detail'
@@ -13,7 +14,8 @@ import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
 import { useChoiceCard } from './use-choice-card'
-import { RightAnswer } from './right-answer'
+import { SpokenRightAnswer } from './right-answer'
+import { Verdict } from './verdict'
 
 type Origin = NonNullable<Word['relatedTo']>
 type ChoiceCardProps = { word: StudiedWord; origin?: Origin; sentence?: Word['newSentence']; options: Option[]; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
@@ -59,9 +61,9 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
             )}
           </h1>
           {sentence && !showsTranslation && !chosen && (
-            <Button variant="ghost" className="mt-2 -ml-4 h-11 text-base text-muted-foreground" onClick={() => setShowsTranslation(true)}>
+            <RevealButton className="mt-2" onClick={() => setShowsTranslation(true)}>
               看句子的中文
-            </Button>
+            </RevealButton>
           )}
         </section>
         <ul className="grid content-start gap-3 px-5 py-6 sideways:grid-cols-[minmax(0,1fr)] sideways:gap-2 sideways:py-3 sm:px-8">
@@ -80,10 +82,10 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
         </ul>
         {chosen && (
           <div className="col-span-full px-5 pb-7 sideways:pt-4 sm:px-8">
-            <p role="status" className="mb-3 text-xl font-bold">
+            <Verdict isRight={isRight} className="mb-3">
               {isRight ? '答對了' : '答錯了，等一下再問一次'}
-            </p>
-            {!isRight && <RightAnswer term={word.headword} meaning={allMeanings(word.senses)} />}
+            </Verdict>
+            {!isRight && <SpokenRightAnswer term={word.headword} />}
             {origin ? <RelatedOrigin term={word.headword} origin={origin} /> : <Explanation word={word} example={sentence ?? word.examples.at(0)} />}
           </div>
         )}

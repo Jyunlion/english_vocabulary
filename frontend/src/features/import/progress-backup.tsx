@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { ChevronDown, Cloud, Download, History, Upload } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { IconLine } from '@/components/icon-line'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { readBackup, type BackupFile } from '@/lib/backup-file'
+import { studyDay } from '@/lib/kept-today'
+import { dayLabel } from '@/features/learned/day-label'
 import { useSavedBackup } from '@/lib/device-backup'
 
 export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
@@ -50,7 +54,7 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
   return (
     <section>
       <h2 className="text-xl font-bold">備份學習進度</h2>
-      <p className="mt-3">進度平常就存在網站上，換手機時登入同一個網址就看得到。備份檔是多留一份，有每個單字的複習紀錄、你寫的記法和貼上的文章，不含音檔。</p>
+      <IconLine Icon={Cloud} className="mt-3 text-muted-foreground">進度已經存在網站，換手機登入就看得到</IconLine>
       <input
         ref={picker}
         type="file"
@@ -63,26 +67,40 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
       <div className="mt-5 flex flex-wrap gap-3">
         <Button asChild variant="outline" className="h-12 text-base">
           <a href="/api/backup" download onClick={() => setDownloaded(true)}>
+            <Download aria-hidden className="size-5" />
             下載備份
           </a>
         </Button>
-        <Button variant="ghost" className="h-12 text-base" disabled={restore.isPending} onClick={() => picker.current?.click()}>
-          從備份還原
-        </Button>
       </div>
-      {automatic && (
-        <p className="mt-4">
-          這台裝置在 {automatic.createdAt.toLocaleDateString('zh-TW', { month: 'long', day: 'numeric' })} 自動留了一份，學過 {automatic.learnedCount} 個單字。
-          <button type="button" className="block min-h-11 underline underline-offset-4" onClick={() => chooseAutomatic(automatic)}>
-            用這份還原
-          </button>
-        </p>
-      )}
       {downloaded && (
         <p role="status" className="mt-4">
-          備份檔已經交給瀏覽器下載，檔名是 vocabulary-progress 加上今天的日期。
+          下載到這台裝置了，檔名是 vocabulary-progress 加今天的日期
         </p>
       )}
+      <details className="group/fold mt-6 border-y">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <History aria-hidden className="size-5 shrink-0" />
+          <span className="flex-1 group-open/fold:font-bold">換回以前的進度</span>
+          <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
+        </summary>
+        <div className="space-y-3 pt-1 pb-5">
+          {automatic && (
+            <div className="flex flex-wrap items-center gap-x-4">
+              <p className="flex-1">
+                自動備份，{dayLabel(studyDay(automatic.createdAt), studyDay())}
+                <span className="block text-muted-foreground">學過 {automatic.learnedCount.toLocaleString('en-US')} 個，存在這台裝置</span>
+              </p>
+              <Button variant="outline" className="h-12 text-base" onClick={() => chooseAutomatic(automatic)}>
+                用這份還原
+              </Button>
+            </div>
+          )}
+          <Button variant="outline" className="h-12 text-base" disabled={restore.isPending} onClick={() => picker.current?.click()}>
+            <Upload aria-hidden className="size-5" />
+            選備份檔
+          </Button>
+        </div>
+      </details>
       {backup && (
         <div ref={question} className="mt-6 scroll-mb-6 bg-field px-5 py-6">
           <p>
@@ -96,11 +114,11 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
             </p>
           )}
           <div className="mt-5 flex flex-wrap gap-3">
-            <Button className="h-12 px-6 text-base" disabled={restore.isPending} onClick={() => restore.mutate(backup)}>
-              {restore.isPending ? '還原中' : '還原'}
-            </Button>
-            <Button variant="outline" className="h-12 px-6 text-base" disabled={restore.isPending} onClick={cancel}>
+            <Button className="h-12 px-6 text-base" disabled={restore.isPending} onClick={cancel}>
               取消
+            </Button>
+            <Button variant="outline" className="h-12 px-6 text-base" disabled={restore.isPending} onClick={() => restore.mutate(backup)}>
+              {restore.isPending ? '還原中' : '還原'}
             </Button>
           </div>
         </div>

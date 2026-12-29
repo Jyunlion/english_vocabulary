@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { RefreshCw, X } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useReadings } from '@/features/book/api'
 import { forgetStarted, startedReading } from '@/features/book/reading-place'
@@ -53,17 +53,14 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
   const next = started ?? suggested
   const due = missedPassage(offered, summary.date)
   const [passedPassage, setPassedPassage] = useState(() => kept<number>(passedPassageKey))
-  const redo = isRoundOver || started || due?.id === passedPassage ? undefined : due
+  const isEpisodeNext = next !== undefined && isEpisode(next)
+  const redo = isRoundOver || started || isEpisodeNext || due?.id === passedPassage ? undefined : due
   const keptId = suggested && !isEpisode(suggested) ? suggested.id : undefined
   useEffect(() => {
     if (keptId !== undefined) keep(suggestedKey, keptId)
   }, [keptId])
-  const pasteLink = (
-    <Button asChild variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground">
-      <Link to="/articles/new">貼上自己找的英文文章</Link>
-    </Button>
-  )
   const practices = <TodayPractices date={summary.date} />
+  const awaited = !isRoundOver && <AwaitedEpisode readings={readings ?? []} learnedThroughPage={summary.learnedThroughPage} className="mt-2" />
   if (redo) {
     return (
       <div className="space-y-10">
@@ -74,26 +71,26 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
           <div className="mt-2 flex flex-wrap items-center gap-x-4">
             <Button
               variant="ghost"
-              className="-ml-4 h-11 text-base text-muted-foreground"
+              className="-ml-3 h-11 text-base text-muted-foreground"
               onClick={() => {
                 keep(passedPassageKey, redo.id)
                 setPassedPassage(redo.id)
               }}
             >
+              <X aria-hidden className="size-5" />
               今天先不做
             </Button>
-            {pasteLink}
           </div>
+          {awaited}
         </section>
       </div>
     )
   }
-  if (!next) {
+  if (!next || (isEpisodeOffered && !started)) {
     return (
       <div className="space-y-2">
         {practices}
-        <AwaitedEpisode readings={readings ?? []} learnedThroughPage={summary.learnedThroughPage} />
-        {pasteLink}
+        {awaited}
       </div>
     )
   }
@@ -118,13 +115,13 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
         <StoryLink story={next} resumes={started !== undefined} />
         <div className="mt-2 flex flex-wrap items-center gap-x-4">
           {(started || stories.length > 1) && (
-            <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" onClick={pass}>
+            <Button variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground" onClick={pass}>
+              {started ? <X aria-hidden className="size-5" /> : <RefreshCw aria-hidden className="size-4.5" />}
               {started ? '先不讀這篇' : '換一篇'}
             </Button>
           )}
-          {pasteLink}
         </div>
-        <AwaitedEpisode readings={readings ?? []} learnedThroughPage={summary.learnedThroughPage} className="mt-2" />
+        {awaited}
       </section>
     </div>
   )

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { Pencil, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -20,7 +21,8 @@ export function SaveWord({ term, focus, meaning, sentence, children }: SaveWordP
     return (
       <p role="status" className="flex flex-wrap items-center gap-x-3 pb-2">
         已加入，在「學過的單字」可以練。
-        <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" onClick={() => remove(term)}>
+        <Button variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground" onClick={() => remove(term)}>
+          <X aria-hidden />
           拿掉
         </Button>
       </p>
@@ -36,7 +38,8 @@ export function SaveWord({ term, focus, meaning, sentence, children }: SaveWordP
   }
   if (!isWriting) {
     return (
-      <Button variant="ghost" className="-ml-4 mb-2 h-11 text-base text-muted-foreground" onClick={() => setIsWriting(true)}>
+      <Button variant="ghost" className="-ml-3 mb-2 h-11 text-base text-muted-foreground" onClick={() => setIsWriting(true)}>
+        <Pencil aria-hidden />
         自己寫意思，加入練習
       </Button>
     )

@@ -1,8 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
+import { ChevronRight, CloudOff, Download, ListChecks, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router'
 import { TextSizeSelect } from '@/components/text-size-select'
+import { IconLine } from '@/components/icon-line'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
+import { RowLink } from '@/components/row-link'
 import { Button } from '@/components/ui/button'
 import { useReadings } from '@/features/book/api'
 import { useOfflineCopy } from '@/features/book/offline-copy'
@@ -45,9 +48,17 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const shown = last ? last.summary : summary.isError ? null : summary.data
   return (
     <>
-      {last && shown && isOffline && <p role="status" className="mb-5">現在連不上網站，先顯示上次連線時的內容。</p>}
+      {last && shown && isOffline && (
+        <div role="status" className="mb-5">
+          <IconLine Icon={CloudOff}>現在連不上網站，先顯示上次連線時的內容。</IconLine>
+        </div>
+      )}
       {shown ? <Today summary={shown} onSignedOut={onSignedOut} /> : <QueryState query={summary}>{() => null}</QueryState>}
-      {summary.isError && !(last && shown) && <p className="mt-4">學過的紀錄都還在，也可以先到「全書」看單字、讀短文。</p>}
+      {summary.isError && !(last && shown) && (
+        <IconLine Icon={ShieldCheck} className="mt-4 text-muted-foreground">
+          學過的紀錄都還在
+        </IconLine>
+      )}
     </>
   )
 }
@@ -74,9 +85,8 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
     return (
       <section className="bg-field px-5 py-8 sm:px-8">
         <h1 className="text-3xl font-bold">還沒有單字</h1>
-        <p className="mt-3">先把單字檔和音檔傳上來，就可以開始學。</p>
         <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
-          <Link to="/import">匯入內容</Link>
+          <Link to="/import">匯入單字檔和音檔</Link>
         </Button>
       </section>
     )
@@ -87,13 +97,11 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
       {isFinishDay && <BookProgress summary={summary} />}
       <Assignment summary={summary} />
       {summary.learnedCount === 0 && (
-        <p>
-          裡面有早就會的字？可以先
-          <Link to="/book/known" className="inline-flex min-h-11 items-center underline underline-offset-4">
-            挑出早就會的
-          </Link>
-          ，不用再學。
-        </p>
+        <Link to="/book/known" className="flex min-h-14 items-center gap-3 border-y outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <ListChecks aria-hidden className="size-5 shrink-0" />
+          <span className="flex-1">挑出早就會的單字，不用再學</span>
+          <ChevronRight aria-hidden className="size-5 shrink-0" />
+        </Link>
       )}
       {summary.learnedCount === 0 && <TextSizeSelect />}
       <SiteUpdate summary={summary} />
@@ -102,9 +110,11 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
         {isUnfinished ? <UnfinishedImport /> : isOutdated && <ContentUpdate onDismiss={dismiss} />}
         <Attendance summary={summary} />
         {!isFinishDay && <BookProgress summary={summary} />}
-        {summary.learnedCount > 0 && <HomeScreenHint />}
-        {summary.backupOverdue && <BackupReminder />}
-        <Preferences onSignedOut={onSignedOut} />
+        <div className="border-t">
+          {summary.learnedCount > 0 && <HomeScreenHint />}
+          {summary.backupOverdue && <BackupReminder />}
+          <Preferences onSignedOut={onSignedOut} />
+        </div>
       </Steady>
     </div>
   )
@@ -112,12 +122,8 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
 
 function BackupReminder() {
   return (
-    <section>
-      <h2 className="text-xl font-bold">一個月沒有備份了</h2>
-      <p className="mt-3">下載一份學習進度，萬一網站的資料不見，還能還原。</p>
-      <Button asChild variant="outline" className="mt-4 h-12 text-base">
-        <Link to="/import">去備份</Link>
-      </Button>
-    </section>
+    <RowLink to="/import" Icon={Download}>
+      自己留一份學習進度
+    </RowLink>
   )
 }

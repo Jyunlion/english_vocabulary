@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { Pointer, RotateCcw } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
+import { IconLine } from '@/components/icon-line'
 import { Highlighted } from '@/components/word/highlighted'
 import { KeepSentenceButton } from '@/components/word/keep-sentence-button'
 import { PlayButton } from '@/components/word/play-button'
@@ -12,16 +14,17 @@ import { fromStudy } from '@/features/book/api'
 import { OtherStories } from '@/features/book/other-stories'
 import { keepCardOpen } from '@/features/study/kept-session'
 import { groupRelated, relationLabel, withoutRepeats, type Word } from '@/lib/book'
-import { meaningOf, useGlosses } from '@/lib/glosses'
+import { meaningOf, noGlosses, useGlosses } from '@/lib/glosses'
+import { hasLookedUp, rememberLookup } from '@/lib/lookup-hint'
 import type { Passage } from '@/lib/sense-here'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { useWordNote } from '@/lib/use-word-note'
 
-type Props = { word: Word; player: ClipPlayer; showsMeaning?: boolean; newSentence?: Word['newSentence']; daysForgotten?: number }
+type Props = { word: Word; player: ClipPlayer; newSentence?: Word['newSentence']; daysForgotten?: number; hintsLookups?: boolean }
 
 const hardToKeepDays = 3
 
-export function WordDetail({ word, player, showsMeaning = true, newSentence, daysForgotten = 0 }: Props) {
+export function WordDetail({ word, player, newSentence, daysForgotten = 0, hintsLookups = false }: Props) {
   const [note, setNote] = useWordNote(word)
   const { pathname } = useLocation()
   const glosses = useGlosses()
@@ -30,16 +33,15 @@ export function WordDetail({ word, player, showsMeaning = true, newSentence, day
   const related = groupRelated(word.related)
   const isStudying = pathname === '/study'
   const needsAnotherWay = !note && daysForgotten >= hardToKeepDays
-  const lookUpIn = (passage: Passage) => (plainWord: string) => setPlain({ word: plainWord, passage })
+  const [showsHint] = useState(() => hintsLookups && !hasLookedUp())
+  const lookUpIn = (passage: Passage) => (plainWord: string) => {
+    rememberLookup()
+    setPlain({ word: plainWord, passage })
+  }
   const phrases = [word.pattern, word.collocation].filter((pattern) => pattern != null)
   return (
     <div className="space-y-7">
-      {(showsMeaning || word.origin) && (
-        <div className="space-y-2">
-          {showsMeaning && <Meaning senses={word.senses} />}
-          {word.origin && <p className="leading-relaxed">{word.origin}</p>}
-        </div>
-      )}
+      {word.origin && <p className="leading-relaxed">{word.origin}</p>}
       {phrases.length > 0 && (
         <ul className="space-y-1">
           {phrases.map(({ phrase, meaning }) => (
@@ -62,38 +64,41 @@ export function WordDetail({ word, player, showsMeaning = true, newSentence, day
       {note && <WordNote note={note} onSave={setNote} />}
       {needsAnotherWay && (
         <section aria-label="換個方法記">
-          <p className="leading-relaxed">這個單字以前有 {daysForgotten} 天忘過。換個方法記：寫下你聯想到的畫面、諧音，或在哪裡看過它。</p>
-          <WordNote note="" onSave={setNote} />
+          <IconLine Icon={RotateCcw} className="text-muted-foreground">
+            有 {daysForgotten} 天忘記過
+          </IconLine>
+          <WordNote note="" isUrged onSave={setNote} />
         </section>
       )}
+      {showsHint && glosses !== noGlosses && <IconLine Icon={Pointer}>點一個字，看它的意思</IconLine>}
       <ul className="space-y-5">
         {newSentence && (
-          <li>
+          <li className="reveals">
             <p lang="en" className="text-lg leading-relaxed">
               <Highlighted example={newSentence} glosses={glosses} onLookup={lookUpIn(newSentence)} />
             </p>
             <p className="mt-1 leading-relaxed text-muted-foreground">{newSentence.translation}</p>
             <div className="flex items-center gap-1">
               <ReadAloudButton text={newSentence.text} onStart={player.stop} />
-              <KeepSentenceButton sentence={{ text: newSentence.text, translation: newSentence.translation, source: word.headword }} />
+              <KeepSentenceButton isSecondary sentence={{ text: newSentence.text, translation: newSentence.translation, source: word.headword }} />
             </div>
           </li>
         )}
         {word.examples.map((example, index) => (
-          <li key={index} className="flex items-start gap-1">
+          <li key={index} className="reveals flex items-start gap-1">
             <div className="min-w-0 flex-1">
               <p lang="en" className="text-lg leading-relaxed whitespace-pre-line">
                 <Highlighted example={example} glosses={glosses} onLookup={lookUpIn(example)} />
               </p>
               <p className="mt-1 leading-relaxed whitespace-pre-line text-muted-foreground">{example.translation}</p>
             </div>
-            <div className="-mt-1.5 flex shrink-0 flex-col">
+            <div className="-mt-1.5 flex shrink-0 flex-col sm:flex-row-reverse">
               <PlayButton player={player} track={word.track} clip={example.audio} label={`播放例句 ${index + 1}`} />
-              <KeepSentenceButton sentence={{ text: example.text, translation: example.translation, source: word.headword }} />
+              <KeepSentenceButton isSecondary sentence={{ text: example.text, translation: example.translation, source: word.headword }} />
             </div>
           </li>
         ))}
-        {word.story && <StoryExample word={word} story={word.story} glosses={glosses} onLookup={lookUpIn({ text: word.story.text, translation: word.story.paragraphTranslation, senses: word.story.senses })} isStudying={isStudying} />}
+        {word.story && <StoryExample word={word} story={word.story} glosses={glosses} onLookup={lookUpIn({ text: word.story.text, translation: word.story.paragraphTranslation, senses: word.story.senses })} onReadAloud={player.stop} isStudying={isStudying} />}
         {!isStudying && word.storyIds && <OtherStories ids={word.storyIds.filter((id) => id !== word.story?.readingId && pathname !== `/readings/${id}`)} />}
         {ownSentences?.map((sentence) => (
           <li key={sentence.readingId}>
@@ -136,7 +141,7 @@ export function WordDetail({ word, player, showsMeaning = true, newSentence, day
       )}
       {word.nearSynonym && (
         <section>
-          <h2 className="text-muted-foreground">意思相近或相關的</h2>
+          <h2 className="text-muted-foreground">意思相近，怎麼分</h2>
           <ul className="mt-1 space-y-2">
             {[{ headword: word.headword, meaning: '', difference: word.nearSynonym.difference }, ...word.nearSynonym.others].map(({ headword, meaning, difference }) => (
               <li key={headword}>

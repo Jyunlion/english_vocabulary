@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Section, Word } from '@/lib/book'
-import { addStep, afterKnown, afterLearning, afterPostponed, afterRating, continueFrom, progress, isLastTry, replacementFor, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Session, type Step } from './session'
+import { addStep, afterKnown, afterLearning, afterPostponed, afterRating, continueFrom, hasFinishedAWord, progress, isLastTry, replacementFor, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Session, type Step } from './session'
 
 const next = { recalled: 2, easy: 8 }
 
@@ -19,6 +19,14 @@ test('a learned word comes back for recall at the end of the round', () => {
     [1, 'review'],
   ])
   expect(progress(session)).toBe(0.25)
+})
+
+test('the number of words left waits until a first new word is recalled', () => {
+  const learned = afterLearning(start(item(1, 'learn')))
+  expect(hasFinishedAWord(start(item(1, 'learn')))).toBe(false)
+  expect(hasFinishedAWord(learned)).toBe(false)
+  expect(hasFinishedAWord(afterRating(learned, 'recalled', ''))).toBe(true)
+  expect(hasFinishedAWord(start(item(1, 'review'), item(2, 'learn')))).toBe(true)
 })
 
 test('five new words in a row are followed by a few recalls while there are more to learn', () => {
@@ -70,10 +78,9 @@ test('only the latest steps are kept', () => {
 })
 
 test('progress continues after an interruption', () => {
-  const resumed = startSession({ date: '2026-03-05', items: [item(3, 'learn'), item(1, 'review')], learnedToday: 2, repeatedToday: 1, recalledToday: 1, spare: [], knownToday: 0 })
+  const resumed = startSession({ date: '2026-03-05', items: [item(3, 'learn'), item(1, 'review')], learnedToday: 2, recalledToday: 1, spare: [], knownToday: 0 })
   expect(stepsLeft(resumed)).toBe(3)
   expect(progress(resumed)).toBe(0.5)
-  expect(resumed.repeated).toBe(1)
 })
 
 test('each rating tells when the word returns', () => {
@@ -122,14 +129,6 @@ test('a known word is replaced by the next new word until none is left', () => {
     { item: once.pending[0], rating: 'easy', reviewPath: 'b', replacedBy: replacementFor(once) },
   ]
   expect(steps.reduceRight(undoStep, twice)).toEqual(opening)
-})
-
-test('a word that appears again in the book is counted once, and not after undoing it', () => {
-  const opening = start({ ...item(1, 'review'), learnedOnPage: 28 })
-  const forgotten = afterRating(opening, 'forgot', 'a')
-  const recalled = afterRating(forgotten, 'recalled', 'b')
-  expect([forgotten.repeated, recalled.repeated]).toEqual([1, 1])
-  expect(undoStep(forgotten, { item: opening.pending[0], rating: 'forgot', reviewPath: 'a' }).repeated).toBe(0)
 })
 
 test('a round loaded again continues with the card that was on the screen', () => {

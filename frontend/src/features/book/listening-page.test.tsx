@@ -84,6 +84,18 @@ test('a story can be heard without seeing it, slower, and with the screen kept o
   expect(screen.queryByText(/It fell under/)).not.toBeInTheDocument()
 })
 
+test('hearing the story comes first, then the questions do', async () => {
+  const [hear, answer] = [() => screen.getByRole('button', { name: '從頭聽' }), () => screen.getByRole('link', { name: '聽完了，做 1 題' })]
+  expect(hear()).toHaveAttribute('data-variant', 'default')
+  expect(answer()).toHaveAttribute('data-variant', 'outline')
+  await userEvent.click(hear())
+  expect(answer()).toHaveAttribute('data-variant', 'outline')
+  act(() => spoken[2].onstart?.())
+  act(() => spoken[2].onend?.())
+  expect(hear()).toHaveAttribute('data-variant', 'outline')
+  expect(answer()).toHaveAttribute('data-variant', 'default')
+})
+
 test('the questions after listening lead back to listening, not to the text', async () => {
   await userEvent.click(screen.getByRole('button', { name: '從頭聽' }))
   await userEvent.click(screen.getByRole('link', { name: '聽完了，做 1 題' }))

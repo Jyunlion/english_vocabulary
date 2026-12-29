@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trash2 } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -17,7 +18,8 @@ export function DeleteArticle({ id }: { id: number }) {
   })
   if (!asking) {
     return (
-      <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" onClick={() => setAsking(true)}>
+      <Button variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground" onClick={() => setAsking(true)}>
+        <Trash2 aria-hidden />
         刪除這篇
       </Button>
     )

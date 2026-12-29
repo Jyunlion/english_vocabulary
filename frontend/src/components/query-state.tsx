@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient, type Query, type UseQueryResult } from '@tanstack/react-query'
+import { CloudOff, RotateCw, TriangleAlert, WifiOff } from 'lucide-react'
 import { Link } from 'react-router'
+import { IconLine } from '@/components/icon-line'
 import { Button } from '@/components/ui/button'
 import { ApiError, isUnreachable } from '@/lib/api'
 import { forgetRounds } from '@/lib/kept-today'
@@ -22,7 +24,11 @@ export function QueryState<T>({ query, children }: Props<T>) {
   }
 
   if (query.isPending && query.fetchStatus === 'paused') {
-    return <p role="status">沒有網路。連上後會自動載入。</p>
+    return (
+      <div role="status">
+        <IconLine Icon={WifiOff}>沒有網路，連上後會自動載入。</IconLine>
+      </div>
+    )
   }
   if (query.isPending) {
     return (
@@ -35,16 +41,17 @@ export function QueryState<T>({ query, children }: Props<T>) {
     )
   }
   if (query.isError) {
+    const problem = unreachable ? '現在連不上網站，連上後會自動載入。' : isBroken ? '這一頁打不開，評分過的單字都還在。' : query.error.message
     return (
-      <div role="alert" className="space-y-4">
-        <p>{isBroken ? '這一頁打不開，評分過的單字都還在。' : query.error.message}</p>
-        {unreachable && <p>連上後這一頁會自動載入。</p>}
+      <div role="alert" className="mt-4 space-y-4">
+        <IconLine Icon={unreachable ? CloudOff : TriangleAlert}>{problem}</IconLine>
         {isGone ? (
           <Button asChild variant="outline" size="lg" className="h-12">
             <Link to="/">回今天</Link>
           </Button>
         ) : (
           <Button variant="outline" size="lg" className="h-12" onClick={retry}>
+            <RotateCw aria-hidden />
             再試一次
           </Button>
         )}
@@ -77,6 +84,7 @@ function SlowNotice() {
     <div className="space-y-4">
       <p>等得比平常久，網路可能不穩。</p>
       <Button variant="outline" size="lg" className="h-12" onClick={() => void loadAgain()}>
+        <RotateCw aria-hidden />
         重新載入
       </Button>
     </div>

@@ -1,3 +1,4 @@
+import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { KeepWord } from '@/components/word/keep-word'
@@ -27,8 +28,9 @@ export function WordGloss({ word, meaning, passage, onBookWord, onClose }: Props
       <div className="flex flex-wrap gap-x-3 pb-2">
         <ReadAloudButton key={word} text={word} label="聽這個字" />
         {meaning === null && (
-          <Button asChild variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground">
+          <Button asChild variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground">
             <a href={translateURL(word)} target="_blank" rel="noreferrer">
+              <ExternalLink aria-hidden />
               用 Google 翻譯
             </a>
           </Button>

@@ -44,11 +44,18 @@ function middleOf(speeds: number[]) {
   return Math.round((sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.ceil((sorted.length - 1) / 2)]) / 2)
 }
 
-export function describeReadingSpeed(readings: ReadingTitle[]) {
+export function readingSpeed(readings: ReadingTitle[]) {
   const speeds = latestFirst(readings).flatMap(({ finished, wordCount = 0, readSeconds }) => (finished && readSeconds && wordCount > 0 ? [wordsPerMinute(wordCount, readSeconds)] : []))
   if (speeds.length < fewestTimed) return null
-  const lately = speeds.slice(0, comparedStories)
   const before = speeds.slice(comparedStories, 2 * comparedStories)
-  const compared = before.length >= fewestTimed ? `，再前 ${before.length} 篇約 ${middleOf(before)} 字` : ''
-  return `最近 ${lately.length} 篇每分鐘約讀 ${middleOf(lately)} 字${compared}。查單字的時間也算在內。`
+  return { now: middleOf(speeds.slice(0, comparedStories)), ...(before.length >= fewestTimed && { before: middleOf(before) }) }
+}
+
+export function readingFigures({ wordCount = 0, readSeconds }: Pick<ReadingTitle, 'wordCount' | 'readSeconds'>) {
+  if (!readSeconds) return []
+  return [
+    { count: about(wordCount), name: '字' },
+    { count: Math.max(1, Math.round(readSeconds / 60)), name: '分鐘' },
+    { count: wordsPerMinute(wordCount, readSeconds), name: '字／分鐘' },
+  ]
 }

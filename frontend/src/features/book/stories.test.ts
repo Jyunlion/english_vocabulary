@@ -58,6 +58,7 @@ test('stories are found by either title', () => {
   expect(storiesNamed(readings, 'clock').map(({ id }) => id)).toEqual([1])
   expect(storiesNamed(readings, '鐘錶').map(({ id }) => id)).toEqual([1])
   expect(storiesNamed(readings, 'c')).toEqual([])
+  expect(storiesNamed(readings, 'lock')).toEqual([])
 })
 
 test('the story with most of the forgotten words is offered once its words are learned', () => {

@@ -87,7 +87,6 @@ export const fromToday = { from: 'today' }
 export const fromLearned = { from: 'learned' }
 export const fromStudy = { from: 'study' }
 export type ReadingOrigin = { from?: string; focus?: string; resumes?: boolean }
-export const fromQuestions = { from: 'questions' }
 export const fromListening = { from: 'listening' }
 export const fromReading = { from: 'reading' }
 

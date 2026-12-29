@@ -13,7 +13,7 @@ export function MissedTomorrow({ wordIds, isScheduled, onScheduled }: Props) {
         </Button>
       )}
       <p role="status" className="w-full empty:hidden">
-        {isScheduled && '好，明天會先複習這幾個。'}
+        {isScheduled && '明天會先複習這幾個'}
       </p>
       {review.error && (
         <p role="alert" className="w-full text-destructive">

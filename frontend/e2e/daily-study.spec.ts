@@ -42,17 +42,17 @@ async function expectAccessible(page: Page) {
 }
 
 test('content is imported, learned for a day and read in a story', async ({ page, context }) => {
-  await page.getByRole('link', { name: '匯入內容' }).click()
+  await page.getByRole('link', { name: '匯入單字檔和音檔' }).click()
   await page.getByLabel('單字檔和音檔').setInputFiles(files)
   await page.getByRole('link', { name: '看今天要學什麼' }).click()
   await page.getByText('調整每天的份').click()
-  await page.getByLabel('每天新單字').selectOption('5')
+  await page.getByRole('radio', { name: /^每天新單字 5 個/ }).click()
   await expect(page.getByRole('heading', { name: '學 5 個新單字' })).toBeVisible()
   await expectAccessible(page)
 
   await page.getByRole('link', { name: '挑出早就會的' }).click()
   await page.getByRole('checkbox').first().check()
-  await expect(page.getByRole('status')).toHaveText('挑出 1 個')
+  await expect(page.getByRole('status')).toHaveText('1 個存好了，不用再學')
   await expectAccessible(page)
   await page.getByRole('checkbox').first().uncheck()
   await expect(page.getByRole('status')).toBeEmpty()
@@ -69,6 +69,10 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expectAccessible(page)
 
   await page.getByRole('link', { name: '回到今天' }).click()
+  await expect(page.getByRole('link', { name: '讀第 1 集' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Five Samples/ })).toBeHidden()
+  await page.getByRole('link', { name: '全書' }).click()
+  await page.getByText('延伸短文').click()
   await page.getByRole('link', { name: /Five Samples/ }).click()
   await expect(page.getByRole('button', { name: 'samplea' })).toBeVisible()
   await page.waitForLoadState('networkidle')
@@ -103,19 +107,18 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expectAccessible(page)
   await page.getByRole('link', { name: '回到短文' }).click()
   await context.setOffline(false)
-  await page.getByRole('link', { name: '回今天' }).click()
+  await page.getByRole('link', { name: '今天', exact: true }).first().click()
   await expect(page.getByRole('heading', { name: '今天的份做完了' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Five Samples/ })).toBeHidden()
 
   await page.getByRole('link', { name: '讀第 1 集' }).click()
   await page.getByRole('button', { name: '讀完了' }).click()
-  await expect(page.getByText('連載小說第 2 集：再學 4 個單字就能讀。')).toBeVisible()
+  await expect(page.getByText('連載小說第 2 集：再學 4 個單字就能讀')).toBeVisible()
 })
 
 test('derivatives picked without a connection are remembered afterwards', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.getByRole('link', { name: `練這 ${derivatives.length} 個` }).click()
-  await page.getByRole('button', { name: '四個選一個，像考試那樣' }).click()
+  await page.getByRole('button', { name: /選意思/ }).click()
   await context.setOffline(true)
   for (let i = 0; i < derivatives.length; i++) {
     const heading = await page.getByRole('heading', { level: 1 }).textContent()
@@ -126,14 +129,14 @@ test('derivatives picked without a connection are remembered afterwards', async 
     await expect(page.getByRole('button', { name: '聽發音' })).toBeInViewport()
     await press(page, '下一個')
   }
-  await expect(page.getByText(`${derivatives.length} 個都一次就記得。`)).toBeVisible()
+  await expect(page.getByRole('heading', { name: `${derivatives.length} 個都一次就記得了` })).toBeVisible()
   await context.setOffline(false)
   await page.getByRole('link', { name: '回到今天' }).click()
   await expect(page.getByRole('link', { name: '看學過的單字' })).toBeVisible({ timeout: 40_000 })
   await expect(page.getByRole('link', { name: /練這/ })).toBeHidden()
   await page.getByRole('link', { name: '看學過的單字' }).click()
   await page.getByText('其他種類的練習').click()
-  await expect(page.getByText(`衍生字和同義字記得 ${derivatives.length} 個`)).toBeVisible({ timeout: 40_000 })
+  await expect(page.getByText(new RegExp(`^記得的衍生字、同義字${derivatives.length} / `))).toBeVisible({ timeout: 40_000 })
 })
 
 test('a text that was never opened can be read after reopening without a connection', async ({ page }) => {
@@ -168,7 +171,7 @@ test('an own article marks words from the book and can be deleted', async ({ pag
   await press(page, '對答案')
   await expect(page.getByRole('heading', { name: '3 格答對 1 格' })).toBeVisible()
   await page.getByRole('button', { name: '明天複習填錯的 2 個' }).click()
-  await expect(page.getByText('好，明天會先複習這幾個。')).toBeVisible()
+  await expect(page.getByText('明天會先複習這幾個')).toBeVisible()
   await page.getByRole('link', { name: '回到短文' }).click()
   await expect(page.getByRole('link', { name: '看文意選填的結果' })).toBeInViewport()
   await page.goto('/book')
@@ -186,13 +189,13 @@ test.describe('without a service worker', () => {
 
   test('the next morning starts without a connection', async ({ page }) => {
     await page.getByText('調整每天的份').click()
-    await page.getByLabel('每天新單字').selectOption('5')
+    await page.getByRole('radio', { name: /^每天新單字 5 個/ }).click()
     await expect.poll(() => page.evaluate(() => localStorage.getItem('tomorrow-round'))).toContain('samplef')
     await page.route('**/api/**', (route) => route.abort())
     await page.clock.setSystemTime(Date.now() + oneDayMs)
     await page.reload()
-    await expect(page.getByRole('heading', { name: '現在連不上網站，還是可以學' })).toBeVisible({ timeout: 20_000 })
-    await page.getByRole('link', { name: '接著學' }).click()
+    await expect(page.getByText('離線也可以學')).toBeVisible({ timeout: 20_000 })
+    await page.getByRole('link', { name: '開始' }).click()
     await recall(page, 2)
     await expect(page.getByRole('button', { name: '下一個' })).toBeVisible()
   })

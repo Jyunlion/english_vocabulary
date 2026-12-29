@@ -1,22 +1,16 @@
-import { Link } from 'react-router'
 import { useSections, type SectionDetail } from './api'
+import { SectionLinks } from './section-links'
 
 export function OtherSections({ section: { id, affix } }: { section: SectionDetail }) {
   const { data: sections = [] } = useSections()
   const others = sections.filter((other) => other.affix === affix && other.id !== id)
   if (others.length === 0) return null
   return (
-    <div className="mt-4">
-      {others.map(({ id, part, group, wordCount, learnedCount }) => (
-        <p key={id}>
-          書裡還有另一組{' '}
-          <Link lang="en" to={`/book/${id}`} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
-            {affix}
-          </Link>
-          （Part {part}：{group}），學過 {learnedCount}，共 {wordCount}。
-        </p>
-      ))}
-      <p className="text-muted-foreground">同一個單字在兩組都出現時，第二次只會複習，不會當成新單字再教一次。</p>
-    </div>
+    <section className="mt-10">
+      <h2 className="mb-3 text-xl font-bold">
+        另一組 <span lang="en">{affix}</span>
+      </h2>
+      <SectionLinks sections={others} showsGroup />
+    </section>
   )
 }

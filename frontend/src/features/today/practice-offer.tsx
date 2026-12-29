@@ -1,3 +1,4 @@
+import { ChevronRight, LayoutList, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { fromToday } from '@/features/book/api'
@@ -19,19 +20,22 @@ export function PracticeOffer({ summary }: { summary: Summary }) {
   return (
     <div className="mt-7 border-t border-foreground/20 pt-5">
       <h2 className="font-bold">還有時間的話</h2>
-      <p className="mt-1">{offer.lead}</p>
-      <Button asChild variant="outline" className="mt-3 h-auto min-h-12 max-w-full px-6 py-2 text-base whitespace-normal">
-        <Link to={offer.to} state={fromToday}>
-          {offer.action}
-        </Link>
-      </Button>
+      <Link to={offer.to} state={fromToday} className="mt-2 flex min-h-16 items-center gap-3 border-y border-foreground/20 py-3 outline-none hover:bg-background/50 focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <span className="flex-1">
+          <span className="block font-bold">{offer.action}</span>
+          <span className="block text-base">{offer.lead}</span>
+        </span>
+        <ChevronRight aria-hidden className="size-5 shrink-0" />
+      </Link>
       {offers.length > 1 && (
-        <div className="mt-2 -ml-4 flex flex-wrap">
+        <div className="mt-2 -ml-3 flex flex-wrap">
           <Button variant="ghost" className="h-12 text-base" onClick={() => pass(offer.name)}>
+            <RefreshCw aria-hidden className="size-4.5" />
             推薦別的
           </Button>
           <Button asChild variant="ghost" className="h-12 text-base">
             <Link to="/learned" state={{ opensKinds: true }}>
+              <LayoutList aria-hidden className="size-5" />
               看全部的練習
             </Link>
           </Button>

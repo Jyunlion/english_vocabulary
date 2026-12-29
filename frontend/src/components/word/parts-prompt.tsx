@@ -1,3 +1,4 @@
+import { LetterSlots } from '@/components/word/letter-slots'
 import { allMeanings, type Word } from '@/lib/book'
 
 export function PartsPrompt({ word: { headword, parts, senses, collocation } }: { word: Word }) {
@@ -16,12 +17,8 @@ export function PartsPrompt({ word: { headword, parts, senses, collocation } }: 
           ))}
         </ol>
       )}
-      <p className="mt-6">
-        {parts && parts.length > 0 && '拆開來是這幾個意思。'}是哪個單字，開頭是{' '}
-        <strong lang="en" className="text-xl">
-          {headword[0]}
-        </strong>
-        。
+      <p className="mt-7 text-3xl">
+        <LetterSlots text={headword} />
       </p>
     </div>
   )

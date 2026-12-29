@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, CircleCheck, FileText, Music, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
+import { Figures } from '@/components/figures'
+import { IconLine } from '@/components/icon-line'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
 import { ContentNews } from '@/components/content-news'
 import { ProblemReport } from '@/components/problem-report'
 import { Button } from '@/components/ui/button'
 import { renewOfflineCopy } from '@/features/book/offline-copy'
+import { dayLabel } from '@/features/learned/day-label'
 import { api } from '@/lib/api'
 import { useLastImport, type LastImport } from '@/lib/content-revision'
 import { forgetOldGlosses } from '@/lib/glosses'
 import { useSavedBackup } from '@/lib/device-backup'
+import { studyDay } from '@/lib/kept-today'
 import { useSummary } from '@/lib/summary'
 import { useScreenAwake } from '@/lib/use-screen-awake'
 import { openArchives } from './archives'
@@ -25,7 +29,6 @@ type Run = { ending: 'waiting' | 'recorded' | 'unrecorded'; isUpdate: boolean; t
 const maxListedFiles = 20
 const recordAttempts = 3
 const recordAgainAfterMs = 2000
-const importDay = new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 export function ImportPage() {
   const summary = useSummary()
@@ -51,7 +54,7 @@ export function ImportPage() {
           </QueryState>
           <section>
             <h2 className="text-xl font-bold">網站怪怪的時候</h2>
-            <p className="mt-3 mb-5">出錯時會在這台裝置記下時間和原因，不含你的密碼、記法和文章。複製後貼給幫你維護網站的人，比較容易查到原因。</p>
+            <IconLine Icon={ShieldCheck} className="mt-3 mb-5 text-muted-foreground">不含密碼、記法和文章</IconLine>
             <ProblemReport />
           </section>
         </div>
@@ -66,15 +69,25 @@ function ContentImport({ wordCount, audio, last }: ContentImportProps) {
   return (
     <section>
       <h2 className="text-xl font-bold">匯入內容</h2>
-      <p className="mt-3">一次選好所有單字檔（.json，或整包 .zip）和音檔（001.mp3 這類檔名）。重複匯入會更新內容，學習進度會保留。</p>
-      <div className="mt-8">
+      <div className="mt-5">
         <QueryState query={audio}>
           {({ tracks }) => (
             <>
-              <p className="mb-6 text-lg">
-                目前有 {describeContent(wordCount, tracks.length, last?.glossCount ?? 0)}。
-                {last?.importedAt && !last.unfinished && <span className="block text-base text-muted-foreground">單字檔上次在 {importDay.format(new Date(last.importedAt))} 匯入。</span>}
-              </p>
+              <Figures isSmall spoken={`目前有${describeContent(wordCount, tracks.length, last?.glossCount ?? 0)}`} figures={contentFigures(wordCount, tracks.length, last?.glossCount ?? 0)} />
+              {last?.importedAt && !last.unfinished && <p className="mt-3 text-muted-foreground">{dayLabel(studyDay(new Date(last.importedAt)), studyDay())}匯入</p>}
+              <ul className="mt-6 mb-5 space-y-2">
+                <li>
+                  <IconLine Icon={FileText}>單字檔：.json 或 .zip</IconLine>
+                </li>
+                <li>
+                  <IconLine Icon={Music}>音檔：001.mp3 這類檔名，可以一次全選</IconLine>
+                </li>
+                {wordCount > 0 && (
+                  <li>
+                    <IconLine Icon={ShieldCheck}>更新內容，學習進度會保留</IconLine>
+                  </li>
+                )}
+              </ul>
               <Uploader tracks={tracks} isFirstImport={wordCount === 0} isUnfinished={last?.unfinished === true} importedAt={last?.importedAt} />
             </>
           )}
@@ -187,10 +200,21 @@ function Uploader({ tracks, isFirstImport, isUnfinished, importedAt }: UploaderP
       </Button>
       {run && (
         <section ref={result} className="mt-8 scroll-my-6" aria-label="上傳結果">
-          <progress className="book-progress" aria-label="上傳進度" max={Math.max(run.total, 1)} value={run.finished} />
-          <p role="status" className="mt-3">
-            {uploading ? `已處理 ${run.finished} 個，共 ${run.total} 個。請先不要離開這個畫面。` : describe(run)}
-          </p>
+          {uploading && <progress className="book-progress mb-3" aria-label="上傳進度" max={Math.max(run.total, 1)} value={run.finished} />}
+          <div role="status">
+            {uploading ? (
+              <p className="flex flex-wrap justify-between gap-x-4">
+                <strong>先不要離開這個畫面</strong>
+                <span className="tabular-nums">
+                  {run.finished} / {run.total} 個
+                </span>
+              </p>
+            ) : (
+              <IconLine Icon={hasSaved(run) ? CircleCheck : TriangleAlert} className="text-lg">
+                {describe(run)}
+              </IconLine>
+            )}
+          </div>
           {run.ending === 'unrecorded' && <p role="alert" className="mt-3 text-lg font-bold">最後一步沒有連上網路。請再選一次同一個檔案。</p>}
           {!uploading && run.isUpdate && run.words > 0 && <p className="mt-3 text-lg font-bold">學習紀錄和設定都沒有變。</p>}
           {!uploading && isFirstImport && run.words === 0 && run.audio + run.unchanged > 0 && (
@@ -253,8 +277,16 @@ function FileList({ items }: { items: string[] }) {
   )
 }
 
+function contentFigures(words: number, tracks: number, glosses: number) {
+  return [{ count: words, name: '單字' }, { count: tracks, name: '音檔' }, ...(glosses > 0 ? [{ count: glosses, name: '常用字的意思' }] : [])]
+}
+
 function describeContent(words: number, tracks: number, glosses: number) {
   return [`${words} 個單字`, `${tracks} 個音檔`, glosses > 0 && `${glosses} 個常用字的意思`].filter(Boolean).join('、')
+}
+
+function hasSaved(run: Run) {
+  return run.finished > run.failures.length
 }
 
 function describe(run: Run) {

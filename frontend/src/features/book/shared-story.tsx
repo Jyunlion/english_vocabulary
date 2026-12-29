@@ -1,4 +1,5 @@
-import { Link } from 'react-router'
+import { BookOpen } from 'lucide-react'
+import { RowLink } from '@/components/row-link'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { useReadings, type ReadingOrigin, type StudiedWord } from './api'
@@ -15,12 +16,22 @@ export function SharedStory({ words, label, origin, className }: SharedStoryProp
   if (!shared) return null
   const { story, headwords } = shared
   return (
-    <p className={cn('mb-4', className)}>
-      {label} <span lang="en">{headwords.slice(0, mostListed).join(', ')}</span>
-      {headwords.length > mostListed && ` 等 ${headwords.length} 個單字`}：
-      <Link to={`/readings/${story.id}`} state={origin} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
-        <span lang="en">{story.title}</span>
-      </Link>
-    </p>
+    <div className={cn('mb-4 border-t', className)}>
+      <RowLink
+        to={`/readings/${story.id}`}
+        state={origin}
+        Icon={BookOpen}
+        note={
+          <>
+            {label} {headwords.length} 個：<span lang="en">{headwords.slice(0, mostListed).join(', ')}</span>
+            {headwords.length > mostListed && '…'}
+          </>
+        }
+      >
+        <span lang="en" className="font-bold">
+          {story.title}
+        </span>
+      </RowLink>
+    </div>
   )
 }

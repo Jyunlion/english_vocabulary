@@ -24,7 +24,7 @@ export function WordLookup({ text, tapped, onClose }: { text: string; tapped?: T
             <ul className="border-t">
               {oncePerHeadword(words).slice(0, mostShown).map((word) => (
                 <li key={word.id} className="border-b last:border-b-0">
-                  <WordItem word={word} here={tapped && senseHere(tapped.spelled, allMeanings(word.senses), tapped.passage)} affix={word.affix} via={word.via} player={player} />
+                  <WordItem word={word} isTitled={word.headword === text} here={tapped && senseHere(tapped.spelled, allMeanings(word.senses), tapped.passage)} affix={word.affix} via={word.via} player={player} />
                 </li>
               ))}
             </ul>
