@@ -19,8 +19,12 @@ export function groupSections(sections: SectionProgress[]) {
   return groups
 }
 
+function hasNewWords({ sections }: Group) {
+  return sections.some(({ learnedCount, laterCount = 0, wordCount }) => learnedCount + laterCount < wordCount)
+}
+
 export function currentGroup(groups: Group[]) {
-  return groups.find((group) => group.learnedCount < group.wordCount) ?? groups.at(-1)
+  return groups.find(hasNewWords) ?? groups.find((group) => group.learnedCount < group.wordCount) ?? groups.at(-1)
 }
 
 export function groupParts(groups: Group[]): Part[] {
