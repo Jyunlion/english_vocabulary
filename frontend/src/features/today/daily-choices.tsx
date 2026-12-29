@@ -22,6 +22,7 @@ import {
   type FinishOptions,
   type Option,
 } from "./finish-target";
+import { settingRow } from "./setting-row";
 import { useSaveExamPlan } from "./use-exam-plan";
 
 const recently = "recently";
@@ -105,11 +106,87 @@ export function DailyChoices({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="divide-y border-t">
+      {hasNewWords && (
+        <div className="divide-y">
+          <div className={settingRow}>
+            <Label
+              htmlFor="days-per-week"
+              className="shrink-0 text-base font-normal"
+            >
+              我打算
+            </Label>
+            <select
+              id="days-per-week"
+              className="h-11 max-w-full border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              value={planned ?? (recentDays ? recently : everyDay)}
+              onChange={(event) => chooseDays(event.target.value)}
+            >
+              {recentDays && (
+                <option value={recently}>
+                  照最近這樣（{summary.latelyDays} 天來 {summary.activeLately}{" "}
+                  天）
+                </option>
+              )}
+              {weeks.map((count) => (
+                <option key={count} value={count}>
+                  {describePlan({ daysPerWeek: count })}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className={settingRow}>
+            <Label htmlFor="target-date" className="text-base font-normal">
+              有考試或目標日期
+            </Label>
+            <div className="flex items-center">
+              <input
+                id="target-date"
+                type="date"
+                className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                min={dayAfter(date)}
+                value={target}
+                onChange={(event) => chooseTarget(event.target.value)}
+              />
+              {target && (
+                <Button
+                  variant="ghost"
+                  className="h-11 text-base"
+                  onClick={() => chooseTarget("")}
+                >
+                  清除
+                </Button>
+              )}
+            </div>
+            {target && !upcoming && (
+              <p className="w-full">這一天已經過了，可以選新的日期。</p>
+            )}
+          </div>
+          {upcoming && options.data && !options.isPlaceholderData && (
+            <TargetVerdict
+              {...describeTarget(options.data, summary, upcoming)}
+              minutesAfter={(change) =>
+                minutesFor(
+                  (change.reviewsPerRound ?? reviewsPerRound) +
+                    (change.newPerDay ?? newPerDay) * 2,
+                )
+              }
+              minutesNow={minutesFor(reviewsPerRound + newPerDay * 2)}
+              onChange={onChange}
+            />
+          )}
+          {(save.error ?? options.error) && (
+            <p role="alert" className="py-3 text-destructive">
+              {(save.error ?? options.error)?.message}
+            </p>
+          )}
+        </div>
+      )}
       {hasNewWords && (
         <AmountChoices
           name="new-per-day"
           title="每天新單字"
+          startsOpen
           heading={heading}
           choices={outcomes(
             [...newPerDayChoices, newPerDay],
@@ -142,79 +219,6 @@ export function DailyChoices({
         chosen={reviewsPerRound}
         onChange={(count) => onChange({ reviewsPerRound: count })}
       />
-      {hasNewWords && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <Label
-              htmlFor="days-per-week"
-              className="shrink-0 text-base font-normal"
-            >
-              我打算
-            </Label>
-            <select
-              id="days-per-week"
-              className="h-11 max-w-full border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              value={planned ?? (recentDays ? recently : everyDay)}
-              onChange={(event) => chooseDays(event.target.value)}
-            >
-              {recentDays && (
-                <option value={recently}>
-                  照最近這樣（{summary.latelyDays} 天來 {summary.activeLately}{" "}
-                  天）
-                </option>
-              )}
-              {weeks.map((count) => (
-                <option key={count} value={count}>
-                  {describePlan({ daysPerWeek: count })}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <Label htmlFor="target-date" className="text-base font-normal">
-              有考試或目標日期
-            </Label>
-            <input
-              id="target-date"
-              type="date"
-              className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              min={dayAfter(date)}
-              value={target}
-              onChange={(event) => chooseTarget(event.target.value)}
-            />
-            {target && (
-              <Button
-                variant="ghost"
-                className="h-11 text-base"
-                onClick={() => chooseTarget("")}
-              >
-                清除
-              </Button>
-            )}
-            {target && !upcoming && (
-              <p className="w-full">這一天已經過了，可以選新的日期。</p>
-            )}
-          </div>
-          {upcoming && options.data && !options.isPlaceholderData && (
-            <TargetVerdict
-              {...describeTarget(options.data, summary, upcoming)}
-              minutesAfter={(change) =>
-                minutesFor(
-                  (change.reviewsPerRound ?? reviewsPerRound) +
-                    (change.newPerDay ?? newPerDay) * 2,
-                )
-              }
-              minutesNow={minutesFor(reviewsPerRound + newPerDay * 2)}
-              onChange={onChange}
-            />
-          )}
-          {(save.error ?? options.error) && (
-            <p role="alert" className="text-destructive">
-              {(save.error ?? options.error)?.message}
-            </p>
-          )}
-        </div>
-      )}
     </div>
   );
 }
@@ -233,8 +237,8 @@ function TargetVerdict({
   onChange,
 }: TargetVerdictProps) {
   return (
-    <div>
-      <p className="text-lg">{text}</p>
+    <div className="py-4">
+      <p>{text}</p>
       {change && (
         <>
           <Button

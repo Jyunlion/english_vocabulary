@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Label } from '@/components/ui/label'
 import { reviewStyle, setReviewStyle, type ReviewStyle } from '@/lib/review-style'
+import { cn } from '@/lib/utils'
 
 const styles: { value: ReviewStyle; label: string }[] = [
   { value: 'word', label: '只看單字' },
@@ -8,7 +9,7 @@ const styles: { value: ReviewStyle; label: string }[] = [
   { value: 'mixed', label: '單字、句子、發音換著問' },
 ]
 
-export function ReviewStyleSelect() {
+export function ReviewStyleSelect({ className }: { className?: string }) {
   const [chosen, setChosen] = useState(reviewStyle)
 
   function choose(style: ReviewStyle) {
@@ -17,7 +18,7 @@ export function ReviewStyleSelect() {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1', className)}>
       <Label htmlFor="review-style" className="text-base font-normal">
         複習時
       </Label>

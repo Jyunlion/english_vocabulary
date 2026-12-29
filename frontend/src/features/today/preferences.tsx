@@ -8,8 +8,10 @@ import { TextSizeSelect } from '@/components/text-size-select'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { forgetDeviceBackup } from '@/lib/device-backup'
+import { cn } from '@/lib/utils'
 import { DailyReminder, preferencesId } from './daily-reminder'
 import { HomeScreenSteps } from './home-screen-hint'
+import { settingRow } from './setting-row'
 import { TileFold } from './tiles'
 
 export function Preferences({ onSignedOut }: { onSignedOut: () => void }) {
@@ -25,15 +27,13 @@ export function Preferences({ onSignedOut }: { onSignedOut: () => void }) {
   const error = signOut.error ?? signOutOthers.error
   return (
     <TileFold id={preferencesId} Icon={Settings} title="提醒、備份與設定">
-      <DailyReminder />
-      <div className="mb-4">
-        <TextSizeSelect />
-        <AutoPlayToggle />
-        <ReviewStyleSelect />
-      </div>
-      <HomeScreenSteps />
-      <div className="border-t">
-        <RowLink to="/import" Icon={DatabaseBackup}>
+      <div className="divide-y border-y">
+        <TextSizeSelect className={settingRow} />
+        <AutoPlayToggle className={cn(settingRow, 'w-full flex-row-reverse flex-nowrap leading-snug')} />
+        <ReviewStyleSelect className={settingRow} />
+        <DailyReminder />
+        <HomeScreenSteps />
+        <RowLink to="/import" Icon={DatabaseBackup} className="border-b-0">
           匯入與備份
         </RowLink>
       </div>

@@ -1,4 +1,4 @@
-import { fireEvent, cleanup, screen, waitFor } from '@testing-library/react'
+import { fireEvent, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, onTestFinished, test, vi } from 'vitest'
 import { answer, keepPractice, startPractice } from '@/features/learned/kept-practice'
@@ -414,6 +414,7 @@ test('a reminder can skip the days without time', async () => {
   expect(screen.getByRole('link', { name: '加進行事曆' })).toHaveAttribute('href', '/api/reminder.ics?time=21:30&days=MO,TU,WE,TH,FR')
   await userEvent.click(screen.getByRole('link', { name: '加進行事曆' }))
   expect(await screen.findByText(/每週一、二、三、四、五 21:30 就會提醒/)).toBeInTheDocument()
+  expect(screen.getByText('每天提醒').closest('summary')).toHaveTextContent('每週一、二、三、四、五 21:30')
 })
 
 test('an import that stopped halfway is not taken for a finished one', async () => {
@@ -484,4 +485,17 @@ test('every main page leads to the import before there are any words', async () 
     expect(screen.getByRole('link', { name: '匯入單字檔和音檔' })).toHaveAttribute('href', '/import')
     cleanup()
   }
+})
+
+test('the daily amounts and the text size show what is chosen now', async () => {
+  replies['GET /api/finish-options?daysPerWeek=7'] = [{ status: 200, body: { newPerDay: [], reviewsPerRound: [] } }]
+  open('/')
+  expect((await screen.findByText('每天新單字')).closest('summary')).toHaveTextContent('10 個')
+  expect(screen.getByText('每天最多複習').closest('summary')).toHaveTextContent('30 個')
+  const sizes = within(screen.getByRole('radiogroup', { name: '字的大小' }))
+  expect(sizes.getByRole('radio', { name: '一般' })).toBeChecked()
+  await userEvent.click(sizes.getByRole('radio', { name: '最大' }))
+  expect(sizes.getByRole('radio', { name: '最大' })).toBeChecked()
+  expect(localStorage.getItem('text-size')).toBe('largest')
+  await userEvent.click(sizes.getByRole('radio', { name: '一般' }))
 })

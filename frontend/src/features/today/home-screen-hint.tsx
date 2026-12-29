@@ -60,8 +60,8 @@ export function HomeScreenSteps() {
   const { isTurnedDown } = useHomeScreenHint()
   if (!isTurnedDown) return null
   return (
-    <details className="mb-4">
-      <FoldSummary>
+    <details>
+      <FoldSummary className="min-h-14">
         怎麼放到手機主畫面
       </FoldSummary>
       <div className="pt-1 pb-4">
