@@ -50,7 +50,9 @@
 | 716 | 從「今天」就找得到用聽的 | 完成，[PR 353](https://github.com/Jyunlion/english_vocabulary/pull/353) |
 | 717 | 每個練習和短文畫面，再看一次第一眼看得出下一步：會展開的小按鈕加箭頭 | 完成，[PR 354](https://github.com/Jyunlion/english_vocabulary/pull/354) |
 | 718 | 換沒用過網站的人只看截圖，說出每個畫面哪裡能按、按了會怎樣，找出看不出來的 | 完成，第 90 輪，[PR 355](https://github.com/Jyunlion/english_vocabulary/pull/355) |
-| 719 | 用同一種看截圖的方法檢查練習、做完和電腦畫面 | 進行中，[PR 356](https://github.com/Jyunlion/english_vocabulary/pull/356) |
+| 719 | 用同一種看截圖的方法檢查練習、做完和電腦畫面 | 完成，[PR 356](https://github.com/Jyunlion/english_vocabulary/pull/356) |
+| 720 | 練習和小考的結果分得出先按哪個按鈕 | 進行中，[PR 357](https://github.com/Jyunlion/english_vocabulary/pull/357) |
+| 721 | 換一個角色試用（第 91 輪），再看一次先前的問題 | 待辦 |
 
 #1 到 #694 都已結案。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
