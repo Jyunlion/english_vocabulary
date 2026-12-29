@@ -11,7 +11,7 @@ export function AmountChoices({ name, title, heading, choices, chosen, onChange 
       <div aria-hidden className={cn(columns, 'pt-2 text-sm text-muted-foreground')}>
         <span className="col-span-2" />
         <span>{heading}</span>
-        <span className="text-right whitespace-nowrap">一輪最多</span>
+        <span className="text-right whitespace-nowrap">每天最多</span>
       </div>
       {choices.map(({ count, outcome, share, minutes }) => (
         <label
@@ -22,7 +22,7 @@ export function AmountChoices({ name, title, heading, choices, chosen, onChange 
             type="radio"
             name={name}
             className="size-5 accent-foreground outline-none"
-            aria-label={`${title} ${[`${count} 個`, outcome && `${spoken(outcome, heading)}`, `一輪最多 ${minutes} 分鐘`].filter(Boolean).join('，')}`}
+            aria-label={`${title} ${[`${count} 個`, outcome && `${spoken(outcome, heading)}`, `每天最多 ${minutes} 分鐘`].filter(Boolean).join('，')}`}
             checked={count === chosen}
             onChange={() => onChange(count)}
           />

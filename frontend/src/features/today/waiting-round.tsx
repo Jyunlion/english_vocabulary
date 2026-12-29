@@ -49,7 +49,7 @@ function OfflineRoundState({ session, isExtra }: OfflineRoundProps) {
   if (isExtra) {
     const left = wordsPending(session)
     return (
-      <FinishedRound title="今天的一輪做完了">
+      <FinishedRound title="今天的份做完了">
         <IconLine Icon={CloudOff}>{saved}</IconLine>
         <div className="pt-4">
           <ToStudy>接著學，還剩 {left} 個</ToStudy>

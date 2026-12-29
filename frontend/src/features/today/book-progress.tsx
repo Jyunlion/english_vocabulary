@@ -124,7 +124,7 @@ function DailyAmount({ summary }: { summary: Summary }) {
         <span className="flex-1">
           <span className="block group-open/fold:font-bold">{!hasNewWords ? '調整每天的份' : target > summary.date ? `調整每天的份，看 ${shortDate(target, summary.date)} 前學不學得完` : '調整每天的份、填考試日期'}</span>
           <span className="block text-muted-foreground group-open/fold:hidden">
-            {hasNewWords && `每天新單字 ${newPerDay} 個，`}每輪複習 {reviewsPerRound} 個
+            {hasNewWords && `每天新單字 ${newPerDay} 個，`}每天最多複習 {reviewsPerRound} 個
             {smaller && '，可以改輕鬆一點'}
             {more && `，調多可以早 ${more.saved}學完`}
           </span>
@@ -134,7 +134,7 @@ function DailyAmount({ summary }: { summary: Summary }) {
       <div className="pt-2 pb-5">
         {smaller && (
           <Suggestion change={smaller} isSaving={save.isPending} onChange={save.mutate}>
-            一輪大約 {minutesFor((smaller.reviewsPerRound ?? reviewsPerRound) + (smaller.newPerDay ?? newPerDay) * 2)} 分鐘，學完整本的時間差不多
+            每天大約 {minutesFor((smaller.reviewsPerRound ?? reviewsPerRound) + (smaller.newPerDay ?? newPerDay) * 2)} 分鐘，學完整本的時間差不多
           </Suggestion>
         )}
         {more && (

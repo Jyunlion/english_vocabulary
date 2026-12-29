@@ -22,7 +22,7 @@ export type FinishOptions = { newPerDay: Option[]; reviewsPerRound: Option[]; bo
 export type Change = Partial<Pair>
 
 export function describeChange({ newPerDay, reviewsPerRound }: Change) {
-  return [newPerDay !== undefined && `每天新單字改成 ${newPerDay} 個`, reviewsPerRound !== undefined && `每輪複習改成 ${reviewsPerRound} 個`].filter(Boolean).join('、')
+  return [newPerDay !== undefined && `每天新單字改成 ${newPerDay} 個`, reviewsPerRound !== undefined && `複習最多改成 ${reviewsPerRound} 個`].filter(Boolean).join('、')
 }
 
 const smallestRound: Pair = { newPerDay: 5, reviewsPerRound: 20 }

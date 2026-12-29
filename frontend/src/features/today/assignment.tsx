@@ -39,7 +39,7 @@ export function Assignment({ summary }: { summary: Summary }) {
   }
   if (summary.roundFinished) {
     return (
-      <FinishedRound title="今天的一輪做完了">
+      <FinishedRound title="今天的份做完了">
         <p>{describeBacklog(summary)}</p>
         <EpisodeAhead summary={summary} />
         {dayStart && <p>{dayStart}</p>}
