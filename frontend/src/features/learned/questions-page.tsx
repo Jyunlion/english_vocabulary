@@ -26,7 +26,7 @@ import { isAnswerOption, keepAttempt, keptAttempt, missedQuestions, moveOn, opti
 import { RedoNotice } from './redo-notice'
 import { saveReadingAnswer } from './reading-answers'
 import { TimeSpent } from './time-spent'
-import { RightAnswer } from './right-answer'
+import { RightAnswer, SpokenRightAnswer } from './right-answer'
 
 export function QuestionsPage() {
   const { readingId = '' } = useParams()
@@ -237,11 +237,7 @@ function QuestionCard({ question, order, evidence, heard, isPassageBeside, chose
             <p ref={status} role="status" tabIndex={-1} className="scroll-mt-4 text-xl font-bold outline-none">
               {isRight ? '答對了' : '答錯了'}
             </p>
-            {!isRight && (
-              <div className="mt-3">
-                <RightAnswer term={question.answer} />
-              </div>
-            )}
+            {!isRight && <SpokenRightAnswer term={question.answer} />}
             <p className="mt-3 text-lg leading-relaxed">{question.explanation}</p>
             {heard}
             {evidence && (

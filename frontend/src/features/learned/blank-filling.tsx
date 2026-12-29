@@ -136,7 +136,7 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
                     className={cn(
                       'ml-0.5 inline-flex min-h-10 max-w-full min-w-24 items-center gap-2 rounded-t-sm border-b-2 border-foreground px-2 text-left align-middle leading-tight whitespace-normal outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50',
                       !form && 'bg-field',
-                      active === blank && 'bg-field outline-2 outline-foreground',
+                      active === blank && 'bg-field ring-2 ring-foreground',
                     )}
                     onClick={(event) => {
                       if (active !== blank) open(blank)

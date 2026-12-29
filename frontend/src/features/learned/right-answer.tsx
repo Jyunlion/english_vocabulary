@@ -14,3 +14,12 @@ export function RightAnswer({ term, meaning = '' }: { term: string; meaning?: st
     </p>
   )
 }
+
+export function SpokenRightAnswer({ term }: { term: string }) {
+  return (
+    <p className="sr-only">
+      <span>正確答案：</span>
+      <span lang="en">{term}</span>
+    </p>
+  )
+}

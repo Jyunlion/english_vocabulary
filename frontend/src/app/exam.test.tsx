@@ -54,6 +54,7 @@ test('an exam gives no feedback until it is handed in, can be left and lists wha
   }
   expect(screen.getByRole('heading', { name: '還有 1 題沒答' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: '第 2 題，還沒答' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '答第 2 題' })).toBeInTheDocument()
   await press('第 1 題，答了，可以改')
   await press('下一題')
   expect(screen.getByText('第 2 題，共 20 題')).toBeInTheDocument()
