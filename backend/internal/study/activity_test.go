@@ -33,7 +33,7 @@ func TestPracticeAndReadingCountAsComing(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if got := f.summary(); got.Streak != 3 || got.ActiveDayCount != 3 || !got.Days[len(got.Days)-2].Active {
+	if got := f.summary(); got.Streak != 3 || got.ActiveDayCount != 3 || !got.Days[len(got.Days)-2].Active || len(got.Days) != 15 {
 		t.Fatalf("got %+v", got)
 	}
 	history, err := f.service.History(context.Background())

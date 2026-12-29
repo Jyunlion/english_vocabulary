@@ -27,7 +27,7 @@ export function LetterStrip({ letters, available }: LetterStripProps) {
                 aria-current={letter === current ? 'location' : undefined}
                 className={cn(
                   'h-11 w-11 text-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset sm:w-full sideways:w-11',
-                  letter === current ? 'bg-foreground font-bold text-background' : 'hover:bg-muted disabled:bg-transparent disabled:font-normal disabled:text-border',
+                  letter === current ? 'bg-primary font-bold text-primary-foreground' : 'hover:bg-muted disabled:bg-transparent disabled:font-normal disabled:text-border',
                 )}
                 onClick={() => jump(letter)}
               >

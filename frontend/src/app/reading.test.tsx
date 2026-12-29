@@ -779,7 +779,7 @@ test('the stories start with the one to read next, which is the one left halfway
   open('/book')
   const next = within(await screen.findByRole('region', { name: '接下來讀' }))
   expect(next.getByText('Story 2')).toBeInTheDocument()
-  expect(next.getByText('約 120 字，有閱讀測驗 4 題')).toBeInTheDocument()
+  expect(next.getByRole('link', { name: '讀這篇' }).parentElement).toHaveTextContent('約 120 字，有閱讀測驗 4 題')
   expect(next.getByRole('link', { name: '讀這篇' })).toHaveAttribute('href', '/readings/2')
   cleanup()
   localStorage.setItem('reading-started', '1')

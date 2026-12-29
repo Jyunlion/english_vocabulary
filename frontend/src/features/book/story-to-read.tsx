@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { WholePieces } from '@/components/whole-pieces'
 import { Button } from '@/components/ui/button'
 import { isAnswering } from '@/features/learned/kept-questions'
 import { useSummary } from '@/lib/summary'
@@ -28,7 +29,7 @@ export function StoryToRead({ readings }: { readings: ReadingTitle[] }) {
             {started ? '接著讀' : isEpisode(story) ? `讀第 ${episodeOf(story)} 集` : '讀這篇'}
           </Link>
         </Button>
-        {details && <p className="flex-[1_1_8rem] text-sm text-muted-foreground">{details}</p>}
+        {details && <p className="flex-[1_1_8rem] text-sm text-muted-foreground"><WholePieces>{details}</WholePieces></p>}
       </div>
     </section>
   )

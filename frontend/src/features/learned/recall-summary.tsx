@@ -61,9 +61,9 @@ export function UpcomingReviews({ upcoming, today }: Pick<Learned, 'upcoming' | 
   const counts = upcoming.map(({ count }) => count)
   const busiest = Math.max(...counts)
   return (
-    <details className="group/fold border-y">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <h2 className="flex-1 text-lg group-open/fold:font-bold">接下來 7 天要複習</h2>
+    <details className="group/fold border-y lg:border-t-0 lg:pb-1">
+      <summary className="flex min-h-14 lg:min-h-11 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <h2 className="flex-1 text-xl font-bold">接下來 7 天要複習</h2>
         <span className="text-muted-foreground">{counts.reduce((sum, count) => sum + count, 0)} 個</span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
       </summary>

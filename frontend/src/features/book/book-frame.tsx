@@ -19,7 +19,7 @@ export function MapFrame() {
         <div className="grid flex-[3] grid-cols-[repeat(auto-fit,minmax(2.875rem,1fr))] pr-px pb-px">
           <Cells count={6} className="min-h-12" />
         </div>
-        <div className="min-h-12 bg-foreground lg:flex-[2]" />
+        <div className="min-h-12 bg-primary lg:flex-[2]" />
       </div>
       {[6, 24].map((count, index) => (
         <div key={count} className="mb-8">

@@ -134,13 +134,19 @@ function Today({ summary, round, isOpening, onSignedOut }: TodayProps) {
       )}
       {isHeroShown && (
         <Steady until={loading} className="space-y-7 lg:space-y-0">
-          <div className="peer space-y-7 empty:hidden">
-            <NextReading summary={summary} />
-            {isUnfinished ? <UnfinishedImport /> : isOutdated && <ContentUpdate onDismiss={dismiss} />}
-          </div>
-          <div className="space-y-5 lg:peer-empty:col-span-full">
-            {summary.activeDayCount > 0 && <Attendance summary={summary} />}
+          <div className="space-y-7 lg:col-span-full lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-14 lg:gap-y-7 lg:space-y-0">
+            <div className="peer space-y-7 empty:hidden">
+              <NextReading summary={summary} />
+              {isUnfinished ? <UnfinishedImport /> : isOutdated && <ContentUpdate onDismiss={dismiss} />}
+            </div>
+            {summary.activeDayCount > 0 && (
+              <div className="peer-empty:col-span-full lg:col-start-1 lg:border-t lg:pt-5 lg:peer-empty:border-t-0 lg:peer-empty:pt-0">
+                <Attendance summary={summary} />
+              </div>
+            )}
+            <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:peer-empty:col-span-full lg:peer-empty:row-start-auto">
             {!isFinishDay && (hasFinishedBook(summary) ? <FinishedBook summary={summary} /> : <BookProgress summary={summary} />)}
+            </div>
           </div>
           <div className="space-y-px empty:hidden lg:col-span-full">
             <SiteUpdate summary={summary} />
