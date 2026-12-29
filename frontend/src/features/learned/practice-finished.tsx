@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
+import { CalendarCheck, CalendarClock } from 'lucide-react'
 import { Link } from 'react-router'
+import { IconLine } from '@/components/icon-line'
+import { ScoreTitle } from '@/components/score-title'
 import { Button } from '@/components/ui/button'
 import type { StudiedWord } from '@/features/book/api'
 import { allMeanings } from '@/lib/book'
@@ -21,14 +24,9 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGu
   const isAskedForTomorrow = isScheduled || review.isSuccess
   return (
     <section className="mx-5 mt-6 mb-10 bg-field px-5 py-10 sm:mx-8 sm:px-8">
-      <h1 className="text-3xl font-bold">{total > 0 ? '練習完了' : isGuessing ? '目前沒有猜得出來的字' : '沒有可以練習的單字'}</h1>
-      {total > 0 && (
-        <p className="mt-3 text-lg">
-          {missed.length === 0 ? `${total} 個都一次就${verb}。` : `${total} 個裡，一次就${verb} ${total - missed.length} 個。${isGuessing ? '沒猜對' : '還不熟'}的是：`}
-        </p>
-      )}
+      {total > 0 ? <ScoreTitle right={total - missed.length} total={total} unit="個" verb={`一次就${verb}`} /> : <h1 className="text-3xl font-bold">{isGuessing ? '目前沒有猜得出來的字' : '沒有可以練習的單字'}</h1>}
       {missed.length > 0 && (
-        <ul className="mt-3 divide-y border-y border-foreground/20">
+        <ul className="mt-6 divide-y border-y border-foreground/20">
           {missed.map((word) => (
             <li key={word.id} className="py-2">
               <span lang="en" className="mr-3 text-lg font-bold break-words">
@@ -40,9 +38,11 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGu
           ))}
         </ul>
       )}
-      <p role="status" className="mt-3">
-        {asksUse ? (missed.length > 0 ? '答錯的，明天做完今天的份後會用同一種題目再考一次。' : '練習不影響原本的複習安排，該複習時還是會出現。') : isAskedForTomorrow ? '好，明天會先複習這幾個。答錯表示還不熟，先不算記牢。' : canSchedule ? '練習不影響原本的複習安排，該複習時還是會出現。' : isRepeat ? `剛看過答案，這次${verb}的不算，下次練習會再出現。` : `一次就${verb}的過一個月再問一次，${isGuessing ? '沒猜對' : '還不熟'}的下次練習就會再出現。`}
-      </p>
+      <div role="status" className="mt-5 empty:hidden">
+        {asksUse && missed.length > 0 && <IconLine Icon={CalendarClock}>答錯的，明天再考一次</IconLine>}
+        {!asksUse && isAskedForTomorrow && <IconLine Icon={CalendarCheck}>明天會先複習這幾個</IconLine>}
+        {!asksUse && !canSchedule && isRepeat && <p>剛看過答案，這次不算</p>}
+      </div>
       {isGuessing && total > 0 && <GuessedSoFar />}
       {asksUse && total > 0 && <UseStandings className="mt-5" />}
       {review.error && (
@@ -81,5 +81,5 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGu
 
 function GuessedSoFar() {
   const { data, isFetching } = useBeyondWords()
-  return <p className="mt-3 min-h-7 text-lg">{!isFetching && data && data.guessed > 0 && `到現在總共猜對 ${data.guessed} 個沒背過的字。`}</p>
+  return <p className="mt-5 min-h-7 text-lg">{!isFetching && data && data.guessed > 0 && `一共猜對過 ${data.guessed} 個沒背過的字`}</p>
 }

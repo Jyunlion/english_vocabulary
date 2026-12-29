@@ -131,7 +131,7 @@ function Answering({ cloze, attempt, paragraphs, onChanged, onChecked }: Answeri
   return (
     <BlankFilling
       title="文意選填"
-      hint={`點空格，再選一個單字填進去。${unused > 0 ? `有 ${unused} 個單字用不到。` : ''}`}
+      hint={unused > 0 ? `會剩下 ${unused} 個單字` : undefined}
       paragraphs={piecesOf(cloze, paragraphs)}
       answers={attempt.answers}
       optionsOf={() => cloze.bank.map(({ id, form }) => ({ value: id, form }))}
@@ -155,7 +155,6 @@ function Result({ cloze, attempt, paragraphs, leaveTo, onRepeat, onScheduled }: 
   return (
     <div className={cn(lookup && 'pb-[55dvh]')}>
       <BlankResult
-        hint={<p className="mt-3 text-lg">點有底線的單字，可以看完整的說明。</p>}
         paragraphs={piecesOf(cloze, paragraphs).map((pieces, index) => ({ pieces, translation: paragraphs[index].translation }))}
         right={cloze.blanks.map(({ form }) => form)}
         chosen={attempt.answers.map((answer) => (answer === null ? null : (forms.get(answer) ?? null)))}

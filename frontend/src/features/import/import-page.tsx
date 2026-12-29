@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, FileText, Music, ShieldCheck } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
+import { Figures } from '@/components/figures'
+import { IconLine } from '@/components/icon-line'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
 import { ContentNews } from '@/components/content-news'
@@ -25,7 +27,7 @@ type Run = { ending: 'waiting' | 'recorded' | 'unrecorded'; isUpdate: boolean; t
 const maxListedFiles = 20
 const recordAttempts = 3
 const recordAgainAfterMs = 2000
-const importDay = new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+const importDay = new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric' })
 
 export function ImportPage() {
   const summary = useSummary()
@@ -51,7 +53,7 @@ export function ImportPage() {
           </QueryState>
           <section>
             <h2 className="text-xl font-bold">網站怪怪的時候</h2>
-            <p className="mt-3 mb-5">出錯時會在這台裝置記下時間和原因，不含你的密碼、記法和文章。複製後貼給幫你維護網站的人，比較容易查到原因。</p>
+            <IconLine Icon={ShieldCheck} className="mt-3 mb-5 text-muted-foreground">不含密碼、記法和文章</IconLine>
             <ProblemReport />
           </section>
         </div>
@@ -66,15 +68,25 @@ function ContentImport({ wordCount, audio, last }: ContentImportProps) {
   return (
     <section>
       <h2 className="text-xl font-bold">匯入內容</h2>
-      <p className="mt-3">一次選好所有單字檔（.json，或整包 .zip）和音檔（001.mp3 這類檔名）。重複匯入會更新內容，學習進度會保留。</p>
-      <div className="mt-8">
+      <div className="mt-5">
         <QueryState query={audio}>
           {({ tracks }) => (
             <>
-              <p className="mb-6 text-lg">
-                目前有 {describeContent(wordCount, tracks.length, last?.glossCount ?? 0)}。
-                {last?.importedAt && !last.unfinished && <span className="block text-base text-muted-foreground">單字檔上次在 {importDay.format(new Date(last.importedAt))} 匯入。</span>}
-              </p>
+              <Figures isSmall spoken={`目前有${describeContent(wordCount, tracks.length, last?.glossCount ?? 0)}`} figures={contentFigures(wordCount, tracks.length, last?.glossCount ?? 0)} />
+              {last?.importedAt && !last.unfinished && <p className="mt-3 text-muted-foreground">{importDay.format(new Date(last.importedAt))} 匯入</p>}
+              <ul className="mt-6 mb-5 space-y-2">
+                <li>
+                  <IconLine Icon={FileText}>單字檔：.json 或 .zip</IconLine>
+                </li>
+                <li>
+                  <IconLine Icon={Music}>音檔：001.mp3 這類檔名，可以一次全選</IconLine>
+                </li>
+                {wordCount > 0 && (
+                  <li>
+                    <IconLine Icon={ShieldCheck}>更新內容，學習進度會保留</IconLine>
+                  </li>
+                )}
+              </ul>
               <Uploader tracks={tracks} isFirstImport={wordCount === 0} isUnfinished={last?.unfinished === true} importedAt={last?.importedAt} />
             </>
           )}
@@ -251,6 +263,10 @@ function FileList({ items }: { items: string[] }) {
       {items.length > maxListedFiles && <li>還有 {items.length - maxListedFiles} 個</li>}
     </ul>
   )
+}
+
+function contentFigures(words: number, tracks: number, glosses: number) {
+  return [{ count: words, name: '單字' }, { count: tracks, name: '音檔' }, ...(glosses > 0 ? [{ count: glosses, name: '常用字的意思' }] : [])]
 }
 
 function describeContent(words: number, tracks: number, glosses: number) {

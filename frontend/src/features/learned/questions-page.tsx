@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { BookOpen } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { KeyHint } from '@/components/key-hint'
+import { ScoreTitle } from '@/components/score-title'
 import { Button } from '@/components/ui/button'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { fromListening, fromQuestions, fromReading, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
@@ -104,6 +106,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isFor
         <BesidePassage paragraphs={isListening ? null : paragraphs} isOpen={showsPassage} renderText={answers.length > current ? withLookup : ({ text }) => text}>
           {!isListening && (
             <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3 lg:hidden" aria-expanded={showsPassage} onClick={() => setShowsPassage(!showsPassage)}>
+              <BookOpen aria-hidden className="size-5" />
               {showsPassage ? '收起短文' : '看短文'}
             </Button>
           )}
@@ -296,25 +299,19 @@ function Result({ total, isForPleasure, seconds, missed, texts, isListening, lea
 
   return (
     <section className="mx-5 mt-6 mb-10 bg-field px-5 py-10 sm:mx-8 sm:px-8">
-      <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
-        {missed.length === 0 ? `${total} 題都答對了` : `${total} 題答對 ${total - missed.length} 題`}
-      </h1>
+      <ScoreTitle ref={heading} right={total - missed.length} total={total} unit="題" />
       <TimeSpent seconds={seconds} count={total} unit="題" isForPleasure={isForPleasure} />
       {missed.length > 0 && (
         <>
-          <p className="mt-3 text-lg">答錯的是：</p>
-          <ul className="mt-3 divide-y border-y border-foreground/20">
+          <ul className="mt-6 divide-y border-y border-foreground/20">
             {missed.map((missedQuestion) => (
               <li key={missedQuestion.question} className="py-3">
                 <p lang="en" className="text-lg break-words">
                   {missedQuestion.question}
                 </p>
-                <p className="mt-1">
-                  正確答案：
-                  <span lang="en" className="text-lg font-bold break-words">
-                    {missedQuestion.answer}
-                  </span>
-                </p>
+                <div className="mt-1">
+                  <RightAnswer term={missedQuestion.answer} />
+                </div>
                 {isListening && <HeardParagraph texts={texts} question={missedQuestion} />}
                 <Evidence text={texts.at(missedQuestion.paragraph - 1)} />
               </li>

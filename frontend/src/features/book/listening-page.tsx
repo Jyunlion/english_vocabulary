@@ -72,7 +72,6 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
           <h1 lang="en" className="text-2xl font-bold text-balance wrap-anywhere">
             {title}
           </h1>
-          <p className="mt-3 text-lg">先不看文章，用聽的。聽不懂可以重聽，或打開那一段來看。</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Button className="h-14 min-w-36 px-8 text-lg" disabled={!canReadAloud} onClick={() => (isPlaying ? pause() : play(canResume ? resumeAt : 0))}>
               {isPlaying ? <Square className="size-5" /> : <Volume2 className="size-5" />}

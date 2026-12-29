@@ -87,7 +87,6 @@ function Gaps({ readingId, paragraphs, gaps, isFinished, leaveTo }: GapsProps) {
       ) : (
         <BlankFilling
           title="段落填空"
-          hint="點空格，從四個選項裡選一個。"
           paragraphs={pieces}
           answers={attempt.answers}
           optionsOf={(gap) => attempt.options[gap].map((form) => ({ value: form, form }))}

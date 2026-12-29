@@ -115,7 +115,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
 test('derivatives picked without a connection are remembered afterwards', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.getByRole('link', { name: `練這 ${derivatives.length} 個` }).click()
-  await page.getByRole('button', { name: '四個選一個，像考試那樣' }).click()
+  await page.getByRole('button', { name: /選意思/ }).click()
   await context.setOffline(true)
   for (let i = 0; i < derivatives.length; i++) {
     const heading = await page.getByRole('heading', { level: 1 }).textContent()
@@ -126,7 +126,7 @@ test('derivatives picked without a connection are remembered afterwards', async 
     await expect(page.getByRole('button', { name: '聽發音' })).toBeInViewport()
     await press(page, '下一個')
   }
-  await expect(page.getByText(`${derivatives.length} 個都一次就記得。`)).toBeVisible()
+  await expect(page.getByRole('heading', { name: `${derivatives.length} 個都一次就記得了` })).toBeVisible()
   await context.setOffline(false)
   await page.getByRole('link', { name: '回到今天' }).click()
   await expect(page.getByRole('link', { name: '看學過的單字' })).toBeVisible({ timeout: 40_000 })
@@ -168,7 +168,7 @@ test('an own article marks words from the book and can be deleted', async ({ pag
   await press(page, '對答案')
   await expect(page.getByRole('heading', { name: '3 格答對 1 格' })).toBeVisible()
   await page.getByRole('button', { name: '明天複習填錯的 2 個' }).click()
-  await expect(page.getByText('好，明天會先複習這幾個。')).toBeVisible()
+  await expect(page.getByText('明天會先複習這幾個')).toBeVisible()
   await page.getByRole('link', { name: '回到短文' }).click()
   await expect(page.getByRole('link', { name: '看文意選填的結果' })).toBeInViewport()
   await page.goto('/book')
