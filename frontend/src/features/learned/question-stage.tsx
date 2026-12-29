@@ -4,7 +4,9 @@ import { Link } from 'react-router'
 import { KeyHint } from '@/components/key-hint'
 import { RevealButton } from '@/components/reveal-button'
 import { Button } from '@/components/ui/button'
+import { KeepSentenceButton } from '@/components/word/keep-sentence-button'
 import { ReservedText } from '@/components/word/reserved-text'
+import type { Sentence } from '@/features/book/kept-sentences'
 import { canMove } from '@/lib/motion'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
@@ -46,16 +48,22 @@ export function QuestionLine({ className, children }: { className?: string; chil
   return <span className={cn('mt-4 block text-lg text-muted-foreground short:mt-2', className)}>{children}</span>
 }
 
-type SentenceHintProps = { translation: string; isShown: boolean; isAnswered: boolean; onShown: () => void }
+type SentenceHintProps = { sentence: Sentence; isShown: boolean; isAnswered: boolean; onShown: () => void }
 
-export function SentenceHint({ translation, isShown, isAnswered, onShown }: SentenceHintProps) {
-  if (isShown) return <p className="mt-3 text-lg">{translation}</p>
+export function SentenceHint({ sentence, isShown, isAnswered, onShown }: SentenceHintProps) {
   return (
-    <SpentWhenAnswered isAnswered={isAnswered}>
-      <RevealButton className="mt-1 self-start" onClick={onShown}>
-        看句子的中文
-      </RevealButton>
-    </SpentWhenAnswered>
+    <div className="relative mt-1 min-h-11">
+      {isShown ? (
+        <p className="pt-2 pr-11 text-lg">{sentence.translation}</p>
+      ) : (
+        <SpentWhenAnswered isAnswered={isAnswered}>
+          <RevealButton className="self-start" onClick={onShown}>
+            看句子的中文
+          </RevealButton>
+        </SpentWhenAnswered>
+      )}
+      {isAnswered && <KeepSentenceButton sentence={sentence} className="absolute top-0 -right-3" />}
+    </div>
   )
 }
 

@@ -24,6 +24,7 @@ import { choose, drawQuestions, examSize, gainOverLast, goTo, isFarBelow, keepEx
 import { useExamResults, useExamWords, useSubmitExam } from './exam-api'
 import { FilledField } from './filled-field'
 import { forgetPractice } from './kept-practice'
+import { KeptTranslation } from './kept-translation'
 import { FinishedLink, footerButton, QuestionLine, QuestionStage, roundFooter } from './question-stage'
 import { ReviewTomorrow } from './review-tomorrow'
 
@@ -321,7 +322,7 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
     <>
       <RoundHeader leaveTo={leaveTo} label="小考進度" done={1} total={1} remaining={null} onUndo={null} />
       <FilledField>
-        <ScoreTitle ref={heading} right={right.length} total={answers.length} unit="題" isLarge />
+        <ScoreTitle ref={heading} right={right.length} total={answers.length} unit="題" />
         {gain !== null && gain > 0 && (
           <IconLine Icon={TrendingUp} className="mt-4 text-lg">
             比上次多 {gain} 題
@@ -355,7 +356,7 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
                       <p lang="en" className="mt-2 leading-relaxed">
                         <Highlighted example={sentence} />
                       </p>
-                      <p className="mt-1 leading-relaxed">{sentence.translation}</p>
+                      <KeptTranslation sentence={{ text: sentence.text, translation: sentence.translation, source: headword }} className="mt-1" />
                     </>
                   )}
                 </li>

@@ -8,6 +8,7 @@ import type { StudiedWord } from '@/features/book/api'
 import { allMeanings, type BeyondQuestion } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
+import { KeptTranslation } from './kept-translation'
 import { AnswerOption, NextFooter, OptionList, QuestionLine, QuestionStage, SpentWhenAnswered } from './question-stage'
 import { useChoiceCard } from './use-choice-card'
 import { Verdict } from './verdict'
@@ -74,7 +75,7 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
               </div>
               {!showsParts && <WordParts parts={word.parts} headword={word.headword} />}
               <p className="leading-relaxed">{word.origin}</p>
-              <p className="text-muted-foreground">{sentence.translation}</p>
+              <KeptTranslation sentence={{ text: sentence.text, translation: sentence.translation, source: word.headword }} />
             </div>
           ) : null
         }

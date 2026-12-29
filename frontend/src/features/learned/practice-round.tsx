@@ -210,11 +210,11 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
           ) : current.beyond ? (
             <BeyondCard key={turn} word={current} question={current.beyond} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'preposition' && current.pattern ? (
-            <PatternCard key={turn} isLastTry={isMissed} pattern={current.pattern} question="空格裡是哪一個介系詞？" isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+            <PatternCard key={turn} headword={current.headword} isLastTry={isMissed} pattern={current.pattern} question="空格裡是哪一個介系詞？" isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'collocation' && current.collocation ? (
-            <PatternCard key={turn} isLastTry={isMissed} pattern={current.collocation} question="空格裡用哪一個字才對？" isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+            <PatternCard key={turn} headword={current.headword} isLastTry={isMissed} pattern={current.collocation} question="空格裡用哪一個字才對？" isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'word-form' && current.wordForm ? (
-            <WordFormCard key={turn} isLastTry={isMissed} wordForm={current.wordForm} isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+            <WordFormCard key={turn} headword={current.headword} isLastTry={isMissed} wordForm={current.wordForm} isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : asked === 'near-synonym' && current.nearSynonym ? (
             <NearSynonymCard key={turn} isLastTry={isMissed} headword={current.headword} nearSynonym={current.nearSynonym} isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : heard && everyLearned.isLoading && everyLearned.failureCount === 0 ? (
@@ -222,7 +222,7 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
               <span className="sr-only">載入中</span>
             </div>
           ) : heard ? (
-            <HeardSentenceCard key={turn} isLastTry={isMissed} word={current} sentence={heard} pool={everyLearned.data ?? pool} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
+            <HeardSentenceCard key={turn} headword={current.headword} isLastTry={isMissed} word={current} sentence={heard} pool={everyLearned.data ?? pool} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : (
             <Card
               key={turn}
