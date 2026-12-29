@@ -138,7 +138,7 @@ test('a finished practice shows what was remembered and leads to another group',
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, forgottenCount: 1 } }]
   replies['GET /api/saved-words'] = [{ status: 200, body: { words: [{ id: 1, term: 'pen', meaning: '筆', sentence: '', focus: 'pen', isWaiting: true }] } }]
   open('/practice/forgotten')
-  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^看英文，想意思/ }))
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' 2')
   expect(await screen.findByRole('heading', { name: '1 個都一次就記得了' })).toHaveFocus()
