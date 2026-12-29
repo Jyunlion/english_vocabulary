@@ -34,11 +34,17 @@ const nearSynonym = {
   others: [{ headword: 'reusable', meaning: '可重複使用的', difference: '同一個東西可以一用再用' }],
 }
 
+async function showLists() {
+  const lists = await screen.findByRole('button', { name: '看清單' })
+  if (lists.getAttribute('aria-expanded') === 'false') await userEvent.click(lists)
+}
+
 async function openNearSynonymPractice() {
   const learned = { ...word, nearSynonym, status: 'learning', known: false, dueInDays: 7 }
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], oftenForgotten: [], lookalikes: [], nearSynonyms: [learned], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
   open('/learned')
-  const list = await screen.findByRole('button', { name: '看意思相近的，1 個' })
+  await showLists()
+  const list = screen.getByRole('button', { name: '看意思相近的，1 個' })
   if (list.getAttribute('aria-expanded') === 'false') await userEvent.click(list)
   expect(await screen.findByText('和 reusable 相近')).toBeInTheDocument()
   await userEvent.click(screen.getAllByRole('link', { name: '練習這 1 個' })[0])
@@ -88,6 +94,7 @@ test('learned words are listed by day, with the often forgotten ones', async () 
   expect(await screen.findByRole('button', { name: '昨天，1 個' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: '常忘記的，練習這 1 個' })).toHaveAttribute('href', '/practice/forgotten')
   expect(screen.queryByText('有 3 天忘過')).not.toBeInTheDocument()
+  await showLists()
   await userEvent.click(screen.getByRole('button', { name: '看常忘記的，1 個' }))
   expect(screen.getByText('有 3 天忘過')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '看容易搞混的，1 個' }))
@@ -613,6 +620,21 @@ test('the right form of a word is picked out of four', async () => {
   expect(screen.getByText(wordForm.again.reason)).toBeInTheDocument()
 })
 
+test('a tile only starts practice and shows how many are in the round', async () => {
+  const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
+  const related = [{ relation: 'derivative', term: 'refillability', partOfSpeech: '名', meaning: '可補充性' }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], lookalikes: [], oftenForgotten: [], forgottenLately: [], sectionsLately: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
+  replies['GET /api/related-terms'] = [{ status: 200, body: { ...noRelatedTerms, waiting: 811, terms: ['refillability'], words: [{ ...learned, related }] } }]
+  open('/learned')
+  const tile = await screen.findByRole('link', { name: '衍生、同義字，練習 811 個裡的 1 個' })
+  expect(within(tile).getByText('1')).toBeInTheDocument()
+  expect(within(tile.closest('li')!).queryByRole('button')).not.toBeInTheDocument()
+  await showLists()
+  const list = screen.getByRole('button', { name: '看衍生、同義字，1 個' })
+  if (list.getAttribute('aria-expanded') === 'false') await userEvent.click(list)
+  expect(screen.getByText('可補充性')).toBeInTheDocument()
+})
+
 test('the questions of all learned words can be practised from one place', async () => {
   const wordForm = { text: 'They refilled it quickly.', translation: '很快。', focus: ['quickly'], reason: '理由。', forms: ['quickly', 'quick', 'quickness', 'quicken'].map((term) => ({ term, partOfSpeech: '副', meaning: '快' })) }
   const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
@@ -621,6 +643,7 @@ test('the questions of all learned words can be practised from one place', async
   expect(await screen.findByRole('link', { name: '選詞性，練習這 1 個' })).toHaveAttribute('href', '/practice/word-forms')
   expect(screen.getByRole('link', { name: '選介系詞，練習這 1 個' })).toHaveAttribute('href', '/practice/patterns')
   expect(screen.getByRole('link', { name: '練習這 1 個' })).toHaveAttribute('href', '/practice/2026-03-09')
+  await showLists()
   await userEvent.click(screen.getByRole('button', { name: '看選介系詞，1 個' }))
   expect(screen.getByText('depend ___')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '看選詞性，1 個' }))
@@ -799,7 +822,7 @@ test('all recently learned words can be played in one go', async () => {
   ]
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days, lookalikes: [], oftenForgotten: [], forgottenLately: [], sectionsLately: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
   open('/learned')
-  await userEvent.click(await screen.findByRole('link', { name: '連續播放最近學的 2 個' }))
+  await userEvent.click(await screen.findByRole('link', { name: '連續播放，最近學的 2 個' }))
   expect(await screen.findByText('第 1 個，共 2 個')).toBeInTheDocument()
 })
 
@@ -1057,7 +1080,7 @@ test('the practice page starts with what is recommended and goes on with a start
   open('/learned')
   expect(await screen.findByRole('link', { name: /^練常忘的 2 個/ })).toHaveAttribute('href', '/practice/forgotten')
   expect(screen.getByRole('link', { name: '30 天記得 84%' })).toHaveAttribute('href', '/calendar')
-  expect(screen.getByRole('link', { name: '小考 20 題' })).toHaveAttribute('href', '/exam')
+  expect(screen.getByRole('link', { name: '小考，20 題' })).toHaveAttribute('href', '/exam')
   await userEvent.click(screen.getByRole('link', { name: '7 天內忘過的，練習這 2 個' }))
   await userEvent.click(await screen.findByRole('button', { name: /^看英文，想意思/ }))
   await userEvent.keyboard(' ')

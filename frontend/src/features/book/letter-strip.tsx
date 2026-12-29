@@ -16,26 +16,28 @@ export function LetterStrip({ letters, available }: LetterStripProps) {
   }, [current])
 
   return (
-    <nav ref={strip} aria-label="跳到字母" className="sticky top-0 z-4 -mx-5 [scrollbar-width:none] overflow-x-auto bg-background px-5 sm:mx-0 sm:overflow-visible sm:px-0 sideways:overflow-x-auto">
-      <ul className="flex w-max border-b-2 border-foreground sm:grid sm:w-auto sm:grid-cols-11 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none sideways:flex sideways:w-max">
-        {letters.map((letter) => (
-          <li key={letter}>
-            <button
-              type="button"
-              disabled={!available.includes(letter)}
-              aria-current={letter === current ? 'location' : undefined}
-              className={cn(
-                'h-11 w-11 text-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset sm:w-full sideways:w-11',
-                letter === current ? 'bg-foreground font-bold text-background' : 'hover:bg-muted disabled:bg-transparent disabled:font-normal disabled:text-border',
-              )}
-              onClick={() => jump(letter)}
-            >
-              {letter}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <div className="sticky top-0 z-4 -mx-5 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-14 after:bg-linear-to-l after:from-background after:to-transparent sm:mx-0 sm:after:hidden sideways:after:block">
+      <nav ref={strip} aria-label="跳到字母" className="relative [scrollbar-width:none] overflow-x-auto bg-background px-5 sm:overflow-visible sm:px-0 sideways:overflow-x-auto">
+        <ul className="mr-8 flex w-max sm:mr-0 sideways:mr-8 border-b-2 border-foreground sm:grid sm:w-auto sm:grid-cols-11 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none sideways:flex sideways:w-max">
+          {letters.map((letter) => (
+            <li key={letter}>
+              <button
+                type="button"
+                disabled={!available.includes(letter)}
+                aria-current={letter === current ? 'location' : undefined}
+                className={cn(
+                  'h-11 w-11 text-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset sm:w-full sideways:w-11',
+                  letter === current ? 'bg-foreground font-bold text-background' : 'hover:bg-muted disabled:bg-transparent disabled:font-normal disabled:text-border',
+                )}
+                onClick={() => jump(letter)}
+              >
+                {letter}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
   )
 }
 
