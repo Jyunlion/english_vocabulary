@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { Pointer, RotateCcw } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { IconLine } from '@/components/icon-line'
 import { Highlighted } from '@/components/word/highlighted'
@@ -14,16 +14,17 @@ import { fromStudy } from '@/features/book/api'
 import { OtherStories } from '@/features/book/other-stories'
 import { keepCardOpen } from '@/features/study/kept-session'
 import { groupRelated, relationLabel, withoutRepeats, type Word } from '@/lib/book'
-import { meaningOf, useGlosses } from '@/lib/glosses'
+import { meaningOf, noGlosses, useGlosses } from '@/lib/glosses'
+import { hasLookedUp, rememberLookup } from '@/lib/lookup-hint'
 import type { Passage } from '@/lib/sense-here'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { useWordNote } from '@/lib/use-word-note'
 
-type Props = { word: Word; player: ClipPlayer; newSentence?: Word['newSentence']; daysForgotten?: number }
+type Props = { word: Word; player: ClipPlayer; newSentence?: Word['newSentence']; daysForgotten?: number; hintsLookups?: boolean }
 
 const hardToKeepDays = 3
 
-export function WordDetail({ word, player, newSentence, daysForgotten = 0 }: Props) {
+export function WordDetail({ word, player, newSentence, daysForgotten = 0, hintsLookups = false }: Props) {
   const [note, setNote] = useWordNote(word)
   const { pathname } = useLocation()
   const glosses = useGlosses()
@@ -32,7 +33,11 @@ export function WordDetail({ word, player, newSentence, daysForgotten = 0 }: Pro
   const related = groupRelated(word.related)
   const isStudying = pathname === '/study'
   const needsAnotherWay = !note && daysForgotten >= hardToKeepDays
-  const lookUpIn = (passage: Passage) => (plainWord: string) => setPlain({ word: plainWord, passage })
+  const [showsHint] = useState(() => hintsLookups && !hasLookedUp())
+  const lookUpIn = (passage: Passage) => (plainWord: string) => {
+    rememberLookup()
+    setPlain({ word: plainWord, passage })
+  }
   const phrases = [word.pattern, word.collocation].filter((pattern) => pattern != null)
   return (
     <div className="space-y-7">
@@ -65,6 +70,7 @@ export function WordDetail({ word, player, newSentence, daysForgotten = 0 }: Pro
           <WordNote note="" onSave={setNote} />
         </section>
       )}
+      {showsHint && glosses !== noGlosses && <IconLine Icon={Pointer}>點一個字，看它的意思</IconLine>}
       <ul className="space-y-5">
         {newSentence && (
           <li>

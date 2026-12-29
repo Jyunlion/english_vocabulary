@@ -340,7 +340,9 @@ function PracticeRow({ title, note, count, practice }: { title: string; note: st
         <span className="text-muted-foreground">{note}</span>
       </span>
       <span className="text-muted-foreground">{left > 0 ? `還剩 ${left} 個` : `${count} 個`}</span>
-      <ChevronRight aria-hidden className="size-5 shrink-0" />
+      <span aria-hidden className="shrink-0 rounded-md border bg-background px-3 py-1.5 shadow-xs">
+        {left > 0 ? '接著練' : '練習'}
+      </span>
     </Link>
   )
 }
