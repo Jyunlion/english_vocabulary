@@ -288,7 +288,7 @@ function Finished({ learned, recalled, known, hasPassedDayStart, onNextRound }: 
   const figures = [
     { count: finishedBook ? finishedBook.wordCount : 0, name: '全書單字' },
     { count: recalled, name: '想起來' },
-    { count: learned, name: '新單字' },
+    { count: learned, name: recalled > learned ? '其中新單字' : '新單字' },
     { count: known, name: '早就會' },
   ]
     .filter(({ count }) => count > 0)

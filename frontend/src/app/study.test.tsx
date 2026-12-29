@@ -225,7 +225,7 @@ test('a finished round opens at the top with its counts, what tomorrow brings an
   expect(title).toHaveFocus()
   expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
   expect(screen.getByText('想起來').parentElement).toHaveTextContent('41想起來')
-  expect(screen.getByText('新單字').parentElement).toHaveTextContent('4新單字')
+  expect(screen.getByText('其中新單字').parentElement).toHaveTextContent('4其中新單字')
   expect(await screen.findByText('明天複習 2 個。')).toBeInTheDocument()
   expect(screen.queryByRole('switch', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
   expect(within(screen.getByRole('contentinfo')).getAllByRole('link').map((link) => link.textContent)).toEqual(['回到今天'])
