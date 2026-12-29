@@ -41,6 +41,15 @@ export function groupParts(groups: Group[]): Part[] {
   })
 }
 
+const fewestToFold = 4
+
+export function foldedPart({ part, groups, learnedCount, wordCount }: Part, studying?: Group) {
+  if (learnedCount >= wordCount) return groups
+  if (part !== studying?.part) return []
+  const before = groups.slice(0, groups.indexOf(studying)).filter((group) => group.learnedCount >= group.wordCount)
+  return before.length < fewestToFold ? [] : before
+}
+
 const meaningGroup = /^表示(.+)的(字首|字根|字尾)(.*)$/
 
 export function tileLabel(title: string) {

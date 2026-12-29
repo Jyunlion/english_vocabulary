@@ -1,15 +1,19 @@
-import { useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
-import { BookOpen, Check, MapPin } from 'lucide-react'
+import { useId, useRef, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { BookOpen, Check, ChevronDown, MapPin } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { ProgressFigure } from '@/components/progress-figure'
+import { useIsWide } from '@/lib/use-is-wide'
 import { cn } from '@/lib/utils'
-import { currentGroup, groupKey, groupParts, spokenProgress, tileLabel, type Group, type Progress } from './groups'
+import { currentGroup, foldedPart, groupKey, groupParts, spokenProgress, tileLabel, type Group, type Part, type Progress } from './groups'
 import { SectionLinks } from './section-links'
+import { openTile, tileCell, tilePanel } from './tiles'
+import { useHeldPlace } from './use-held-place'
+import { useUnfolded } from './use-unfolded'
 
 const allClosed = 'none'
 const storiesId = 'stories'
 const partId = (part: number) => `part-${part}`
-const cell = 'relative isolate -mr-px -mb-px border outline-none focus-visible:z-20 focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
 function jumpTo(target: HTMLElement | null) {
   target?.scrollIntoView({ block: 'start' })
@@ -25,94 +29,132 @@ export function BookMap({ groups, hasStories }: { groups: Group[]; hasStories: b
   const currentKey = current && groupKey(current)
   const open = chosen ?? currentKey
   const parts = groupParts(groups)
+  const partOfStudy = parts.find(({ part }) => part === studying?.part)
   const holdPlace = useHeldPlace(map, chosen)
+  const isWide = useIsWide()
+  const { unfolded, unfold } = useUnfolded()
+
+  function openGroup(key: string | null) {
+    setParams((params) => {
+      if (key) params.set('open', key)
+      else params.delete('open')
+      return params
+    }, { replace: true })
+  }
 
   function toggle(key: string, tile: HTMLElement) {
     holdPlace(tile)
-    setParams({ open: key === open ? allClosed : key }, { replace: true })
+    openGroup(key === open ? allClosed : key)
+  }
+
+  function foldOf(part: Part) {
+    const groups = isWide ? [] : foldedPart(part, studying)
+    const holdsChosen = groups.some((group) => groupKey(group) === chosen)
+    return { groups, isUnfolded: holdsChosen || unfolded.includes(partId(part.part)), holdsChosen }
+  }
+
+  function toggleFold(part: Part) {
+    const { isUnfolded, holdsChosen } = foldOf(part)
+    if (isUnfolded && holdsChosen) openGroup(null)
+    unfold(partId(part.part), !isUnfolded)
+  }
+
+  function jumpToPart(part: Part) {
+    if (part !== partOfStudy && foldOf(part).groups.length > 0) flushSync(() => unfold(partId(part.part), true))
+    jumpTo(document.getElementById(partId(part.part)))
   }
 
   return (
     <div ref={map}>
-      <nav aria-label="跳到" className="mb-10 lg:mb-8 lg:flex">
+      <nav aria-label="跳到" className="mb-6 lg:mb-8 lg:flex">
         <ul className="grid flex-[3] grid-cols-[repeat(auto-fit,minmax(2.875rem,1fr))] pr-px pb-px">
           {parts.map((part) => (
             <li key={part.part} className="contents">
-              <JumpCell target={partId(part.part)} progress={part} isCurrent={part.part === studying?.part}>
+              <JumpCell progress={part} isCurrent={part === partOfStudy} onJump={() => jumpToPart(part)}>
                 Part {part.part}
               </JumpCell>
             </li>
           ))}
           {hasStories && (
             <li className="contents">
-              <JumpCell target={storiesId}>短文</JumpCell>
+              <JumpCell onJump={() => jumpTo(document.getElementById(storiesId))}>短文</JumpCell>
             </li>
           )}
         </ul>
         {studying && <CurrentPlace group={studying} onJump={() => jumpTo(map.current?.querySelector<HTMLElement>('[data-current]') ?? null)} />}
       </nav>
-      {parts.map((part) => (
-        <section key={part.part} className="mb-8">
-          <div className="mb-3 flex flex-wrap items-baseline gap-x-2">
-            <h2 id={partId(part.part)} tabIndex={-1} className="shrink-0 scroll-mt-4 text-xl font-bold outline-none">
-              Part {part.part}
-            </h2>
-            <span className="flex-1 text-muted-foreground">{part.kind}</span>
-            <ProgressFigure spoken={spokenProgress(part)} done={part.learnedCount} total={part.wordCount} />
-          </div>
-          <ul className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] pr-px pb-px">
-            {part.groups.map((group) => {
-              const key = groupKey(group)
-              return <Tile key={key} group={group} isOpen={key === open} isCurrent={group === studying} isChosen={key === chosen} onToggle={(tile) => toggle(key, tile)} />
-            })}
-          </ul>
-        </section>
-      ))}
+      {parts.map((part) => {
+        const { groups: folded, isUnfolded } = foldOf(part)
+        const isFinished = folded.length > 0 && part !== partOfStudy
+        const shown = isUnfolded ? part.groups : part.groups.filter((group) => !folded.includes(group))
+        return (
+          <section key={part.part} className={isFinished && !isUnfolded ? 'mb-3' : 'mb-8'}>
+            <PartTitle part={part} fold={isFinished ? { isUnfolded, onToggle: () => toggleFold(part) } : undefined} />
+            {(shown.length > 0 || !isFinished) && (
+              <ul className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] pr-px pb-px">
+                {folded.length > 0 && !isFinished && <FinishedRow count={folded.length} isUnfolded={isUnfolded} onToggle={() => toggleFold(part)} />}
+                {shown.map((group) => {
+                  const key = groupKey(group)
+                  return <Tile key={key} group={group} isOpen={key === open} isCurrent={group === studying} isChosen={key === chosen} onToggle={(tile) => toggle(key, tile)} />
+                })}
+              </ul>
+            )}
+          </section>
+        )
+      })}
     </div>
   )
 }
 
-function useHeldPlace(map: RefObject<HTMLElement | null>, chosen: string | null) {
-  const held = useRef<{ tile: HTMLElement; top: number } | null>(null)
+type PartTitleProps = { part: Part; fold?: { isUnfolded: boolean; onToggle: () => void } }
 
-  useLayoutEffect(() => {
-    queueMicrotask(() => {
-      if (held.current) showPanel(held.current.tile, held.current.top)
-      else map.current?.querySelector('[data-chosen]')?.scrollIntoView({ block: 'start' })
-    })
-  }, [map, chosen])
-
-  return (tile: HTMLElement) => {
-    held.current = { tile, top: tile.getBoundingClientRect().top }
-  }
+function PartTitle({ part, fold }: PartTitleProps) {
+  return (
+    <div className={cn('flex flex-wrap items-baseline gap-x-2', fold ? 'relative isolate min-h-12 items-center border bg-field px-2.5 hover:border-foreground' : 'mb-3', fold?.isUnfolded && '-mb-px')}>
+      <h2 id={partId(part.part)} tabIndex={-1} className="shrink-0 scroll-mt-4 text-xl font-bold outline-none">
+        Part {part.part}
+      </h2>
+      <span className="flex-1 whitespace-nowrap text-muted-foreground">{part.kind}</span>
+      <ProgressFigure spoken={spokenProgress(part)} done={part.learnedCount} total={part.wordCount} />
+      {fold && (
+        <button
+          type="button"
+          aria-expanded={fold.isUnfolded}
+          aria-label={`Part ${part.part} 的 ${part.groups.length} 類`}
+          onClick={fold.onToggle}
+          className="outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+        >
+          <ChevronDown aria-hidden className={cn('size-5', fold.isUnfolded && 'rotate-180')} />
+        </button>
+      )}
+    </div>
+  )
 }
 
-function showPanel(tile: HTMLElement, top: number) {
-  scrollDown(tile.getBoundingClientRect().top - top)
-  const panel = document.getElementById(tile.getAttribute('aria-controls') ?? '')
-  if (!panel) return
-  const hiddenBelow = panel.getBoundingClientRect().bottom - window.innerHeight
-  if (hiddenBelow > 0) scrollDown(Math.min(hiddenBelow, tile.getBoundingClientRect().top - roomAbove))
-}
-
-const roomAbove = 16
-
-function scrollDown(distance: number) {
-  if (distance !== 0) window.scrollBy(0, distance)
+function FinishedRow({ count, isUnfolded, onToggle }: { count: number; isUnfolded: boolean; onToggle: () => void }) {
+  return (
+    <li className="col-span-full grid">
+      <button type="button" aria-expanded={isUnfolded} onClick={onToggle} className={cn(tileCell, 'flex min-h-12 items-center gap-2 bg-field px-2 text-left hover:z-10 hover:border-foreground')}>
+        <Check aria-hidden strokeWidth={3} className="size-4" />
+        <span className="flex-1">學完的 {count} 類</span>
+        <ChevronDown aria-hidden className={cn('size-5', isUnfolded && 'rotate-180')} />
+      </button>
+    </li>
+  )
 }
 
 function Learned({ learnedCount, wordCount }: Progress) {
   return <span aria-hidden className="absolute inset-y-0 left-0 -z-10 bg-field" style={{ width: `${(100 * learnedCount) / Math.max(1, wordCount)}%` }} />
 }
 
-type JumpCellProps = { target: string; progress?: Progress; isCurrent?: boolean; children: ReactNode }
+type JumpCellProps = { progress?: Progress; isCurrent?: boolean; onJump: () => void; children: ReactNode }
 
-function JumpCell({ target, progress, isCurrent = false, children }: JumpCellProps) {
+function JumpCell({ progress, isCurrent = false, onJump, children }: JumpCellProps) {
   return (
     <button
       type="button"
-      className={cn(cell, 'flex min-h-12 flex-col items-center justify-center text-sm leading-tight', isCurrent && 'z-10 border-foreground bg-foreground font-bold text-background')}
-      onClick={() => jumpTo(document.getElementById(target))}
+      className={cn(tileCell, 'flex min-h-12 flex-col items-center justify-center text-sm leading-tight', isCurrent && 'z-10 border-foreground bg-foreground font-bold text-background')}
+      onClick={onJump}
     >
       {progress && !isCurrent && <Learned {...progress} />}
       {children}
@@ -172,10 +214,10 @@ function Tile({ group, isOpen, isCurrent, isChosen, onToggle }: TileProps) {
           data-current={isCurrent || undefined}
           data-chosen={isChosen || undefined}
           className={cn(
-            cell,
+            tileCell,
             'flex min-h-13 scroll-mt-4 flex-col justify-between px-2 py-1 [:only-child>h3>&]:col-span-2 text-left leading-snug hover:z-10 hover:border-foreground',
             isCurrent && 'z-10 border-foreground bg-foreground text-background',
-            isOpen && 'z-10 border-foreground outline-2 -outline-offset-2 outline-foreground after:absolute after:top-full after:left-1/2 after:-translate-x-1/2 after:border-x-8 after:border-t-8 after:border-x-transparent after:border-t-foreground',
+            isOpen && openTile,
           )}
           onClick={(event) => onToggle(event.currentTarget)}
         >
@@ -197,7 +239,7 @@ function Tile({ group, isOpen, isCurrent, isChosen, onToggle }: TileProps) {
         </button>
       </h3>
       {isOpen && (
-        <div id={panelId} className="col-span-full mt-px mb-4 border-t-2 border-b border-t-foreground pt-1 pl-2">
+        <div id={panelId} className={cn(tilePanel, 'pt-1 pl-2')}>
           <SectionLinks sections={group.sections} isNested />
         </div>
       )}

@@ -159,6 +159,52 @@ test('the places above the map lead to a part, to where the study is and to the 
   expect(screen.getByRole('button', { name: /^低 ?字根.*正在學$/ })).toHaveFocus()
 })
 
+test('on a phone what is finished folds into one row that opens in place and stays open', async () => {
+  const group = (id: number, part: number, name: string, learnedCount: number) => ({ ...section, id, part, group: `表示「${name}」的字首`, affix: `x${id}-`, wordCount: 4, learnedCount, firmCount: 0 })
+  const finished = ['高', '低', '遠', '近'].map((name, index) => group(index + 10, 2, name, 4))
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [group(1, 1, '前', 4), group(2, 1, '後', 4), ...finished, group(20, 2, '左', 1), group(30, 3, '右', 0)] } }]
+  open('/book')
+  const part = await screen.findByRole('button', { name: 'Part 1 的 2 類' })
+  expect(part).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.queryByRole('button', { name: /^前/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^高/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^左.*正在學$/ })).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('button', { name: /^右/ })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '學完的 4 類' }))
+  expect(screen.getByRole('button', { name: /^高/ })).toBeInTheDocument()
+  await userEvent.click(part)
+  await userEvent.click(screen.getByRole('button', { name: /^前/ }))
+  expect(screen.getByRole('link', { name: /x1-/ })).toBeInTheDocument()
+  cleanup()
+  open('/book')
+  expect(await screen.findByRole('button', { name: /^後/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^高/ })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Part 1 的 2 類' }))
+  expect(screen.queryByRole('button', { name: /^後/ })).not.toBeInTheDocument()
+})
+
+test('a link to a finished group opens the part it is folded in', async () => {
+  const group = (id: number, part: number, name: string, learnedCount: number) => ({ ...section, id, part, group: `表示「${name}」的字首`, affix: `x${id}-`, wordCount: 4, learnedCount, firmCount: 0 })
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [group(1, 1, '前', 4), group(3, 3, '右', 0)] } }]
+  open(`/book?open=${encodeURIComponent('1-表示「前」的字首')}`)
+  expect(await screen.findByRole('link', { name: /x1-/ })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Part 1 的 1 類' }))
+  expect(screen.queryByRole('link', { name: /x1-/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /x3-/ })).toBeInTheDocument()
+})
+
+test('a list of stories opens below its row, one at a time, without moving the tiles', async () => {
+  const story = (id: number, title: string, own: boolean) => ({ id, title, translation: '', page: 0, extra: !own, own, finished: false })
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [story(1, 'First Rain', false), story(2, 'My Note', true)] } }]
+  open('/book')
+  const extra = await screen.findByRole('button', { name: /^延伸短文/ })
+  await userEvent.click(extra)
+  expect(document.getElementById(extra.getAttribute('aria-controls')!)).toContainElement(screen.getByRole('link', { name: /First Rain/ }))
+  await userEvent.click(screen.getByRole('button', { name: /^我的文章/ }))
+  expect(extra).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.getByRole('link', { name: /My Note/ })).toBeInTheDocument()
+})
+
 test('the stories are listed even when the book has no words', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [] } }]
   open('/book')

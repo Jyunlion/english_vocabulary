@@ -15,7 +15,7 @@ export function ToolsFrame() {
 export function MapFrame() {
   return (
     <div aria-hidden>
-      <div className="mb-10 lg:mb-8 lg:flex">
+      <div className="mb-6 lg:mb-8 lg:flex">
         <div className="grid flex-[3] grid-cols-[repeat(auto-fit,minmax(2.875rem,1fr))] pr-px pb-px">
           <Cells count={6} className="min-h-12" />
         </div>
@@ -35,9 +35,9 @@ export function MapFrame() {
 
 export function BookFrame() {
   return (
-    <>
-      <ToolsFrame />
+    <div className="flex flex-col lg:flex-col-reverse">
       <MapFrame />
-    </>
+      <ToolsFrame />
+    </div>
   )
 }

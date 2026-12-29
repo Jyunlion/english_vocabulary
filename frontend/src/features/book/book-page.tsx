@@ -7,6 +7,7 @@ import { Steady } from '@/components/steady'
 import { useRelatedTerms } from '@/features/learned/api'
 import { useSlashToSearch } from '@/lib/shortcuts'
 import { keptSummary, useSummary } from '@/lib/summary'
+import { useIsWide } from '@/lib/use-is-wide'
 import { cn } from '@/lib/utils'
 import { useAffixes, useReadings, useSections } from './api'
 import { BookFrame, MapFrame } from './book-frame'
@@ -64,11 +65,12 @@ function Contents() {
   const summary = useSummary()
   const hasStories = useHasStories()
   const loading = [sections, terms, useReadings(), summary, useAffixes(), useKeptSentences()]
+  const isWide = useIsWide()
   const isEmpty = sections.data?.length === 0
   const hasContent = keptSummary()?.wordCount !== 0
   return (
     <Steady until={loading} frame={hasContent && <BookFrame />}>
-      {!isEmpty && <WordTools />}
+      {!isEmpty && isWide && <WordTools />}
       <QueryState query={sections} frame={hasContent && <MapFrame />}>
         {(data) =>
           data.length === 0 ? (
@@ -80,7 +82,7 @@ function Contents() {
           )
         }
       </QueryState>
-      {isEmpty && <WordTools />}
+      {(isEmpty || !isWide) && <WordTools />}
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-14">
         <ReadingLists />
         {sections.data && sections.data.length > 0 && (

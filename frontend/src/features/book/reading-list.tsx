@@ -1,6 +1,6 @@
-import type { MouseEvent, ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Lock, Plus } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { DoneMark } from '@/components/done-mark'
 import { IconLine } from '@/components/icon-line'
 import { KeptDetails } from '@/components/kept-details'
@@ -13,9 +13,15 @@ import { finishedDay, latestFirst, roundedWords } from './reading-record'
 import { isEpisode, serialTitle, shownEpisodes, splitByKind } from './stories'
 import { StoryToRead } from './story-to-read'
 import { useReadings, type ReadingTitle } from './api'
+import { openTile, tileCell, tilePanel } from './tiles'
+import { useHeldPlace } from './use-held-place'
 import { useHasStories } from './use-has-stories'
 
 export function ReadingLists() {
+  const [params, setParams] = useSearchParams()
+  const tiles = useRef<HTMLUListElement>(null)
+  const open = params.get('list')
+  const holdPlace = useHeldPlace(tiles, open, shownOfList)
   const hasStories = useHasStories()
   const { data: readings = [] } = useReadings()
   const { data: summary = keptSummary() } = useSummary()
@@ -24,25 +30,41 @@ export function ReadingLists() {
   const liked = readings.filter((reading) => reading.liked)
   const book = readings.filter((reading) => !reading.extra && !reading.own)
   if (!hasStories) return null
+
+  function shelf(title: string) {
+    return {
+      title,
+      isOpen: title === open,
+      onToggle: (tile: HTMLElement) => {
+        holdPlace(tile)
+        setParams((params) => {
+          if (title === open) params.delete('list')
+          else params.set('list', title)
+          return params
+        }, { replace: true })
+      },
+    }
+  }
+
   return (
     <section className="mb-10">
       <h2 id="stories" tabIndex={-1} className="mb-3 scroll-mt-4 text-xl font-bold outline-none">短文</h2>
       <StoryToRead readings={readings} />
-      <div className="grid grid-flow-row-dense grid-cols-2 pr-px pb-px sm:grid-cols-3">
-        <ReadingList title="喜歡的短文" readings={liked} isChosen />
-        <ReadingList title="書裡的短文" readings={book} />
-        {splitByKind(extra).map(({ title, note, stories, isModel }) => isModel ? <ReadingList key={title} title={title} note={note} readings={stories} isModel /> : (
+      <ul ref={tiles} className="grid grid-flow-row-dense grid-cols-2 pr-px pb-px sm:grid-cols-3">
+        <ReadingList {...shelf('喜歡的短文')} readings={liked} isChosen />
+        <ReadingList {...shelf('書裡的短文')} readings={book} />
+        {splitByKind(extra).map(({ title, note, stories, isModel }) => isModel ? <ReadingList key={title} {...shelf(title)} note={note} readings={stories} isModel /> : (
           <ReadingList
             key={title}
-            title={title}
+            {...shelf(title)}
             note={note}
             readings={title === serialTitle ? shownEpisodes(stories) : stories}
             total={stories.length}
             learnedThroughPage={summary?.learnedThroughPage ?? (title === serialTitle ? 0 : undefined)}
           />
         ))}
-        <ReadingList title="我的文章" readings={own} />
-      </div>
+        <ReadingList {...shelf('我的文章')} readings={own} />
+      </ul>
       <Link
         to="/articles/new"
         className="mt-3 flex min-h-12 items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -56,18 +78,12 @@ export function ReadingLists() {
 }
 
 const longListSize = 10
+const shownOfList = 260
 
-function holdPlace({ currentTarget: shelf }: MouseEvent<HTMLElement>) {
-  const { top } = shelf.getBoundingClientRect()
-  requestAnimationFrame(() => {
-    const moved = shelf.getBoundingClientRect().top - top
-    if (moved !== 0) window.scrollBy(0, moved)
-  })
-}
+type ReadingListProps = { title: string; isOpen: boolean; onToggle: (tile: HTMLElement) => void; note?: string; readings: ReadingTitle[]; total?: number; learnedThroughPage?: number; isChosen?: boolean; isModel?: boolean }
 
-type ReadingListProps = { title: string; note?: string; readings: ReadingTitle[]; total?: number; learnedThroughPage?: number; isChosen?: boolean; isModel?: boolean }
-
-function ReadingList({ title, note, readings, total = readings.length, isChosen = false, isModel = false, learnedThroughPage = Infinity }: ReadingListProps) {
+function ReadingList({ title, isOpen, onToggle, note, readings, total = readings.length, isChosen = false, isModel = false, learnedThroughPage = Infinity }: ReadingListProps) {
+  const panelId = useId()
   if (readings.length === 0) return null
   const done = readings.filter((reading) => reading.finished)
   const finished = title === serialTitle ? done : latestFirst(done)
@@ -79,41 +95,45 @@ function ReadingList({ title, note, readings, total = readings.length, isChosen 
   const listed = foldsLater ? unfolded.filter((reading) => !later.includes(reading)) : unfolded
   const share = isChosen ? 0 : finished.length / total
   return (
-    <KeptDetails
-      name={title}
-      className="group min-w-0 open:col-span-full open:pb-6"
-      summary={
-        <summary
-          className="relative isolate -mr-px -mb-px flex h-full min-h-16 cursor-pointer list-none flex-col justify-between border px-3 py-2 leading-snug outline-none group-open:z-10 group-open:h-auto group-open:border-foreground group-open:outline-2 group-open:-outline-offset-2 group-open:outline-foreground hover:z-10 hover:border-foreground focus-visible:z-20 focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          onClick={holdPlace}
+    <li className="contents">
+      <h3 className="contents">
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={isOpen ? panelId : undefined}
+          className={cn(tileCell, 'flex min-h-16 flex-col justify-between px-3 py-2 text-left leading-snug hover:z-10 hover:border-foreground', isOpen && openTile)}
+          onClick={(event) => onToggle(event.currentTarget)}
         >
           <span aria-hidden className="absolute inset-y-0 left-0 -z-10 bg-field" style={{ width: `${100 * share}%` }} />
           <span>
-            <h3 className="font-bold">{title}</h3>
-            {note && <p className="text-sm text-muted-foreground">{note}</p>}
+            <span className="block font-bold">{title}</span>
+            {note && <span className="block text-sm text-muted-foreground">{note}</span>}
           </span>
-          <span className="mt-1 flex items-center gap-2 text-sm text-muted-foreground tabular-nums">
+          <span className="mt-1 flex w-full items-center gap-2 text-sm text-muted-foreground tabular-nums">
             {!isChosen && <span className="sr-only">讀過 {finished.length} / {total} 篇</span>}
             <span aria-hidden={!isChosen} className="flex-1">{isChosen ? `${total} 篇` : finished.length < total ? `${finished.length} / ${total}` : total}</span>
             {!isChosen && finished.length >= total && <DoneMark />}
-            <ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" />
+            <ChevronDown aria-hidden className={cn('size-4 shrink-0', isOpen && 'rotate-180')} />
           </span>
-        </summary>
-      }
-    >
-      {foldsFinished && (
-        <FoldedStories name={`${title} finished`} mark={<DoneMark />} label={`讀過的 ${finished.length} 篇`} readings={finished} />
+        </button>
+      </h3>
+      {isOpen && (
+        <div id={panelId} className={cn(tilePanel, 'border-b-0 pt-1 pl-2')}>
+          {foldsFinished && (
+            <FoldedStories name={`${title} finished`} mark={<DoneMark />} label={`讀過的 ${finished.length} 篇`} readings={finished} />
+          )}
+          {listed.length > 0 && <StoryRows isNested readings={listed} learnedThroughPage={learnedThroughPage} />}
+          {foldsLater && <FoldedStories name={`${title} later`} mark={<StoryMark status="later" />} label={`之後再讀的 ${later.length} 篇`} readings={later} learnedThroughPage={learnedThroughPage} />}
+          {total > readings.length && <IconLine Icon={Lock} className="mt-3 text-muted-foreground">還有 {total - readings.length} 集</IconLine>}
+        </div>
       )}
-      {listed.length > 0 && <StoryRows readings={listed} learnedThroughPage={learnedThroughPage} />}
-      {foldsLater && <FoldedStories name={`${title} later`} mark={<StoryMark status="later" />} label={`之後再讀的 ${later.length} 篇`} readings={later} learnedThroughPage={learnedThroughPage} />}
-      {total > readings.length && <IconLine Icon={Lock} className="mt-3 text-muted-foreground">還有 {total - readings.length} 集</IconLine>}
-    </KeptDetails>
+    </li>
   )
 }
 
-export function StoryRows({ readings, learnedThroughPage }: { readings: ReadingTitle[]; learnedThroughPage?: number }) {
+export function StoryRows({ readings, isNested = false, learnedThroughPage }: { readings: ReadingTitle[]; isNested?: boolean; learnedThroughPage?: number }) {
   return (
-    <ul className="border-t">
+    <ul className={isNested ? undefined : 'border-t'}>
       {readings.map((reading) => (
         <li key={reading.id} className="border-b">
           <ReadingLink reading={reading} learnedThroughPage={learnedThroughPage} />

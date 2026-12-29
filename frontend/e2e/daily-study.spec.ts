@@ -188,7 +188,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expectMapHoldsItsPlace(page)
   await expectAccessible(page)
   await onWideScreen(page, () => expectAffixStaysBesideWords(page))
-  await page.getByRole('button', { name: '短文' }).click()
+  await page.getByRole('button', { name: '短文', exact: true }).click()
   await page.getByText('延伸短文').click()
   await page.getByRole('link', { name: /Five Samples/ }).click()
   await expect(page.getByRole('button', { name: 'samplea' })).toBeVisible()
