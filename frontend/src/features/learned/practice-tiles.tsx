@@ -53,12 +53,12 @@ export function TileGrid({ count, widths = [4, 3], wideWidths = widths, classNam
 
 const lastAlone = 'last:odd:col-span-2 @max-[16rem]:last:odd:col-span-1 @min-[36rem]:last:odd:col-span-1'
 
-type PracticeLinkProps = { to: string; sign: LucideIcon | string; title: string; spoken: string; figure?: string | number; isStarted?: boolean }
+type PracticeLinkProps = { to: string; sign: LucideIcon | string; title: string; spoken: string; figure?: string | number; isStarted?: boolean; state?: object }
 
-export function PracticeLink({ to, sign, title, spoken, figure, isStarted = false }: PracticeLinkProps) {
+export function PracticeLink({ to, state, sign, title, spoken, figure, isStarted = false }: PracticeLinkProps) {
   return (
     <li className={cn('grid', lastAlone)}>
-      <Link to={to} state={fromLearned} className={cn(cell, focused, tileRow, 'hover:z-10 hover:border-foreground', isStarted && 'bg-field')}>
+      <Link to={to} state={{ ...fromLearned, ...state }} className={cn(cell, focused, tileRow, 'hover:z-10 hover:border-foreground', isStarted && 'bg-field')}>
         <Sign sign={sign} />
         <span className="flex-1">
           {title}

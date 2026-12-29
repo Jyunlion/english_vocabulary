@@ -79,9 +79,30 @@ test('a common word outside the book is found by its Chinese meaning', async () 
   replies[`GET /api/words?q=${query}`] = [{ status: 200, body: { words: [], similar: false } }]
   replies['GET /api/words?q=fridge'] = [{ status: 200, body: { words: [], similar: false } }]
   open(`/book?q=${query}`)
-  expect(await screen.findByText('這本書沒有「冰箱」，意思裡有的常用字：')).toBeInTheDocument()
+  expect(await screen.findByText('這本書沒有「冰箱」，意思相近的常用字：')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('link', { name: /^fridge ?冰箱/ }))
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('「fridge」不是這本書的單字，一般的意思是：冰箱'))
+})
+
+test('a work term without a word of its own leads to the everyday words for it', async () => {
+  const query = encodeURIComponent('權限')
+  replies[`GET /api/words?q=${query}`] = [{ status: 200, body: { words: [], similar: false } }]
+  open(`/book?q=${query}`)
+  expect(await screen.findByText('這本書沒有「權限」，意思相近的常用字：')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /^permission ?許可，權限/ })).toHaveAttribute('href', '/book?q=permission')
+})
+
+test('searching for business leads to the stories from work', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.5)
+  const query = encodeURIComponent('商業')
+  const story = { id: 3, title: 'A Late Order', translation: '晚到的訂單（通知）', page: 2, extra: true, own: false, finished: false }
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...section, wordCount: 1, learnedCount: 1, firmCount: 0 }] } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [story, { ...story, id: 4, title: 'First Rain', translation: '第一場雨' }] } }]
+  replies[`GET /api/words?q=${query}`] = [{ status: 200, body: { words: [], similar: false } }]
+  open(`/book?q=${query}`)
+  await userEvent.click(await screen.findByRole('link', { name: '信件與公告，1 篇' }))
+  expect(await screen.findByRole('link', { name: /A Late Order/ })).toBeInTheDocument()
+  expect(screen.getByRole('searchbox', { name: '搜尋單字' })).toHaveValue('')
 })
 
 test('common words with the same Chinese meaning follow the words of the book', async () => {
@@ -93,7 +114,7 @@ test('common words with the same Chinese meaning follow the words of the book', 
   const heading = await screen.findByRole('heading', { name: '書以外的常用字' })
   expect(screen.getByText('promise', { selector: 'summary span' }).parentElement).toHaveTextContent('衍生 promise 承諾')
   expect(screen.getByText('refillable', { selector: 'summary span' }).compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-  expect(within(heading.parentElement!).getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['promise承諾', 'commit犯罪；承諾'])
+  expect(within(heading.parentElement!).getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['promise承諾', 'commit承諾，投入', 'commitment承諾，投入'])
 })
 
 test('a search is cleared with one press, and a root is named only when it was not typed', async () => {

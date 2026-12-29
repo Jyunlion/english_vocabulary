@@ -193,8 +193,8 @@ test('an episode put off today is not offered in its place again, and one alread
   page.unmount()
   rememberStarted(3)
   open('/')
-  expect(await screen.findByRole('link', { name: /接著讀$/ })).toBeInTheDocument()
-  expect(await screen.findByRole('link', { name: /The Lamp 1/ })).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: /^接著讀第 1 集/ })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /The Lamp 1/ })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /^讀第 1 集/ })).not.toBeInTheDocument()
 })
 

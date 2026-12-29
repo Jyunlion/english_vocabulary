@@ -177,6 +177,18 @@ test('the learned words of one prefix can be practised together', async () => {
   expect(await screen.findByRole('link', { name: /re-.*還剩 1 個/ })).toHaveAttribute('href', '/book/1/practice')
 })
 
+test('words asked again are part of the count of what is left', async () => {
+  const words = ['refillable', 'reusable', 'returnable'].map((headword, index) => ({ ...word, id: index + 1, headword, status: 'learning', known: false, dueInDays: 7 }))
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-10', words }], lookalikes: [], oftenForgotten: words, forgottenLately: [] } }]
+  open('/practice/forgotten')
+  await userEvent.click(await screen.findByRole('button', { name: /^看英文，想意思/ }))
+  await pastDoubleTap()
+  await userEvent.keyboard(' ')
+  await pastDoubleTap()
+  await userEvent.keyboard('1')
+  expect(await screen.findByText('還剩 3 個，含再問 1 個')).toBeInTheDocument()
+})
+
 test('the related terms of learned words can be practised from the word they come from', async () => {
   replies['DELETE /api/related-terms/refillability'] = [{ status: 204 }]
   const related = [{ relation: 'derivative', term: 'refillability', partOfSpeech: '名', meaning: '可補充的特性' }]

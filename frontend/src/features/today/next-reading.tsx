@@ -46,7 +46,7 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
   const offered = (readings ?? []).filter(({ id }) => !isAnswering(id))
   const stories = suggestedStories(offered, summary).filter((story) => !isEpisode(story) || !(isEpisodeOffered || story.id === kept<number>(passedEpisodeKey)))
   const [startedId, setStartedId] = useState(startedReading)
-  const started = offered.find(({ id, finished }) => id === startedId && !finished)
+  const started = offered.find((story) => story.id === startedId && !story.finished && !(isEpisodeOffered && isEpisode(story)))
   const upcoming = nextStory(stories, passed)
   const suggested = upcoming && isEpisode(upcoming) ? upcoming : (stories.find(({ id }) => id === kept<number>(suggestedKey)) ?? upcoming)
   const next = started ?? suggested

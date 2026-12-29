@@ -20,7 +20,7 @@ import { affixRound, waitingAffixes } from './affix-practice'
 import { dayLabel, shortDayLabel } from './day-label'
 import { listeningPath } from './kept-practice'
 import { canListen } from './clips'
-import { examSize, keptExam } from './exam'
+import { examSize, keptExam, startsAnew } from './exam'
 import { listeningCount, listeningKey } from './listening-words'
 import { useExamWords } from './exam-api'
 import { missedKindsOf, missedUseCount, missedUsesKey, wordsMissedBefore } from './missed-uses'
@@ -121,7 +121,7 @@ function Challenges({ learnedCount, recentCount }: { learnedCount?: number; rece
       {learnedCount !== undefined && (learnedCount < examSize ? (
         <LockedPractice title="小考" done={learnedCount} total={examSize} />
       ) : (
-        <PracticeLink to="/exam" sign={ClipboardCheck} title={isStarted ? '接著小考' : '小考'} spoken={`${examSize} 題`} figure={isStarted ? undefined : examSize} isStarted={isStarted} />
+        <PracticeLink to="/exam" state={startsAnew} sign={ClipboardCheck} title={isStarted ? '接著小考' : '小考'} spoken={`${examSize} 題`} figure={isStarted ? undefined : examSize} isStarted={isStarted} />
       ))}
       {recentCount > 0 && <PracticeLink to={listeningPath('recent')} sign={Headphones} title="連續播放" spoken={`最近學的 ${recentCount} 個`} figure={recentCount} />}
     </TileGrid>

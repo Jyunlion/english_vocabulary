@@ -16,6 +16,8 @@ export type Question = { wordId: number; headword: string; meaning: string; sent
 export type Exam = { id: string; questions: Question[]; answers: (string | null)[]; position: number; hasSeenAll: boolean; submitted: boolean; scheduled: boolean; learnedCount?: number }
 export type ExamResult = { id: string; date: string; submittedAt?: string; correct: number; total: number }
 
+export const startsAnew = { startsAnew: true }
+
 export function keptExam() {
   return kept<Exam>(storageKey)
 }

@@ -1,7 +1,7 @@
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
-import { keptExam, missedWordIds } from '@/features/learned/exam'
+import { keepExam, keptExam, missedWordIds, startExam } from '@/features/learned/exam'
 import { saveCopy } from '@/lib/copies'
 import { word, summary, replies, requests, changesSent, open, pastDoubleTap } from './app-test-kit'
 
@@ -74,6 +74,19 @@ test('an exam gives no feedback until it is handed in, can be left and lists wha
   await userEvent.click(screen.getByRole('link', { name: '練這 2 個' }))
   await userEvent.click(await screen.findByRole('button', { name: /^看英文，想意思/ }))
   expect(screen.getByText('還剩 2 個')).toBeInTheDocument()
+})
+
+test('the exam tile starts a new exam after one is handed in, and still leads to its result', async () => {
+  const questions = examWords.slice(0, 20).map(({ id, headword }) => ({ wordId: id, headword, meaning: '意思', sentence: null, options: [{ term: headword, meaning: '意思' }] }))
+  keepExam({ ...startExam(questions, 1318), submitted: true })
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords, readings: [] } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [examWords[0]] }], lookalikes: [], oftenForgotten: [], forgottenLately: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 24 } }]
+  open('/learned')
+  await userEvent.click(await screen.findByRole('link', { name: /^小考/ }))
+  expect(await screen.findByRole('button', { name: '開始' })).toBeInTheDocument()
+  await press('看今天考的成績')
+  expect(screen.getByRole('heading', { name: '20 題答對 0 題' })).toBeInTheDocument()
 })
 
 test('a double tap does not answer the next exam question', async () => {

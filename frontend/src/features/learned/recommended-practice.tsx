@@ -15,7 +15,7 @@ export function RecommendedPractice({ summary, titles, fallback }: RecommendedPr
   const offer = startedPractice(titles) ?? (offers && (firstNotPassed(offers.filter(({ name }) => !isReadingOffer(name)), passed) ?? fallback))
   if (!offer) return <div className={recommendedPlace} />
   return (
-    <Link to={offer.to} state={fromLearned} className="mb-6 flex min-h-24 lg:min-h-[6.8125rem] items-center gap-3 bg-primary px-5 py-4 text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50">
+    <Link to={offer.to} state={{ ...fromLearned, ...offer.state }} className="mb-6 flex min-h-24 lg:min-h-[6.8125rem] items-center gap-3 bg-primary px-5 py-4 text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50">
       <span className="min-w-0 flex-1">
         <span className="block text-2xl leading-tight font-bold">{offer.action}</span>
         <span className="mt-1.5 block leading-snug">{offer.lead}</span>
