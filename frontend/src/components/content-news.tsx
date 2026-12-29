@@ -1,3 +1,4 @@
+import { FoldSummary } from '@/components/fold-summary'
 import { contentNews } from '@/lib/content-revision'
 
 const shownFirst = 4
@@ -9,7 +10,7 @@ export function ContentNews({ className }: { className?: string }) {
       <NewsList items={contentNews.slice(0, shownFirst)} />
       {later.length > 0 && (
         <details>
-          <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-4">還有 {later.length} 項</summary>
+          <FoldSummary>還有 {later.length} 項</FoldSummary>
           <NewsList items={later} />
         </details>
       )}

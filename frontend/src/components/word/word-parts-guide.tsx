@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FoldSummary } from '@/components/fold-summary'
 
 const seenKey = 'word-parts-guide-seen'
 
@@ -15,9 +16,9 @@ export function WordPartsGuide({ opens }: { opens?: 'always' | 'first-time' }) {
   }, [opens])
   return (
     <details open={isOpen || undefined}>
-      <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <FoldSummary>
         字首、字根、字尾是什麼？
-      </summary>
+      </FoldSummary>
       <dl className="space-y-1 pb-2">
         {kinds.map(({ name, color, about }) => (
           <div key={name} className="flex gap-3">

@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
+import { FoldSummary } from '@/components/fold-summary'
 import { KeptDetails } from '@/components/kept-details'
 import { fromToday, useReadings } from '@/features/book/api'
 import { dayLabel } from '@/features/learned/day-label'
@@ -45,9 +46,9 @@ export function TodayPractices({ date }: { date: string }) {
         <KeptDetails
           name="earlier practices"
           summary={
-            <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <FoldSummary>
               其他 {folded.length} 個，不做也沒關係
-            </summary>
+            </FoldSummary>
           }
         >
           <ul className="mt-1 border-t">

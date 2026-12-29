@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FoldSummary } from '@/components/fold-summary'
 import { Button } from '@/components/ui/button'
 import { useOutbox } from '@/lib/outbox'
 import { problemReport } from '@/lib/problems'
@@ -28,7 +29,7 @@ export function ProblemReport() {
         </p>
       )}
       <details className="mt-3">
-        <summary className="flex min-h-11 cursor-pointer items-center underline underline-offset-4">看紀錄的內容</summary>
+        <FoldSummary>看紀錄的內容</FoldSummary>
         <pre className="bg-field p-4 text-sm break-words whitespace-pre-wrap select-text">{report}</pre>
       </details>
     </>

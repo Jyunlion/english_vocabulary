@@ -1,4 +1,5 @@
 import { ChevronDown, Ellipsis, EllipsisVertical, Share, SquarePlus, X, type LucideIcon } from 'lucide-react'
+import { FoldSummary } from '@/components/fold-summary'
 import { Button } from '@/components/ui/button'
 import { dismissHomeScreenHint, isApplePhone, useHomeScreenHint } from '@/lib/home-screen'
 import { cn } from '@/lib/utils'
@@ -65,9 +66,9 @@ export function HomeScreenSteps() {
   if (!isTurnedDown) return null
   return (
     <details className="mb-4">
-      <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <FoldSummary>
         怎麼放到手機主畫面
-      </summary>
+      </FoldSummary>
       <div className="pt-1 pb-4">
         <Steps />
       </div>

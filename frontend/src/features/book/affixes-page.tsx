@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from 'lucide-react'
+import { ChevronDown, ChevronRight, Eye, EyeOff } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
@@ -121,7 +121,10 @@ function Row({ affix, covered, onReveal }: { affix: ListedAffix; covered: boolea
           onClick={onReveal}
         >
           {spelling}
-          <span className="shrink-0 text-muted-foreground">看意思</span>
+          <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
+            看意思
+            <ChevronDown aria-hidden className="size-5" />
+          </span>
         </button>
       </li>
     )
@@ -131,8 +134,9 @@ function Row({ affix, covered, onReveal }: { affix: ListedAffix; covered: boolea
       {affix.sectionId === null ? (
         spelling
       ) : (
-        <Link to={`/book/${affix.sectionId}`} className="flex min-h-11 items-center underline-offset-4 hover:underline">
+        <Link to={`/book/${affix.sectionId}`} className="flex min-h-11 items-center justify-between gap-3 underline-offset-4 hover:underline">
           {spelling}
+          <ChevronRight aria-hidden className="size-5 shrink-0" />
         </Link>
       )}
       <p lang="en" className="text-lg">
