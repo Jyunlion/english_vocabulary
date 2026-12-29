@@ -47,8 +47,9 @@ export function matchedSentences(text: string, translation: string): MatchedSent
 }
 
 export function translatedSentences({ text, translation = '' }: { text: string; translation?: string }) {
-  const translations = new Map(matchedSentences(text, translation).flatMap(({ texts, translation }) => texts.map((text) => [text, balanced(translation)] as const)))
-  return [...new Set(sentences(text))].map((text) => ({ text, translation: translations.get(text) ?? translation }))
+  const matched = matchedSentences(text, translation).map(({ texts, translation }) => ({ text: texts.join(' '), translation: balanced(translation) }))
+  if (matched.length === 0) return [...new Set(sentences(text))].map((text) => ({ text, translation }))
+  return matched.filter((sentence, index) => matched.findIndex((other) => other.text === sentence.text) === index)
 }
 
 export function excerptWithTranslation(excerpt: string, { text, translation }: { text: string; translation: string }) {

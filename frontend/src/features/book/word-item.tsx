@@ -13,7 +13,7 @@ import { standingLabel } from './standing'
 import { trackName } from './place'
 import { WordStanding } from './word-standing'
 
-type WordItemProps = { word: StudiedWord; here?: string | null; affix?: string; note?: string; showsPage?: boolean; via?: Related | null; player: ReturnType<typeof useClipPlayer> }
+type WordItemProps = { word: StudiedWord; here?: string | null; affix?: string; note?: string; showsPage?: boolean; via?: Related | null; example?: string; player: ReturnType<typeof useClipPlayer> }
 
 function isLetter(affix: string) {
   return affix.length === 1
@@ -39,7 +39,7 @@ function StandingMark({ word }: { word: StudiedWord }) {
   )
 }
 
-export function WordItem({ word, here, affix, note, showsPage, via, player }: WordItemProps) {
+export function WordItem({ word, here, affix, note, showsPage, via, example, player }: WordItemProps) {
   return (
     <KeptDetails
       name={`word ${word.id}`}
@@ -64,6 +64,11 @@ export function WordItem({ word, here, affix, note, showsPage, via, player }: Wo
                 {here && <strong className="text-foreground">{here}</strong>}
                 {here ? `，也有「${otherMeanings(word, here)}」的意思` : allMeanings(word.senses)}
               </span>
+              {example && (
+                <span lang="en" className="mt-1 block group-open:hidden">
+                  {example}
+                </span>
+              )}
             </span>
             {affix && !isLetter(affix) && (
               <span lang="en" className="shrink-0 text-muted-foreground">

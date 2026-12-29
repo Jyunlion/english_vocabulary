@@ -22,7 +22,7 @@ import { translateURL } from '@/lib/translate'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { DeleteArticle } from './delete-article'
-import { fromLearned, fromQuestions, fromReading, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type Slip, type StudiedWord } from './api'
+import { fromLearned, fromReading, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type Slip, type StudiedWord } from './api'
 import { useKeptSentences } from './kept-sentences'
 import { ParagraphSentences } from './paragraph-sentences'
 import { rememberStarted, savedPlace, savePlace } from './reading-place'
@@ -220,7 +220,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
           <DeleteArticle id={id} />
         </div>
       )}
-      {!lookup && !plain && <WayBack reading={reading} isPartWay={focusedParagraph > 0} />}
+      {!lookup && !plain && <WayBack isPartWay={focusedParagraph > 0} />}
       {lookup && <WordLookup key={lookup.text} text={lookup.text} tapped={lookup.tapped} onClose={() => setLookup(null)} />}
       {plain && <WordGloss word={plain.word} meaning={meaningOf(glosses, plain.word)} passage={plain.passage} onBookWord={(headword) => lookUp(headword.toLowerCase(), { spelled: plain.word, passage: plain.passage })} onClose={() => setPlain(null)} />}
     </article>
@@ -341,14 +341,13 @@ function ReadingTime({ reading }: { reading: Reading }) {
   )
 }
 
-function WayBack({ reading, isPartWay }: { reading: Reading; isPartWay: boolean }) {
+function WayBack({ isPartWay }: { isPartWay: boolean }) {
   const { state } = useLocation() as { state: ReadingOrigin | null }
-  const isFromCard = state?.from === fromStudy.from && isPartWay
-  if (state?.from !== fromQuestions.from && !isFromCard) return null
+  if (state?.from !== fromStudy.from || !isPartWay) return null
   return (
     <div className="sticky bottom-0 bg-background pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <Button asChild className="h-14 w-full text-lg">
-        {isFromCard ? <Link to="/study">回到單字卡</Link> : <Link to={`${readingPath(reading.id)}/questions`} state={fromReading}>回到題目</Link>}
+        <Link to="/study">回到單字卡</Link>
       </Button>
     </div>
   )

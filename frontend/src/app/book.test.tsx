@@ -239,6 +239,18 @@ test('a page number lists the words on that page, ready to practise', async () =
   expect(await screen.findByText('還剩 1 個')).toBeInTheDocument()
 })
 
+test('a phrase found in an example shows that example, and a long list opens in two steps', async () => {
+  const examples = [{ text: 'The red kite flew over the hill.', translation: '紅色風箏飛過山丘。', focus: null, audio: null }]
+  const words = Array.from({ length: 32 }, (_, index) => ({ ...word, id: index + 1, headword: `kite${index}`, examples: index === 0 ? examples : [], affix: '', via: null }))
+  replies['GET /api/words?q=red%20kite'] = [{ status: 200, body: { words, similar: false } }]
+  open('/book?q=red%20kite')
+  expect(await screen.findByText('找到 32 個單字。')).toBeInTheDocument()
+  expect(screen.getAllByText('The red kite flew over the hill.')[0]).toHaveAttribute('lang', 'en')
+  expect(screen.queryByText('kite31')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '看其他 2 個' }))
+  expect(screen.getByText('kite31')).toBeInTheDocument()
+})
+
 test('a phrase that is not in the book offers its words', async () => {
   const phrase = 'a wooden refill'
   replies[`GET /api/words?q=${encodeURIComponent(phrase)}`] = [{ status: 200, body: { words: [], similar: false } }]

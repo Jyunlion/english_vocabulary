@@ -15,7 +15,7 @@ import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { studyDay } from '@/lib/kept-today'
 import { keptSummary, useSummary } from '@/lib/summary'
-import { isProceedKey } from '@/lib/shortcuts'
+import { isProceedKey, useEnterToStart } from '@/lib/shortcuts'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
 import { useReviewTomorrow } from './api'
@@ -105,13 +105,15 @@ function Offer({ words, onStart }: { words: StudiedWord[]; onStart: (questions: 
   const [questions] = useState(() => drawQuestions(words, keptExam()?.questions.map(({ wordId }) => wordId)))
   const learnedCount = learnedOnce(words).length
   const { data: summary } = useSummary()
+  const isReady = learnedCount >= examSize && questions.length >= examSize
+  useEnterToStart(() => isReady && onStart(questions, learnedCount))
   const hasJustLearned = summary !== undefined && summary.learnedCount > learnedIn(words)
   if (learnedCount < examSize) return <p className="mt-3 text-lg">學過 {examSize} 個單字後就可以考，現在學過 {learnedCount} 個。</p>
   if (questions.length < examSize) return <p className="mt-3 text-lg">學過的單字意思太接近，還湊不出 {examSize} 題。再多學幾個就可以考。</p>
   return (
     <>
       <div className="mt-5">
-        <Figures spoken={`從學過的 ${learnedCount} 個單字裡隨機出 ${examSize} 題`} figures={[{ count: examSize, name: '題' }, { count: learnedCount, name: '個單字裡隨機抽' }]} />
+        <Figures spoken={`從學過的 ${learnedCount} 個不同的單字裡隨機出 ${examSize} 題`} figures={[{ count: examSize, name: '題' }, { count: learnedCount, name: '個不同的單字裡隨機抽' }]} />
       </div>
       {hasJustLearned && <p className="mt-4 text-muted-foreground">今天剛學的先不考</p>}
       <Button className="mt-7 h-14 w-full text-lg sm:w-56" onClick={() => onStart(questions, learnedCount)}>
@@ -229,20 +231,6 @@ function HandInScreen({ exam, onChanged, onHandedIn }: { exam: Exam; onChanged: 
   const heading = useTopOfScreen()
   const unlessDoubleTap = useDoubleTapGuard(exam.id)
   const unanswered = unansweredIn(exam)
-  const isFull = unanswered.length === 0
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (!isFull || event.repeat || event.ctrlKey || event.metaKey || event.altKey || !isProceedKey(event)) return
-      event.preventDefault()
-      onHandedIn()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  })
-
-
-
   return (
     <>
       <div className="flex-1">

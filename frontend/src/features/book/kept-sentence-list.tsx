@@ -1,3 +1,4 @@
+import { Ellipsis } from 'lucide-react'
 import { Link } from 'react-router'
 import { KeepSentenceButton } from '@/components/word/keep-sentence-button'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
@@ -23,13 +24,16 @@ export function KeptSentenceList({ sentences }: { sentences: KeptSentence[] }) {
             </div>
             <div className="flex flex-wrap items-center gap-x-5">
               <ReadAloudButton text={text} />
-              <Link
-                to={reading ? `/readings/${reading.id}` : `/book?q=${encodeURIComponent(source)}`}
-                lang="en"
-                className="revealed inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              >
-                {source}
-              </Link>
+              <span className="relative">
+                <Ellipsis aria-hidden className="reveal-cue pointer-events-none absolute top-3 left-0 size-5 text-muted-foreground" />
+                <Link
+                  to={reading ? `/readings/${reading.id}` : `/book?q=${encodeURIComponent(source)}`}
+                  lang="en"
+                  className="revealed inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  {source}
+                </Link>
+              </span>
             </div>
           </li>
         )

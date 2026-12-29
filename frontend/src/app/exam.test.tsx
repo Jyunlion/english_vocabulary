@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { keptExam, missedWordIds } from '@/features/learned/exam'
 import { saveCopy } from '@/lib/copies'
-import { word, summary, replies, requests, changesSent, open } from './app-test-kit'
+import { word, summary, replies, requests, changesSent, open, pastDoubleTap } from './app-test-kit'
 
 const examLetters = [...'燈河椅匙窗雲鞋鼓鐘傘橋井帆繩箱罐鏡梯鍋碗杯盤']
 
@@ -132,8 +132,8 @@ test('a finished day offers an exam only when the last one is a week ago', async
 test('an exam can be answered and moved on from the keyboard, but not skipped by accident', async () => {
   replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords, readings: [] } }]
   open('/exam')
-  await userEvent.click(await screen.findByRole('button', { name: '開始' }))
-  await userEvent.keyboard(' ')
+  await screen.findByRole('button', { name: '開始' })
+  await userEvent.keyboard('{Enter} ')
   expect(screen.getByText('第 1 題，共 20 題')).toBeInTheDocument()
   await userEvent.keyboard('2 ')
   expect(screen.getByText('第 2 題，共 20 題')).toBeInTheDocument()
@@ -142,6 +142,9 @@ test('an exam can be answered and moved on from the keyboard, but not skipped by
   for (let index = 2; index < 20; index += 1) await userEvent.keyboard('1{Enter}')
   expect(screen.getByRole('button', { name: '交卷' })).toBeInTheDocument()
   await userEvent.keyboard('{Enter}')
+  expect(screen.queryByRole('heading', { name: /^20 題答對/ })).not.toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '交卷' }))
   expect(screen.getByRole('heading', { name: /^20 題答對/ })).toBeInTheDocument()
 })
 
@@ -153,7 +156,7 @@ test('an exam draws from the words another device has learned since the copy was
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: examWords.length } }]
   replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords, readings: [] } }]
   open('/exam')
-  expect(await screen.findByText(new RegExp(`從學過的 ${examWords.length} 個單字裡`))).toBeInTheDocument()
+  expect(await screen.findByText(new RegExp(`從學過的 ${examWords.length} 個不同的單字裡`))).toBeInTheDocument()
   cleanup()
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: examWords.length + 1 } }]
   replies['GET /api/offline-copy'] = [{ status: 503, body: {} }]

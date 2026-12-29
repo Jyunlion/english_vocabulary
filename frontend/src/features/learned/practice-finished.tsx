@@ -27,7 +27,7 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGu
       {total > 0 ? <ScoreTitle right={total - missed.length} total={total} unit="個" verb={`一次就${verb}`} /> : <h1 className="text-3xl font-bold">{isGuessing ? '目前沒有猜得出來的字' : '沒有可以練習的單字'}</h1>}
       {missed.length > 0 && (
         <h2 className="mt-7 mb-2 font-bold">
-          {asksUse ? '答錯的' : isGuessing ? '第一次沒猜對的' : '忘了的'} {missed.length} 個
+          {asksUse ? '答錯的' : isGuessing ? '第一次沒猜對的' : '還不熟的'} {missed.length} 個
         </h2>
       )}
       {missed.length > 0 && (

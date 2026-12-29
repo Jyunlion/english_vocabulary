@@ -7,7 +7,7 @@ import { KeyHint } from '@/components/key-hint'
 import { ScoreTitle } from '@/components/score-title'
 import { Button } from '@/components/ui/button'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
-import { fromListening, fromQuestions, fromReading, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
+import { fromListening, fromReading, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
 import { isEasy, isEpisode } from '@/features/book/stories'
 import { usePassageLookup } from '@/features/book/use-passage-lookup'
 import { LeaveLink } from '@/features/study/leave-link'
@@ -110,9 +110,11 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isFor
               {showsPassage ? '收起短文' : '看短文'}
             </Button>
           )}
-          <Button asChild variant="ghost" className={cn('mr-1 mb-1 h-11 self-end text-base sm:mr-3', !isListening && 'hidden lg:inline-flex')}>
-            <Link to={isListening ? `${leaveTo}/listening` : leaveTo} state={isListening ? null : fromQuestions}>{isListening ? '再聽一次' : '回去看短文'}</Link>
-          </Button>
+          {isListening && (
+            <Button asChild variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3">
+              <Link to={`${leaveTo}/listening`}>再聽一次</Link>
+            </Button>
+          )}
           <QuestionCard
             key={turn}
             question={question}

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeMissed, describePlan, describeRecalledAgain, describeRecentGains, describeReturn, finishForecasts, looksBackToday, moreReviews, overcomeWords, reviewsTomorrow, type Summary, wordsLeft } from './summary'
+import { describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeMissed, describePlan, describeRecalledAgain, describeRecentGains, describeReturn, describeTomorrow, finishForecasts, looksBackToday, moreReviews, overcomeWords, type Summary, wordsLeft } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -23,6 +23,7 @@ test('the recent pace replaces the plan when the two differ, unless days a week 
   expect(atPace(480)).toEqual(['2028 年初'])
   expect(atPace(619)).toEqual(['2028 年底'])
   expect(atPace(45, { daysToFinish: 42 })).toEqual(['2027 年 2 月上旬'])
+  expect(finishForecasts({ ...base, daysToFinish: 63, daysToFinishAtPace: 69 })).toEqual([{ finish: '2027 年 3 月上旬', basis: '照最近的步調' }])
   expect(atPace(1095)).toEqual(['2026 年 12 月下旬'])
   expect(finishForecasts({ ...base, daysToFinishAtPace: 480, daysToFinish: 900, daysPerWeek: 3 })).toEqual([
     { finish: '2029 年 6 月上旬', basis: '一週來 3 天、都做完的話' },
@@ -112,8 +113,8 @@ test('after the last word the backlog says how soon it is gone and how light it 
   expect(describeLaterReviews({ ...finished, reviewsPerRound: 15 })).toBeNull()
   expect(describeLaterReviews({ ...finished, date: '2027-03-21' })).toContain('越來越少')
   expect(describeLaterReviews({ ...finished, date: '2027-03-22' })).toBe('之後每天大約 18 個，就能一直記得整本書。')
-  expect(reviewsTomorrow(finished)).toBe(40)
-  expect(reviewsTomorrow({ ...finished, dueTomorrow: 7 })).toBe(7)
+  expect(describeTomorrow(finished)).toBe('明天要複習的有 138 個，先問最容易忘的 40 個。')
+  expect(describeTomorrow({ ...finished, dueTomorrow: 7 })).toBe('明天複習 7 個。')
 })
 
 test('the plan names the days a week', () => {

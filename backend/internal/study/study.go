@@ -24,7 +24,7 @@ const (
 	MinReviewsPerRound     = 10
 	MaxReviewsPerRound     = 100
 	defaultReviewsPerRound = 40
-	searchLimit            = 30
+	searchLimit            = 100
 	MaxExtraWords          = 30
 	forgottenForStories    = 200
 	reviewsBetweenNewWords = 10
