@@ -39,7 +39,7 @@ import { WordLookup, type Tapped } from './word-lookup'
 
 const origins: Record<string, { to: string; label: string } | undefined> = {
   [fromToday.from]: { to: '/', label: '今天' },
-  [fromLearned.from]: { to: '/learned', label: '學過的單字' },
+  [fromLearned.from]: { to: '/learned', label: '練習' },
   [fromStudy.from]: { to: '/study', label: '回去學習' },
 }
 const topMargin = 80
@@ -352,7 +352,7 @@ function WayBack({ isPartWay }: { isPartWay: boolean }) {
   const { state } = useLocation() as { state: ReadingOrigin | null }
   if (state?.from !== fromStudy.from || !isPartWay) return null
   return (
-    <div className="sticky bottom-0 bg-background pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div className="sticky bottom-(--bottom-nav,0px) bg-background pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <Button asChild className="h-14 w-full text-lg">
         <Link to="/study">回到單字卡</Link>
       </Button>

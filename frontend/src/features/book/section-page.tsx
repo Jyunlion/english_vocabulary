@@ -55,7 +55,7 @@ function Section({ section }: { section: SectionDetail }) {
       </ul>
       <OtherSections section={section} />
       {player.failure && (
-        <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
+        <p role="alert" className="sticky bottom-(--bottom-nav,0px) bg-background py-4 text-destructive">
           {player.failure}
         </p>
       )}

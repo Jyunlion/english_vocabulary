@@ -21,7 +21,7 @@ import { listeningPath, markDone, sectionPath } from './kept-practice'
 const preloadedWords = 3
 const storageKey = 'listening'
 const nothingStored = '現在連不上網站，這個和後面的單字都還沒存在這台裝置。連上後再按播放。'
-const wayBack: Record<string, string> = { '/': '回到今天', '/learned': '回到學過的單字' }
+const wayBack: Record<string, string> = { '/': '回到今天', '/learned': '回到練習' }
 
 type Place = { chosen: string; wordId: number | null }
 
