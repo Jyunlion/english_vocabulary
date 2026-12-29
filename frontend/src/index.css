@@ -89,6 +89,26 @@
   text-underline-offset: 0.3em;
 }
 
+.revealed,
+.reveal-cue {
+  transition: opacity 120ms ease-out;
+}
+
+.reveal-cue {
+  display: none;
+}
+
+@media (hover: hover) {
+  .reveal-cue {
+    display: block;
+  }
+
+  .reveals:not(:hover, :focus-within, [data-revealed='true']) .revealed,
+  .reveals:is(:hover, :focus-within, [data-revealed='true']) .reveal-cue {
+    opacity: 0;
+  }
+}
+
 .word-part + .word-part {
   margin-left: 0.75rem;
   border-left-width: 2px;

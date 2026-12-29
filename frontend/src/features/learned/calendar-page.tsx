@@ -143,6 +143,8 @@ function LastSevenDays({ learned }: { learned: Learned }) {
 function Calendar({ today, days, readings }: History & { readings: ReadingTitle[] }) {
   const [month, setMonth] = useState(monthOf(days[days.length - 1].date))
   const [chosen, setChosen] = useState<StudiedDay | null>(null)
+  const [pointed, setPointed] = useState<StudiedDay | null>(null)
+  const shown = pointed ?? chosen
   const studied = new Map(days.map((day) => [day.date, day]))
   const inMonth = days.filter(({ date }) => monthOf(date) === month)
   const { blanks, dates } = daysOf(month)
@@ -152,6 +154,7 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
 
   function show(next: string) {
     setMonth(next)
+    setPointed(null)
     setChosen(null)
   }
 
@@ -185,9 +188,11 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
                   aria-pressed={chosen?.date === date}
                   aria-label={`${number} 日，${describe(day)}`}
                   className={cn(
-                    'h-11 w-full bg-foreground font-bold text-background tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                    'h-11 w-full bg-foreground hover:opacity-85 font-bold text-background tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                     chosen?.date === date && 'outline-3 outline-offset-2 outline-foreground',
                   )}
+                  onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setPointed(day)}
+                  onPointerLeave={() => setPointed(null)}
                   onClick={() => setChosen(chosen?.date === date ? null : day)}
                 >
                   {number}
@@ -203,9 +208,9 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
       </ol>
       <div role="status" className="mt-6 bg-field px-5 py-4">
         <p aria-hidden className="mb-3 font-bold">
-          {chosen ? dayLabel(chosen.date, today) : `${Number(month.slice(5))} 月`}
+          {shown ? dayLabel(shown.date, today) : `${Number(month.slice(5))} 月`}
         </p>
-        <Figures isSmall spoken={chosen ? `${dayLabel(chosen.date, today)}${describe(chosen)}。` : describeMonth(inMonth, readInMonth, monthName)} figures={chosen ? figuresOf(chosen) : monthFigures(inMonth, readInMonth)} />
+        <Figures isSmall spoken={chosen ? `${dayLabel(chosen.date, today)}${describe(chosen)}。` : describeMonth(inMonth, readInMonth, monthName)} figures={shown ? figuresOf(shown) : monthFigures(inMonth, readInMonth)} />
         {inMonth.length === 0 && <p aria-hidden>沒有紀錄</p>}
       </div>
       {readThen.length > 0 && (

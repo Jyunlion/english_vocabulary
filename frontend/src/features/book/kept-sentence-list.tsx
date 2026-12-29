@@ -11,7 +11,7 @@ export function KeptSentenceList({ sentences }: { sentences: KeptSentence[] }) {
       {sentences.map(({ id, text, translation, source }) => {
         const reading = readings.find(({ title }) => title === source)
         return (
-          <li key={id} className="border-b py-4">
+          <li key={id} className="reveals border-b py-4">
             <div className="flex items-start gap-1">
               <div className="min-w-0 flex-1">
                 <p lang="en" className="text-lg leading-relaxed whitespace-pre-line wrap-anywhere">
@@ -26,7 +26,7 @@ export function KeptSentenceList({ sentences }: { sentences: KeptSentence[] }) {
               <Link
                 to={reading ? `/readings/${reading.id}` : `/book?q=${encodeURIComponent(source)}`}
                 lang="en"
-                className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="revealed inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 {source}
               </Link>
