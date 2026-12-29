@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ChevronDown, TrendingUp, X } from 'lucide-react'
-import { useLocation } from 'react-router'
+import { ChevronDown, ClipboardList, TrendingUp, X } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router'
 import { BarRow } from '@/components/bar-row'
 import { IconLine } from '@/components/icon-line'
 import { QueryState } from '@/components/query-state'
@@ -30,9 +30,10 @@ import { ReviewTomorrow } from './review-tomorrow'
 
 
 export function ExamPage() {
-  const state = useLocation().state as { from?: string } | null
+  const state = useLocation().state as { from?: string; startsAnew?: boolean } | null
+  const navigate = useNavigate()
   const leaveTo = state?.from === fromToday.from ? '/' : '/learned'
-  const [exam, setExam] = useState(keptExam)
+  const [exam, setExam] = useState(() => (state?.startsAnew && keptExam()?.submitted ? null : keptExam()))
   const submit = useSubmitExam()
 
   function update(next: Exam) {
@@ -43,6 +44,7 @@ export function ExamPage() {
   function start(questions: Question[], learnedCount: number) {
     forgetPractice('exam')
     update(startExam(questions, learnedCount))
+    if (state?.startsAnew) void navigate('.', { replace: true, state: { from: state.from } })
   }
 
   function handIn(finished: Exam) {
@@ -53,7 +55,7 @@ export function ExamPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       {!exam ? (
-        <StartScreen leaveTo={leaveTo} onStart={start} />
+        <StartScreen leaveTo={leaveTo} onStart={start} onReopened={() => setExam(keptExam())} />
       ) : exam.submitted ? (
         <ResultScreen exam={exam} leaveTo={leaveTo} onScheduled={() => update({ ...exam, scheduled: true })} onLeft={() => setExam(null)} />
       ) : (
@@ -77,7 +79,9 @@ export function ExamPage() {
   )
 }
 
-function StartScreen({ leaveTo, onStart }: { leaveTo: string; onStart: (questions: Question[], learnedCount: number) => void }) {
+type StartScreenProps = { leaveTo: string; onStart: (questions: Question[], learnedCount: number) => void; onReopened: () => void }
+
+function StartScreen({ leaveTo, onStart, onReopened }: StartScreenProps) {
   const { data: summary = keptSummary(), isLoading, failureCount } = useSummary()
   const isCountKnown = Boolean(summary) || !isLoading || failureCount > 0
   const words = useExamWords(isCountKnown, summary?.learnedCount)
@@ -85,7 +89,7 @@ function StartScreen({ leaveTo, onStart }: { leaveTo: string; onStart: (question
     <>
       <RoundHeader leaveTo={leaveTo} label="小考進度" done={0} total={0} remaining={null} onUndo={null} />
       {words.data ? (
-        <Offer words={words.data} onStart={onStart} />
+        <Offer words={words.data} onStart={onStart} onReopened={onReopened} />
       ) : (
         <FilledField>
           <ExamTitle />
@@ -100,7 +104,7 @@ function ExamTitle() {
   return <h1 className="text-3xl font-bold">小考</h1>
 }
 
-function Offer({ words, onStart }: { words: StudiedWord[]; onStart: (questions: Question[], learnedCount: number) => void }) {
+function Offer({ words, onStart, onReopened }: Omit<StartScreenProps, 'leaveTo'> & { words: StudiedWord[] }) {
   const [questions] = useState(() => drawQuestions(words, keptExam()?.questions.map(({ wordId }) => wordId)))
   const learnedCount = learnedOnce(words).length
   const { data: summary } = useSummary()
@@ -127,6 +131,12 @@ function Offer({ words, onStart }: { words: StudiedWord[]; onStart: (questions: 
           <p className="mt-3 text-lg">{hasLearnedEnough ? `學過的單字意思太接近，還湊不出 ${examSize} 題。再多學幾個就可以考。` : `學過 ${examSize} 個單字後就可以考，現在學過 ${learnedCount} 個。`}</p>
         )}
       </FilledField>
+      {keptExam()?.submitted && (
+        <Button variant="ghost" className="mx-1 mt-3 h-12 self-start px-4 text-lg sm:mx-4" onClick={onReopened}>
+          <ClipboardList aria-hidden className="size-5" />
+          看今天考的成績
+        </Button>
+      )}
       <PastResults />
       {isReady && (
         <footer className={roundFooter}>
@@ -413,13 +423,13 @@ function RememberedRange({ fewest, most, learnedCount, firmCount }: { fewest: nu
         <span className="font-bold">
           大約記得 {fewest} 到 {most} 個
         </span>
-        <span className="text-muted-foreground">學過 {learnedCount} 個</span>
+        <span className="text-muted-foreground">學過 {learnedCount.toLocaleString('en-US')} 個不同的單字</span>
       </p>
       <div aria-hidden className="relative mt-2 h-4 bg-background">
         <span className="absolute inset-y-0 bg-foreground/45" style={{ left: place(fewest), width: place(most - fewest) }} />
         {firmCount !== null && <span className="absolute -inset-y-1 w-1 -translate-x-1/2 bg-foreground" style={{ left: place(firmCount) }} />}
       </div>
-      {firmCount !== null && <p className="mt-2 text-right">「記牢了」有 {firmCount} 個</p>}
+      {firmCount !== null && <p className="mt-2 text-right">「記牢了」有 {firmCount.toLocaleString('en-US')} 個</p>}
     </div>
   )
 }

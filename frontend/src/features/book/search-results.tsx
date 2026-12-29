@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, ExternalLink, ChevronRight } from 'lucide-react'
+import { BookOpenText, ChevronDown, ExternalLink, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
+import { RowLink } from '@/components/row-link'
 import { SideColumn } from '@/components/side-column'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
@@ -22,18 +23,20 @@ import { KeptSentenceList } from './kept-sentence-list'
 import { sentencesNamed, useKeptSentences } from './kept-sentences'
 import { placeIn } from './place'
 import { exampleWith } from './offline-copy'
+import { workWordsFor } from '@/lib/work-words'
 import { translateURL } from '@/lib/translate'
 import { PlaceResults } from './place-results'
 import { FoundParts } from './found-parts'
 import { matchingGroups, matchingSections } from './groups'
 import { StoryRows } from './reading-list'
-import { rankedPassages, storiesNamed } from './stories'
+import { rankedPassages, storiesNamed, storyKindsNamed } from './stories'
 import { WordColumns } from './word-columns'
 import { WordItem } from './word-item'
 
 const typingPauseMs = 250
 const shownAtFirst = 30
 const mostFound = 100
+const mostEveryday = 5
 const englishWord = /^[a-z][a-z'’-]+$/
 
 export function SearchResults({ text }: { text: string }) {
@@ -55,7 +58,9 @@ function Matches({ settled }: { settled: string }) {
   const glosses = useGlosses()
   const plainMeaning = meaningOf(glosses, settled.trim())
   const closest = useMemo(() => closestSpellings(Object.keys(glosses), settled), [glosses, settled])
-  const sameMeaning = useMemo(() => commonWordsMeaning(glosses, settled), [glosses, settled])
+  const workWords = workWordsFor(settled)
+  const sameMeaning = useMemo(() => [...new Set([...Object.keys(workWordsFor(settled)), ...commonWordsMeaning(glosses, settled)])].slice(0, mostEveryday), [glosses, settled])
+  const kinds = storyKindsNamed(readings, settled)
   const asksInChinese = chineseCharacters(settled).size > 0
   const results = useQuery(searchQuery(settled))
   return (
@@ -69,13 +74,18 @@ function Matches({ settled }: { settled: string }) {
         const isMisspelt = !isCommonWord && (similar || found.length === 0)
         const suggested = isMisspelt ? (asksInChinese ? sameMeaning : closest).filter((spelling) => !found.some(({ headword }) => headword.toLowerCase() === spelling)) : []
         const everyday = asksInChinese && !similar && words.length > 0 ? sameMeaning.filter((spelling) => !words.some(({ headword }) => headword.toLowerCase() === spelling)) : []
-        const isNotFound = !asksAboutParts && !isCommonWord && suggested.length === 0 && words.length === 0 && sections.length + groups.length + stories.length + kept.length === 0
+        const isNotFound = !asksAboutParts && !isCommonWord && suggested.length === 0 && words.length === 0 && sections.length + groups.length + stories.length + kinds.length + kept.length === 0
         const isUnknownPhrase = isNotFound && wordsOfPhrase(settled).length > 1
         const namesStory = stories.length > 0 && wordsOfPhrase(settled).length > 1
-        const storyList = stories.length > 0 && (
+        const storyList = stories.length + kinds.length > 0 && (
           <section className={namesStory ? 'mb-8' : 'mt-8'}>
             <h2 className="mb-2 text-xl font-bold">短文</h2>
-            <StoryRows readings={stories} />
+            {kinds.map((kind) => (
+              <RowLink key={kind.title} to={`/book?list=${encodeURIComponent(kind.title)}`} Icon={BookOpenText}>
+                {kind.title}，{kind.stories.length} 篇
+              </RowLink>
+            ))}
+            {stories.length > 0 && <StoryRows readings={stories} />}
           </section>
         )
         const partList = groups.length + sections.length > 0 && <FoundParts groups={groups} sections={sections} />
@@ -97,7 +107,7 @@ function Matches({ settled }: { settled: string }) {
                 </>
               )}
               {isOnlyRelated && `「${settled.trim()}」一般的意思是：${plainMeaning}。`}
-              {suggested.length > 0 && (asksInChinese ? `這本書沒有「${settled}」，意思裡有的常用字：` : `找不到「${settled}」，拼法接近的常用字：`)}
+              {suggested.length > 0 && (asksInChinese ? `這本書沒有「${settled}」，意思相近的常用字：` : `找不到「${settled}」，拼法接近的常用字：`)}
               {isNotFound && passages.length > 0 && `沒有意思是「${settled}」的單字，不過下面的短文用到了。`}
               {isNotFound && passages.length === 0 && `這本書裡找不到「${settled}」。${isUnknownPhrase ? '可以只找其中一個字：' : '可以檢查拼法，或換個意思找。'}`}
               {similar && !isCommonWord && suggested.length === 0 && `找不到「${settled}」，${asksInChinese ? '意思' : '拼法'}接近的有：`}
@@ -123,7 +133,7 @@ function Matches({ settled }: { settled: string }) {
             {isUnknownPhrase && passages.length === 0 && <WordsOfPhrase phrase={settled} />}
             {suggested.length > 0 && (
               <>
-                <EverydayWords spellings={suggested} glosses={glosses} className="mt-3 mb-6" />
+                <EverydayWords spellings={suggested} meanings={{ ...glosses, ...workWords }} className="mt-3 mb-6" />
                 {words.length > 0 && <p>這本書裡{asksInChinese ? '意思' : '拼法'}接近的單字：</p>}
               </>
             )}
@@ -131,7 +141,7 @@ function Matches({ settled }: { settled: string }) {
             {everyday.length > 0 && (
               <section className="mt-8">
                 <h2 className="mb-2 text-xl font-bold">書以外的常用字</h2>
-                <EverydayWords spellings={everyday} glosses={glosses} />
+                <EverydayWords spellings={everyday} meanings={{ ...glosses, ...workWords }} />
               </section>
             )}
           </>
@@ -252,7 +262,7 @@ function WordsOfPhrase({ phrase }: { phrase: string }) {
   )
 }
 
-function EverydayWords({ spellings, glosses, className }: { spellings: string[]; glosses: Glosses; className?: string }) {
+function EverydayWords({ spellings, meanings, className }: { spellings: string[]; meanings: Glosses; className?: string }) {
   return (
     <ul className={cn('max-w-[39.5rem] border-t', className)}>
       {spellings.map((spelling) => (
@@ -262,7 +272,7 @@ function EverydayWords({ spellings, glosses, className }: { spellings: string[];
               <span lang="en" className="text-xl leading-snug font-bold">
                 {spelling}
               </span>
-              <span className="text-muted-foreground">{glosses[spelling]}</span>
+              <span className="text-muted-foreground">{meanings[spelling]}</span>
             </span>
             <ChevronRight aria-hidden className="size-5 shrink-0" />
           </Link>

@@ -129,12 +129,12 @@ function AnotherGroup({ chosen, isFromToday }: { chosen: string; isFromToday: bo
   return <div className="px-5 pt-5 pb-2 empty:hidden sm:px-8">{summary && <NextGroup summary={summary} chosen={chosen} state={isFromToday ? fromToday : fromLearned} />}</div>
 }
 
-function NextGroup({ summary, chosen, state }: { summary: Summary; chosen: string; state: unknown }) {
+function NextGroup({ summary, chosen, state }: { summary: Summary; chosen: string; state: object }) {
   const offers = usePracticeOffers(summary)
   const passed = usePassedOffers()
   if (!offers) return <div className="min-h-18" />
   const offer = firstNotPassed(offers.filter(({ name }) => name !== chosen && !isReadingOffer(name)), passed)
-  return offer && <NextLink to={offer.to} state={state} action={offer.action} lead={offer.lead} />
+  return offer && <NextLink to={offer.to} state={{ ...state, ...offer.state }} action={offer.action} lead={offer.lead} />
 }
 
 function nameOfPlace(path: string) {

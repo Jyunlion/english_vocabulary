@@ -101,6 +101,7 @@ function ReadingList({ title, isOpen, onToggle, note, readings, total = readings
           type="button"
           aria-expanded={isOpen}
           aria-controls={isOpen ? panelId : undefined}
+          data-chosen={isOpen || undefined}
           className={cn(tileCell, 'flex min-h-16 flex-col justify-between px-3 py-2 text-left leading-snug hover:z-10 hover:border-foreground', isOpen && openTile)}
           onClick={(event) => onToggle(event.currentTarget)}
         >

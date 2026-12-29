@@ -22,7 +22,7 @@ export function PracticeOffer({ summary, isOnField = true }: { summary: Summary;
   return (
     <div className={cn(isOnField && 'mt-7 border-t border-foreground/20 pt-5')}>
       <h2 className="font-bold">還有時間的話</h2>
-      <NextLink to={offer.to} state={fromToday} action={offer.action} lead={offer.lead} isOnField={isOnField} className="mt-2" />
+      <NextLink to={offer.to} state={{ ...fromToday, ...offer.state }} action={offer.action} lead={offer.lead} isOnField={isOnField} className="mt-2" />
       {offers.length > 1 && (
         <div className="mt-2 -ml-3 flex flex-wrap">
           <Button variant="ghost" className="h-12 text-base" onClick={() => pass(offer.name)}>

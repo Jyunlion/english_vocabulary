@@ -8,11 +8,12 @@ import { affixRound } from '@/features/learned/affix-practice'
 import { useBeyondWords } from '@/features/learned/beyond-words'
 import { chosenWords, firmKey, useLearned, useRelatedTerms } from '@/features/learned/api'
 import { canListen } from '@/features/learned/clips'
-import { examSize, isExamDue, keptExam } from '@/features/learned/exam'
+import { examSize, isExamDue, keptExam, startsAnew } from '@/features/learned/exam'
 import { useExamResults } from '@/features/learned/exam-api'
 import { doneToday, listeningPath, practiceLeft } from '@/features/learned/kept-practice'
 import { listeningCount, listeningKey } from '@/features/learned/listening-words'
 import { canMixUses, mixedSize, mixedUsesKey, weakestInMix } from '@/features/learned/mixed-uses'
+import { isAnswering } from '@/features/learned/kept-questions'
 import { missedUseCount } from '@/features/learned/missed-uses'
 import { useSyncedUses } from '@/features/learned/synced-uses'
 import { standingsByUse, usePaths } from '@/features/learned/use-results'
@@ -24,7 +25,7 @@ import type { Summary } from '@/lib/summary'
 import { isPreparingExam } from '@/lib/target-date'
 import type { Loading } from '@/lib/use-settled'
 
-export type Offer = { name: string; lead: string; action: string; to: string }
+export type Offer = { name: string; lead: string; action: string; to: string; state?: object }
 
 const storageKey = 'passed-offers'
 const passListeners = new Set<() => void>()
@@ -129,7 +130,14 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     ...(isDialogue(letter) && isAutoPlayOn() ? { action: '用聽的', to: `/readings/${letter.id}/listening` } : { action: '讀這一篇', to: `/readings/${letter.id}` }),
   }
 
-  const reading = episode !== undefined && episode.page <= learnedThroughPage && episode.id !== startedReading() && { name: episodeOffer, lead: episode.translation, action: `讀第 ${episodeOf(episode)} 集`, to: `/readings/${episode.id}` }
+  const isEpisodeStarted = episode !== undefined && episode.id === startedReading()
+  const reading = episode !== undefined && episode.page <= learnedThroughPage && !isAnswering(episode.id) && {
+    name: episodeOffer,
+    lead: episode.translation,
+    action: `${isEpisodeStarted ? '接著讀' : '讀'}第 ${episodeOf(episode)} 集`,
+    to: `/readings/${episode.id}`,
+    state: { resumes: isEpisodeStarted },
+  }
 
   const offers = [
     !isPreparing && reading,
@@ -149,7 +157,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     savedCount > 0 && { name: 'saved', lead: '自己收的單字', action: `練這 ${savedCount} 個`, to: '/practice/saved' },
     forgottenCount > 0 && { name: 'forgotten', lead: '忘記過不只一天', action: `練常忘的 ${forgottenCount} 個`, to: '/practice/forgotten' },
     !isFirmFirst && recalling,
-    isExamOffered && !hasStartedExam && { name: 'exam', lead: '想知道還記得多少？', action: `小考 ${examSize} 題`, to: '/exam' },
+    isExamOffered && !hasStartedExam && { name: 'exam', lead: '想知道還記得多少？', action: `小考 ${examSize} 題`, to: '/exam', state: startsAnew },
     !isGuessingFirst && guessed > 0 && guessing,
     !isPreparing && !isMixFirst && mixed,
     !isPreparing && working,
