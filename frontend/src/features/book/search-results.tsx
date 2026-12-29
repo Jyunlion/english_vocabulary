@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, ExternalLink, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
+import { SideColumn } from '@/components/side-column'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { SaveWord } from '@/components/word/save-word'
@@ -13,6 +14,7 @@ import { chineseCharacters } from '@/lib/similar-meanings'
 import { useSummary } from '@/lib/summary'
 import { closestSpellings } from '@/lib/typos'
 import { useClipPlayer, type ClipPlayer } from '@/lib/use-clip-player'
+import { useIsWide } from '@/lib/use-is-wide'
 import { cn } from '@/lib/utils'
 import { searchQuery, useAffixes, useReadings, useSections, type SearchResult } from './api'
 import { KeptSentenceList } from './kept-sentence-list'
@@ -25,6 +27,7 @@ import { groupKey, groupLink, matchingGroups, matchingSections } from './groups'
 import { StoryRows } from './reading-list'
 import { SectionLinks } from './section-links'
 import { rankedPassages, storiesNamed } from './stories'
+import { WordColumns } from './word-columns'
 import { WordItem } from './word-item'
 
 const typingPauseMs = 250
@@ -45,6 +48,7 @@ function Matches({ settled }: { settled: string }) {
   const { data: keptSentences = [] } = useKeptSentences()
   const kept = sentencesNamed(keptSentences, settled)
   const learnedThroughPage = useSummary().data?.learnedThroughPage ?? 0
+  const isWide = useIsWide()
   const player = useClipPlayer()
   const asksAboutParts = ['字首', '字根', '字尾'].includes(settled.trim())
   const glosses = useGlosses()
@@ -68,14 +72,12 @@ function Matches({ settled }: { settled: string }) {
         const namesStory = stories.length > 0 && wordsOfPhrase(settled).length > 1
         const storyList = stories.length > 0 && (
           <section className={namesStory ? 'mb-8' : 'mt-8'}>
-        <h2 className="mb-2 text-xl font-bold">短文</h2>
-        <StoryRows readings={stories} />
-      </section>
+            <h2 className="mb-2 text-xl font-bold">短文</h2>
+            <StoryRows readings={stories} />
+          </section>
         )
-        return (
+        const partList = groups.length + sections.length > 0 && (
           <>
-            {namesStory && storyList}
-            {asksAboutParts && <WordPartsGuide opens="always" />}
             {groups.length > 0 && (
               <ul className="mb-8 border-t">
                 {groups.map((group) => (
@@ -100,6 +102,19 @@ function Matches({ settled }: { settled: string }) {
                 <SectionLinks sections={sections} showsGroup />
               </section>
             )}
+          </>
+        )
+        const keptList = kept.length > 0 && (
+          <section className="mt-8">
+            <h2 className="mb-2 text-xl font-bold">留下來的句子</h2>
+            <KeptSentenceList sentences={kept} />
+          </section>
+        )
+        const passageList = passages.length > 0 && <Passages passages={passages} />
+        const hasAnswer = isCommonWord || suggested.length > 0 || words.length > 0
+        const hasSide = isWide && Boolean(storyList || keptList || passageList || (hasAnswer && partList))
+        const answer = (
+          <>
             <p role="status" className={cn(isCommonWord ? 'bg-field px-5 pt-4 text-muted-foreground' : isOnlyRelated && 'mb-4 border-l-4 border-foreground pl-4')}>
               {isCommonWord && (
                 <>
@@ -150,20 +165,42 @@ function Matches({ settled }: { settled: string }) {
                 {words.length > 0 && <p>這本書裡{asksInChinese ? '意思' : '拼法'}接近的單字：</p>}
               </>
             )}
-            {words.length > 0 && <FoundWords key={settled} typed={settled} words={words} player={player} />}
-            {kept.length > 0 && (
-              <section className="mt-8">
-                <h2 className="mb-2 text-xl font-bold">留下來的句子</h2>
-                <KeptSentenceList sentences={kept} />
-              </section>
-            )}
+            {words.length > 0 && <FoundWords key={settled} typed={settled} words={words} isSplit={!hasSide} player={player} />}
+          </>
+        )
+        const failure = player.failure && (
+          <p role="alert" className="sticky bottom-(--bottom-nav,0px) bg-background py-4 text-destructive">
+            {player.failure}
+          </p>
+        )
+        if (hasSide) {
+          return (
+            <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(15rem,1fr)] gap-x-10 xl:gap-x-14">
+              <div className="min-w-0">
+                {asksAboutParts && <WordPartsGuide opens="always" />}
+                {!hasAnswer && partList}
+                {answer}
+                {failure}
+              </div>
+              <SideColumn className="*:*:mt-0 *:*:mb-8">
+                {hasAnswer && partList}
+                {storyList}
+                {keptList}
+                {passageList}
+              </SideColumn>
+            </div>
+          )
+        }
+        return (
+          <>
+            {namesStory && storyList}
+            {asksAboutParts && <WordPartsGuide opens="always" />}
+            {partList}
+            {answer}
+            {keptList}
             {!namesStory && storyList}
-            {passages.length > 0 && <Passages passages={passages} />}
-            {player.failure && (
-              <p role="alert" className="sticky bottom-(--bottom-nav,0px) bg-background py-4 text-destructive">
-                {player.failure}
-              </p>
-            )}
+            {passageList}
+            {failure}
           </>
         )
       }}
@@ -171,18 +208,14 @@ function Matches({ settled }: { settled: string }) {
   )
 }
 
-function FoundWords({ typed, words, player }: { typed: string; words: SearchResult[]; player: ClipPlayer }) {
+function FoundWords({ typed, words, isSplit, player }: { typed: string; words: SearchResult[]; isSplit: boolean; player: ClipPlayer }) {
   const [showsAll, setShowsAll] = useState(false)
   const shown = showsAll ? words : words.slice(0, shownAtFirst)
   return (
     <>
-      <ul className="mt-2 border-t">
-        {shown.map((word) => (
-          <li key={word.id} className="border-b">
-            <WordItem word={word} affix={word.affix} note={isLearnedElsewhere(word, words) ? '別頁學過了' : undefined} showsPage={words.some(({ id, headword }) => id !== word.id && headword === word.headword)} via={word.via} example={exampleWith(word, typed)} player={player} />
-          </li>
-        ))}
-      </ul>
+      <WordColumns words={shown} isSplit={isSplit} className="mt-2">
+        {(word) => <WordItem word={word} affix={word.affix} note={isLearnedElsewhere(word, words) ? '別頁學過了' : undefined} showsPage={words.some(({ id, headword }) => id !== word.id && headword === word.headword)} via={word.via} example={exampleWith(word, typed)} player={player} />}
+      </WordColumns>
       {shown.length < words.length && (
         <Button variant="outline" className="mt-4 h-12 text-base" onClick={() => setShowsAll(true)}>
           看其他 {words.length - shown.length} 個

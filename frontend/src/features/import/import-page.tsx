@@ -36,6 +36,13 @@ export function ImportPage() {
   const lastImport = useLastImport()
   const { state } = useLocation()
   const loading = [summary, audio, lastImport, useSavedBackup()]
+  const problems = (
+    <section>
+      <h2 className="text-xl font-bold">網站怪怪的時候</h2>
+      <IconLine Icon={ShieldCheck} className="mt-1.5 mb-4 text-muted-foreground">不含密碼、記法和文章</IconLine>
+      <ProblemReport />
+    </section>
+  )
   return (
     <>
       <Link to="/" className="mb-4 -ml-1 inline-flex h-11 items-center gap-1 hover:underline">
@@ -44,19 +51,24 @@ export function ImportPage() {
       </Link>
       <h1 className="text-3xl font-bold">匯入與備份</h1>
       <Steady until={loading}>
-        <div className="mt-5 space-y-8">
+        <div className="mt-5 space-y-8 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:space-y-0 xl:gap-x-14">
           <QueryState query={summary}>
             {({ wordCount, learnedCount }) => {
               const backup = <ProgressBackup key={`backup ${lastImport.data?.importedAt}`} learnedCount={learnedCount} />
               const content = <ContentImport key="content" wordCount={wordCount} audio={audio} last={lastImport.data} />
-              return learnedCount > 0 && !state?.isImporting ? [backup, content] : [content, backup]
+              const [first, second] = learnedCount > 0 && !state?.isImporting ? [backup, content] : [content, backup]
+              return (
+                <>
+                  {first}
+                  <div className="space-y-8">
+                    {second}
+                    {problems}
+                  </div>
+                </>
+              )
             }}
           </QueryState>
-          <section>
-            <h2 className="text-xl font-bold">網站怪怪的時候</h2>
-            <IconLine Icon={ShieldCheck} className="mt-1.5 mb-4 text-muted-foreground">不含密碼、記法和文章</IconLine>
-            <ProblemReport />
-          </section>
+          {!summary.isSuccess && problems}
         </div>
       </Steady>
     </>

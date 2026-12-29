@@ -56,7 +56,7 @@ export function BookPage() {
           onChange={(event) => search(event.target.value)}
         />
       </div>
-      {isSearching ? <div className="lg:max-w-[39.5rem]"><SearchResults text={text.trim()} /></div> : <Contents />}
+      {isSearching ? <SearchResults text={text.trim()} /> : <Contents />}
     </>
   )
 }

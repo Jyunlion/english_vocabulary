@@ -123,6 +123,11 @@ export function followAnimations(prefersReducedMotion: boolean) {
   return animate
 }
 
+export function onWideScreen() {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(width >= 64rem)', addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  onTestFinished(() => void vi.unstubAllGlobals())
+}
+
 const noWords = [{ status: 200, body: { words: [] } }]
 
 beforeEach(() => {

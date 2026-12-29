@@ -2,13 +2,14 @@ import { Ellipsis } from 'lucide-react'
 import { Link } from 'react-router'
 import { KeepSentenceButton } from '@/components/word/keep-sentence-button'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
+import { cn } from '@/lib/utils'
 import { useReadings } from './api'
 import type { KeptSentence } from './kept-sentences'
 
-export function KeptSentenceList({ sentences }: { sentences: KeptSentence[] }) {
+export function KeptSentenceList({ sentences, isSplit = false }: { sentences: KeptSentence[]; isSplit?: boolean }) {
   const { data: readings = [] } = useReadings()
   return (
-    <ul className="border-t">
+    <ul className={cn('border-t', isSplit && 'lg:grid lg:grid-cols-2 lg:gap-x-10 xl:gap-x-14')}>
       {sentences.map(({ id, text, translation, source }) => {
         const reading = readings.find(({ title }) => title === source)
         return (

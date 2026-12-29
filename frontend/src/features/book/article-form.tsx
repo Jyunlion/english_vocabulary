@@ -18,7 +18,7 @@ export function ArticleForm({ draft: { title, text }, onChange, label, saving, u
   }
 
   return (
-    <form className="mt-5 space-y-4" onSubmit={submit}>
+    <form className="mt-5 space-y-4 lg:grid lg:grid-cols-[minmax(0,1.7fr)_minmax(15rem,1fr)] lg:gap-x-10 lg:space-y-0 xl:gap-x-14" onSubmit={submit}>
       <div>
         <Label htmlFor="article-text" className="mb-2 text-base">
           內文
@@ -27,7 +27,7 @@ export function ArticleForm({ draft: { title, text }, onChange, label, saving, u
           id="article-text"
           required
           lang="en"
-          className="block h-[max(10rem,calc(100dvh-28rem))] w-full resize-y rounded-md border bg-background px-3 py-3 text-base leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="block h-[max(10rem,calc(100dvh-28rem))] lg:h-[max(16rem,calc(100dvh-18rem))] w-full resize-y rounded-md border bg-background px-3 py-3 text-base leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           value={text}
           onChange={(event) => onChange({ title, text: event.target.value })}
         />
@@ -37,27 +37,29 @@ export function ArticleForm({ draft: { title, text }, onChange, label, saving, u
           </p>
         )}
       </div>
-      <div>
-        <Label htmlFor="article-title" className="mb-2 text-base">
-          標題（可以不填）
-        </Label>
-        <Input
-          id="article-title"
-          maxLength={maxTitleLength}
-          autoComplete="off"
-          className="h-12 text-base md:text-base"
-          value={title}
-          onChange={(event) => onChange({ title: event.target.value, text })}
-        />
+      <div className="space-y-4">
+        <div>
+          <Label htmlFor="article-title" className="mb-2 text-base">
+            標題（可以不填）
+          </Label>
+          <Input
+            id="article-title"
+            maxLength={maxTitleLength}
+            autoComplete="off"
+            className="h-12 text-base md:text-base"
+            value={title}
+            onChange={(event) => onChange({ title: event.target.value, text })}
+          />
+        </div>
+        <Button type="submit" className="h-14 w-full text-lg sm:w-56" disabled={saving.isPending || text.length > maxTextLength}>
+          {saving.isPending ? '正在存' : label}
+        </Button>
+        {saving.error && (
+          <p role="alert" className="text-destructive">
+            {isUnreachable(saving.error) ? unreachable : saving.error.message}
+          </p>
+        )}
       </div>
-      <Button type="submit" className="h-14 w-full text-lg sm:w-56" disabled={saving.isPending || text.length > maxTextLength}>
-        {saving.isPending ? '正在存' : label}
-      </Button>
-      {saving.error && (
-        <p role="alert" className="text-destructive">
-          {isUnreachable(saving.error) ? unreachable : saving.error.message}
-        </p>
-      )}
     </form>
   )
 }

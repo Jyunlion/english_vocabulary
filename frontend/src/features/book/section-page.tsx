@@ -5,6 +5,7 @@ import { canListen } from '@/features/learned/clips'
 import { relatedTermsOf } from '@/features/learned/related-terms'
 import { relatedTermsPath, practiceLeft, sectionPath } from '@/features/learned/kept-practice'
 import { BackLink } from '@/components/back-link'
+import { SideColumn } from '@/components/side-column'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
 import { affixColor } from '@/lib/book'
@@ -37,8 +38,8 @@ function Section({ section }: { section: SectionDetail }) {
   const listed = affixes.data?.find(({ affix }) => affix === section.affix)
   return (
     <Steady until={loading}>
-      <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-x-10 xl:grid-cols-[22rem_minmax(0,1fr)] xl:gap-x-14">
-        <div className="lg:sticky lg:top-8">
+      <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-x-10 xl:grid-cols-[22rem_minmax(0,1fr)] xl:gap-x-14">
+        <SideColumn isPinned>
           <header className="-mx-5 bg-field px-5 pt-3 pb-5 sm:mx-0">
             <h1 lang="en" className={cn('text-[clamp(2.5rem,15vw,4rem)] lg:text-[3.5rem] leading-tight font-bold break-words', affixColor(section.part))}>
               {section.affix}
@@ -51,7 +52,7 @@ function Section({ section }: { section: SectionDetail }) {
             {listed && <AffixSample sample={listed.sample} className="mt-4 border-t border-muted-foreground/40 px-0 pt-4 pb-0" />}
           </header>
           <SectionPractice section={section} />
-        </div>
+        </SideColumn>
         <div>
           <ul className="mt-6 border-t lg:mt-0">
             {section.words.map((word) => (
