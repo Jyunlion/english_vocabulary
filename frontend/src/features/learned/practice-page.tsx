@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
-import { learnedWords, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
+import { fromLearned, learnedWords, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
 import { describePlace, pageLink, pagePath, usePage } from '@/features/book/place'
 import { savedIn, useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { LeaveLink } from '@/features/study/leave-link'
@@ -45,10 +45,15 @@ function useShowsFinished() {
   return state?.showsFinished
 }
 
+function useLeaveTo(usual: string) {
+  const state = useLocation().state as { from?: string } | null
+  return state?.from === fromLearned.from ? '/learned' : usual
+}
+
 export function PracticePage() {
   const { words: chosen = '' } = useParams()
   const learned = useLearned()
-  const leaveTo = chosen === 'week' ? '/calendar' : '/learned'
+  const leaveTo = useLeaveTo(chosen === 'week' ? '/calendar' : '/learned')
   return (
     <RoundPage query={learned} leaveTo={leaveTo}>
       {(days) => <PracticeRound key={chosen} chosen={chosen} words={chosenWords(days, chosen)} others={allLearned(days)} leaveTo={leaveTo} onlyClue={onlyClueOf[chosen] ?? null} />}
@@ -76,9 +81,10 @@ export function BeyondWordsPage() {
 
 export function AffixPracticePage() {
   const affixes = useAffixes()
+  const leaveTo = useLeaveTo('/affixes')
   return (
-    <RoundPage query={affixes} isReady={affixes.isFetchedAfterMount} leaveTo="/affixes">
-      {(listed) => <PracticeRound chosen="affixes" words={affixRound(listed)} others={affixQuestions(listed)} leaveTo="/affixes" />}
+    <RoundPage query={affixes} isReady={affixes.isFetchedAfterMount} leaveTo={leaveTo}>
+      {(listed) => <PracticeRound chosen="affixes" words={affixRound(listed)} others={affixQuestions(listed)} leaveTo={leaveTo} />}
     </RoundPage>
   )
 }
@@ -86,9 +92,10 @@ export function AffixPracticePage() {
 export function ExamPracticePage() {
   const words = useExamWords()
   const missed = missedWordIds(keptExam())
+  const leaveTo = useLeaveTo('/exam')
   return (
-    <RoundPage query={words} leaveTo="/exam">
-      {(asked) => <PracticeRound chosen="exam" words={asked.filter(({ id }) => missed.includes(id))} others={learnedOnce(asked)} leaveTo="/exam" />}
+    <RoundPage query={words} leaveTo={leaveTo}>
+      {(asked) => <PracticeRound chosen="exam" words={asked.filter(({ id }) => missed.includes(id))} others={learnedOnce(asked)} leaveTo={leaveTo} />}
     </RoundPage>
   )
 }

@@ -176,7 +176,10 @@ test('derivatives picked without a connection are remembered afterwards', async 
   await expect(page.getByRole('heading', { name: '全書進度' })).toBeVisible({ timeout: 40_000 })
   await expect(page.getByRole('link', { name: /練這/ })).toBeHidden()
   await page.getByRole('link', { name: '練習', exact: true }).click()
-  await page.getByText('其他種類的練習').click()
+  await expect(page.getByRole('heading', { name: '練習', exact: true })).toBeVisible()
+  await expectAccessible(page)
+  await page.getByRole('link', { name: '紀錄', exact: true }).click()
+  await page.getByText('各種練習的成績').click()
   await expect(page.getByText(new RegExp(`^記得的衍生字、同義字${derivatives.length} / `))).toBeVisible({ timeout: 40_000 })
 })
 

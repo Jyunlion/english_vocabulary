@@ -172,7 +172,8 @@ test('the records also tell how the exam-like questions went', async () => {
   replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', learned: 2, reviewed: 0 }] } }]
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [], sectionsLately: [], forgottenLately: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
   open('/calendar')
-  expect(await screen.findByRole('link', { name: /詞性：4 題對 3 題/ })).toHaveAttribute('href', '/practice/word-forms')
+  await userEvent.click(await screen.findByRole('heading', { name: '各種練習的成績' }))
+  expect(screen.getByRole('link', { name: /詞性：4 題對 3 題/ })).toHaveAttribute('href', '/practice/word-forms')
 })
 
 test('the calendar tells what was learned on a day', async () => {
@@ -463,6 +464,6 @@ test('before an exam the page of learned words opens the questions about use, an
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, targetDate: '2099-06-01' } }]
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: '練習' }))
-  expect(await screen.findByRole('heading', { name: '上次答錯的' })).toBeInTheDocument()
-  expect(await screen.findByRole('heading', { name: '選詞性' })).toBeVisible()
+  expect(await screen.findByRole('link', { name: '上次答錯的，練習這 1 個' })).toBeVisible()
+  expect(await screen.findByRole('link', { name: '選詞性，練習這 1 個' })).toBeVisible()
 })

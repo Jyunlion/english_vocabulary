@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
-import { Figures, type Figure } from '@/components/figures'
+import type { Figure } from '@/components/figures'
+import { BarRow } from '@/components/bar-row'
 import { EmptyState } from '@/components/empty-state'
+import { KeptDetails } from '@/components/kept-details'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
 import { Button } from '@/components/ui/button'
@@ -17,8 +19,11 @@ import { finishedIn, readingSpeed, wordsIn } from '@/features/book/reading-recor
 import { dayLabel } from './day-label'
 import { useExamResults } from './exam-api'
 import { practiceLeft } from './kept-practice'
-import { forgottenLatelyTotal, practiceForgottenLately, useLearned, type Learned } from './api'
+import { forgottenLatelyTotal, practiceForgottenLately, useLearned, useRelatedTerms, type Learned } from './api'
+import { useBeyondWords } from './beyond-words'
 import { RecallShare } from './recall-summary'
+import { useSyncedUses } from './synced-uses'
+import { allStandings } from './use-results'
 import { UseStandings } from './use-standings'
 import { daysOf, monthOf, monthTitle, neighborMonth } from './months'
 
@@ -40,14 +45,14 @@ export function CalendarPage() {
     <>
       <h1 className="mb-6 text-3xl font-bold">學習紀錄</h1>
       <Steady until={loading}>
+        {learned.isSuccess && <RecallShare {...learned.data} />}
         <QueryState query={history}>{(data) => (data.days.length === 0 ? <EmptyState to="/study" action="開始學">還沒有學習紀錄</EmptyState> : <Calendar {...data} readings={readings.data ?? []} />)}</QueryState>
         {learned.isSuccess && (
           <>
-            <div className="mt-10 empty:hidden">
-              <RecallShare {...learned.data} />
+            <div className="mt-6 border-t empty:hidden">
               <ReadingTotal readings={readings.data ?? []} />
               <LastExam />
-              <UseStandings />
+              <Standings />
             </div>
             <LastSevenDays learned={learned.data} />
           </>
@@ -65,10 +70,26 @@ function ReadingTotal({ readings }: { readings: ReadingTitle[] }) {
   const figures = [{ count: finished.length, name: '篇短文' }, { count: words, name: '字' }, ...(speed ? [{ count: speed.now, name: speed.before ? `字／分鐘（之前 ${speed.before}）` : '字／分鐘' }] : [])]
   const spoken = `讀完 ${finished.length} 篇短文，約 ${words.toLocaleString()} 字${speed ? `，每分鐘約 ${speed.now} 字` : ''}`
   return (
-    <section className="mb-8">
-      <h2 className="mb-3 font-bold">一共讀完</h2>
-      <Figures isSmall spoken={spoken} figures={figures} />
+    <section className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 border-b py-3">
+      <h2 className="font-bold">一共讀完</h2>
+      <InlineFigures spoken={spoken} figures={figures} />
     </section>
+  )
+}
+
+function InlineFigures({ spoken, figures }: { spoken: string; figures: Figure[] }) {
+  return (
+    <>
+      <p className="sr-only">{spoken}</p>
+      <ul aria-hidden className="flex flex-wrap items-baseline gap-x-5">
+        {figures.map(({ count, name }) => (
+          <li key={name} className="text-muted-foreground">
+            <span className="mr-1 text-xl font-bold text-foreground tabular-nums">{count.toLocaleString('en-US')}</span>
+            {name}
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 
@@ -76,20 +97,53 @@ function LastExam() {
   const { data: [last] = [] } = useExamResults()
   if (!last) return null
   return (
-    <Link to="/exam" className="mb-8 flex min-h-14 items-center gap-3 border-y py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+    <Link to="/exam" className="flex min-h-14 items-center gap-3 border-b py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
       <span className="flex-1">
-        <span className="block font-bold">小考成績</span>
+        <span className="mr-3 font-bold">小考成績</span>
         <span className="text-muted-foreground">{dayLabel(last.date, studyDay())}</span>
       </span>
       <span className="sr-only">
         {last.total} 題答對 {last.correct} 題
       </span>
-      <span aria-hidden className="text-2xl font-bold tabular-nums">
+      <span aria-hidden className="text-xl font-bold tabular-nums">
         {last.correct}
-        <span className="text-lg font-normal"> / {last.total}</span>
+        <span className="text-base font-normal text-muted-foreground"> / {last.total}</span>
       </span>
       <ChevronRight aria-hidden className="size-5 shrink-0" />
     </Link>
+  )
+}
+
+function Standings() {
+  useSyncedUses()
+  const { data: terms } = useRelatedTerms()
+  const { data: beyond } = useBeyondWords()
+  const kinds = allStandings(1).length
+  const guessed = beyond?.guessed ?? 0
+  const remembered = terms?.remembered ?? 0
+  if (kinds + guessed + remembered === 0) return null
+  const size = terms ? terms.size.derivatives + terms.size.synonyms : 0
+  return (
+    <KeptDetails
+      name="standings"
+      className="group/standings border-b"
+      summary={
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <h2 className="flex-1 font-bold">各種練習的成績</h2>
+          <ChevronDown aria-hidden className="size-5 shrink-0 group-open/standings:rotate-180" />
+        </summary>
+      }
+    >
+      <div className="mb-5 ml-4 space-y-5">
+        <UseStandings />
+        {remembered > 0 && <BarRow name="記得的衍生字、同義字" value={remembered} max={size} figure={`${remembered} / ${size}`} />}
+        {guessed > 0 && (
+          <p className="flex justify-between">
+            猜對過的書外字 <span className="tabular-nums">{guessed} 個</span>
+          </p>
+        )}
+      </div>
+    </KeptDetails>
   )
 }
 
@@ -98,21 +152,21 @@ function LastSevenDays({ learned }: { learned: Learned }) {
   if (sectionsLately.length + forgottenLately.length === 0) return null
   const left = practiceLeft('week')
   return (
-    <section className="mt-10">
-      <h2 className="text-2xl font-bold">最近 7 天</h2>
+    <section className="mt-8">
+      <h2 className="text-xl font-bold">最近 7 天</h2>
       {sectionsLately.length > 0 && (
         <>
-          <h3 className="mt-5 text-lg font-bold">學了哪些字首字根</h3>
-          <ul className="mt-2 border-t">
+          <h3 className="mt-3 text-muted-foreground">學了哪些字首字根</h3>
+          <ul className="mt-2 flex flex-wrap gap-2">
             {sectionsLately.map(({ id, affix, count }) => (
-              <li key={id} className="border-b">
-                <Link to={`/book/${id}`} className="flex min-h-12 items-center justify-between gap-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+              <li key={id}>
+                <Link to={`/book/${id}`} className="flex min-h-11 items-center gap-2 border px-3 outline-none hover:border-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
                   <span lang="en" className="text-lg">
                     {affix}
                   </span>
-                  <span className="flex items-center gap-2 text-muted-foreground">
-                    新學 {count} 個
-                    <ChevronRight aria-hidden className="size-5 shrink-0" />
+                  <span className="sr-only">新學 {count} 個</span>
+                  <span aria-hidden className="text-muted-foreground tabular-nums">
+                    {count}
                   </span>
                 </Link>
               </li>
@@ -122,10 +176,10 @@ function LastSevenDays({ learned }: { learned: Learned }) {
       )}
       {forgottenLately.length > 0 && (
         <>
-          <h3 className="mt-7 flex items-baseline justify-between text-lg font-bold">
-            忘過的單字 <span className="text-base font-normal text-muted-foreground">{forgottenLatelyTotal(learned)} 個</span>
+          <h3 className="mt-6 flex items-baseline justify-between text-muted-foreground">
+            忘過的單字 <span>{forgottenLatelyTotal(learned)} 個</span>
           </h3>
-          <ul lang="en" className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-lg">
+          <ul lang="en" className="mt-2 flex flex-wrap gap-x-4 leading-relaxed">
             {forgottenLately.map(({ id, headword }) => (
               <li key={id}>{headword}</li>
             ))}
@@ -170,12 +224,12 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
           <ChevronRight className="size-6" />
         </Button>
       </div>
-      <div aria-hidden className="mt-3 grid grid-cols-7 text-center text-muted-foreground">
+      <div aria-hidden className="mt-3 grid grid-cols-7 max-[22rem]:-mx-4 text-center text-muted-foreground">
         {weekdays.map((weekday) => (
           <span key={weekday}>{weekday}</span>
         ))}
       </div>
-      <ol className="mt-2 grid grid-cols-7 gap-1">
+      <ol className="mt-2 grid grid-cols-7 gap-1 max-[22rem]:-mx-4 max-[22rem]:gap-0">
         {dates.map((date, index) => {
           const day = studied.get(date)
           const number = Number(date.slice(-2))
@@ -187,8 +241,9 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
                   aria-pressed={chosen?.date === date}
                   aria-label={`${number} 日，${describe(day)}`}
                   className={cn(
-                    'h-11 w-full bg-foreground hover:opacity-85 font-bold text-background tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                    chosen?.date === date && 'outline-3 outline-offset-2 outline-foreground',
+                    'h-11 w-full bg-field font-bold tabular-nums outline-none hover:ring-2 hover:ring-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                    date === today ? 'border-2 border-foreground' : 'max-[22rem]:border-2 max-[22rem]:border-background',
+                    chosen?.date === date && 'bg-foreground text-background',
                   )}
                   onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setPointed(day)}
                   onPointerLeave={() => setPointed(null)}
@@ -205,11 +260,11 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
           )
         })}
       </ol>
-      <div role="status" className="mt-6 bg-field px-5 py-4">
-        <p aria-hidden className="mb-3 font-bold">
+      <div role="status" className="mt-4 min-h-22">
+        <p aria-hidden className="font-bold">
           {shown ? dayLabel(shown.date, today) : `${Number(month.slice(5))} 月`}
         </p>
-        <Figures isSmall spoken={chosen ? `${dayLabel(chosen.date, today)}${describe(chosen)}。` : describeMonth(inMonth, readInMonth, monthName)} figures={shown ? figuresOf(shown) : monthFigures(inMonth, readInMonth)} />
+        <InlineFigures spoken={chosen ? `${dayLabel(chosen.date, today)}${describe(chosen)}。` : describeMonth(inMonth, readInMonth, monthName)} figures={shown ? figuresOf(shown) : monthFigures(inMonth, readInMonth)} />
         {inMonth.length === 0 && <p aria-hidden>沒有紀錄</p>}
       </div>
       {readThen.length > 0 && (
