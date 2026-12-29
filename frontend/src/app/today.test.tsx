@@ -150,7 +150,7 @@ test('extra words left halfway do not undo a finished day either', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 2, toRecall: 3, extraRound: true, introducedToday: 13, reviewedToday: 10 } }]
   open('/')
   expect(await screen.findByRole('heading', { name: '今天的份做完了' })).toBeInTheDocument()
-  expect(screen.getByText('多學的還剩 7 步，不做的明天會再問。')).toBeInTheDocument()
+  expect(screen.getByText('多做的還剩 7 步，不做的之後會再問。')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: '接著學' })).toHaveAttribute('href', '/study')
 })
 

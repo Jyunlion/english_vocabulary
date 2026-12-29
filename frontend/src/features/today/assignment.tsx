@@ -51,7 +51,7 @@ export function Assignment({ summary }: { summary: Summary }) {
     const hasSeen = summary.toRecall + summary.reviewsInRound > 0
     return (
       <FinishedRound title="今天的份做完了">
-        {hasSeen && <p>多學的還剩 {stepsInRound(summary)} 步，不做的明天會再問。</p>}
+        {hasSeen && <p>多做的還剩 {stepsInRound(summary)} 步，不做的之後會再問。</p>}
         <div className="pt-4">
           <ToStudy>{hasSeen ? '接著學' : `學加的 ${summary.newInRound} 個新單字`}</ToStudy>
         </div>

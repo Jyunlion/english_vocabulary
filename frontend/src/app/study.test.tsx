@@ -175,7 +175,7 @@ test('after two weeks a finished round offers another way of asking first, and t
   expect(await screen.findByLabelText('複習時')).toBeInTheDocument()
   expect(screen.queryByRole('checkbox', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
   expect(screen.getByText('今天學了 2 個新單字，想起 4 個單字。')).toBeInTheDocument()
-  expect(screen.getByText('還剩 8 個')).toBeInTheDocument()
+  expect(screen.getByText('全書還剩 8 個')).toBeInTheDocument()
 })
 
 test('a double tap does not rate a word before its answer is seen', async () => {
@@ -502,7 +502,7 @@ test('a word forgotten on several days asks for another way to remember it until
   await screen.findByRole('heading', { name: 'refillable' })
   expect(screen.queryByText(/換個方法記/)).not.toBeInTheDocument()
   await userEvent.keyboard(' ')
-  expect(screen.getByText(/忘過 3 天了/)).toBeInTheDocument()
+  expect(screen.getByText(/有 3 天忘記過/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '寫自己的記法' }))
   await userEvent.type(screen.getByRole('textbox', { name: '我的記法' }), '再倒滿一杯')
   await userEvent.click(screen.getByRole('button', { name: '存起來' }))

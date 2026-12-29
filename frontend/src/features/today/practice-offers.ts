@@ -143,7 +143,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     isPreparing && !isLetterDay && working,
     isPreparing && reading,
     savedCount > 0 && { name: 'saved', lead: '自己收的單字', action: `練這 ${savedCount} 個`, to: '/practice/saved' },
-    forgottenCount > 0 && { name: 'forgotten', lead: '在兩天以上忘過', action: `練常忘的 ${forgottenCount} 個`, to: '/practice/forgotten' },
+    forgottenCount > 0 && { name: 'forgotten', lead: '忘記過不只一天', action: `練常忘的 ${forgottenCount} 個`, to: '/practice/forgotten' },
     !isFirmFirst && recalling,
     isExamOffered && !hasStartedExam && { name: 'exam', lead: '想知道還記得多少？', action: `小考 ${examSize} 題`, to: '/exam' },
     !isGuessingFirst && guessed > 0 && guessing,

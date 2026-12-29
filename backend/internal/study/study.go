@@ -294,8 +294,15 @@ func (p plan) roundFinished() bool {
 }
 
 func (p plan) isExtraRound() bool {
+	if p.isRepeatRound() {
+		return true
+	}
 	metGoal := p.counts.introduced-p.counts.known+p.counts.carriedOver >= p.newGoal
 	return p.extra > 0 && metGoal && len(p.newWords)+len(p.toRecall)+p.reviewsInRound() > 0
+}
+
+func (p plan) isRepeatRound() bool {
+	return p.counts.reviewsDone > p.settings.reviewsPerRound && !p.reviewsFinished() && len(p.newWords)+len(p.toRecall) == 0 && p.dueInRound() > 0
 }
 
 func (p plan) reviewsExpected() int {

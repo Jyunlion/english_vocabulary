@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, ChevronRight, History, ListChecks, Moon, RotateCcw, Sparkles, TrendingUp } from 'lucide-react'
+import { CalendarDays, ChevronRight, CloudOff, History, ListChecks, Moon, RotateCcw, Sparkles, TrendingUp } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { AutoPlayToggle } from '@/components/auto-play-toggle'
 import { DoneTitle } from '@/components/done-title'
@@ -200,9 +200,9 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
         onUndo={lastStep ? () => undo(lastStep) : null}
       />
       {outbox.stuck && (
-        <p role="status" className="px-5 pb-3 sm:px-8">
-          {waitingText(outbox)}你可以繼續學。
-        </p>
+        <div role="status" className="px-5 pb-3 sm:px-8">
+          <IconLine Icon={CloudOff}>{outbox.isStorageFull ? waitingText(outbox) : `現在連不上網站，${outbox.waiting} 筆紀錄先存在這台裝置`}</IconLine>
+        </div>
       )}
       {(lastStep?.isPostponed || lastStep?.replacedBy !== undefined) && (
         <p role="status" className="px-5 pb-3 text-muted-foreground sm:px-8">
@@ -299,6 +299,7 @@ function Finished({ hasSound, learned, recalled, known, hasPassedDayStart, onNex
             {describeJourney(finishedBook)}。{describeLaterReviews(finishedBook)}
           </p>
         )}
+        {figures.length > 0 && <h2 className="font-bold">今天一共</h2>}
         {figures.length > 0 && <Figures figures={figures} spoken={`今天${results.join('，')}。`} />}
         {upToDate && learned > 0 && <PagesInBook pages={upToDate.pagesToday} />}
         {hasPassedDayStart && <IconLine Icon={Moon}>過了凌晨 4 點，算新的一天。{remaining > 0 && '新的一輪睡醒再做就好。'}</IconLine>}
@@ -320,7 +321,7 @@ function Finished({ hasSound, learned, recalled, known, hasPassedDayStart, onNex
           {left > 0 && (
             <div>
               <progress className="book-progress" aria-label="全書進度" max={upToDate.wordCount} value={upToDate.learnedCount} />
-              <p>還剩 {left} 個</p>
+              <p>全書還剩 {left} 個</p>
             </div>
           )}
           {upToDate.sectionsFinished.length > 0 && <FinishedSections affixes={upToDate.sectionsFinished} />}

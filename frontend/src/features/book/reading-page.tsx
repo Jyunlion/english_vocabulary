@@ -23,6 +23,7 @@ import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { DeleteArticle } from './delete-article'
 import { fromLearned, fromQuestions, fromReading, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type Slip, type StudiedWord } from './api'
+import { useKeptSentences } from './kept-sentences'
 import { ParagraphSentences } from './paragraph-sentences'
 import { rememberStarted, savedPlace, savePlace } from './reading-place'
 import { ForgottenWords } from './forgotten-words'
@@ -120,6 +121,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
   }, [id, finished])
 
   const [knowsStorySoFar] = useState(() => isEpisode(reading) && episodesToday().includes(episodeOf(reading) - 1))
+  const skipsRecap = knowsStorySoFar && focusedParagraph !== 0 && paragraphs.length > 1 && hasRecap(paragraphs[0])
   useEffect(() => {
     if (isEpisode(reading)) rememberEpisode(reading)
   }, [reading])
@@ -150,7 +152,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
         <Button
           variant="outline"
           className="mt-5 mr-3 h-12 align-top text-base"
-          onClick={() => (readingAloud === null ? read(texts, 0, texts.length - 1) : stop())}
+          onClick={() => (readingAloud === null ? read(texts, skipsRecap ? 1 : 0, texts.length - 1) : stop())}
         >
           {readingAloud === null ? <Volume2 className="size-5" /> : <Square className="size-5" fill="currentColor" />}
           {readingAloud === null ? '聽整篇' : '停止'}
@@ -468,6 +470,8 @@ function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, gloss
   const [translated, setTranslated] = useState(false)
   const [isKeeping, setIsKeeping] = useState(false)
   const [isOpen, setIsOpen] = useState(!isFolded)
+  const { data: kept = [] } = useKeptSentences()
+  const hasKept = kept.some(({ text }) => paragraph.text.includes(text))
   if (!isOpen) {
     return (
       <section className="scroll-mt-4 pt-4">
@@ -509,7 +513,7 @@ function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, gloss
             </Button>
           )}
           <Button variant="ghost" size="icon" className="size-11 rounded-full" aria-label="留下句子" title="留下句子" aria-expanded={isKeeping} onClick={() => setIsKeeping(!isKeeping)}>
-            <Bookmark className="size-5" fill={isKeeping ? 'currentColor' : 'none'} />
+            <Bookmark className="size-5" fill={hasKept ? 'currentColor' : 'none'} />
           </Button>
           </div>
         </div>
