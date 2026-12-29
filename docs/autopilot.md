@@ -42,8 +42,10 @@
 | 708 | 修正第 87 輪發現的 9 個問題 | 完成，[PR 346](https://github.com/Jyunlion/english_vocabulary/pull/346) |
 | 709 | 練習的答案不重複列；標出正在填的格子；小考沒答完不凸顯交卷 | 完成，[PR 347](https://github.com/Jyunlion/english_vocabulary/pull/347) |
 | 710 | 單字說明先列中文意思；匯入結果用圖示和數字；說明頁的重點分段 | 完成，[PR 348](https://github.com/Jyunlion/english_vocabulary/pull/348) |
-| 711 | 更新通知改成這一輪的內容，點了直接到那個畫面 | 進行中，[PR 349](https://github.com/Jyunlion/english_vocabulary/pull/349) |
-| 712 | 換一種使用者試用（只用電腦鍵盤、或常用聽的），找出下一批要改的 | 待辦 |
+| 711 | 更新通知改成這一輪的內容，點了直接到那個畫面 | 完成，[PR 349](https://github.com/Jyunlion/english_vocabulary/pull/349) |
+| 712 | 換一種使用者試用（只用電腦鍵盤、或常用聽的），找出下一批要改的 | 完成，第 88 輪（電腦和手機交替用） |
+| 713 | 修正第 88 輪試用發現的問題：學完日期、搜尋、小考的按鍵、用詞 | 進行中，[PR 350](https://github.com/Jyunlion/english_vocabulary/pull/350) |
+| 714 | 「今天」和學習紀錄再看一次主次，合併重複的數字 | 待辦 |
 
 #1 到 #694 都已結案。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
