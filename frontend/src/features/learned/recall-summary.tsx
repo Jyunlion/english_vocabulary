@@ -41,8 +41,8 @@ export function RecallShare({ recall, recallBefore, ...kept }: RecallShareProps)
 function keptFigures({ firmCount, longRecall, firstWeek }: Pick<RecallShareProps, 'firmCount' | 'longRecall' | 'firstWeek'>): Figure[] {
   return [
     ...(firmCount > 0 ? [{ count: firmCount, name: '記牢了' }] : []),
-    ...(longRecall && longRecall.words > 0 ? [{ count: longRecall.words, name: '隔一個月還記得' }] : []),
-    ...(firstWeek && describeFirstWeek(firstWeek) ? [{ count: firstWeek.remembered, of: firstWeek.reviewed, name: '第一週學的還記得' }] : []),
+    ...(longRecall && longRecall.words > 0 ? [{ count: longRecall.words, name: '隔月還記得' }] : []),
+    ...(firstWeek && describeFirstWeek(firstWeek) ? [{ count: firstWeek.remembered, of: firstWeek.reviewed, name: '第一週還記得' }] : []),
   ]
 }
 

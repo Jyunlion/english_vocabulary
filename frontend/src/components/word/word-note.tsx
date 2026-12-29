@@ -60,7 +60,7 @@ export function WordNote({ note, onSave }: { note: string; onSave: (text: string
   }
   if (note === '') {
     return (
-      <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" onClick={() => setDraft('')}>
+      <Button variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground" onClick={() => setDraft('')}>
         <Pencil aria-hidden className="size-4" />
         寫自己的記法
       </Button>

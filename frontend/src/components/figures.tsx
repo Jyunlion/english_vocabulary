@@ -6,7 +6,7 @@ export function Figures({ spoken, figures, isSmall = false }: { spoken: string; 
   return (
     <>
       <p className="sr-only">{spoken}</p>
-      <ul aria-hidden className="flex flex-wrap gap-x-7 gap-y-3">
+      <ul aria-hidden className={cn('gap-x-7 gap-y-3', isSmall && figures.length > 2 ? 'grid grid-cols-3 gap-x-4 sm:flex sm:flex-wrap sm:gap-x-7' : 'flex flex-wrap')}>
         {figures.map(({ count, of, name }) => (
           <li key={name}>
             <span className={cn('block leading-none font-bold tabular-nums', isSmall ? 'text-2xl' : 'text-4xl')}>

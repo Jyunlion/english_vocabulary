@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { QueryCache, QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router'
+import { BrowserRouter, Navigate, Link, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router'
+import { navSection } from './nav-section'
 import { QueryState } from '@/components/query-state'
 import { LoginPage } from '@/features/auth/login-page'
 import { AffixesPage } from '@/features/book/affixes-page'
@@ -148,6 +149,8 @@ function useNewPageAtTop() {
 
 function Shell() {
   useNewPageAtTop()
+  const { pathname, state } = useLocation()
+  const here = navSection(pathname, state)
   return (
     <div className="mx-auto max-w-2xl px-5 pt-[env(safe-area-inset-top)] pb-16">
       <nav aria-label="主要" className="flex gap-6 py-4 text-lg">
@@ -155,16 +158,14 @@ function Shell() {
           { to: '/', label: '今天' },
           { to: '/book', label: '全書' },
         ].map(({ to, label }) => (
-          <NavLink
+          <Link
             key={to}
             to={to}
-            end={to === '/'}
-            className={({ isActive }) =>
-              cn('flex h-11 items-center border-b-4', isActive ? 'border-foreground font-bold' : 'border-transparent')
-            }
+            aria-current={pathname === to ? 'page' : here === to || undefined}
+            className={cn('flex h-11 items-center border-b-4', here === to ? 'border-foreground font-bold' : 'border-transparent')}
           >
             {label}
-          </NavLink>
+          </Link>
         ))}
       </nav>
       <main className="pt-4">

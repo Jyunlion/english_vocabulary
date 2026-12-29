@@ -5,6 +5,7 @@ import { TextSizeSelect } from '@/components/text-size-select'
 import { IconLine } from '@/components/icon-line'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
+import { RowLink } from '@/components/row-link'
 import { Button } from '@/components/ui/button'
 import { useReadings } from '@/features/book/api'
 import { useOfflineCopy } from '@/features/book/offline-copy'
@@ -119,14 +120,8 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
 
 function BackupReminder() {
   return (
-    <section>
-      <h2 className="text-xl font-bold">自己留一份學習進度</h2>
-      <Button asChild variant="outline" className="mt-4 h-12 text-base">
-        <Link to="/import">
-          <Download aria-hidden />
-          去備份
-        </Link>
-      </Button>
-    </section>
+    <RowLink to="/import" Icon={Download} className="border-t">
+      自己留一份學習進度
+    </RowLink>
   )
 }

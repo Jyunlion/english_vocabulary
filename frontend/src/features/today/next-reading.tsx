@@ -69,7 +69,7 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
           <div className="mt-2 flex flex-wrap items-center gap-x-4">
             <Button
               variant="ghost"
-              className="-ml-4 h-11 text-base text-muted-foreground"
+              className="-ml-3 h-11 text-base text-muted-foreground"
               onClick={() => {
                 keep(passedPassageKey, redo.id)
                 setPassedPassage(redo.id)
@@ -112,7 +112,7 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
         <StoryLink story={next} resumes={started !== undefined} />
         <div className="mt-2 flex flex-wrap items-center gap-x-4">
           {(started || stories.length > 1) && (
-            <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" onClick={pass}>
+            <Button variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground" onClick={pass}>
               {started ? <X aria-hidden className="size-5" /> : <RefreshCw aria-hidden className="size-4.5" />}
               {started ? '先不讀這篇' : '換一篇'}
             </Button>
