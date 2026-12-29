@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { BookOpen } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
+import { FoldSummary } from '@/components/fold-summary'
 import { EmptyState } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
 import { KeyHint } from '@/components/key-hint'
@@ -272,7 +273,7 @@ function Evidence({ text }: { text?: string }) {
   if (!text) return null
   return (
     <details>
-      <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">看原文這一段</summary>
+      <FoldSummary>看原文這一段</FoldSummary>
       <p lang="en" className="pb-2 text-lg leading-relaxed break-words">
         {text}
       </p>

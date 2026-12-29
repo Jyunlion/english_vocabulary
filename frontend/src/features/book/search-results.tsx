@@ -205,16 +205,19 @@ function Passages({ passages }: { passages: ReturnType<typeof rankedPassages> })
       <ul className="border-t">
         {shown.map(({ story, text, translation }) => (
           <li key={story.id} className="border-b">
-            <Link to={`/readings/${story.id}`} className="block py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-              {text && (
-                <span lang="en" className="block text-lg">
-                  {text}
+            <Link to={`/readings/${story.id}`} className="flex items-center gap-3 py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+              <span className="min-w-0 flex-1">
+                {text && (
+                  <span lang="en" className="block text-lg">
+                    {text}
+                  </span>
+                )}
+                {translation}
+                <span className="block text-muted-foreground">
+                  <span lang="en">{story.title}</span> {story.translation}
                 </span>
-              )}
-              {translation}
-              <span className="block text-muted-foreground">
-                <span lang="en">{story.title}</span> {story.translation}
               </span>
+              <ChevronRight aria-hidden className="size-5 shrink-0" />
             </Link>
           </li>
         ))}

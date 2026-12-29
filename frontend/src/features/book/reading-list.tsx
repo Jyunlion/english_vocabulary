@@ -1,4 +1,4 @@
-import { ChevronDown, Lock, Plus } from 'lucide-react'
+import { ChevronDown, ChevronRight, Lock, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { IconLine } from '@/components/icon-line'
 import { KeptDetails } from '@/components/kept-details'
@@ -123,9 +123,10 @@ export function ReadingLink({ reading, learnedThroughPage = Infinity, marksReady
     )
   }
   return (
-    <Link to={`/readings/${id}`} className="block py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-      <span lang="en" className="block text-lg font-bold">
-        {title}
+    <Link to={`/readings/${id}`} className="flex items-center gap-3 py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <span className="min-w-0 flex-1">
+        <span lang="en" className="block text-lg font-bold">
+          {title}
       </span>
       {translation}
       {!finished && opening && <span className="block">{opening}</span>}
@@ -136,6 +137,8 @@ export function ReadingLink({ reading, learnedThroughPage = Infinity, marksReady
       {!finished && page > learnedThroughPage && (
         <span className="block text-muted-foreground">學完第 {page} 頁再讀</span>
       )}
+      </span>
+      <ChevronRight aria-hidden className="size-5 shrink-0" />
     </Link>
   )
 }
