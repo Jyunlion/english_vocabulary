@@ -286,7 +286,7 @@ test('the finish dates of other settings can be compared', async () => {
   await userEvent.click(await screen.findByText('調整每天的份、填考試日期'))
   expect(await screen.findByRole('radio', { name: '每天新單字 5 個，三年以上學完，每天最多 13 分鐘' })).toBeInTheDocument()
   expect(screen.getByRole('radio', { name: /^每天新單字 10 個，2026 年 4 月中旬/ })).toBeChecked()
-  await userEvent.selectOptions(screen.getByLabelText('我打算'), '一週來 3 天、都做完')
+  await userEvent.click(screen.getByRole('radio', { name: '一週來 3 天、都做完' }))
   expect(await screen.findByRole('radio', { name: /^每天新單字 10 個，2026 年 6 月中旬/ })).toBeInTheDocument()
 })
 
@@ -310,6 +310,7 @@ test('a day to aim for shows how many words are learned before it', async () => 
   open('/')
   await userEvent.click(await screen.findByText('調整每天的份，看 4/1 前學不學得完'))
   expect(await screen.findByLabelText('有考試或目標日期')).toHaveValue('2026-04-01')
+  expect(screen.getByText('2026 年 4 月 1 日')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '清除' }))
   expect(await screen.findByRole('radio', { name: /^每天新單字 10 個，2026 年 4 月中旬/ })).toBeInTheDocument()
 })
@@ -349,12 +350,12 @@ test('the comparison starts from how often someone really came', async () => {
   replies['PUT /api/settings'] = [{ status: 204 }]
   open('/')
   await userEvent.click(await screen.findByText('調整每天的份、填考試日期'))
-  expect(await screen.findByRole('option', { name: '照最近這樣（56 天來 34 天）' })).toHaveProperty('selected', true)
+  expect(await screen.findByRole('radio', { name: '照最近這樣（56 天來 34 天）' })).toBeChecked()
   expect(await screen.findAllByText('學完')).toHaveLength(2)
-  await userEvent.selectOptions(screen.getByLabelText('我打算'), '一週來 6 天、都做完')
+  await userEvent.click(screen.getByRole('radio', { name: '一週來 6 天、都做完' }))
   expect(requests.find(({ key }) => key === 'PUT /api/settings')?.body).toEqual({ daysPerWeek: 6 })
   expect(await screen.findAllByText('學完（一週來 6 天）')).toHaveLength(2)
-  await userEvent.selectOptions(screen.getByLabelText('我打算'), '照最近這樣（56 天來 34 天）')
+  await userEvent.click(screen.getByRole('radio', { name: '照最近這樣（56 天來 34 天）' }))
   await waitFor(() => expect(requests.filter(({ key }) => key === 'PUT /api/settings').at(-1)?.body).toEqual({ daysPerWeek: 0 }))
 })
 

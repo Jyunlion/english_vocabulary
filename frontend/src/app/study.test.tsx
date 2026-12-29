@@ -207,8 +207,8 @@ test('after two weeks a finished round offers another way of asking first, and t
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' 2')
-  expect(await screen.findByLabelText('複習時')).toBeInTheDocument()
-  expect(screen.queryByRole('checkbox', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
+  expect(await screen.findByRole('radiogroup', { name: '複習時' })).toBeInTheDocument()
+  expect(screen.queryByRole('switch', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
   expect(screen.getByText('今天學了 2 個新單字，想起 4 個單字。')).toBeInTheDocument()
   expect(screen.getByText('全書還剩 8 個')).toBeInTheDocument()
 })
@@ -227,7 +227,7 @@ test('a finished round opens at the top with its counts, what tomorrow brings an
   expect(screen.getByText('想起來').parentElement).toHaveTextContent('41想起來')
   expect(screen.getByText('新單字').parentElement).toHaveTextContent('4新單字')
   expect(await screen.findByText('明天複習 2 個。')).toBeInTheDocument()
-  expect(screen.queryByRole('checkbox', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('switch', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
   expect(within(screen.getByRole('contentinfo')).getAllByRole('link').map((link) => link.textContent)).toEqual(['回到今天'])
 })
 
@@ -288,7 +288,7 @@ test('the pronunciation plays with the answer once auto play is turned on', asyn
   const spoken = { ...word, audio: { start: 1.5, end: 2.5 } }
   replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: spoken, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
   open('/')
-  await userEvent.click(await screen.findByRole('checkbox', { name: '新單字和看答案時，自動念發音' }))
+  await userEvent.click(await screen.findByRole('switch', { name: '新單字和看答案時，自動念發音' }))
   await userEvent.click(screen.getByRole('link', { name: '開始' }))
   await screen.findByRole('heading', { name: 'refillable' })
   expect(play).not.toHaveBeenCalled()
@@ -314,12 +314,12 @@ test('playing a word for the first time offers to play the next ones by itself',
   replies['GET /api/queue'][0].body = { items: [{ mode: 'learn', word: spoken, section, next: null }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
   open('/study')
   await userEvent.click(await screen.findByRole('button', { name: '播放發音' }))
-  await userEvent.click(screen.getByRole('checkbox', { name: '新單字和看答案時，自動念發音' }))
+  await userEvent.click(screen.getByRole('switch', { name: '新單字和看答案時，自動念發音' }))
   expect(localStorage.getItem('auto-play-pronunciation')).toBe('on')
   cleanup()
   open('/study')
   await userEvent.click(await screen.findByRole('button', { name: '播放發音' }))
-  expect(screen.queryByRole('checkbox', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('switch', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
 })
 
 test('coming back after a while shows the round as it is on the server', async () => {

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { ChoiceCells } from "@/components/choice-cells";
+import { PickedField } from "@/components/picked-field";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
@@ -25,10 +27,10 @@ import {
 import { settingRow } from "./setting-row";
 import { useSaveExamPlan } from "./use-exam-plan";
 
-const recently = "recently";
+const recently = 0;
 const newPerDayChoices = [0, 5, 10, 15, 20, 30];
 const reviewsPerRoundChoices = [20, 30, 40, 50];
-const weeks = [everyDay, 6, 5, 4, 3, 2, 1];
+const weeks = [1, 2, 3, 4, 5, 6, everyDay];
 
 type DailyChoicesProps = {
   summary: Summary;
@@ -78,8 +80,7 @@ export function DailyChoices({
     if (!day || day > date) save.mutate({ targetDate: day });
   }
 
-  function chooseDays(chosen: string) {
-    const count = chosen === recently ? 0 : Number(chosen);
+  function chooseDays(count: number) {
     setPlanned(count || undefined);
     save.mutate({ daysPerWeek: count });
   }
@@ -107,81 +108,6 @@ export function DailyChoices({
 
   return (
     <div className="divide-y border-t">
-      {hasNewWords && (
-        <div className="divide-y">
-          <div className={settingRow}>
-            <Label
-              htmlFor="days-per-week"
-              className="shrink-0 text-base font-normal"
-            >
-              我打算
-            </Label>
-            <select
-              id="days-per-week"
-              className="h-11 max-w-full border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              value={planned ?? (recentDays ? recently : everyDay)}
-              onChange={(event) => chooseDays(event.target.value)}
-            >
-              {recentDays && (
-                <option value={recently}>
-                  照最近這樣（{summary.latelyDays} 天來 {summary.activeLately}{" "}
-                  天）
-                </option>
-              )}
-              {weeks.map((count) => (
-                <option key={count} value={count}>
-                  {describePlan({ daysPerWeek: count })}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className={settingRow}>
-            <Label htmlFor="target-date" className="text-base font-normal">
-              有考試或目標日期
-            </Label>
-            <div className="flex items-center">
-              <input
-                id="target-date"
-                type="date"
-                className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                min={dayAfter(date)}
-                value={target}
-                onChange={(event) => chooseTarget(event.target.value)}
-              />
-              {target && (
-                <Button
-                  variant="ghost"
-                  className="h-11 text-base"
-                  onClick={() => chooseTarget("")}
-                >
-                  清除
-                </Button>
-              )}
-            </div>
-            {target && !upcoming && (
-              <p className="w-full">這一天已經過了，可以選新的日期。</p>
-            )}
-          </div>
-          {upcoming && options.data && !options.isPlaceholderData && (
-            <TargetVerdict
-              {...describeTarget(options.data, summary, upcoming)}
-              minutesAfter={(change) =>
-                minutesFor(
-                  (change.reviewsPerRound ?? reviewsPerRound) +
-                    (change.newPerDay ?? newPerDay) * 2,
-                )
-              }
-              minutesNow={minutesFor(reviewsPerRound + newPerDay * 2)}
-              onChange={onChange}
-            />
-          )}
-          {(save.error ?? options.error) && (
-            <p role="alert" className="py-3 text-destructive">
-              {(save.error ?? options.error)?.message}
-            </p>
-          )}
-        </div>
-      )}
       {hasNewWords && (
         <AmountChoices
           name="new-per-day"
@@ -219,6 +145,81 @@ export function DailyChoices({
         chosen={reviewsPerRound}
         onChange={(count) => onChange({ reviewsPerRound: count })}
       />
+      {hasNewWords && (
+        <div className="divide-y">
+          <div className={settingRow}>
+            <Label htmlFor="target-date" className="text-base font-normal">
+              有考試或目標日期
+            </Label>
+            <div className="flex flex-wrap items-center">
+              <PickedField
+                id="target-date"
+                type="date"
+                min={dayAfter(date)}
+                value={target}
+                shown={target ? fullDate(target) : "選日期"}
+                onChange={chooseTarget}
+              />
+              {target && (
+                <Button
+                  variant="ghost"
+                  className="h-11 text-base"
+                  onClick={() => chooseTarget("")}
+                >
+                  清除
+                </Button>
+              )}
+            </div>
+            {target && !upcoming && (
+              <p className="w-full">這一天已經過了，可以選新的日期。</p>
+            )}
+          </div>
+          {upcoming && options.data && !options.isPlaceholderData && (
+            <TargetVerdict
+              {...describeTarget(options.data, summary, upcoming)}
+              minutesAfter={(change) =>
+                minutesFor(
+                  (change.reviewsPerRound ?? reviewsPerRound) +
+                    (change.newPerDay ?? newPerDay) * 2,
+                )
+              }
+              minutesNow={minutesFor(reviewsPerRound + newPerDay * 2)}
+              onChange={onChange}
+            />
+          )}
+          <div className="@container pt-3.5 pb-5">
+            <span aria-hidden>一週打算做完幾天</span>
+            <ChoiceCells
+              label="一週打算做完幾天"
+              className="mt-1 grid grid-cols-4 @md:grid-cols-8"
+              choices={[
+                ...(recentDays
+                  ? [
+                      {
+                        value: recently,
+                        label: `照最近這樣（${summary.latelyDays} 天來 ${summary.activeLately} 天）`,
+                        className: "col-span-full py-1.5 text-balance",
+                      },
+                    ]
+                  : []),
+                ...weeks.map((count) => ({
+                  value: count,
+                  label: count === everyDay ? "每天" : `${count} 天`,
+                  spoken: describePlan({ daysPerWeek: count }),
+                  className: count === everyDay ? "col-span-2" : undefined,
+                })),
+              ]}
+              chosen={planned ?? (recentDays ? recently : everyDay)}
+              onChoose={chooseDays}
+            />
+          </div>
+          {(save.error ?? options.error) && (
+            <p role="alert" className="py-3 text-destructive">
+              {(save.error ?? options.error)?.message}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -260,6 +261,11 @@ function dayAfter(date: string) {
   const day = new Date(`${date}T00:00:00Z`);
   day.setUTCDate(day.getUTCDate() + 1);
   return day.toISOString().slice(0, 10);
+}
+
+function fullDate(day: string) {
+  const [year, month, date] = day.split("-").map(Number);
+  return `${year} 年 ${month} 月 ${date} 日`;
 }
 
 function describeOption(
