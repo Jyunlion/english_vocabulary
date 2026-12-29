@@ -2,10 +2,13 @@ import type { ReactNode } from 'react'
 import { CalendarClock } from 'lucide-react'
 import { Link } from 'react-router'
 import { IconLine } from '@/components/icon-line'
-import { ScoreTitle } from '@/components/score-title'
+import { FinishHero } from '@/components/finish-hero'
+import { NextLink } from '@/components/next-link'
 import { Button } from '@/components/ui/button'
-import type { StudiedWord } from '@/features/book/api'
+import { fromLearned, fromToday, type StudiedWord } from '@/features/book/api'
+import { firstNotPassed, isReadingOffer, usePassedOffers, usePracticeOffers } from '@/features/today/practice-offers'
 import { allMeanings } from '@/lib/book'
+import { keptSummary, useSummary, type Summary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useTopOfScreen } from '@/lib/use-top-of-screen'
@@ -18,9 +21,9 @@ import { ReviewTomorrow } from './review-tomorrow'
 import { usePaths, weakestUse } from './use-results'
 import { UseStandings } from './use-standings'
 
-type FinishedProps = { total: number; missed: StudiedWord[]; noteOf: (word: StudiedWord) => ReactNode; leaveTo: string; asksUse: boolean; isGuessing: boolean; clue: string | null; canSchedule: boolean; isRepeat: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
+type FinishedProps = { chosen: string; total: number; missed: StudiedWord[]; noteOf: (word: StudiedWord) => ReactNode; leaveTo: string; asksUse: boolean; isGuessing: boolean; clue: string | null; canSchedule: boolean; isRepeat: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
 
-export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGuessing, clue, canSchedule, isRepeat, isScheduled, onScheduled, onRepeat }: FinishedProps) {
+export function PracticeFinished({ chosen, total, missed, noteOf, leaveTo, asksUse, isGuessing, clue, canSchedule, isRepeat, isScheduled, onScheduled, onRepeat }: FinishedProps) {
   const verb = isGuessing ? '猜對' : '記得'
   const heading = useTopOfScreen()
   const goBack = useWayBack(leaveTo)
@@ -31,26 +34,42 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGu
   const leaveName = nameOfPlace(leaveTo)
   const weakestLink = weakest && weakest.clue !== clue ? weakest : undefined
   const hasStandings = asksUse && total > 0
+  const hasDetails = hasMissed || hasStandings || weakestLink !== undefined
   const goesElsewhere = leaveTo !== '/'
+  const right = total - missed.length
+  const missedName = asksUse ? '答錯' : isGuessing ? '第一次沒猜對' : '還不熟'
   return (
     <>
-      <FilledField>
-        {total > 0 ? (
-          <ScoreTitle ref={heading} right={total - missed.length} total={total} unit="個" verb={`一次就${verb}`} isLarge />
-        ) : (
-          <h1 ref={heading} tabIndex={-1} className="text-3xl leading-snug font-bold text-balance outline-none">{isGuessing ? '目前沒有猜得出來的字' : '沒有可以練習的單字'}</h1>
-        )}
-        <div role="status" className="mt-5 empty:hidden">
-          {!asksUse && !canSchedule && isRepeat && <p>剛看過答案，這次不算</p>}
-        </div>
-        {isGuessing && total > 0 && <GuessedSoFar />}
-      </FilledField>
-      {(hasMissed || hasStandings || weakestLink) && (
+      {total > 0 ? (
+        <FinishHero
+          ref={heading}
+          title={hasMissed ? '練完了' : `都${verb}了`}
+          spokenTitle={hasMissed ? `${total} 個一次就${verb} ${right} 個` : `${total} 個都一次就${verb}了`}
+          figures={[
+            { count: right, name: `一次就${verb}` },
+            { count: missed.length, name: missedName },
+          ].filter(({ count }) => count > 0)}
+          fillsScreen={!hasDetails}
+        >
+          <div role="status" className="mt-5 empty:hidden">
+            {!asksUse && !canSchedule && isRepeat && <p>剛看過答案，這次不算</p>}
+          </div>
+          {isGuessing && <GuessedSoFar />}
+        </FinishHero>
+      ) : (
+        <FilledField>
+          <h1 ref={heading} tabIndex={-1} className="text-3xl leading-snug font-bold text-balance outline-none">
+            {isGuessing ? '目前沒有猜得出來的字' : '沒有可以練習的單字'}
+          </h1>
+        </FilledField>
+      )}
+      <AnotherGroup chosen={chosen} isFromToday={leaveTo === '/'} />
+      {hasDetails && (
         <div className="space-y-7 px-5 py-6 sm:px-8">
           {hasMissed && (
             <section>
               <h2 className="mb-2 font-bold">
-                {asksUse ? '答錯的' : isGuessing ? '第一次沒猜對的' : '還不熟的'} {missed.length} 個
+                {missedName}的 {missed.length} 個
               </h2>
               <ul className="divide-y border-y">
                 {missed.map((word) => (
@@ -103,6 +122,19 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGu
       </footer>
     </>
   )
+}
+
+function AnotherGroup({ chosen, isFromToday }: { chosen: string; isFromToday: boolean }) {
+  const { data: summary = keptSummary() } = useSummary()
+  return <div className="px-5 pt-5 pb-2 empty:hidden sm:px-8">{summary && <NextGroup summary={summary} chosen={chosen} state={isFromToday ? fromToday : fromLearned} />}</div>
+}
+
+function NextGroup({ summary, chosen, state }: { summary: Summary; chosen: string; state: unknown }) {
+  const offers = usePracticeOffers(summary)
+  const passed = usePassedOffers()
+  if (!offers) return <div className="min-h-18" />
+  const offer = firstNotPassed(offers.filter(({ name }) => name !== chosen && !isReadingOffer(name)), passed)
+  return offer && <NextLink to={offer.to} state={state} action={offer.action} lead={offer.lead} />
 }
 
 function nameOfPlace(path: string) {

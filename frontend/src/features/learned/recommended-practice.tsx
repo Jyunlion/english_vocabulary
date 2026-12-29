@@ -1,11 +1,9 @@
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { fromLearned } from '@/features/book/api'
-import { firstNotPassed, usePassedOffers, usePracticeOffers, type Offer } from '@/features/today/practice-offers'
+import { firstNotPassed, isReadingOffer, usePassedOffers, usePracticeOffers, type Offer } from '@/features/today/practice-offers'
 import type { Summary } from '@/lib/summary'
 import { practicesToday } from './kept-practice'
-
-const readingOffers = ['episode', 'work-reading']
 
 export const recommendedPlace = 'mb-6 min-h-24 bg-primary lg:min-h-[6.8125rem]'
 
@@ -14,7 +12,7 @@ type RecommendedProps = { summary: Summary; titles: Record<string, string>; fall
 export function RecommendedPractice({ summary, titles, fallback }: RecommendedProps) {
   const offers = usePracticeOffers(summary, { showsCopies: true })
   const passed = usePassedOffers()
-  const offer = startedPractice(titles) ?? (offers && (firstNotPassed(offers.filter(({ name }) => !readingOffers.includes(name)), passed) ?? fallback))
+  const offer = startedPractice(titles) ?? (offers && (firstNotPassed(offers.filter(({ name }) => !isReadingOffer(name)), passed) ?? fallback))
   if (!offer) return <div className={recommendedPlace} />
   return (
     <Link to={offer.to} state={fromLearned} className="mb-6 flex min-h-24 lg:min-h-[6.8125rem] items-center gap-3 bg-primary px-5 py-4 text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50">

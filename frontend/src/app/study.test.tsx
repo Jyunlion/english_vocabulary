@@ -219,19 +219,22 @@ function reopenFinishedRound(finished: Partial<typeof summary>) {
   open('/study')
 }
 
-test('a finished round opens at the top with the biggest count and one main way out', async () => {
+test('a finished round opens at the top with its counts, what tomorrow brings and one main way out', async () => {
   reopenFinishedRound({})
   const title = await screen.findByRole('heading', { name: '今天的份做完了' })
   expect(title).toHaveFocus()
   expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
-  expect(screen.getByText('個單字想起來了').parentElement).toHaveTextContent('41個單字想起來了')
+  expect(screen.getByText('想起來').parentElement).toHaveTextContent('41想起來')
+  expect(screen.getByText('新單字').parentElement).toHaveTextContent('4新單字')
+  expect(await screen.findByText('明天複習 2 個。')).toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
   expect(within(screen.getByRole('contentinfo')).getAllByRole('link').map((link) => link.textContent)).toEqual(['回到今天'])
 })
 
 test('finishing the whole book shows how many words it had', async () => {
   reopenFinishedRound({ wordCount: 1200, learnedCount: 1200, notIntroduced: 0, finished: { date: '2026-03-10', activeDays: 40, steadyReviews: 12 } })
   expect(await screen.findByRole('heading', { name: '整本書學完了' })).toBeInTheDocument()
-  expect(screen.getByText('個單字都學過了').parentElement).toHaveTextContent('1,200')
+  expect(screen.getByText('全書單字').parentElement).toHaveTextContent('1,200')
   expect(screen.getByText('今天學了 4 個新單字，想起 41 個單字。')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: '看記得多少' })).toHaveAttribute('href', '/calendar')
 })

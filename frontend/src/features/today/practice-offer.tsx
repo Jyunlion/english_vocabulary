@@ -1,5 +1,6 @@
-import { ChevronRight, LayoutList, RefreshCw } from 'lucide-react'
+import { LayoutList, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router'
+import { NextLink } from '@/components/next-link'
 import { Button } from '@/components/ui/button'
 import { fromToday } from '@/features/book/api'
 import type { Summary } from '@/lib/summary'
@@ -10,7 +11,7 @@ export function PracticeOffer({ summary, isOnField = true }: { summary: Summary;
   const offers = usePracticeOffers(summary)
   const passed = usePassedOffers()
 
-  if (!offers) return <div className="mt-7 min-h-48" />
+  if (!offers) return <div className={cn('min-h-36', isOnField && 'mt-7 min-h-48')} />
   const offer = firstNotPassed(offers, passed)
   if (!offer) return null
 
@@ -19,15 +20,9 @@ export function PracticeOffer({ summary, isOnField = true }: { summary: Summary;
   }
 
   return (
-    <div className={cn('mt-7', isOnField && 'border-t border-foreground/20 pt-5')}>
+    <div className={cn(isOnField && 'mt-7 border-t border-foreground/20 pt-5')}>
       <h2 className="font-bold">還有時間的話</h2>
-      <Link to={offer.to} state={fromToday} className={cn('mt-2 flex min-h-16 items-center gap-3 px-4 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50', isOnField ? 'bg-background' : 'bg-field')}>
-        <span className="flex-1">
-          <span className="block text-xl font-bold">{offer.action}</span>
-          <span className="block text-base">{offer.lead}</span>
-        </span>
-        <ChevronRight aria-hidden className="size-5 shrink-0" />
-      </Link>
+      <NextLink to={offer.to} state={fromToday} action={offer.action} lead={offer.lead} isOnField={isOnField} className="mt-2" />
       {offers.length > 1 && (
         <div className="mt-2 -ml-3 flex flex-wrap">
           <Button variant="ghost" className="h-12 text-base" onClick={() => pass(offer.name)}>

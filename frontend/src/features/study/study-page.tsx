@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, CloudOff, History, ListChecks, Moon, RotateCcw, Sparkles, TrendingUp } from 'lucide-react'
+import { BookOpen, CalendarDays, CloudOff, History, ListChecks, Moon, RotateCcw, Sparkles, Sunrise, TrendingUp } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
-import { AutoPlayToggle } from '@/components/auto-play-toggle'
 import { ExtraWordsButton } from '@/components/extra-words-button'
+import { FinishHero } from '@/components/finish-hero'
 import { IconLine } from '@/components/icon-line'
 import { ReviewStyleSelect } from '@/components/review-style-select'
 import { RowLink } from '@/components/row-link'
 import { Button } from '@/components/ui/button'
 import { preloadAudio } from '@/lib/audio-cache'
-import { hasChosenAutoPlay, isAutoPlayOn } from '@/lib/auto-play'
+import { isAutoPlayOn } from '@/lib/auto-play'
 import { saveLater, useOutbox, waitingText } from '@/lib/outbox'
 import { api } from '@/lib/api'
 import { recordStep } from '@/lib/pace'
@@ -19,13 +19,12 @@ import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useReturnAfterLongAway } from '@/lib/use-return'
 import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { cn } from '@/lib/utils'
-import { canLearnMore, describeBacklog, describeFirstWeek, describeJourney, describeLaterReviews, describeMissed, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, looksBackToday, overcomeWords, useSummary, wordsLeft } from '@/lib/summary'
+import { canLearnMore, describeBacklog, describeFirstWeek, describeJourney, describeLaterReviews, describeMissed, describeRecalledAgain, describeTomorrow, describeWeek, hasFinishedBook, inRound, looksBackToday, overcomeWords, useSummary, wordsLeft } from '@/lib/summary'
 import { FinishedLink, footerButton, roundFooter } from '@/features/learned/question-stage'
 import { EpisodeAhead, PagesInBook } from '@/features/today/assignment'
 import { PracticeOffer } from '@/features/today/practice-offer'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
-import { FinishedHero } from './finished-hero'
 import { FinishedSections } from './finished-sections'
 import { forgetOpenCard, keepSession, keepSteps, keptSession, keptSteps, loadSession, wasCardOpen } from './kept-session'
 import { RoundFrame } from './round-frame'
@@ -58,6 +57,7 @@ import { useKeptTomorrow } from './use-kept-tomorrow'
 const preloadedCards = 4
 const daysBeforeVariety = 14
 const manyKnown = 3
+const mostFigures = 3
 
 const ratings: Choice[] = [
   { value: 'forgot', label: '忘了', shortcut: '1' },
@@ -238,15 +238,15 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           onRated={(rating) => rated(current, rating)}
         />
       ) : (
-        <Finished hasSound={opening.pending.some(({ word }) => word.audio)} learned={session.learned} recalled={session.recalled} known={session.known} hasPassedDayStart={(session.doneBefore ?? 0) > 0} onNextRound={onNextRound} />
+        <Finished learned={session.learned} recalled={session.recalled} known={session.known} hasPassedDayStart={(session.doneBefore ?? 0) > 0} onNextRound={onNextRound} />
       )}
     </main>
   )
 }
 
-type FinishedProps = { hasSound: boolean; learned: number; recalled: number; known: number; hasPassedDayStart: boolean; onNextRound: () => void }
+type FinishedProps = { learned: number; recalled: number; known: number; hasPassedDayStart: boolean; onNextRound: () => void }
 
-function Finished({ hasSound, learned, recalled, known, hasPassedDayStart, onNextRound }: FinishedProps) {
+function Finished({ learned, recalled, known, hasPassedDayStart, onNextRound }: FinishedProps) {
   const queryClient = useQueryClient()
   const heading = useTopOfScreen()
   const unlessDoubleTap = useDoubleTapGuard(null)
@@ -270,21 +270,21 @@ function Finished({ hasSound, learned, recalled, known, hasPassedDayStart, onNex
   const recalledAgain = upToDate && describeRecalledAgain(upToDate)
   const overcome = upToDate && overcomeWords(upToDate)
   const remaining = upToDate ? inRound(upToDate) : 0
-  const [canChooseAutoPlay] = useState(() => hasSound && !hasChosenAutoPlay())
   const [canChooseStyle] = useState(() => !hasChosenReviewStyle())
   const offersStyle = canChooseStyle && upToDate !== null && upToDate.activeDayCount >= daysBeforeVariety
-  const offersAutoPlay = canChooseAutoPlay && (isOffline || upToDate !== null) && !offersStyle
   const left = upToDate && learned > 0 ? wordsLeft(upToDate) : 0
   const finishedBook = learned + known > 0 && upToDate && hasFinishedBook(upToDate) ? upToDate : null
   const results = [learned > 0 && `學了 ${learned} 個新單字`, recalled > 0 && `想起 ${recalled} 個單字`, known > 0 && `${learned + recalled > 0 ? '另外' : '有'} ${known} 個早就會了`].filter(Boolean)
   const canRest = remaining === 0 || hasPassedDayStart || upToDate?.roundFinished === true
   const nextRound = upToDate?.roundFinished && upToDate.reviewsInRound > 0 ? `再複習 ${upToDate.reviewsInRound} 個` : '再做一輪'
   const figures = [
-    ...(finishedBook ? [{ count: finishedBook.wordCount, name: '全書單字', phrase: '個單字都學過了' }] : []),
-    { count: recalled, name: '想起來', phrase: '個單字想起來了' },
-    { count: learned, name: '新單字', phrase: '個新單字學過了' },
-    { count: known, name: '早就會', phrase: '個單字早就會了' },
-  ].filter(({ count }) => count > 0)
+    { count: finishedBook ? finishedBook.wordCount : 0, name: '全書單字' },
+    { count: recalled, name: '想起來' },
+    { count: learned, name: '新單字' },
+    { count: known, name: '早就會' },
+  ]
+    .filter(({ count }) => count > 0)
+    .slice(0, mostFigures)
   const praise = overcome ? (
     <IconLine Icon={Sparkles}>
       以前常忘的{' '}
@@ -296,7 +296,7 @@ function Finished({ hasSound, learned, recalled, known, hasPassedDayStart, onNex
   )
   return (
     <>
-      <FinishedHero
+      <FinishHero
         ref={heading}
         title={finishedBook ? '整本書學完了' : isOffline || !canRest ? '這一輪做完了' : '今天的份做完了'}
         figures={figures}
@@ -304,6 +304,17 @@ function Finished({ hasSound, learned, recalled, known, hasPassedDayStart, onNex
         fillsScreen={isOffline}
       />
       <div className={cn('space-y-3 px-5 pt-5 pb-7 text-lg empty:hidden sm:px-8', !isOffline && 'flex-1')}>
+        {isOffline && (
+          <RowLink to="/book" Icon={BookOpen} className="border-b-0">
+            讀短文或查單字
+          </RowLink>
+        )}
+        {canRest && upToDate && (
+          <div className="space-y-4 pb-3">
+            {remaining === 0 && !finishedBook && !hasPassedDayStart && <IconLine Icon={Sunrise}>{describeTomorrow(upToDate)}</IconLine>}
+            <PracticeOffer summary={upToDate} isOnField={false} />
+          </div>
+        )}
         {hasPassedDayStart && <IconLine Icon={Moon}>過了凌晨 4 點，算新的一天。{remaining > 0 && '新的一輪睡醒再做就好。'}</IconLine>}
         {finishedBook && (
           <p>
@@ -333,7 +344,6 @@ function Finished({ hasSound, learned, recalled, known, hasPassedDayStart, onNex
             )}
           </>
         )}
-        {canRest && upToDate && <PracticeOffer summary={upToDate} isOnField={false} />}
         {upToDate && ((canRest && remaining > 0) || finishedBook || canLearnMore(upToDate)) && (
           <div className="flex flex-wrap gap-3 pt-2">
             {canRest && remaining > 0 && (
@@ -349,7 +359,6 @@ function Finished({ hasSound, learned, recalled, known, hasPassedDayStart, onNex
             {canLearnMore(upToDate) && <ExtraWordsButton summary={upToDate} onAdded={onNextRound} />}
           </div>
         )}
-        {offersAutoPlay && <AutoPlayToggle />}
         {offersStyle && <ReviewStyleSelect />}
       </div>
       <footer className={cn(roundFooter, 'mt-auto flex flex-wrap gap-3')}>

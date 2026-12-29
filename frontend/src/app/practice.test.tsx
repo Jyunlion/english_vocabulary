@@ -120,7 +120,22 @@ test('practicing forgotten words repeats the unsure ones and leaves the reviews 
   await userEvent.click(await screen.findByRole('link', { name: '常忘記的這一輪做完了，其中還不熟的有 1 個' }))
   await userEvent.click(await screen.findByRole('button', { name: '明天複習這 1 個' }))
   expect(await screen.findByText('明天會先複習這幾個')).toBeInTheDocument()
-  expect(requests.at(-1)?.body).toEqual({ wordIds: [word.id] })
+  expect(requests.find(({ key }) => key === 'POST /api/reviews/tomorrow')?.body).toEqual({ wordIds: [word.id] })
+})
+
+test('a finished practice shows what was remembered and leads to another group', async () => {
+  const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [{ ...learned, times: 2 }], forgottenLately: [] } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, forgottenCount: 1 } }]
+  replies['GET /api/saved-words'] = [{ status: 200, body: { words: [{ id: 1, term: 'pen', meaning: '筆', sentence: '', focus: 'pen', isWaiting: true }] } }]
+  open('/practice/forgotten')
+  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByRole('heading', { name: '1 個都一次就記得了' })).toHaveFocus()
+  expect(screen.getByText('一次就記得').parentElement).toHaveTextContent('1一次就記得')
+  expect(await screen.findByRole('link', { name: /^練這 1 個/ })).toHaveAttribute('href', '/practice/saved')
+  expect(screen.queryByRole('link', { name: /常忘的/ })).not.toBeInTheDocument()
 })
 
 test('practicing from a sentence hides the word until the answer is shown', async () => {
