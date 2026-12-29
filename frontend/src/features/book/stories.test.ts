@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ReadingTitle } from './api'
-import { afterPassing, awaitedEpisode, missedPassage, nextFromWork, nextStory, rankedPassages, scoredExercisesIn, splitByKind, storiesLike, storiesNamed, storySharedBy, suggestedStories } from './stories'
+import { afterPassing, awaitedEpisode, missedPassage, nextFromWork, nextStory, rankedPassages, splitByKind, storiesLike, storiesNamed, storySharedBy, suggestedStories } from './stories'
 
 function story(id: number, page: number, finished = false): ReadingTitle {
   return { id, page, finished, title: `Story ${id}`, translation: '', extra: true, own: false }
@@ -103,13 +103,6 @@ test('after a letter or notice, another one comes before the other stories', () 
   const others = [story(2, 5), { ...story(3, 4), translation: '搬家（內部信）' }]
   expect(storiesLike(notice, others).map(({ id }) => id)).toEqual([3, 2])
   expect(storiesLike(story(4, 1), others).map(({ id }) => id)).toEqual([2, 3])
-})
-
-test('a story lists its exercises with how many were right the first time', () => {
-  const letter = { id: 4, title: 'Lift Repairs', translation: '電梯維修（公告）', page: 1, extra: true, own: false, finished: true, questionCount: 4, gapCount: 3 }
-  expect(scoredExercisesIn(letter)).toBe('閱讀測驗 4 題、段落填空 3 格')
-  expect(scoredExercisesIn({ ...letter, questionsRight: 0, gapsRight: null })).toBe('閱讀測驗 4 題（第一次對 0 題）、段落填空 3 格')
-  expect(scoredExercisesIn({ ...letter, questionsRight: 3, gapsRight: 2 })).toBe('閱讀測驗 4 題（第一次對 3 題）、段落填空 3 格（第一次對 2 格）')
 })
 
 test('sentences from own articles and letters come first, and unread episodes stay hidden', () => {

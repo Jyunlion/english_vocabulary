@@ -38,6 +38,15 @@ export function suggestedStories(readings: ReadingTitle[], { learnedThroughPage,
   return [...(episode && episode.page <= learnedThroughPage ? [episode] : []), ...stories.toSorted((a, b) => Number(comesFirst(b)) - Number(comesFirst(a)))]
 }
 
+const suggestedKey = 'suggested-story'
+
+export function storyToRead(readings: ReadingTitle[], summary: Parameters<typeof suggestedStories>[1]) {
+  const stories = suggestedStories(readings, summary)
+  const upcoming: ReadingTitle | undefined = nextStory(stories, passedStories())
+  if (!upcoming || isEpisode(upcoming)) return upcoming
+  return stories.find(({ id }) => id === kept<number>(suggestedKey)) ?? upcoming
+}
+
 const easyEnding = '（簡單）'
 export const serialTitle = '連載小說'
 const serialEnding = '（連載）'
@@ -124,11 +133,6 @@ export function splitByKind(stories: ReadingTitle[]) {
 
 export function exercisesIn({ questionCount = 0, gapCount = 0 }: Pick<ReadingTitle, 'questionCount' | 'gapCount'>) {
   return [questionCount > 0 && `閱讀測驗 ${questionCount} 題`, gapCount > 0 && `段落填空 ${gapCount} 格`].filter(Boolean).join('、')
-}
-
-export function scoredExercisesIn({ questionCount = 0, gapCount = 0, questionsRight = null, gapsRight = null }: ReadingTitle) {
-  const scored = (right: number | null, unit: string) => (right === null ? '' : `（第一次對 ${right} ${unit}）`)
-  return [questionCount > 0 && `閱讀測驗 ${questionCount} 題${scored(questionsRight, '題')}`, gapCount > 0 && `段落填空 ${gapCount} 格${scored(gapsRight, '格')}`].filter(Boolean).join('、')
 }
 
 const fewestShared = 2

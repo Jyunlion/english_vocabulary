@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Bookmark, Check, CircleHelp, CloudOff, Ellipsis, ExternalLink, Headphones, Layers, ListTodo, Pencil, Pointer, Square, TextCursorInput, TriangleAlert, Undo2, Volume2, type LucideIcon } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { RevealButton } from '@/components/reveal-button'
@@ -31,7 +31,7 @@ import { ForgottenWords } from './forgotten-words'
 import { AwaitedEpisode } from './awaited-episode'
 import { LikeButton } from './like-button'
 import { isPlausible, startReadingClock, type ReadingClock } from './reading-clock'
-import { describeReadingTime, readingFigures } from './reading-record'
+import { describeReadingTime, readingFigures, roundedWords } from './reading-record'
 import { episodeAfter, episodeBefore, episodeOf, episodesToday, hasRecap, isEpisode, rememberEpisode, nextStory, passedStories, storiesLike, suggestedStories } from './stories'
 import { savedIn, useSavedWords, waitingWords } from './saved-words'
 import { LookupText } from './lookup-text'
@@ -42,6 +42,7 @@ const origins: Record<string, { to: string; label: string } | undefined> = {
   [fromLearned.from]: { to: '/learned', label: '練習' },
   [fromStudy.from]: { to: '/study', label: '回去學習' },
 }
+const toolClass = 'flex min-h-16 flex-col items-center justify-center gap-1 px-2 py-2 text-center text-sm leading-tight font-medium outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50'
 const topMargin = 80
 const scrollSettledMs = 200
 const maxTranslatedLength = 4000
@@ -89,6 +90,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
   const focusedParagraph = focus ? paragraphs.findIndex((paragraph) => paragraph.focus?.includes(focus)) : -1
   const openedAt = resumes && place < paragraphs.length ? place : focusedParagraph
   const texts = paragraphs.map(({ text }) => text)
+  const words = roundedWords(reading)
 
   useEffect(() => {
     if (openedAt > 0) body.current?.children[openedAt].scrollIntoView({ block: 'start' })
@@ -135,54 +137,54 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
 
   return (
     <article className={cn((lookup || plain) && 'pb-[55dvh]')}>
-      <h1 lang="en" className="text-3xl font-bold text-balance wrap-anywhere">
-        {title}
-      </h1>
-      {translation && <p className="mt-2 text-lg">{translation}</p>}
-      {isLaterEpisode(reading) && <PreviousEpisode episode={reading} />}
-      {!own && !extra && <p className="mt-2 text-muted-foreground">書本第 {page} 頁</p>}
-      {isFirstRead && glosses !== noGlosses && (
-        <IconLine Icon={Pointer} className="mt-3">
-          點一個字，看它的意思
-        </IconLine>
-      )}
-      {learnedCount > 0 && <WordLegend learned={learnedCount} notLearned={notLearned.size} />}
-      <ForgottenWords readingId={id} title="這兩週忘過的：" onLookup={(headword) => lookUp(headword)} className="mt-4" />
-      {slips.length > 0 && <IconLine Icon={TriangleAlert} className="mt-3 text-lg">有 {slips.length} 處介系詞可能接錯</IconLine>}
-      {canReadAloud && (
-        <Button
-          variant="outline"
-          className="mt-5 mr-3 h-12 align-top text-base"
-          onClick={() => (readingAloud === null ? read(texts, skipsRecap ? 1 : 0, texts.length - 1) : stop())}
-        >
-          {readingAloud === null ? <Volume2 className="size-5" /> : <Square className="size-5" fill="currentColor" />}
-          {readingAloud === null ? '邊看邊聽' : '停止'}
-        </Button>
-      )}
-      {canReadAloud && reading.questions && reading.questions.length > 0 && (
-        <Button asChild variant="outline" className="mt-5 mr-3 h-12 align-top text-base">
-          <Link to={`${readingPath(id)}/listening`}>
+      <header className="-mx-5 bg-field px-5 pt-6 sm:mx-0 sm:px-8 sm:pt-8">
+        <h1 lang="en" className="text-[clamp(2rem,10vw,3rem)] leading-[1.1] font-bold text-balance wrap-anywhere">
+          {title}
+        </h1>
+        {translation && <p className="mt-3 text-lg">{translation}</p>}
+        <div className="flex flex-wrap items-center gap-x-5 text-muted-foreground tabular-nums">
+          {words > 0 && <p className="mt-1">約 {words} 字</p>}
+          {!own && !extra && <p className="mt-1">書本第 {page} 頁</p>}
+          {isLaterEpisode(reading) && <PreviousEpisode episode={reading} />}
+        </div>
+        {learnedCount > 0 && <WordLegend learned={learnedCount} notLearned={notLearned.size} />}
+        <ForgottenWords readingId={id} title="這兩週忘過的：" onLookup={(headword) => lookUp(headword)} className="mt-4" />
+        {slips.length > 0 && <IconLine Icon={TriangleAlert} className="mt-3">有 {slips.length} 處介系詞可能接錯</IconLine>}
+        {place > 0 && place < paragraphs.length && !resumes && (
+          <Button
+            className="mt-5 h-auto min-h-12 max-w-full px-5 py-2 text-base whitespace-normal"
+            onClick={() => body.current?.children[place].scrollIntoView({ block: 'start' })}
+          >
+            從上次讀到的地方繼續
+          </Button>
+        )}
+        <div className="mt-5 grid auto-cols-fr grid-flow-col divide-x divide-foreground/15 border-t border-foreground/15 empty:border-0">
+          {canReadAloud && (
+            <button type="button" className={toolClass} onClick={() => (readingAloud === null ? read(texts, skipsRecap ? 1 : 0, texts.length - 1) : stop())}>
+              {readingAloud === null ? <Volume2 aria-hidden className="size-5" /> : <Square aria-hidden className="size-5" fill="currentColor" />}
+              {readingAloud === null ? '邊看邊聽' : '停止'}
+            </button>
+          )}
+          {canReadAloud && reading.questions && reading.questions.length > 0 && (
+            <Link to={`${readingPath(id)}/listening`} className={toolClass}>
               <Headphones aria-hidden className="size-5" />
               只用聽的
             </Link>
-        </Button>
+          )}
+          {!finished && <GapsLink reading={reading} isTool />}
+        </div>
+      </header>
+      {isFirstRead && glosses !== noGlosses && (
+        <IconLine Icon={Pointer} className="mt-5">
+          點一個字，看它的意思
+        </IconLine>
       )}
-      {!reading.finished && <GapsLink reading={reading} className="mt-5 mr-3 align-top" />}
       {failed && (
         <p role="alert" className="mt-3 text-destructive">
           這台裝置現在念不出英文。可以到系統設定確認有沒有英文語音。
         </p>
       )}
-      {place > 0 && place < paragraphs.length && !resumes && (
-        <Button
-          variant="outline"
-          className="mt-5 h-12 align-top text-base"
-          onClick={() => body.current?.children[place].scrollIntoView({ block: 'start' })}
-        >
-          從上次讀到的地方繼續
-        </Button>
-      )}
-      <div ref={body}>
+      <div ref={body} className="max-w-[36rem] pt-3">
         {paragraphs.map((paragraph, index) => (
           <ReadingParagraph
             key={index}
@@ -235,7 +237,7 @@ function WordLegend({ learned, notLearned }: { learned: number; notLearned: numb
   return (
     <>
     <p className="sr-only">這篇有 {learned} 個你學過的單字{notLearned > 0 && `，${notLearned} 個還沒學`}</p>
-    <p aria-hidden className="mt-3 flex flex-wrap gap-x-6">
+    <p aria-hidden className="mt-2 flex flex-wrap gap-x-6">
       <span>
         <span className="font-bold underline decoration-2 underline-offset-4">學過</span> {learned} 個
       </span>
@@ -288,54 +290,61 @@ function FinishReading({ reading, onLookup, secondsSpent, onFinished }: FinishRe
 
   if (reading.finished) {
     return (
-      <div className="mt-10 border-t pt-6">
-        <div className="flex min-h-11 items-center justify-between gap-3">
-          <p role="status" className="flex items-center gap-3 text-xl font-bold">
-            <span aria-hidden className="grid size-8 place-items-center rounded-full bg-foreground text-background">
-              <Check className="size-5" strokeWidth={3} />
-            </span>
-            讀過了
-          </p>
-          {canUndo && (
-            <Button variant="ghost" className="-mr-3 h-11 text-base" onClick={unlessDoubleTap(undo)}>
-              <Undo2 aria-hidden />
-              復原
-            </Button>
+      <div className="mt-10">
+        <section aria-label="讀完了" className="-mx-5 bg-field px-5 py-6 sm:mx-0 sm:px-8">
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <p role="status" className="flex items-center gap-3 text-2xl font-bold">
+              <span aria-hidden className="grid size-9 place-items-center rounded-full bg-foreground text-background">
+                <Check className="size-6" strokeWidth={3} />
+              </span>
+              讀過了
+            </p>
+            {canUndo && (
+              <Button variant="ghost" className="-mr-3 h-11 text-base hover:bg-foreground/5" onClick={unlessDoubleTap(undo)}>
+                <Undo2 aria-hidden />
+                復原
+              </Button>
+            )}
+          </div>
+          <ReadingTime reading={reading} />
+          {stuck && (
+            <IconLine Icon={CloudOff} className="mt-3">
+              現在連不上網站，紀錄先存在這台裝置，連上後會自動儲存。
+            </IconLine>
           )}
-        </div>
-        <ReadingTime reading={reading} />
-        {stuck && (
-          <IconLine Icon={CloudOff} className="mt-2">
-            現在連不上網站，紀錄先存在這台裝置，連上後會自動儲存。
-          </IconLine>
-        )}
-        <ForgottenWords readingId={reading.id} title="再看一眼這兩週忘過的：" onLookup={onLookup} withMeanings className="mt-4" />
-        {isEpisode(reading) && <NextStory after={reading} />}
-        <div className="mt-6 border-t empty:hidden">
+          <ForgottenWords readingId={reading.id} title="再看一眼這兩週忘過的：" onLookup={onLookup} withMeanings className="mt-4" />
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Button asChild variant={state?.from === fromStudy.from ? 'outline' : 'default'} className="h-14 min-w-40 flex-1 text-lg sm:flex-none">
+              <Link to="/">回今天</Link>
+            </Button>
+            <LikeButton reading={reading} />
+          </div>
+        </section>
+        <NextStory after={reading} />
+        <PracticeTiles>
           <WordPracticeLink reading={reading} />
-          <QuestionsLink reading={reading} isRow />
-          <GapsLink reading={reading} isRow />
-          <ClozeLink reading={reading} isRow />
-        </div>
-        {!isEpisode(reading) && <NextStory after={reading} />}
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <Button asChild variant={state?.from === fromStudy.from ? 'outline' : 'default'} className="h-14 min-w-40 flex-1 text-lg sm:flex-none">
-            <Link to="/">回今天</Link>
-          </Button>
-          <LikeButton reading={reading} />
-        </div>
+          <QuestionsLink reading={reading} />
+          <GapsLink reading={reading} />
+          <ClozeLink reading={reading} />
+        </PracticeTiles>
       </div>
     )
   }
   return (
-    <div className="mt-10 flex flex-wrap items-center gap-3 border-t pt-6">
+    <div className="mt-10">
       <Button className="h-14 w-full text-lg sm:w-56" onClick={finish}>
         讀完了
       </Button>
-      <QuestionsLink reading={reading} />
-      <ClozeLink reading={reading} />
+      <PracticeTiles>
+        <QuestionsLink reading={reading} />
+        <ClozeLink reading={reading} />
+      </PracticeTiles>
     </div>
   )
+}
+
+function PracticeTiles({ children }: { children: ReactNode }) {
+  return <div className="mt-6 grid grid-cols-2 pr-px pb-px empty:hidden">{children}</div>
 }
 
 function ReadingTime({ reading }: { reading: Reading }) {
@@ -360,24 +369,20 @@ function WayBack({ isPartWay }: { isPartWay: boolean }) {
   )
 }
 
-type ExerciseProps = { reading: Reading; isRow?: boolean }
+type ExerciseProps = { reading: Reading; isTool?: boolean }
 
-type ExerciseLinkProps = { to: string; state?: unknown; Icon: LucideIcon; isRow?: boolean; className?: string; children: string }
+type ExerciseLinkProps = { to: string; state?: unknown; Icon: LucideIcon; isTool?: boolean; children: string }
 
-function ExerciseLink({ to, state, Icon, isRow = false, className, children }: ExerciseLinkProps) {
-  if (isRow) {
-    return (
-      <RowLink to={to} state={state} Icon={Icon}>
-        {children}
-      </RowLink>
-    )
-  }
+function ExerciseLink({ to, state, Icon, isTool = false, children }: ExerciseLinkProps) {
   return (
-    <Button asChild variant="outline" className={cn('h-auto min-h-12 max-w-full py-2 text-base whitespace-normal', className)}>
-      <Link to={to} state={state}>
-        {children}
-      </Link>
-    </Button>
+    <Link
+      to={to}
+      state={state}
+      className={isTool ? toolClass : '-mr-px -mb-px flex min-h-18 flex-col justify-between gap-2 border px-3 py-2.5 leading-snug outline-none last:odd:col-span-2 hover:z-10 hover:border-foreground focus-visible:z-20 focus-visible:ring-[3px] focus-visible:ring-ring/50'}
+    >
+      <Icon aria-hidden className="size-5" />
+      {children}
+    </Link>
   )
 }
 
@@ -388,38 +393,38 @@ function WordPracticeLink({ reading }: { reading: Reading }) {
   const hasWords = hasBookWords(reading) || waitingWords(savedIn(reading, saved)).length > 0
   if (!hasWords) return null
   return (
-    <ExerciseLink to={`${practice}/practice`} Icon={Layers} isRow>
+    <ExerciseLink to={`${practice}/practice`} Icon={Layers}>
       {left > 0 ? `接著練習，還剩 ${left} 個` : '練習這篇的單字'}
     </ExerciseLink>
   )
 }
 
-function QuestionsLink({ reading: { id, questions = [] }, isRow }: ExerciseProps) {
+function QuestionsLink({ reading: { id, questions = [] } }: ExerciseProps) {
   if (questions.length === 0) return null
   const answered = keptAttempt(id, questions.length)?.answers.length ?? 0
   const left = questions.length - answered
   const label = answered === 0 ? `做 ${left} 題閱讀測驗` : left > 0 ? `接著做閱讀測驗，還剩 ${left} 題` : '看閱讀測驗的結果'
   return (
-    <ExerciseLink to={`${readingPath(id)}/questions`} state={fromReading} Icon={CircleHelp} isRow={isRow}>
+    <ExerciseLink to={`${readingPath(id)}/questions`} state={fromReading} Icon={CircleHelp}>
       {label}
     </ExerciseLink>
   )
 }
 
-function GapsLink({ reading: { id, finished, gaps = [] }, isRow, className }: ExerciseProps & { className?: string }) {
+function GapsLink({ reading: { id, finished, gaps = [] }, isTool }: ExerciseProps) {
   if (gaps.length === 0) return null
   const attempt = keptGaps(id, gaps)
   const left = attempt ? emptyPlaces(attempt.answers).length : gaps.length
   const started = left > 0 ? `接著做段落填空，還剩 ${left} 格` : '接著做段落填空'
   const label = attempt?.checked ? '看段落填空的結果' : left < gaps.length ? started : finished ? '做段落填空' : '先不看，做段落填空'
   return (
-    <ExerciseLink to={`${readingPath(id)}/gaps`} Icon={TextCursorInput} isRow={isRow} className={className}>
+    <ExerciseLink to={`${readingPath(id)}/gaps`} Icon={TextCursorInput} isTool={isTool}>
       {label}
     </ExerciseLink>
   )
 }
 
-function ClozeLink({ reading: { id, own, paragraphs }, isRow }: ExerciseProps) {
+function ClozeLink({ reading: { id, own, paragraphs } }: ExerciseProps) {
   const { data: words } = useReadingWords(String(id))
   const isPossible = useMemo(() => words !== undefined && drawCloze(paragraphs, words, [], fewestBlanksIn({ own })) !== null, [own, paragraphs, words])
   if (!isPossible) return null
@@ -428,7 +433,7 @@ function ClozeLink({ reading: { id, own, paragraphs }, isRow }: ExerciseProps) {
   const hasStarted = attempt !== null && left < attempt.blanks.length
   const label = attempt?.checked ? '看文意選填的結果' : hasStarted ? (left > 0 ? `接著做文意選填，還剩 ${left} 格` : '接著做文意選填') : '做文意選填'
   return (
-    <ExerciseLink to={`${readingPath(id)}/cloze`} Icon={ListTodo} isRow={isRow}>
+    <ExerciseLink to={`${readingPath(id)}/cloze`} Icon={ListTodo}>
       {label}
     </ExerciseLink>
   )
@@ -439,7 +444,7 @@ function PreviousEpisode({ episode }: { episode: ReadingTitle }) {
   const before = episodeBefore(readings, episode)
   if (!before) return null
   return (
-    <p className="mt-2">
+    <p>
       <Link to={`/readings/${before.id}`} className="inline-flex min-h-11 items-center underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
         再看第 {episodeOf(before)} 集
       </Link>
@@ -456,9 +461,9 @@ function NextStory({ after }: { after: Reading }) {
   const next = following?.finished ? following : nextStory(storiesLike(after, suggestedStories(readings, summary)), passedStories())
   return (
     <>
-      {isAfterEpisode && <AwaitedEpisode readings={readings} learnedThroughPage={summary.learnedThroughPage} className="mt-6 text-lg" />}
+      {isAfterEpisode && <AwaitedEpisode readings={readings} learnedThroughPage={summary.learnedThroughPage} className="mt-5" />}
       {next && (
-        <div className="mt-6 border-t">
+        <div>
           <RowLink to={`/readings/${next.id}`} note={next.translation}>
             <span className="block text-muted-foreground">{isAfterEpisode && isEpisode(next) ? '下一集' : '再讀一篇'}</span>
             <span lang="en" className="text-lg font-bold">
@@ -509,8 +514,8 @@ function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, gloss
     )
   }
   return (
-    <section className="reveals scroll-mt-4 pt-8" data-revealed={isReadAloud || isKeeping}>
-      <p lang="en" className="text-lg leading-loose wrap-anywhere">
+    <section className="reveals scroll-mt-4 pt-4" data-revealed={isReadAloud || isKeeping}>
+      <p lang="en" className="text-lg leading-[1.85] wrap-anywhere">
         <LookupText paragraph={paragraph} glosses={glosses} notLearned={notLearned} onLookup={onLookup} onPlainLookup={onPlainLookup} />
       </p>
       {slips.map((slip) => (
@@ -519,12 +524,12 @@ function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, gloss
       {translated && <p className="mt-2 leading-relaxed">{paragraph.translation}</p>}
       <div className="-ml-3 flex flex-wrap items-center text-muted-foreground">
         {paragraph.translation && (
-          <RevealButton isOpen={translated} className="ml-0" onClick={() => setTranslated(!translated)}>
+          <RevealButton isOpen={translated} className="ml-0 text-sm" onClick={() => setTranslated(!translated)}>
             {translated ? '收起翻譯' : '看翻譯'}
           </RevealButton>
         )}
         {own && paragraph.text.length <= maxTranslatedLength && (
-          <Button asChild variant="ghost" className="h-11 text-base">
+          <Button asChild variant="ghost" className="h-11 text-sm">
             <a href={translateURL(paragraph.text)} target="_blank" rel="noreferrer">
               用 Google 翻譯
               <ExternalLink aria-hidden className="size-4" />
@@ -536,11 +541,11 @@ function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, gloss
           <div className="revealed flex">
           {canReadAloud && (
             <Button variant="ghost" size="icon" className="size-11 rounded-full" aria-label={isReadAloud ? '停止' : '聽這段'} title={isReadAloud ? '停止' : '聽這段'} onClick={onReadAloud}>
-              {isReadAloud ? <Square className="size-5" fill="currentColor" /> : <Volume2 className="size-5" />}
+              {isReadAloud ? <Square className="size-4.5" fill="currentColor" /> : <Volume2 className="size-4.5" />}
             </Button>
           )}
           <Button variant={isKeeping ? 'secondary' : 'ghost'} size="icon" className="size-11 rounded-full" aria-label="留下句子" title="留下句子" aria-expanded={isKeeping} onClick={() => setIsKeeping(!isKeeping)}>
-            <Bookmark className="size-5" fill={hasKept ? 'currentColor' : 'none'} />
+            <Bookmark className="size-4.5" fill={hasKept ? 'currentColor' : 'none'} />
           </Button>
           </div>
         </div>

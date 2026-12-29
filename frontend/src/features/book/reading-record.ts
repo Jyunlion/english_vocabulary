@@ -26,8 +26,13 @@ function about(count: number) {
   return Math.round(count / roundedTo) * roundedTo
 }
 
-function lengthOf({ wordCount = 0 }: Pick<ReadingTitle, 'wordCount'>) {
-  return wordCount > 0 ? `約 ${Math.max(roundedTo, about(wordCount))} 字` : ''
+export function roundedWords({ wordCount = 0 }: Pick<ReadingTitle, 'wordCount'>) {
+  return wordCount > 0 ? Math.max(roundedTo, about(wordCount)) : 0
+}
+
+function lengthOf(reading: Pick<ReadingTitle, 'wordCount'>) {
+  const words = roundedWords(reading)
+  return words > 0 ? `約 ${words} 字` : ''
 }
 
 export function detailsOf(reading: ReadingTitle, exercises: string) {
