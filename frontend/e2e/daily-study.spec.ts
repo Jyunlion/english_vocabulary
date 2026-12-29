@@ -18,12 +18,16 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await page.getByLabel('密碼').fill(process.env.OWNER_PASSWORD ?? '')
   await page.getByRole('button', { name: '登入' }).click()
-  await page.waitForTimeout(doubleTapMs)
 })
 
 async function press(page: Page, name: string | RegExp, role: 'button' | 'link' = 'button') {
   await page.waitForTimeout(doubleTapMs)
   await page.getByRole(role, { name }).click()
+}
+
+async function openPlace(page: Page, name: '今天' | '全書' | '練習' | '紀錄') {
+  await page.waitForTimeout(doubleTapMs)
+  await page.getByRole('navigation', { name: '主要' }).getByRole('link', { name }).click()
 }
 
 async function learn(page: Page, count: number) {
@@ -140,7 +144,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expectAccessible(page)
   await page.getByRole('checkbox').first().uncheck()
   await expect(page.getByRole('status')).toBeEmpty()
-  await page.getByRole('link', { name: '今天' }).click()
+  await openPlace(page, '今天')
   await expect(page.getByRole('heading', { name: '學 5 個新單字' })).toBeVisible()
 
   await expectStartWithoutScrolling(page)
@@ -166,7 +170,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
     await expect(page.getByRole('link', { name: '讀第 1 集' })).toBeInViewport({ ratio: 1 })
     await expect(page.getByRole('progressbar', { name: '全書進度' })).toBeInViewport({ ratio: 1 })
   })
-  await page.getByRole('link', { name: '全書' }).click()
+  await openPlace(page, '全書')
   await expectMapHoldsItsPlace(page)
   await expectAccessible(page)
   await onWideScreen(page, () => expectAffixStaysBesideWords(page))
@@ -206,8 +210,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expectAccessible(page)
   await press(page, '回到短文', 'link')
   await context.setOffline(false)
-  await page.waitForTimeout(doubleTapMs)
-  await page.getByRole('link', { name: '今天', exact: true }).first().click()
+  await openPlace(page, '今天')
   await expect(page.getByRole('heading', { name: '今天的份做完了' })).toBeVisible()
 
   await page.getByRole('link', { name: '讀第 1 集' }).click()
@@ -239,11 +242,10 @@ test('derivatives picked without a connection are remembered afterwards', async 
   await page.getByRole('link', { name: '回到今天' }).click()
   await expect(page.getByRole('heading', { name: '全書進度' })).toBeVisible({ timeout: 40_000 })
   await expect(page.getByRole('link', { name: /練這/ })).toBeHidden()
-  await page.waitForTimeout(doubleTapMs)
-  await page.getByRole('link', { name: '練習', exact: true }).click()
+  await openPlace(page, '練習')
   await expect(page.getByRole('heading', { name: '練習', exact: true })).toBeVisible()
   await expectAccessible(page)
-  await page.getByRole('link', { name: '紀錄', exact: true }).click()
+  await openPlace(page, '紀錄')
   await onWideScreen(page, () => expect(page.getByText('28', { exact: true })).toBeInViewport({ ratio: 1 }))
   await page.getByText('各種練習的成績').click()
   await expect(page.getByText(new RegExp(`^記得的衍生字、同義字${derivatives.length} / `))).toBeVisible({ timeout: 40_000 })
@@ -281,7 +283,7 @@ async function expectLookupBesideText(page: Page, headword: string) {
 }
 
 test('an own article marks words from the book and can be deleted', async ({ page }) => {
-  await page.getByRole('link', { name: '全書' }).click()
+  await openPlace(page, '全書')
   await page.getByRole('link', { name: '貼上自己找的英文文章' }).click()
   await page.getByLabel('標題').fill('My Notes')
   const filler = 'It was a quiet day and nobody came. '.repeat(15)
@@ -355,7 +357,7 @@ test('a round goes on without a connection and is saved afterwards', async ({ pa
   await context.setOffline(false)
   await expect(page.getByRole('heading', { name: '整本書學完了' })).toBeVisible({ timeout: 40_000 })
 
-  await page.getByRole('link', { name: '全書' }).click()
+  await openPlace(page, '全書')
   await page.getByRole('searchbox', { name: '搜尋單字' }).fill('samplef')
   await page.getByText('早就會', { exact: true }).click()
   await page.getByRole('button', { name: '其實不會，明天考我' }).click()
