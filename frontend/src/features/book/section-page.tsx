@@ -37,32 +37,38 @@ function Section({ section }: { section: SectionDetail }) {
   const listed = affixes.data?.find(({ affix }) => affix === section.affix)
   return (
     <Steady until={loading}>
-      <header className="-mx-5 bg-field px-5 pt-3 pb-5 sm:mx-0">
-        <h1 lang="en" className={cn('text-[clamp(2.5rem,15vw,4rem)] leading-tight font-bold break-words', affixColor(section.part))}>
-          {section.affix}
-        </h1>
-        {listed?.translation && <p className="text-2xl font-bold">{listed.translation}</p>}
-        <p lang="en" className={listed?.translation ? 'mt-1 text-lg' : 'text-2xl font-bold'}>
-          {section.meaning}
-          {section.variants.length > 0 && <span className="ml-3 text-lg font-normal text-muted-foreground">{section.variants.join(', ')}</span>}
-        </p>
-        {listed && <AffixSample sample={listed.sample} className="mt-4 border-t border-muted-foreground/40 px-0 pt-4 pb-0" />}
-      </header>
-      <SectionPractice section={section} />
-      <ul className="mt-6 border-t">
-        {section.words.map((word) => (
-          <li key={word.id} className="border-b">
-            <WordItem word={word} player={player} />
-          </li>
-        ))}
-      </ul>
-      <SharedStory words={learnedWords(section)} label="一篇用到這組" origin={{ from: `/book/${section.id}` }} className="mt-8 mb-0" />
-      <OtherSections section={section} />
-      {player.failure && (
-        <p role="alert" className="sticky bottom-(--bottom-nav,0px) bg-background py-4 text-destructive">
-          {player.failure}
-        </p>
-      )}
+      <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-x-10 xl:grid-cols-[22rem_minmax(0,1fr)] xl:gap-x-14">
+        <div className="lg:sticky lg:top-8">
+          <header className="-mx-5 bg-field px-5 pt-3 pb-5 sm:mx-0">
+            <h1 lang="en" className={cn('text-[clamp(2.5rem,15vw,4rem)] lg:text-[3.5rem] leading-tight font-bold break-words', affixColor(section.part))}>
+              {section.affix}
+            </h1>
+            {listed?.translation && <p className="text-2xl font-bold">{listed.translation}</p>}
+            <p lang="en" className={listed?.translation ? 'mt-1 text-lg' : 'text-2xl font-bold'}>
+              {section.meaning}
+              {section.variants.length > 0 && <span className="ml-3 text-lg font-normal text-muted-foreground">{section.variants.join(', ')}</span>}
+            </p>
+            {listed && <AffixSample sample={listed.sample} className="mt-4 border-t border-muted-foreground/40 px-0 pt-4 pb-0" />}
+          </header>
+          <SectionPractice section={section} />
+        </div>
+        <div>
+          <ul className="mt-6 border-t lg:mt-0">
+            {section.words.map((word) => (
+              <li key={word.id} className="border-b">
+                <WordItem word={word} player={player} />
+              </li>
+            ))}
+          </ul>
+          <SharedStory words={learnedWords(section)} label="一篇用到這組" origin={{ from: `/book/${section.id}` }} className="mt-8 mb-0" />
+          <OtherSections section={section} />
+          {player.failure && (
+            <p role="alert" className="sticky bottom-(--bottom-nav,0px) bg-background py-4 text-destructive">
+              {player.failure}
+            </p>
+          )}
+        </div>
+      </div>
     </Steady>
   )
 }

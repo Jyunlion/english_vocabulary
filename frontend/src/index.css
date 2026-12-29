@@ -124,6 +124,20 @@
   }
 }
 
+@media (width >= 64rem) {
+  body:has(nav[aria-label='主要']) .lookup-column {
+    --column-start: 11rem;
+    max-width: 84rem;
+    padding-inline: var(--column-start) max(2rem, calc(min(100%, 84rem) - var(--column-start) - 39.5rem));
+  }
+}
+
+@media (width >= 80rem) {
+  body:has(nav[aria-label='主要']) .lookup-column {
+    --column-start: 12rem;
+  }
+}
+
 .word-part + .word-part {
   margin-left: 0.75rem;
   border-left-width: 2px;

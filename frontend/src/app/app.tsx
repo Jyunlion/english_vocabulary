@@ -120,18 +120,20 @@ function Gate() {
       <Route element={<Shell />}>
         <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />
         <Route path="/book" element={<BookPage />} />
-        <Route path="/book/known" element={<KnownWordsPage />} />
-        <Route path="/book/postponed" element={<PostponedWordsPage />} />
         <Route path="/book/:sectionId" element={<SectionPage />} />
         <Route path="/affixes" element={<AffixesPage />} />
-        <Route path="/guides/:guideId" element={<GuidePage />} />
-        <Route path="/sentences" element={<KeptSentencesPage />} />
-        <Route path="/articles/new" element={<NewArticlePage />} />
-        <Route path="/readings/:readingId/edit" element={<EditArticlePage />} />
-        <Route path="/readings/:readingId" element={<ReadingPage />} />
         <Route path="/learned" element={<LearnedPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
-        <Route path="/import" element={<ImportPage />} />
+        <Route element={<NarrowColumn />}>
+          <Route path="/book/known" element={<KnownWordsPage />} />
+          <Route path="/book/postponed" element={<PostponedWordsPage />} />
+          <Route path="/guides/:guideId" element={<GuidePage />} />
+          <Route path="/sentences" element={<KeptSentencesPage />} />
+          <Route path="/articles/new" element={<NewArticlePage />} />
+          <Route path="/readings/:readingId/edit" element={<EditArticlePage />} />
+          <Route path="/readings/:readingId" element={<ReadingPage />} />
+          <Route path="/import" element={<ImportPage />} />
+        </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
@@ -151,11 +153,19 @@ function useNewPageAtTop() {
 function Shell() {
   useNewPageAtTop()
   return (
-    <div className="mx-auto max-w-2xl px-5 pt-[env(safe-area-inset-top)] pb-[calc(var(--bottom-nav)+4rem)] [--bottom-nav:calc(4rem+env(safe-area-inset-bottom))] sm:[--bottom-nav:0rem]">
+    <div className="mx-auto max-w-2xl px-5 pt-[env(safe-area-inset-top)] pb-[calc(var(--bottom-nav)+4rem)] [--bottom-nav:calc(4rem+env(safe-area-inset-bottom))] sm:[--bottom-nav:0rem] lg:grid lg:max-w-[84rem] lg:grid-cols-[6.5rem_minmax(0,1fr)] lg:items-start lg:gap-x-10 lg:px-8 xl:gap-x-14">
       <MainNav />
-      <main className="pt-6 sm:pt-4">
+      <main className="pt-6 sm:pt-4 lg:pt-8">
         <Outlet />
       </main>
+    </div>
+  )
+}
+
+function NarrowColumn() {
+  return (
+    <div className="lg:max-w-[39.5rem]">
+      <Outlet />
     </div>
   )
 }

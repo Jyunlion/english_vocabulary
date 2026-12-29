@@ -43,20 +43,22 @@ export function CalendarPage() {
   const loading = [history, learned, readings]
   return (
     <>
-      <h1 className="mb-6 text-3xl font-bold">學習紀錄</h1>
+      <h1 className="mb-6 text-3xl font-bold lg:leading-12">學習紀錄</h1>
       <Steady until={loading}>
-        {learned.isSuccess && <RecallShare {...learned.data} />}
-        <QueryState query={history}>{(data) => (data.days.length === 0 ? <EmptyState to="/study" action="開始學">還沒有學習紀錄</EmptyState> : <Calendar {...data} readings={readings.data ?? []} />)}</QueryState>
-        {learned.isSuccess && (
-          <>
-            <div className="mt-6 border-t empty:hidden">
-              <ReadingTotal readings={readings.data ?? []} />
-              <LastExam />
-              <Standings />
-            </div>
-            <LastSevenDays learned={learned.data} />
-          </>
-        )}
+        <div className={cn(history.data?.days.length !== 0 && 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 xl:gap-x-14')}>
+          {learned.isSuccess && <RecallShare {...learned.data} />}
+          <QueryState query={history}>{(data) => (data.days.length === 0 ? <EmptyState to="/study" action="開始學">還沒有學習紀錄</EmptyState> : <Calendar {...data} readings={readings.data ?? []} />)}</QueryState>
+          {learned.isSuccess && (
+            <>
+              <div className="mt-6 border-t empty:hidden lg:mt-4">
+                <ReadingTotal readings={readings.data ?? []} />
+                <LastExam />
+                <Standings />
+              </div>
+              <LastSevenDays learned={learned.data} />
+            </>
+          )}
+        </div>
       </Steady>
     </>
   )
@@ -161,7 +163,7 @@ function LastSevenDays({ learned }: { learned: Learned }) {
   if (sectionsLately.length + forgottenLately.length === 0) return null
   const left = practiceLeft('week')
   return (
-    <section className="mt-8">
+    <section className="mt-8 lg:mt-4">
       <h2 className="text-xl font-bold">最近 7 天</h2>
       {sectionsLately.length > 0 && (
         <>

@@ -10,6 +10,7 @@ import { canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews
 import { useReadings } from '@/features/book/api'
 import { AwaitedEpisode } from '@/features/book/awaited-episode'
 import { pageLink } from '@/features/book/place'
+import { cn } from '@/lib/utils'
 import { heroClass } from './hero-class'
 import { PracticeOffer } from './practice-offer'
 import { RoundHero } from './round-hero'
@@ -22,7 +23,7 @@ export function Assignment({ summary }: { summary: Summary }) {
   const dayStart = describeDayStart(summary.days.at(-2)?.active === true)
   if (total === 0) {
     return (
-      <FinishedRound title={started ? '今天的份做完了' : '今天沒有要學的'} pages={summary.pagesToday}>
+      <FinishedRound title={started ? '今天的份做完了' : '今天沒有要學的'} pages={summary.pagesToday} aside={<PracticeOffer summary={summary} />}>
         <p>
           {describeTomorrow(summary)}
           {summary.dueTomorrow > 0 && describeLaterReviews(summary)}
@@ -34,13 +35,12 @@ export function Assignment({ summary }: { summary: Summary }) {
             <ExtraWordsButton summary={summary} onAdded={() => void navigate('/study')} />
           </div>
         )}
-        <PracticeOffer summary={summary} />
       </FinishedRound>
     )
   }
   if (summary.roundFinished) {
     return (
-      <FinishedRound title="今天的份做完了" pages={summary.pagesToday}>
+      <FinishedRound title="今天的份做完了" pages={summary.pagesToday} aside={<PracticeOffer summary={summary} />}>
         <p>{describeBacklog(summary)}</p>
         <EpisodeAhead summary={summary} />
         {dayStart && <p>{dayStart}</p>}
@@ -48,7 +48,6 @@ export function Assignment({ summary }: { summary: Summary }) {
           <ToStudy>再複習 {summary.reviewsInRound} 個</ToStudy>
           {canLearnMore(summary) && <ExtraWordsButton summary={summary} onAdded={() => void navigate('/study')} />}
         </div>
-        <PracticeOffer summary={summary} />
       </FinishedRound>
     )
   }
@@ -96,14 +95,17 @@ export function EpisodeAhead({ summary: { learnedThroughPage, newPerDay, extraWo
   return <AwaitedEpisode readings={readings} learnedThroughPage={learnedThroughPage} newPerDay={extraWordsPaused ? 0 : newPerDay} />
 }
 
-export function FinishedRound({ title, pages, children }: { title: string; pages?: number[]; children: ReactNode }) {
+export function FinishedRound({ title, pages, aside, children }: { title: string; pages?: number[]; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section className={heroClass}>
-      <DoneTitle>{title}</DoneTitle>
-      <div className="mt-3 space-y-2 text-lg text-pretty">
-        <PagesInBook pages={pages} />
-        {children}
+    <section className={cn(heroClass, 'lg:grid lg:grid-cols-2 lg:gap-x-14')}>
+      <div>
+        <DoneTitle>{title}</DoneTitle>
+        <div className="mt-3 space-y-2 text-lg text-pretty">
+          <PagesInBook pages={pages} />
+          {children}
+        </div>
       </div>
+      <div className="text-lg text-pretty empty:hidden lg:*:mt-0 lg:*:border-t-0 lg:*:pt-0">{aside}</div>
     </section>
   )
 }

@@ -17,7 +17,7 @@ export function LetterStrip({ letters, available }: LetterStripProps) {
 
   return (
     <nav ref={strip} aria-label="跳到字母" className="sticky top-0 z-4 -mx-5 [scrollbar-width:none] overflow-x-auto bg-background px-5 sm:mx-0 sm:overflow-visible sm:px-0 sideways:overflow-x-auto">
-      <ul className="flex w-max border-b-2 border-foreground sm:grid sm:w-auto sm:grid-cols-11 sideways:flex sideways:w-max">
+      <ul className="flex w-max border-b-2 border-foreground sm:grid sm:w-auto sm:grid-cols-11 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none sideways:flex sideways:w-max">
         {letters.map((letter) => (
           <li key={letter}>
             <button

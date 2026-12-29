@@ -34,8 +34,8 @@ export function BookMap({ groups, hasStories }: { groups: Group[]; hasStories: b
 
   return (
     <div ref={map}>
-      <nav aria-label="跳到" className="mb-10">
-        <ul className="grid grid-cols-[repeat(auto-fit,minmax(2.875rem,1fr))] pr-px pb-px">
+      <nav aria-label="跳到" className="mb-10 lg:mb-8 lg:flex">
+        <ul className="grid flex-[3] grid-cols-[repeat(auto-fit,minmax(2.875rem,1fr))] pr-px pb-px">
           {parts.map((part) => (
             <li key={part.part} className="contents">
               <JumpCell target={partId(part.part)} progress={part} isCurrent={part.part === studying?.part}>
@@ -135,7 +135,7 @@ function Share({ learnedCount, wordCount }: Progress) {
 function CurrentPlace({ group, onJump }: { group: Group; onJump: () => void }) {
   const { name, kind } = tileLabel(group.title)
   return (
-    <button type="button" onClick={onJump} className="flex min-h-12 w-full items-center gap-3 bg-foreground px-3 py-2 text-left text-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+    <button type="button" onClick={onJump} className="flex min-h-12 w-full items-center gap-3 lg:w-auto lg:flex-[2] bg-foreground px-3 py-2 text-left text-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
       <MapPin aria-hidden className="size-5 shrink-0" />
       <span className="flex-1">
         正在學 <b className="inline-block">{name}</b> <span className="inline-block">{kind}</span>

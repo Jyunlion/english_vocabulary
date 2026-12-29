@@ -9,7 +9,7 @@ export function SectionLinks({ sections, showsGroup = false, isNested = false }:
   const { data: affixes } = useAffixes()
   const translations = new Map(affixes?.map(({ affix, translation }) => [affix, translation]))
   return (
-    <ul className={cn(isNested ? '@container' : 'border-t')}>
+    <ul className={cn(isNested ? '@container lg:grid lg:grid-cols-2 lg:gap-x-14' : 'border-t')}>
       {sections.map((section) => (
         <li key={section.id} className="border-b last:border-b-0">
           <Link

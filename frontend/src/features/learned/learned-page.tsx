@@ -15,6 +15,7 @@ import { useOffersLoading } from '@/features/today/practice-offers'
 import { allMeanings, relationText } from '@/lib/book'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { useClipPlayer } from '@/lib/use-clip-player'
+import { cn } from '@/lib/utils'
 import { firmKey, useRelatedTerms, useLearned, type Learned } from './api'
 import { useBeyondWords } from './beyond-words'
 import { affixRound, waitingAffixes } from './affix-practice'
@@ -47,7 +48,7 @@ export function LearnedPage() {
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4">
-        <h1 className="text-3xl font-bold">練習</h1>
+        <h1 className="text-3xl font-bold lg:leading-12">練習</h1>
         {share !== null && (
           <Link to="/calendar" className="-mr-1 flex min-h-11 items-center gap-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
             30 天記得 <span className="font-bold text-foreground tabular-nums">{share}%</span>
@@ -68,7 +69,7 @@ export function LearnedPage() {
                     </EmptyState>
                   </div>
                   {summary?.knownCount ? <RowLink to="/book" Icon={ListChecks} className="mb-10 border-t">早就會的 {summary.knownCount} 個在全書</RowLink> : null}
-                  <TileGroup title="再練一次" tiles={again.filter(({ practice }) => practice === 'saved')} />
+                  <TileGroup title="再練一次" tiles={again.filter(({ practice }) => practice === 'saved')} inRow={3} />
                 </>
               )
             }
@@ -76,13 +77,13 @@ export function LearnedPage() {
             const [latest] = recent
             const titles = Object.fromEntries([...again, ...others, ...recent.map((day) => ({ ...day, title: `${day.title}學的` })), { practice: 'recent', title: '最近學的' }, { practice: 'exam', title: '小考答錯的' }].map(({ practice, title }) => [practice, title]))
             return (
-              <>
-                {summary && <RecommendedPractice summary={summary} titles={titles} fallback={{ name: latest.practice, lead: titles[latest.practice], action: `練習 ${latest.count} 個`, to: `/practice/${latest.practice}` }} />}
+              <div className="lg:grid lg:grid-cols-5 lg:items-start lg:gap-x-10 xl:gap-x-14">
+                {summary && <div className={again.length > 0 ? 'lg:sticky lg:top-8 lg:col-span-2' : 'lg:col-span-full'}><RecommendedPractice summary={summary} titles={titles} fallback={{ name: latest.practice, lead: titles[latest.practice], action: `練習 ${latest.count} 個`, to: `/practice/${latest.practice}` }} /></div>}
                 <AllKinds isLoaded={!offersLoading.isPending}>
-                  <TileGroup title="再練一次" tiles={again} />
-                  <TileGroup title="換個考法" tiles={others} />
+                  <TileGroup title="再練一次" tiles={again} inRow={Math.min(5, Math.max(3, again.length))} className="lg:col-span-3" />
+                  <TileGroup title="換個考法" tiles={others} inRow={5} className="lg:col-span-full" />
                 </AllKinds>
-                <div className="mb-7 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] pr-px pb-px empty:hidden">
+                <div className="mb-7 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] pr-px pb-px empty:hidden lg:col-span-full">
                   {summary && <Exam learnedCount={summary.learnedCount} />}
                   {days.length > 1 && canListen(days.flatMap(({ words }) => words)) && (
                     <BoxLink to={listeningPath('recent')} Icon={Headphones}>
@@ -90,23 +91,25 @@ export function LearnedPage() {
                     </BoxLink>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-x-4">
-                  <h2 className="text-xl font-bold">最近學的</h2>
-                  <Link to="/book" className="-mr-1 flex min-h-11 items-center gap-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
-                    更早的在全書
-                    <ChevronRight aria-hidden className="size-5 shrink-0" />
-                  </Link>
+                <div className="lg:col-span-3">
+                  <div className="flex flex-wrap items-center justify-between gap-x-4">
+                    <h2 className="text-xl font-bold">最近學的</h2>
+                    <Link to="/book" className="-mr-1 flex min-h-11 items-center gap-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                      更早的在全書
+                      <ChevronRight aria-hidden className="size-5 shrink-0" />
+                    </Link>
+                  </div>
+                  <div className="mt-1 mb-4">
+                    <PracticeDays days={recent} />
+                  </div>
                 </div>
-                <div className="mt-1 mb-4">
-                  <PracticeDays days={recent} />
-                </div>
-                <UpcomingReviews upcoming={upcoming} today={today} />
+                <div className="lg:col-span-2"><UpcomingReviews upcoming={upcoming} today={today} /></div>
                 {player.failure && (
-                  <p role="alert" className="sticky bottom-(--bottom-nav,0px) bg-background py-4 text-destructive">
+                  <p role="alert" className="lg:col-span-full sticky bottom-(--bottom-nav,0px) bg-background py-4 text-destructive">
                     {player.failure}
                   </p>
                 )}
-              </>
+              </div>
             )
           }}
         </QueryState>
@@ -141,12 +144,12 @@ function Exam({ learnedCount }: { learnedCount: number }) {
   )
 }
 
-function TileGroup({ title, tiles }: { title: string; tiles: PracticeTile[] }) {
+function TileGroup({ title, tiles, inRow, className }: { title: string; tiles: PracticeTile[]; inRow: number; className?: string }) {
   if (tiles.length === 0) return null
   return (
-    <section className="mb-5">
+    <section className={cn('mb-5', className)}>
       <h2 className="mb-2 text-lg leading-snug font-bold">{title}</h2>
-      <PracticeTiles name={title} tiles={tiles} />
+      <PracticeTiles name={title} tiles={tiles} inRow={inRow} />
     </section>
   )
 }
@@ -158,7 +161,7 @@ function AllKinds({ isLoaded, children }: { isLoaded: boolean; children: ReactNo
     if (state?.opensKinds && isLoaded) place.current?.scrollIntoView?.({ block: 'start' })
   }, [state?.opensKinds, isLoaded])
   return (
-    <div ref={place} className="scroll-mt-4">
+    <div ref={place} className="scroll-mt-4 lg:contents">
       {children}
     </div>
   )

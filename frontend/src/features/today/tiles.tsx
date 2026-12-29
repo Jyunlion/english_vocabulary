@@ -4,11 +4,11 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-const cellClass = 'relative min-w-0 grow basis-2/5 bg-background has-[details[open]]:basis-full'
+const cellClass = 'relative min-w-0 grow basis-2/5 lg:basis-1/6 bg-background has-[details[open]]:basis-full'
 const faceClass = 'flex h-full min-h-16 w-full cursor-pointer flex-col justify-between px-2.5 py-2 text-left leading-snug outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset'
 
 export function Tiles({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap gap-px border bg-border">{children}</div>
+  return <div className="flex flex-wrap gap-px border bg-border lg:col-span-full">{children}</div>
 }
 
 type FaceProps = { Icon: LucideIcon; children: ReactNode }
