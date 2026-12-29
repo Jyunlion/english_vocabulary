@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { BookOpen, CloudOff, ListChecks } from 'lucide-react'
 import { IconLine } from '@/components/icon-line'
 import { RowLink } from '@/components/row-link'
-import { stepsLeft, type Session } from '@/features/study/session'
+import { stepsLeft, wordsPending, type Session } from '@/features/study/session'
 import { studyDay } from '@/lib/kept-today'
 import { useOutbox, waitingText } from '@/lib/outbox'
 import { FinishedRound, ToStudy } from './assignment'
@@ -47,12 +47,12 @@ function OfflineRoundState({ session, isExtra }: OfflineRoundProps) {
     )
   }
   if (isExtra) {
-    const left = stepsLeft(session)
+    const left = wordsPending(session)
     return (
       <FinishedRound title="今天的一輪做完了">
         <IconLine Icon={CloudOff}>{saved}</IconLine>
         <div className="pt-4">
-          <ToStudy>再做 {left} 步</ToStudy>
+          <ToStudy>接著學，還剩 {left} 個</ToStudy>
         </div>
         <OfflineReading />
       </FinishedRound>

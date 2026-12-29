@@ -501,6 +501,10 @@ test('blanks started again are kept when the words of the last try are scheduled
   replies['POST /api/reviews'] = [{ status: 204 }]
   open('/readings/3')
   await userEvent.click(await screen.findByRole('link', { name: '做文意選填' }))
+  await screen.findByRole('button', { name: '填第 1 格' })
+  expect(screen.queryByRole('button', { name: '對答案' })).not.toBeInTheDocument()
+  await fillBlank(1, 'ladder')
+  await userEvent.click(screen.getByRole('button', { name: '關閉' }))
   await pastDoubleTap()
   await userEvent.click(await screen.findByRole('button', { name: '對答案' }))
   await pastDoubleTap()

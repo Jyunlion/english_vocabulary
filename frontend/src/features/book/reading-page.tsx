@@ -156,14 +156,14 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
           onClick={() => (readingAloud === null ? read(texts, skipsRecap ? 1 : 0, texts.length - 1) : stop())}
         >
           {readingAloud === null ? <Volume2 className="size-5" /> : <Square className="size-5" fill="currentColor" />}
-          {readingAloud === null ? '聽整篇' : '停止'}
+          {readingAloud === null ? '邊看邊聽' : '停止'}
         </Button>
       )}
       {canReadAloud && reading.questions && reading.questions.length > 0 && (
         <Button asChild variant="outline" className="mt-5 mr-3 h-12 align-top text-base">
           <Link to={`${readingPath(id)}/listening`}>
               <Headphones aria-hidden className="size-5" />
-              先不看，用聽的
+              只用聽的
             </Link>
         </Button>
       )}

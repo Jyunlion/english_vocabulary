@@ -154,6 +154,10 @@ export function stepsLeft(session: Session) {
   return session.pending.reduce((sum, item) => sum + (item.mode === 'learn' ? 2 : 1), 0)
 }
 
+export function wordsPending(session: Session) {
+  return new Set(session.pending.map(({ word }) => word.id)).size
+}
+
 export function progress(session: Session) {
   const done = doneIn(session)
   const total = done + stepsLeft(session)

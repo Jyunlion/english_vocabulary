@@ -6,7 +6,7 @@ export type Outcome = { status: 'saved'; wordCount: number; readingCount: number
 
 const parallelUploads = 6
 const audioFileName = /^(\d{3})\.mp3$/i
-const backupChosen = '這是學習進度的備份檔，請改按下面的「從備份還原」。'
+const backupChosen = '這是學習進度的備份檔，請改到「換回以前的進度」選。'
 const unreadableFile = '讀不到這個檔案，請重新選擇。'
 
 export function sortFiles(files: File[]) {

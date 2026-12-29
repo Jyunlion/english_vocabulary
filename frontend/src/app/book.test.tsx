@@ -203,7 +203,7 @@ test('words known already are picked out a batch at a time', async () => {
   await userEvent.click(screen.getByRole('checkbox', { name: 'sample1' }))
   await userEvent.click(screen.getByRole('checkbox', { name: /^sample1 ?樣本1$/ }))
   expect(screen.queryByText('樣本1')).not.toBeInTheDocument()
-  expect(screen.getByText('挑出 1 個，不用再學')).toBeInTheDocument()
+  expect(screen.getByText('1 個存好了，不用再學')).toBeInTheDocument()
   await waitFor(() => expect(changesSent()).toHaveLength(3))
   const [, marked, unmarked] = changesSent()
   expect(unmarked.split('/').at(-1)).toBe(marked.split('/').at(-1))
