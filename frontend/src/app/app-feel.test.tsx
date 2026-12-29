@@ -63,7 +63,7 @@ test('the book opens with what was kept on the device while the server is slow',
   replies['GET /api/postponed-words'] = [{ status: 200, body: { words: [] } }]
   holdRequests('/sections')
   open('/book')
-  expect(await screen.findByRole('button', { name: /^測試字首/ })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Part 1 的 1 類' })).toBeInTheDocument()
 })
 
 test('a round never starts with words kept on the device while newer ones are on the way', async () => {

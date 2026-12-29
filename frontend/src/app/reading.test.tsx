@@ -154,7 +154,7 @@ test('the book lists the serial only as far as the next episode, which waits for
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 3 } }]
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [episode(1, 2, true), episode(2, 5, false), episode(3, 9, false)] } }]
   open('/book')
-  await userEvent.click(await screen.findByRole('heading', { name: '連載小說' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^連載小說/ }))
   expect(screen.getByText('讀過 1 / 3 篇')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /The Lamp 1/ })).toBeInTheDocument()
   expect(screen.getByText('再學 14 個單字就能讀')).toBeInTheDocument()
@@ -215,7 +215,7 @@ test('without a summary the next episode stays closed', async () => {
   replies['GET /api/summary'] = [{ status: 503, body: {} }]
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [episode] } }]
   open('/book')
-  await userEvent.click(await screen.findByRole('heading', { name: '連載小說' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^連載小說/ }))
   expect(screen.getByText('再學 14 個單字就能讀')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /The Lamp 2/ })).not.toBeInTheDocument()
 })
@@ -734,7 +734,7 @@ test('finished stories fold away once the list is long', async () => {
   const titles = Array.from({ length: 11 }, (_, index) => ({ id: index + 1, title: `Story ${index + 1}`, translation: '短文', page: 1, extra: false, own: true, finished: index < 2 }))
   replies['GET /api/readings'] = [{ status: 200, body: { readings: titles } }]
   open('/book')
-  await userEvent.click(await screen.findByRole('heading', { name: '我的文章' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^我的文章/ }))
   const folded = await screen.findByText('讀過的 2 篇')
   expect(screen.getAllByRole('link', { name: /^Story/ })).toHaveLength(9)
   await userEvent.click(folded)
@@ -746,7 +746,7 @@ test('stories that wait for later pages fold away behind the ones that can be re
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 8 } }]
   replies['GET /api/readings'] = [{ status: 200, body: { readings: titles } }]
   open('/book')
-  await userEvent.click(await screen.findByRole('heading', { name: '延伸短文' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^延伸短文/ }))
   const later = await screen.findByText('之後再讀的 3 篇')
   expect(screen.getAllByRole('link', { name: /^Story .*現在就能讀/ })).toHaveLength(8)
   await userEvent.click(later)
@@ -767,7 +767,7 @@ test('the stories start with the one to read next, which is the one left halfway
   localStorage.setItem('reading-1', '1')
   open('/book')
   expect(within(await screen.findByRole('region', { name: '接下來讀' })).getByRole('link', { name: '接著讀' })).toHaveAttribute('href', '/readings/1')
-  await userEvent.click(screen.getByRole('heading', { name: '延伸短文' }))
+  await userEvent.click(screen.getByRole('button', { name: /^延伸短文/ }))
   expect(await screen.findByRole('link', { name: /^Story 1.*讀到一半/ })).toBeInTheDocument()
 })
 
@@ -775,7 +775,7 @@ test('a story in the list tells how many answers were right the first time', asy
   const letter = { id: 4, title: 'Lift Repairs', translation: '電梯維修（公告）', page: 1, extra: true, own: false, finished: true, questionCount: 4, questionsRight: 3, gapCount: 3 }
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [letter] } }]
   open('/book')
-  await userEvent.click(await screen.findByRole('heading', { name: '信件與公告' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^信件與公告/ }))
   expect(await screen.findByRole('link', { name: /閱讀測驗 4 題，第一次對 3 題.*段落填空 3 格/ })).toBeInTheDocument()
 })
 
@@ -783,17 +783,17 @@ test('going back finds the list as it was left', async () => {
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [forgottenStory] } }]
   replies['GET /api/readings/3'] = [{ status: 200, body: forgottenStory }]
   open('/book')
-  const list = () => screen.getByRole('heading', { name: '延伸短文' }).closest('details') as HTMLDetailsElement
-  await screen.findByRole('heading', { name: '延伸短文' })
-  expect(list()).not.toHaveAttribute('open')
-  await userEvent.click(screen.getByRole('heading', { name: '延伸短文' }))
-  await waitFor(() => expect(list()).toHaveAttribute('open'))
+  const list = () => screen.getByRole('button', { name: /^延伸短文/ })
+  await screen.findByRole('button', { name: /^延伸短文/ })
+  expect(list()).toHaveAttribute('aria-expanded', 'false')
+  await userEvent.click(screen.getByRole('button', { name: /^延伸短文/ }))
+  await waitFor(() => expect(list()).toHaveAttribute('aria-expanded', 'true'))
   await userEvent.click(screen.getByRole('link', { name: /Two Pens/ }))
   await screen.findByRole('heading', { name: 'Two Pens' })
   const back = screen.getAllByRole('link', { name: '全書' }).at(-1) as HTMLElement
   await userEvent.click(back)
-  await screen.findByRole('heading', { name: '延伸短文' })
-  expect(list()).toHaveAttribute('open')
+  await screen.findByRole('button', { name: /^延伸短文/ })
+  expect(list()).toHaveAttribute('aria-expanded', 'true')
 })
 
 test('an article without words from the book offers no word practice', async () => {
@@ -886,7 +886,7 @@ test('a story that was liked is kept in a list of its own', async () => {
   expect(changesSent()).toContain('PUT /api/readings/3/liked')
   page.unmount()
   open('/book')
-  await userEvent.click(await screen.findByRole('heading', { name: '喜歡的短文' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^喜歡的短文/ }))
   expect(screen.getAllByRole('link', { name: new RegExp(story.title) })[0]).toHaveAttribute('href', '/readings/3')
 })
 
