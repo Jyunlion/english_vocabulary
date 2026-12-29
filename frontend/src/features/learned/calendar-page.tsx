@@ -47,7 +47,7 @@ export function CalendarPage() {
     <>
       <h1 className="mb-6 text-3xl font-bold lg:leading-12">學習紀錄</h1>
       <Steady until={loading}>
-        <div className={cn(history.data?.days.length !== 0 && 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 xl:gap-x-14')}>
+        <div className={cn(history.data?.days.length !== 0 && 'lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10 xl:gap-x-14')}>
           {learned.isSuccess && <RecallShare {...learned.data} />}
           <QueryState query={history}>{(data) => (data.days.length === 0 ? <NothingLearned hasWords={summary?.wordCount !== 0}>還沒有學習紀錄</NothingLearned> : <Calendar {...data} readings={readings.data ?? []} />)}</QueryState>
           {learned.isSuccess && (
@@ -165,10 +165,10 @@ function LastSevenDays({ learned }: { learned: Learned }) {
   if (sectionsLately.length + forgottenLately.length === 0) return null
   const left = practiceLeft('week')
   return (
-    <section className="mt-8 lg:mt-4">
-      <h2 className="text-xl font-bold">最近 7 天</h2>
+    <section className="mt-8 lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-x-10 xl:gap-x-14">
+      <h2 className="text-xl font-bold lg:col-span-2">最近 7 天</h2>
       {sectionsLately.length > 0 && (
-        <>
+        <div>
           <h3 className="mt-3 text-muted-foreground">學了哪些字首字根</h3>
           <ul className="mt-2 flex flex-wrap gap-2">
             {mergedAffixes(sectionsLately).map(({ id, affix, count }) => (
@@ -185,11 +185,11 @@ function LastSevenDays({ learned }: { learned: Learned }) {
               </li>
             ))}
           </ul>
-        </>
+        </div>
       )}
       {forgottenLately.length > 0 && (
-        <>
-          <h3 className="mt-6 flex items-baseline justify-between text-muted-foreground">
+        <div>
+          <h3 className="mt-6 lg:mt-3 flex items-baseline justify-between text-muted-foreground">
             忘過的單字 <span>{forgottenLately.length} 個</span>
           </h3>
           <ul lang="en" className="mt-2 flex flex-wrap gap-x-4 leading-relaxed">
@@ -200,7 +200,7 @@ function LastSevenDays({ learned }: { learned: Learned }) {
           <Button asChild variant="outline" className="mt-4 h-12 text-base">
             <Link to="/practice/week">{left > 0 ? `接著練，還剩 ${left} 個` : `練習這 ${forgottenLately.length} 個`}</Link>
           </Button>
-        </>
+        </div>
       )}
     </section>
   )
@@ -225,7 +225,7 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
   }
 
   return (
-    <section>
+    <section className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="icon" className="size-11" aria-label="上個月" disabled={month <= monthOf(days[0].date)} onClick={() => show(neighborMonth(month, -1))}>
           <ChevronLeft className="size-6" />
