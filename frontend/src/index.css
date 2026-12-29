@@ -173,6 +173,10 @@
   animation-duration: 220ms;
 }
 
+.finish-count {
+  animation: count-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
 .delayed {
   animation: appear 0s 300ms backwards;
 }
@@ -186,6 +190,13 @@
     margin-left: 0;
     border-color: transparent;
     padding-left: 0;
+  }
+}
+
+@keyframes count-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
   }
 }
 

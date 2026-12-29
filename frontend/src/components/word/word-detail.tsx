@@ -19,6 +19,7 @@ import { hasLookedUp, rememberLookup } from '@/lib/lookup-hint'
 import type { Passage } from '@/lib/sense-here'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { useWordNote } from '@/lib/use-word-note'
+import { cn } from '@/lib/utils'
 
 type Props = { word: Word; player: ClipPlayer; newSentence?: Word['newSentence']; daysForgotten?: number; hintsLookups?: boolean }
 
@@ -41,7 +42,7 @@ export function WordDetail({ word, player, newSentence, daysForgotten = 0, hints
   const phrases = [word.pattern, word.collocation].filter((pattern) => pattern != null)
   return (
     <div className="space-y-7">
-      {word.origin && <p className="leading-relaxed">{word.origin}</p>}
+      {word.origin && <p className="text-lg leading-relaxed">{word.origin}</p>}
       {phrases.length > 0 && (
         <ul className="space-y-1">
           {phrases.map(({ phrase, meaning }) => (
@@ -182,9 +183,9 @@ export function WordDetail({ word, player, newSentence, daysForgotten = 0, hints
   )
 }
 
-export function Meaning({ senses }: { senses: Word['senses'] }) {
+export function Meaning({ senses, isLarge = false }: { senses: Word['senses']; isLarge?: boolean }) {
   return (
-    <ul data-opens="meaning" className="space-y-1 text-xl font-bold">
+    <ul data-opens="meaning" className={cn('space-y-1 text-xl font-bold', isLarge && 'text-[1.625rem] leading-snug short:text-xl sideways:text-xl')}>
       {senses.map((sense, index) => (
         <li key={index}>
           <PartOfSpeech value={sense.partOfSpeech} />
