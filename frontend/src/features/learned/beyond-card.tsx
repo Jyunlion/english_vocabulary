@@ -7,9 +7,8 @@ import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
 import { allMeanings, type BeyondQuestion } from '@/lib/book'
 import { cn } from '@/lib/utils'
-import { AnsweredOption } from './choice-card'
 import { shuffled } from './kept-practice'
-import { NextFooter, OptionButton, OptionList, QuestionLine, QuestionStage } from './question-stage'
+import { AnswerOption, NextFooter, OptionList, QuestionLine, QuestionStage, SpentWhenAnswered } from './question-stage'
 import { useChoiceCard } from './use-choice-card'
 import { Verdict } from './verdict'
 
@@ -20,30 +19,31 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
   const [shown] = useState(() => shuffled([answer, ...wrong]))
   const [showsParts, setShowsParts] = useState(false)
   const isRight = chosen === answer
-  const { heading, stage, choose } = useChoiceCard({ terms: shown, chosen, onChosen, onNext: () => onAnswered(isRight) })
-  const spelling = fittingHeadword(word.headword, chosen ? 'fitted' : 'front')
+  const heading = useChoiceCard({ terms: shown, chosen, onChosen, onNext: () => onAnswered(isRight) })
+  const spelling = fittingHeadword(word.headword, 'front')
 
   return (
     <>
       <QuestionStage
-        ref={stage}
         question={
           <>
             <h1 ref={heading} tabIndex={-1} className="outline-none">
-              <span lang="en" data-opens="word" style={spelling.style} className={cn('block', spelling.className)}>
+              <span lang="en" style={spelling.style} className={cn('block', spelling.className)}>
                 {word.headword}
               </span>
-              <QuestionLine isAnswered={chosen !== null}>書裡沒有這個字，猜猜看是什麼意思？</QuestionLine>
+              <QuestionLine>書裡沒有這個字，猜猜看是什麼意思？</QuestionLine>
             </h1>
-            <p lang="en" data-opens="sentence" className={cn('leading-relaxed sideways:mt-2 sideways:text-lg', chosen ? 'mt-3 text-lg' : 'mt-5 text-xl')}>
+            <p lang="en" className="mt-5 text-xl leading-relaxed sideways:mt-2 sideways:text-lg">
               <Highlighted example={sentence} />
             </p>
-            {!chosen && !showsParts && (
-              <RevealButton className="mt-1 self-start" onClick={() => setShowsParts(true)}>
-                猜不出來，看拆開的部分
-              </RevealButton>
+            {!showsParts && (
+              <SpentWhenAnswered isAnswered={chosen !== null}>
+                <RevealButton className="mt-1 self-start" onClick={() => setShowsParts(true)}>
+                  猜不出來，看拆開的部分
+                </RevealButton>
+              </SpentWhenAnswered>
             )}
-            {!chosen && showsParts && (
+            {showsParts && (
               <div className="mt-5 sideways:mt-2">
                 <WordParts parts={word.parts} headword={word.headword} />
               </div>
@@ -52,15 +52,11 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
         }
         answers={
           <OptionList terms={shown}>
-            {(meaning, index) =>
-              chosen ? (
-                <AnsweredOption meaning={meaning} isAnswer={meaning === answer} isChosen={meaning === chosen} />
-              ) : (
-                <OptionButton index={index} onChosen={() => choose(meaning)}>
-                  {meaning}
-                </OptionButton>
-              )
-            }
+            {(meaning, index) => (
+              <AnswerOption index={index} result={chosen === null ? null : { isAnswer: meaning === answer, isChosen: meaning === chosen }} onChosen={() => onChosen(meaning)}>
+                {meaning}
+              </AnswerOption>
+            )}
           </OptionList>
         }
         explanation={
@@ -76,14 +72,14 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
                 </p>
                 <ReadAloudButton text={word.headword} label="聽發音" />
               </div>
-              <WordParts parts={word.parts} headword={word.headword} />
+              {!showsParts && <WordParts parts={word.parts} headword={word.headword} />}
               <p className="leading-relaxed">{word.origin}</p>
               <p className="text-muted-foreground">{sentence.translation}</p>
             </div>
-          ) : undefined
+          ) : null
         }
       />
-      {chosen && <NextFooter onNext={() => onAnswered(isRight)} />}
+      {chosen && <NextFooter isRight={isRight} onNext={() => onAnswered(isRight)} />}
     </>
   )
 }

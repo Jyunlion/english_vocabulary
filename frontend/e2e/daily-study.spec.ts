@@ -30,6 +30,20 @@ async function openPlace(page: Page, name: '今天' | '全書' | '練習' | '紀
   await page.getByRole('navigation', { name: '主要' }).getByRole('link', { name }).click()
 }
 
+async function placesOfOptions(page: Page) {
+  return page.getByRole('main').getByRole('listitem').evaluateAll((options) => options.map((option) => JSON.stringify(option.getBoundingClientRect())))
+}
+
+async function pickWithoutMoving(page: Page, name: string) {
+  await page.waitForTimeout(doubleTapMs)
+  const option = page.getByRole('button', { name, exact: true })
+  await option.scrollIntoViewIfNeeded()
+  const before = await placesOfOptions(page)
+  await option.click()
+  await expect(page.getByRole('status')).toBeAttached()
+  expect((await placesOfOptions(page)).slice(0, before.length)).toEqual(before)
+}
+
 async function learn(page: Page, count: number) {
   for (let i = 0; i < count; i++) await press(page, '下一個')
 }
@@ -188,7 +202,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expect(page.getByRole('link', { name: '練習這篇的單字' })).toBeVisible()
   await page.getByRole('link', { name: '做 1 題閱讀測驗' }).click()
   await expect(page.getByRole('heading', { name: 'Where was the sample?' })).toBeVisible()
-  await press(page, 'In a bag')
+  await pickWithoutMoving(page, 'In a bag')
   await expect(page.getByRole('status')).toHaveText('答錯了')
   await expect(page.getByRole('status')).toBeInViewport()
   await page.getByRole('button', { name: '看原文這一段' }).click()
@@ -229,10 +243,10 @@ test('derivatives picked without a connection are remembered afterwards', async 
   for (let i = 0; i < derivatives.length; i++) {
     const heading = await page.getByRole('heading', { level: 1 }).textContent()
     const { meaning } = derivatives.find(({ term }) => heading?.includes(term))!
-    await page.waitForTimeout(doubleTapMs)
-    await page.getByRole('button', { name: meaning, exact: true }).click()
+    await pickWithoutMoving(page, meaning)
     await expect(page.getByRole('status')).toHaveText('答對了')
-    await expect(page.getByRole('button', { name: '聽發音' })).toBeInViewport()
+    await expect(page.getByRole('button', { name: '下一個' })).toBeInViewport({ ratio: 1 })
+    await page.getByRole('button', { name: '聽發音' }).scrollIntoViewIfNeeded()
     await press(page, '下一個')
   }
   await expect(page.getByRole('heading', { name: `${derivatives.length} 個都一次就記得了` })).toBeVisible()

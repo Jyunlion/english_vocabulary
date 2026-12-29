@@ -1,12 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { Highlighted } from '@/components/word/highlighted'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
-import { TranslationOnDemand } from '@/components/word/translation-on-demand'
 import type { Option } from '@/lib/book'
 import { cn } from '@/lib/utils'
-import { AnsweredOption } from './choice-card'
 import { shuffled } from './kept-practice'
-import { NextFooter, OptionButton, OptionList, QuestionLine, QuestionStage } from './question-stage'
+import { AnswerOption, NextFooter, OptionList, QuestionLine, QuestionStage, SentenceHint } from './question-stage'
 import { useChoiceCard } from './use-choice-card'
 import { SpokenRightAnswer } from './right-answer'
 import { Verdict } from './verdict'
@@ -26,40 +23,29 @@ type Props = BlankCardProps & {
 export function BlankCard({ sentence, question, options, answer, areShort = false, prompt, children, isLastTry, chosen, onChosen, onAnswered }: Props) {
   const [shown] = useState(() => shuffled(options))
   const isRight = chosen === answer
-  const { heading, stage, choose } = useChoiceCard({ terms: shown.map(({ term }) => term), chosen, onChosen, onNext: () => onAnswered(isRight) })
+  const [showsTranslation, setShowsTranslation] = useState(false)
+  const terms = shown.map(({ term }) => term)
+  const heading = useChoiceCard({ terms, chosen, onChosen, onNext: () => onAnswered(isRight) })
 
   return (
     <>
       <QuestionStage
-        ref={stage}
         question={
           <>
-            {chosen ? (
-              <p lang="en" data-opens="sentence" className="text-xl leading-relaxed sm:text-2xl sideways:text-lg">
-                <Highlighted example={sentence} />
-              </p>
-            ) : (
-              (prompt ?? <BlankedSentence example={sentence} />)
-            )}
+            {prompt ?? <BlankedSentence example={sentence} candidates={terms} isFilled={chosen !== null} />}
             <h1 ref={heading} tabIndex={-1} className="outline-none">
-              <QuestionLine isAnswered={chosen !== null} className={cn(prompt !== undefined && 'text-center')}>
-                {question}
-              </QuestionLine>
+              <QuestionLine className={cn(prompt !== undefined && 'text-center')}>{question}</QuestionLine>
             </h1>
-            {!chosen && !prompt && <TranslationOnDemand>{sentence.translation}</TranslationOnDemand>}
+            {!prompt && <SentenceHint translation={sentence.translation} isShown={showsTranslation} isAnswered={chosen !== null} onShown={() => setShowsTranslation(true)} />}
           </>
         }
         answers={
-          <OptionList terms={shown.map(({ term }) => term)} areShort={areShort}>
-            {(term, index) =>
-              chosen ? (
-                <AnsweredOption term={term} meaning={shown[index].meaning} isAnswer={term === answer} isChosen={term === chosen} />
-              ) : (
-                <OptionButton index={index} lang="en" onChosen={() => choose(term)}>
-                  {term}
-                </OptionButton>
-              )
-            }
+          <OptionList terms={terms} areShort={areShort}>
+            {(term, index) => (
+              <AnswerOption index={index} lang="en" note={shown[index].meaning} result={chosen === null ? null : { isAnswer: term === answer, isChosen: term === chosen }} onChosen={() => onChosen(term)}>
+                {term}
+              </AnswerOption>
+            )}
           </OptionList>
         }
         explanation={
@@ -70,12 +56,12 @@ export function BlankCard({ sentence, question, options, answer, areShort = fals
               </Verdict>
               {!isRight && <SpokenRightAnswer term={answer} />}
               {children}
-              <p className="mt-3 leading-relaxed text-muted-foreground">{sentence.translation}</p>
+              {!showsTranslation && <p className="mt-3 leading-relaxed text-muted-foreground">{sentence.translation}</p>}
             </>
-          ) : undefined
+          ) : null
         }
       />
-      {chosen && <NextFooter onNext={() => onAnswered(isRight)} />}
+      {chosen && <NextFooter isRight={isRight} onNext={() => onAnswered(isRight)} />}
     </>
   )
 }

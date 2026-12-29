@@ -128,8 +128,14 @@ export function splitByMarks({ text, focus, underlines = [] }: Marked) {
   return edges.slice(1).flatMap((end, index) => splitByFocus({ text: text.slice(edges[index], end), focus }).map((piece) => ({ ...piece, isUnderlined: index % 2 === 1 })).filter(({ text }) => text !== ''))
 }
 
+export function articleBeforeBlank(text: string) {
+  const article = /\b(an?) $/i.exec(text)?.[1]
+  return article ? { before: text.slice(0, -article.length - 1), article, hidden: `${article[0]}(n)` } : null
+}
+
 export function hideArticle(textBeforeBlank: string) {
-  return textBeforeBlank.replace(/\b(an?) $/i, (article) => `${article[0]}(n) `)
+  const found = articleBeforeBlank(textBeforeBlank)
+  return found ? `${found.before}${found.hidden} ` : textBeforeBlank
 }
 
 export function splitTrailingMarks(text: string) {

@@ -22,11 +22,10 @@ import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { useWayBack } from '@/lib/use-way-back'
 import { cn } from '@/lib/utils'
 import { createUUID } from '@/lib/uuid'
-import { AnsweredOption } from './choice-card'
 import { FilledField } from './filled-field'
 import { answerPath, readingPath } from './kept-practice'
 import { isAnswerOption, keepAttempt, keptAttempt, missedQuestions, moveOn, optionsOf, pick, startAttempt, undoPick, type Attempt } from './kept-questions'
-import { FinishedLink, footerButton, NextFooter, OptionButton, OptionList, QuestionStage, roundFooter } from './question-stage'
+import { AnswerOption, FinishedLink, footerButton, NextFooter, OptionList, QuestionStage, roundFooter } from './question-stage'
 import { RedoNotice } from './redo-notice'
 import { saveReadingAnswer } from './reading-answers'
 import { TimeSpent } from './time-spent'
@@ -105,8 +104,9 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isFor
         label="測驗進度"
         done={answers.length}
         total={total}
-        remaining={left > 0 ? `還剩 ${left} 題` : null}
+        remaining={question ? `還剩 ${left} 題` : null}
         onUndo={answers.length > 0 ? undo : null}
+        holdsUndoPlace={question !== undefined}
       >
         {question && !isListening && (
           <Button variant="ghost" className="h-11 text-base lg:hidden" aria-expanded={showsPassage} onClick={() => setShowsPassage(!showsPassage)}>
@@ -209,7 +209,8 @@ function QuestionCard({ question, order, evidence, heard, isPassageBeside, isPas
   const status = useRef<HTMLParagraphElement>(null)
   const evidenceText = useRef<HTMLParagraphElement>(null)
   const [showsEvidence, setShowsEvidence] = useState(false)
-  const { heading, stage, choose } = useChoiceCard({ terms, chosen: picked?.text ?? null, onChosen: (term) => onChosen(options[terms.indexOf(term)].option), onNext })
+  const choose = (term: string) => onChosen(options[terms.indexOf(term)].option)
+  const heading = useChoiceCard({ terms, chosen: picked?.text ?? null, onChosen: choose, onNext })
 
   useEffect(() => {
     if (isAnswered) status.current?.focus({ preventScroll: true })
@@ -222,24 +223,19 @@ function QuestionCard({ question, order, evidence, heard, isPassageBeside, isPas
   return (
     <>
       <QuestionStage
-        ref={stage}
         isStacked={isPassageOpen}
         question={
-          <h1 ref={heading} tabIndex={-1} lang="en" data-opens="question" className={cn('min-w-0 leading-snug font-bold wrap-break-word outline-none', isAnswered ? 'text-xl' : 'text-2xl sm:text-3xl sideways:text-2xl')}>
+          <h1 ref={heading} tabIndex={-1} lang="en" className="min-w-0 text-2xl leading-snug font-bold wrap-break-word outline-none sm:text-3xl sideways:text-2xl">
             {question.question}
           </h1>
         }
         answers={
           <OptionList terms={terms}>
-            {(term, index) =>
-              isAnswered ? (
-                <AnsweredOption term={term} meaning="" isAnswer={options[index].isAnswer} isChosen={term === picked.text} />
-              ) : (
-                <OptionButton index={index} lang="en" onChosen={() => choose(term)}>
-                  {term}
-                </OptionButton>
-              )
-            }
+            {(term, index) => (
+              <AnswerOption index={index} lang="en" result={picked ? { isAnswer: options[index].isAnswer, isChosen: term === picked.text } : null} onChosen={() => choose(term)}>
+                {term}
+              </AnswerOption>
+            )}
           </OptionList>
         }
         explanation={
@@ -262,10 +258,10 @@ function QuestionCard({ question, order, evidence, heard, isPassageBeside, isPas
                 </p>
               )}
             </>
-          ) : undefined
+          ) : null
         }
       />
-      {isAnswered && <NextFooter onNext={onNext}>{isLast ? '看結果' : '下一題'}</NextFooter>}
+      {isAnswered && <NextFooter isRight={picked.isAnswer} onNext={onNext}>{isLast ? '看結果' : '下一題'}</NextFooter>}
     </>
   )
 }

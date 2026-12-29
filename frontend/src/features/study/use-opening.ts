@@ -40,20 +40,16 @@ function animateFrom(before: Layout, field: HTMLElement) {
   }
 }
 
-function scrollToTop() {
-  window.scrollTo(0, 0)
-}
-
-export function useOpening(field: RefObject<HTMLElement | null>, isOpen: boolean, scrollToAnswer = scrollToTop) {
+export function useOpening(field: RefObject<HTMLElement | null>, isOpen: boolean) {
   const before = useRef<Layout | null>(null)
 
   useLayoutEffect(() => {
     const layout = before.current
     before.current = null
     if (!isOpen || !layout || !field.current) return
-    scrollToAnswer()
+    window.scrollTo(0, 0)
     if (canMove()) animateFrom(layout, field.current)
-  }, [isOpen, field, scrollToAnswer])
+  }, [isOpen, field])
 
   return function rememberLayout() {
     if (field.current) before.current = layoutOf(field.current)
