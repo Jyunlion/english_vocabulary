@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react'
-import { CalendarCheck, CalendarClock } from 'lucide-react'
+import { CalendarClock } from 'lucide-react'
 import { Link } from 'react-router'
 import { IconLine } from '@/components/icon-line'
 import { ScoreTitle } from '@/components/score-title'
 import { Button } from '@/components/ui/button'
 import type { StudiedWord } from '@/features/book/api'
 import { allMeanings } from '@/lib/book'
+import { cn } from '@/lib/utils'
 import { useWayBack } from '@/lib/use-way-back'
-import { useReviewTomorrow } from './api'
 import { useBeyondWords } from './beyond-words'
 import { readingPath } from './kept-practice'
+import { ReviewTomorrow } from './review-tomorrow'
 import { usePaths, weakestUse } from './use-results'
 import { UseStandings } from './use-standings'
 
@@ -20,8 +21,6 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGu
   const goBack = useWayBack(leaveTo)
   const weakest = asksUse && total > 0 ? weakestUse() : undefined
   const missedInBook = missed.filter(({ isSaved }) => !isSaved)
-  const review = useReviewTomorrow(onScheduled)
-  const isAskedForTomorrow = isScheduled || review.isSuccess
   return (
     <section className="mx-5 mt-6 mb-10 bg-field px-5 py-10 sm:mx-8 sm:px-8">
       {total > 0 ? <ScoreTitle right={total - missed.length} total={total} unit="個" verb={`一次就${verb}`} /> : <h1 className="text-3xl font-bold">{isGuessing ? '目前沒有猜得出來的字' : '沒有可以練習的單字'}</h1>}
@@ -43,18 +42,13 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGu
           ))}
         </ul>
       )}
+      {!asksUse && <ReviewTomorrow wordIds={missedInBook.map(({ id }) => id)} isOffered={canSchedule} isScheduled={isScheduled} onScheduled={onScheduled} />}
       <div role="status" className="mt-5 empty:hidden">
         {asksUse && missed.length > 0 && <IconLine Icon={CalendarClock}>答錯的，明天再考一次</IconLine>}
-        {!asksUse && isAskedForTomorrow && <IconLine Icon={CalendarCheck}>明天會先複習這幾個</IconLine>}
         {!asksUse && !canSchedule && isRepeat && <p>剛看過答案，這次不算</p>}
       </div>
       {isGuessing && total > 0 && <GuessedSoFar />}
       {asksUse && total > 0 && <UseStandings className="mt-5" />}
-      {review.error && (
-        <p role="alert" className="mt-3 text-destructive">
-          {review.error.message}
-        </p>
-      )}
       <div className="mt-7 flex flex-wrap gap-3">
         {missed.length > 0 && (
           <Button className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" onClick={() => onRepeat(missed)}>
@@ -66,16 +60,11 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGu
             <Link to={usePaths[weakest.clue]}>練錯得最多的：{weakest.name}</Link>
           </Button>
         )}
-        {canSchedule && missedInBook.length > 0 && !isAskedForTomorrow && (
-          <Button variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" disabled={review.isPending} onClick={() => review.mutate(missedInBook.map(({ id }) => id))}>
-            明天複習這 {missedInBook.length} 個
-          </Button>
-        )}
         <Button asChild variant={missed.length > 0 ? 'outline' : 'default'} className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
           <Link to="/">回到今天</Link>
         </Button>
         {leaveTo !== '/' && (
-          <Button asChild variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
+          <Button asChild variant={missed.length > 0 ? 'ghost' : 'outline'} className={cn('h-auto min-h-14 max-w-full py-3 text-lg whitespace-normal', missed.length > 0 ? 'px-4 underline underline-offset-4' : 'px-8')}>
             <Link to={leaveTo} onClick={goBack}>{leaveTo === '/learned' ? '練別組' : leaveTo === '/calendar' ? '回到學習紀錄' : leaveTo === '/affixes' ? '回到一覽表' : leaveTo === '/exam' ? '回到小考' : leaveTo.startsWith(readingPath('')) ? '回到短文' : '回到這一組'}</Link>
           </Button>
         )}

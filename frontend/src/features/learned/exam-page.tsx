@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { CalendarCheck, ChevronDown, TrendingUp, X } from 'lucide-react'
+import { ChevronDown, TrendingUp, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { BarRow } from '@/components/bar-row'
 import { Figures } from '@/components/figures'
@@ -18,12 +18,12 @@ import { keptSummary, useSummary } from '@/lib/summary'
 import { isProceedKey, useEnterToStart } from '@/lib/shortcuts'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
-import { useReviewTomorrow } from './api'
 import { TranslationOnDemand } from '@/components/word/translation-on-demand'
 import { dayLabel } from './day-label'
 import { choose, drawQuestions, examSize, gainOverLast, goTo, isFarBelow, keepExam, keptExam, learnedIn, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type Question } from './exam'
 import { useExamResults, useExamWords, useSubmitExam } from './exam-api'
 import { forgetPractice } from './kept-practice'
+import { ReviewTomorrow } from './review-tomorrow'
 
 const wideButton = 'h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal'
 const footerButton = 'h-auto min-h-14 flex-1 basis-20 px-2 py-2 text-lg whitespace-normal'
@@ -289,7 +289,6 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
   const { data: summary } = useSummary()
   const firmCount = summary?.firmCount ?? 0
   const expectsMore = summary !== undefined && remembered !== null && isFarBelow(remembered.most / (exam.learnedCount ?? 1), summary)
-  const review = useReviewTomorrow(onScheduled)
   const position = results.findIndex(({ id }) => id === exam.id)
   const gain = position < 0 ? null : gainOverLast(results.slice(position))
   return (
@@ -334,6 +333,7 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
                 </li>
               ))}
             </ul>
+            <ReviewTomorrow wordIds={wrong.map(({ wordId }) => wordId)} isOffered isScheduled={exam.scheduled === true} onScheduled={onScheduled} />
           </>
         )}
         {right.length > 0 && (
@@ -351,31 +351,16 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
             </ul>
           </details>
         )}
-        {exam.scheduled && (
-          <div role="status" className="mt-5">
-            <IconLine Icon={CalendarCheck}>明天會先複習這幾個</IconLine>
-          </div>
-        )}
-        {review.error && (
-          <p role="alert" className="mt-5 text-destructive">
-            {review.error.message}
-          </p>
-        )}
         <div className="mt-7 flex flex-wrap gap-3">
           {wrong.length > 0 && (
             <Button asChild className={wideButton}>
               <Link to="/practice/exam">練這 {wrong.length} 個</Link>
             </Button>
           )}
-          {wrong.length > 0 && !exam.scheduled && (
-            <Button variant="outline" className={wideButton} disabled={review.isPending} onClick={() => review.mutate(wrong.map(({ wordId }) => wordId))}>
-              明天複習這 {wrong.length} 個
-            </Button>
-          )}
           <Button asChild variant={wrong.length > 0 ? 'outline' : 'default'} className={wideButton}>
             <Link to="/">回到今天</Link>
           </Button>
-          <Button variant="outline" className={wideButton} onClick={onLeft}>
+          <Button variant={wrong.length > 0 ? 'ghost' : 'outline'} className={cn(wideButton, wrong.length > 0 && 'px-4 underline underline-offset-4')} onClick={onLeft}>
             再考一次
           </Button>
         </div>
