@@ -26,7 +26,7 @@ export function Preferences({ onSignedOut }: { onSignedOut: () => void }) {
   const signOutOthers = useMutation({ mutationFn: () => api('/sessions/others', 'DELETE'), onSettled: () => setAskingOthers(false) })
   const error = signOut.error ?? signOutOthers.error
   return (
-    <TileFold id={preferencesId} Icon={Settings} title="提醒、備份與設定">
+    <TileFold id={preferencesId} Icon={Settings} title="字的大小與設定">
       <div className="divide-y border-y">
         <TextSizeSelect className={settingRow} />
         <AutoPlayToggle className={cn(settingRow, 'w-full flex-row-reverse flex-nowrap leading-snug')} />

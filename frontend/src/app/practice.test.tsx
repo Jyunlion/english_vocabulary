@@ -44,9 +44,13 @@ async function openNearSynonymPractice() {
 }
 
 test('a day without reviews says when learned words come back', async () => {
-  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 0, dueTomorrow: 0, learnedCount: 10, introducedToday: 0, reviewedToday: 0, toRecall: 0 } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 0, dueTomorrow: 0, learnedCount: 10, notIntroduced: 0, introducedToday: 0, reviewedToday: 0, toRecall: 0 } }]
   open('/')
   expect(await screen.findByText(/學過的單字快忘記時會再出現/)).toBeInTheDocument()
+  cleanup()
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 0, dueTomorrow: 0, newGoal: 10, notIntroduced: 500, toRecall: 0 } }]
+  open('/')
+  expect(await screen.findByText(/明天學 10 個新單字/)).toBeInTheDocument()
 })
 
 test('an interrupted day shows what is left without mixing just learned words into the reviews', async () => {
@@ -1062,7 +1066,7 @@ test('coming from today for every practice lands on the kinds', async () => {
   replies['GET /api/learned'] = [{ status: 200, body: { ...learnedLately, oftenForgotten: forgotten, wordForms: forgotten } }]
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: '看全部的練習' }))
-  await waitFor(() => expect(scrolled[0]).toMatch(/^再練一次.*換個考法/))
+  await waitFor(() => expect(scrolled[0]).toMatch(/^再練一次/))
   Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
 })
 

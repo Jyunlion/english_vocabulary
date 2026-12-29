@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useEnterToStart } from '@/lib/shortcuts'
+import { useProceedKey } from '@/lib/shortcuts'
 import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { cn } from '@/lib/utils'
 import { FilledField } from './filled-field'
@@ -22,7 +22,7 @@ export function ClueChoices({ name, wordCount, choices, startsWide, onChosen }: 
   const [first, ...others] = choices
   const isLong = showsAll && choices.length > mostChoicesAtOnce
   const heading = useTopOfScreen()
-  useEnterToStart(() => onChosen(first.clue))
+  useProceedKey(() => onChosen(first.clue))
 
   return (
     <>

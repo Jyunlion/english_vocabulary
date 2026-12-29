@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { ChevronDown, EyeOff } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router'
 import { BackLink } from '@/components/back-link'
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { AffixSample } from '@/components/word/affix-sample'
 import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { AffixPracticeLink } from '@/features/learned/affix-practice-link'
+import { useSlashToSearch } from '@/lib/shortcuts'
 import { cn } from '@/lib/utils'
 import { byFirstLetter, filterAffixes, letterId, matchingAffixes, type AffixFilter } from './affixes'
 import { useAffixes, type ListedAffix } from './api'
@@ -46,6 +47,8 @@ export function AffixesPage() {
 
 function AffixList({ affixes }: { affixes: ListedAffix[] }) {
   const [{ text, covered, filter, revealed, opened }, change] = useKeptView()
+  const searchField = useRef<HTMLInputElement>(null)
+  useSlashToSearch(searchField)
   const filters = [
     { value: 'all', label: '全部' },
     { value: 'learned', label: '學過的' },
@@ -62,7 +65,9 @@ function AffixList({ affixes }: { affixes: ListedAffix[] }) {
     <>
       <div className="lg:mt-4 lg:mb-3 lg:flex lg:gap-6">
         <Input
+          ref={searchField}
           type="search"
+          aria-keyshortcuts="/"
           aria-label="找字首字根"
           placeholder="輸入拼法或意思，例如 aud、聽"
           autoCapitalize="none"
