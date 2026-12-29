@@ -39,12 +39,19 @@
 | 745 | 書的內容 | 功能 | 章節頁和單字清單：按鈕收成一組，單字清單一個畫面看得到更多個 | 完成 | [PR 378](https://github.com/Jyunlion/english_vocabulary/pull/378) |
 | 746 | 學習體驗 | 功能 | 練習的題目和小考用滿畫面，和每天的單字卡同一種樣子；選練法和開始的按鈕在拇指按得到的地方 | 完成 | [PR 379](https://github.com/Jyunlion/english_vocabulary/pull/379) |
 | 747 | 書的內容 | 功能 | 短文清單、閱讀頁、連續播放、搜尋的版面分出輕重；紀錄裡同一個字根合在一起 | 完成 | [PR 379](https://github.com/Jyunlion/english_vocabulary/pull/379) |
-| 748 | 學習體驗 | 功能 | 閱讀測驗、段落填空、文意選填和練習的題目同一種版面 | 進行中 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
-| 749 | 學習體驗 | 功能 | 做完今天的份、登入、斷網、出錯等其餘畫面跟上新版面 | 進行中 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
-| 751 | 書的內容 | 功能 | 電腦上讀短文時，查字的說明放在文章右邊，不從下面蓋住；搜尋結果用到寬螢幕 | 進行中 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
-| 752 | 學習體驗 | 功能 | 單字說明分出主次：先意思和拆解，例句、搭配、同字根和自己的記法各有固定位置 | 進行中 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
-| 753 | 手機與上線 | 功能 | 手機上像 app：狀態列顏色跟著畫面、按下去有反應、讀取中先畫出版面、換頁不閃 | 進行中 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
-| 754 | 維運與品質 | 品質 | 第 97 輪試用（用不出來的 PM）、請沒參與的人重看所有畫面、檢查第四到五批的程式 | 進行中 | |
+| 748 | 學習體驗 | 功能 | 閱讀測驗、段落填空、文意選填和練習的題目同一種版面 | 完成 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 749 | 學習體驗 | 功能 | 做完今天的份、登入、斷網、出錯等其餘畫面跟上新版面 | 完成 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 751 | 書的內容 | 功能 | 電腦上讀短文時，查字的說明放在文章右邊，不從下面蓋住；搜尋結果用到寬螢幕 | 完成 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 752 | 學習體驗 | 功能 | 單字說明分出主次：先意思和拆解，例句、搭配、同字根和自己的記法各有固定位置 | 完成 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 753 | 手機與上線 | 功能 | 手機上像 app：狀態列顏色跟著畫面、按下去有反應、讀取中先畫出版面、換頁不閃 | 完成 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
+| 754 | 維運與品質 | 品質 | 第 97 輪試用（用不出來的 PM）、請沒參與的人重看所有畫面、檢查第四到五批的程式 | 完成 | 紀錄在 [user-feedback.md](user-feedback.md) |
+| 755 | 學習體驗 | 功能 | 四選一作答前後題目和選項不移動，說明接在下面；選練法先列四種 | 進行中 | [PR 382](https://github.com/Jyunlion/english_vocabulary/pull/382) |
+| 756 | 書的內容 | 功能 | 「全書」在手機上收起學完的部分，正在學的提早出現；中文搜尋也列出常用字和找到的原因 | 進行中 | [PR 382](https://github.com/Jyunlion/english_vocabulary/pull/382) |
+| 757 | 書的內容 | 功能 | 短文的單字改用細底線，只有這兩週忘過的加粗；讀完後下一步整塊看得到 | 進行中 | [PR 382](https://github.com/Jyunlion/english_vocabulary/pull/382) |
+| 758 | 學習體驗 | 功能 | 完成畫面、紀錄的數字、「今天」最下面、練習的格子各統一成一種樣子；修 8 個程式檢查找到的問題 | 進行中 | [PR 382](https://github.com/Jyunlion/english_vocabulary/pull/382) |
+| 759 | 學習體驗 | 功能 | 答案卡：「意思相近，怎麼分」不被評分鈕蓋住，沒有搭配的單字也看得到前後接什麼 | 進行中 | 分支 feat/answer-card-differences |
+| 760 | 手機與上線 | 功能 | 設定、貼文章、留下來的句子不再像預設的表單；深色模式的亮塊降低亮度 | 進行中 | 分支 feat/forms-and-sentences |
+| 761 | 維運與品質 | 品質 | 第 98 輪試用：看第六批的新版面 | 進行中 | |
 | 750 | 維運與品質 | 品質 | 第 95 輪（第一次用、手機）與第 96 輪（午休用電腦）試用，並檢查第一到三批的程式 | 完成 | [user-feedback.md](user-feedback.md)、[PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
 | 744 | 維運與品質 | 品質 | 第 94 輪試用：請沒看過新版面的人用 | 完成 | 紀錄在 [user-feedback.md](user-feedback.md) |
 
