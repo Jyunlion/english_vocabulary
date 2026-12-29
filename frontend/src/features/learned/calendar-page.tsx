@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
-import { BackLink } from '@/components/back-link'
 import { Figures, type Figure } from '@/components/figures'
 import { EmptyState } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
@@ -39,7 +38,6 @@ export function CalendarPage() {
   const loading = [history, learned, readings]
   return (
     <>
-      <BackLink to="/" label="今天" />
       <h1 className="mb-6 text-3xl font-bold">學習紀錄</h1>
       <Steady until={loading}>
         <QueryState query={history}>{(data) => (data.days.length === 0 ? <EmptyState to="/study" action="開始學">還沒有學習紀錄</EmptyState> : <Calendar {...data} readings={readings.data ?? []} />)}</QueryState>

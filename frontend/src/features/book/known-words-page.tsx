@@ -79,7 +79,7 @@ function Picker({ words }: { words: UnlearnedWord[] }) {
           {waitingText(outbox)}
         </p>
       )}
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 bg-background pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="sticky bottom-(--bottom-nav,0px) flex flex-wrap items-center gap-3 bg-background pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {next < words.length && (
           <Button className="h-12 px-6 text-base" onClick={() => move(next)}>
             看下 {Math.min(wordsAtATime, words.length - next)} 個

@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { QueryCache, QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BrowserRouter, Navigate, Link, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router'
-import { navSection } from './nav-section'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router'
+import { MainNav } from './main-nav'
 import { QueryState } from '@/components/query-state'
 import { LoginPage } from '@/features/auth/login-page'
 import { AffixesPage } from '@/features/book/affixes-page'
@@ -32,7 +32,6 @@ import { forgetKept } from '@/lib/kept-today'
 import { sendWaiting } from '@/lib/outbox'
 import { recordProblem } from '@/lib/problems'
 import { keptSummary } from '@/lib/summary'
-import { cn } from '@/lib/utils'
 import { useVisitedPages } from '@/lib/use-way-back'
 import { LookupLayer } from './lookup-layer'
 
@@ -142,33 +141,19 @@ function Gate() {
 function useNewPageAtTop() {
   const { pathname } = useLocation()
   const isReturning = useNavigationType() === 'POP'
+  const shown = useRef(isReturning ? pathname : null)
   useLayoutEffect(() => {
-    if (!isReturning) window.scrollTo(0, 0)
+    if (shown.current !== pathname && !isReturning) window.scrollTo(0, 0)
+    shown.current = pathname
   }, [pathname, isReturning])
 }
 
 function Shell() {
   useNewPageAtTop()
-  const { pathname, state } = useLocation()
-  const here = navSection(pathname, state)
   return (
-    <div className="mx-auto max-w-2xl px-5 pt-[env(safe-area-inset-top)] pb-16">
-      <nav aria-label="主要" className="flex gap-6 py-4 text-lg">
-        {[
-          { to: '/', label: '今天' },
-          { to: '/book', label: '全書' },
-        ].map(({ to, label }) => (
-          <Link
-            key={to}
-            to={to}
-            aria-current={pathname === to ? 'page' : here === to || undefined}
-            className={cn('flex h-11 items-center border-b-4', here === to ? 'border-foreground font-bold' : 'border-transparent')}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
-      <main className="pt-4">
+    <div className="mx-auto max-w-2xl px-5 pt-[env(safe-area-inset-top)] pb-[calc(var(--bottom-nav)+4rem)] [--bottom-nav:calc(4rem+env(safe-area-inset-bottom))] sm:[--bottom-nav:0rem]">
+      <MainNav />
+      <main className="pt-6 sm:pt-4">
         <Outlet />
       </main>
     </div>

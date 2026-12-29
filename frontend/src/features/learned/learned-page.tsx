@@ -1,7 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, ClipboardCheck, Headphones, ListChecks, LockKeyhole } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
-import { BackLink } from '@/components/back-link'
 import { BarRow } from '@/components/bar-row'
 import { EmptyState } from '@/components/empty-state'
 import { KeptDetails } from '@/components/kept-details'
@@ -54,8 +53,7 @@ export function LearnedPage() {
   const { data: summary = keptSummary() } = useSummary()
   return (
     <>
-      <BackLink to="/" label="今天" />
-      <h1 className="mb-6 text-3xl font-bold">學過的單字</h1>
+      <h1 className="mb-6 text-3xl font-bold">練習</h1>
       <QueryState query={learned}>
         {({ today, days, oftenForgotten, forgottenLately = [], forgottenLatelyCount, lookalikes, nearSynonyms = [], patterns = [], collocations = [], wordForms = [], firmWords = [], recall, recallBefore, longRecall, firmCount, firstWeek, upcoming }) =>
           days.length === 0 ? (
@@ -172,7 +170,7 @@ export function LearnedPage() {
                   <ChevronRight aria-hidden className="size-5 shrink-0" />
                 </Link>
                 {player.failure && (
-                  <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
+                  <p role="alert" className="sticky bottom-(--bottom-nav,0px) bg-background py-4 text-destructive">
                     {player.failure}
                   </p>
                 )}
