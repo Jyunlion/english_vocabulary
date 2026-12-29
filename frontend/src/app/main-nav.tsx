@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { CalendarDays, LibraryBig, ListChecks, Sun, type LucideIcon } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { useDoubleTap } from '@/lib/use-double-tap'
@@ -12,8 +13,9 @@ const places: { to: NavPath; label: string; Icon: LucideIcon }[] = [
 ]
 
 export function MainNav() {
-  const { pathname, state } = useLocation()
-  const here = navSection(pathname, state)
+  const { pathname, state, key } = useLocation()
+  const [tapped, setTapped] = useState<{ to: NavPath; from: string } | null>(null)
+  const here = tapped?.from === key ? tapped.to : navSection(pathname, state)
   const isDoubleTap = useDoubleTap(null)
   return (
     <nav
@@ -25,7 +27,10 @@ export function MainNav() {
           <li key={to}>
             <Link
               to={to}
-              onClick={(event) => isDoubleTap(event) && event.preventDefault()}
+              onClick={(event) => {
+                if (isDoubleTap(event)) event.preventDefault()
+                else if (!event.metaKey && !event.ctrlKey && !event.shiftKey) setTapped({ to, from: key })
+              }}
               aria-current={pathname === to ? 'page' : here === to || undefined}
               className={cn(
                 'flex h-16 flex-col items-center justify-center gap-1 border-t-4 pb-1 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset sm:h-11 sm:flex-row sm:gap-2 sm:border-t-0 sm:border-b-4 sm:pb-0 sm:text-lg lg:h-12 lg:justify-start lg:gap-2.5 lg:border-b-0 lg:border-l-4 lg:pl-3',

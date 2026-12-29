@@ -4,9 +4,10 @@ import { IconLine } from '@/components/icon-line'
 import { RowLink } from '@/components/row-link'
 import { stepsLeft, wordsPending, type Session } from '@/features/study/session'
 import { studyDay } from '@/lib/kept-today'
+import type { Summary } from '@/lib/summary'
 import { useOutbox, waitingText } from '@/lib/outbox'
 import { FinishedRound, ToStudy } from './assignment'
-import { RoundHero } from './round-hero'
+import { RoundHero, type RoundNow } from './round-hero'
 import { UnfinishedStory } from './story-link'
 import { TodayPractices } from './today-practices'
 
@@ -14,10 +15,17 @@ export function WaitingRound({ session }: { session: Session }) {
   return <SessionHero session={session} />
 }
 
-function SessionHero({ session, title, children }: { session: Session; title?: string; children?: ReactNode }) {
+export function roundIn(session: Session, summary?: Summary | null): RoundNow {
   const newWords = session.pending.filter(({ mode }) => mode === 'learn').length
+  const asked = session.pending.length - newWords
+  const learnedSince = summary ? Math.max(0, session.learned - (summary.introducedToday - summary.knownToday)) : 0
+  const toRecall = summary ? Math.min(asked, summary.toRecall + learnedSince) : 0
+  return { reviews: asked - toRecall, newWords, toRecall, steps: stepsLeft(session), done: session.learned + session.recalled + session.known }
+}
+
+function SessionHero({ session, title, children }: { session: Session; title?: string; children?: ReactNode }) {
   return (
-    <RoundHero opening={title} reviews={session.pending.length - newWords} newWords={newWords} steps={stepsLeft(session)} done={session.learned + session.recalled + session.known}>
+    <RoundHero opening={title} {...roundIn(session)}>
       {children}
     </RoundHero>
   )

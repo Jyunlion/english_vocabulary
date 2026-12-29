@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { canMove } from '@/lib/motion'
 
 const openingMs = 220
 const timing: KeyframeAnimationOptions = { duration: openingMs, easing: 'cubic-bezier(0.3, 0, 0.1, 1)', fill: 'backwards' }
@@ -17,10 +18,6 @@ function layoutOf(field: HTMLElement): Layout {
     places.set(element.dataset.opens!, { left, top, fontSize: parseFloat(getComputedStyle(element).fontSize) })
   }
   return { cover: coverIn(field)?.getBoundingClientRect(), places }
-}
-
-function canMove() {
-  return typeof Element.prototype.animate === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 function animateFrom(before: Layout, field: HTMLElement) {

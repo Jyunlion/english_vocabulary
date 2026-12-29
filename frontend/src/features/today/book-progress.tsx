@@ -10,6 +10,7 @@ import { targetDateOf } from '@/lib/target-date'
 import { describeJourney, describeRecentGains, finishForecasts, moreReviews, type Summary } from '@/lib/summary'
 import { DailyChoices } from './daily-choices'
 import { describeChange, describeTimeLeft, shortDate, smallerRound, type Change } from './finish-target'
+import { fieldAtTop } from '@/lib/screen-top'
 import { heroClass } from './hero-class'
 import { useShareTargetDate } from './use-exam-plan'
 
@@ -51,7 +52,7 @@ export function FinishedBook({ summary, isHero = false }: { summary: Summary; is
   const { learnedCount, wordCount } = summary
   const firmCount = Math.min(summary.firmCount, learnedCount)
   return (
-    <section className={isHero ? heroClass : undefined}>
+    <section ref={isHero ? fieldAtTop : undefined} className={isHero ? heroClass : undefined}>
       <h2 className={isHero ? 'text-3xl font-bold' : 'text-2xl font-bold'}>整本書學完了</h2>
       <p className="mt-2 text-lg">{describeJourney(summary)}</p>
       <div className="mt-4">

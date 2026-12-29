@@ -69,12 +69,34 @@
   * {
     @apply border-border;
   }
+  html {
+    @apply bg-background;
+  }
+  html[data-field-top] {
+    @apply bg-field;
+  }
   body {
-    @apply bg-background font-sans text-foreground;
+    @apply min-h-dvh bg-background font-sans text-foreground;
   }
   button:not(:disabled) {
     cursor: pointer;
   }
+}
+
+:is(a, button, summary, label, select, .presses) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:is(a, button:not(:disabled), summary, label:has(input:is([type='radio'], [type='checkbox'], [type='file']):not(:disabled)), .presses:has(a:active)):active {
+  background-image: linear-gradient(color-mix(in srgb, currentcolor 14%, transparent) 0 0);
+  opacity: 0.7;
+  transition-duration: 0s;
+}
+
+.presses:active a:active {
+  background-image: none;
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

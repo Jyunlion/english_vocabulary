@@ -9,11 +9,11 @@ import { forgetRounds } from '@/lib/kept-today'
 import { useReconnect } from '@/lib/use-reconnect'
 import { cn } from '@/lib/utils'
 
-type Props<T> = { query: UseQueryResult<T, Error>; fieldClass?: string; children: (data: T) => ReactNode }
+type Props<T> = { query: UseQueryResult<T, Error>; fieldClass?: string; frame?: ReactNode; children: (data: T) => ReactNode }
 
 const slowAfterMs = 8000
 
-export function QueryState<T>({ query, fieldClass, children }: Props<T>) {
+export function QueryState<T>({ query, fieldClass, frame, children }: Props<T>) {
   const unreachable = query.isError && isUnreachable(query.error)
   const isGone = query.error instanceof ApiError && query.error.status === 404
   const isBroken = query.isError && !(query.error instanceof ApiError)
@@ -30,14 +30,7 @@ export function QueryState<T>({ query, fieldClass, children }: Props<T>) {
     )
   }
   if (query.isPending) {
-    return (
-      <div role="status" className="delayed space-y-4">
-        <span className="sr-only">載入中</span>
-        <div className={cn('min-h-48 bg-field', fieldClass)} />
-        <div className="h-6 w-1/2 bg-muted" />
-        <SlowNotice />
-      </div>
-    )
+    return <Waiting fieldClass={fieldClass} frame={frame} />
   }
   if (query.isError) {
     const problem = unreachable ? '現在連不上網站，連上後會自動載入' : isBroken ? '這一頁打不開，評分過的單字都還在' : query.error.message
@@ -59,7 +52,32 @@ export function QueryState<T>({ query, fieldClass, children }: Props<T>) {
   return children(query.data)
 }
 
-function SlowNotice() {
+function Waiting({ fieldClass, frame }: { fieldClass?: string; frame?: ReactNode }) {
+  const { isSlow, loadAgain } = useSlowNotice()
+  const again = (
+    <Button className={stateButton} onClick={() => void loadAgain()}>
+      <RotateCw aria-hidden className="size-5" />
+      重新載入
+    </Button>
+  )
+  if (isSlow) {
+    return (
+      <StateField role="status" className={fieldClass} title="等得比平常久，網路可能不穩">
+        {again}
+      </StateField>
+    )
+  }
+  return (
+    <>
+      <p role="status" className="sr-only">
+        載入中
+      </p>
+      {frame ?? <div className={cn('delayed min-h-48 bg-field', fieldClass)} />}
+    </>
+  )
+}
+
+function useSlowNotice() {
   const queryClient = useQueryClient()
   const [attempt, setAttempt] = useState(0)
   const [isSlow, setSlow] = useState(false)
@@ -77,14 +95,5 @@ function SlowNotice() {
     await queryClient.refetchQueries(hanging)
   }
 
-  if (!isSlow) return null
-  return (
-    <div className="space-y-4">
-      <p className="text-lg font-bold">等得比平常久，網路可能不穩。</p>
-      <Button className={stateButton} onClick={() => void loadAgain()}>
-        <RotateCw aria-hidden className="size-5" />
-        重新載入
-      </Button>
-    </div>
-  )
+  return { isSlow, loadAgain }
 }

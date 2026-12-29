@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import type { Figure } from '@/components/figures'
@@ -9,47 +8,40 @@ import { KeptDetails } from '@/components/kept-details'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
 import { Button } from '@/components/ui/button'
-import { api } from '@/lib/api'
-import { withCopy } from '@/lib/copies'
-import { savedFirst } from '@/lib/outbox'
 import { studyDay } from '@/lib/kept-today'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
+import { CalendarFrame, RecallFrame } from './calendar-frame'
 import { useReadings, type ReadingTitle } from '@/features/book/api'
 import { finishedIn, readingSpeed, wordsIn } from '@/features/book/reading-record'
 import { dayLabel } from './day-label'
 import { useExamResults } from './exam-api'
 import { practiceLeft } from './kept-practice'
-import { useLearned, useRelatedTerms, type Learned } from './api'
+import { useHistory, useLearned, useRelatedTerms, type History, type Learned, type StudiedDay } from './api'
 import { useBeyondWords } from './beyond-words'
 import { RecallShare } from './recall-summary'
 import { useSyncedUses } from './synced-uses'
 import { allStandings } from './use-results'
 import { UseStandings } from './use-standings'
-import { daysOf, monthOf, monthTitle, neighborMonth } from './months'
+import { daysOf, monthOf, monthTitle, neighborMonth, weekdays } from './months'
 
-type StudiedDay = { date: string; learned: number; known?: number; reviewed: number; practiced?: number; read?: number }
-type History = { today: string; days: StudiedDay[] }
-
-const weekdays = ['日', '一', '二', '三', '四', '五', '六']
+const columns = 'lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10 xl:gap-x-14'
 
 export function CalendarPage() {
-  const history = useQuery({
-    queryKey: ['learned', 'history'],
-    queryFn: () => withCopy<History>('/history', { load: () => savedFirst(() => api<History>('/history')) }),
-    networkMode: 'always',
-  })
+  const history = useHistory()
   const learned = useLearned()
   const readings = useReadings()
   const { data: summary = keptSummary() } = useSummary()
-  const loading = [history, learned, readings]
+  const loading = [history, learned, readings, useExamResults(), useRelatedTerms(), useBeyondWords()]
+  const hasLearned = summary?.learnedCount !== 0
   return (
     <>
       <h1 className="mb-6 text-3xl font-bold lg:leading-12">學習紀錄</h1>
-      <Steady until={loading}>
-        <div className={cn(history.data?.days.length !== 0 && 'lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10 xl:gap-x-14')}>
+      <Steady until={loading} frame={hasLearned && <WholeFrame />}>
+        <div className={cn(history.data?.days.length !== 0 && columns)}>
+          {hasLearned && learned.isLoading && <RecallFrame />}
           {learned.isSuccess && <RecallShare {...learned.data} />}
-          <QueryState query={history}>{(data) => (data.days.length === 0 ? <NothingLearned hasWords={summary?.wordCount !== 0}>還沒有學習紀錄</NothingLearned> : <Calendar {...data} readings={readings.data ?? []} />)}</QueryState>
+          <QueryState query={history} frame={hasLearned && <CalendarFrame />}>{(data) => (data.days.length === 0 ? <NothingLearned hasWords={summary?.wordCount !== 0}>還沒有學習紀錄</NothingLearned> : <Calendar {...data} readings={readings.data ?? []} />)}</QueryState>
           {learned.isSuccess && (
             <>
               <div className="mt-6 border-t empty:hidden lg:mt-4">
@@ -63,6 +55,15 @@ export function CalendarPage() {
         </div>
       </Steady>
     </>
+  )
+}
+
+function WholeFrame() {
+  return (
+    <div className={columns}>
+      <RecallFrame />
+      <CalendarFrame />
+    </div>
   )
 }
 

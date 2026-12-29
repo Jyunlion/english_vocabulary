@@ -20,3 +20,5 @@ export function daysOf(month: string) {
     dates: Array.from({ length: count }, (_, index) => `${month}-${String(index + 1).padStart(2, '0')}`),
   }
 }
+
+export const weekdays = ['日', '一', '二', '三', '四', '五', '六']

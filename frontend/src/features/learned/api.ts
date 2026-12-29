@@ -3,6 +3,7 @@ import type { StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
 import { shortMeaning, type Option } from '@/lib/book'
 import { withCopy } from '@/lib/copies'
+import { copyFirst } from '@/lib/copy-first'
 import { isWaiting, savedFirst } from '@/lib/outbox'
 import type { FirstWeek } from '@/lib/summary'
 import { relatedTermsOf } from './related-terms'
@@ -74,14 +75,17 @@ function optionsAmong({ headword, senses }: StudiedWord, wrong: Option[]) {
   return explained.map(({ term, senses }) => ({ term, meaning: shortMeaning(senses) }))
 }
 
+function relatedTermsIn({ terms, words, choices = {}, nextChoices = {}, ...counts }: WaitingTerms) {
+  const related = relatedTermsOf(words).filter(({ headword }) => terms.includes(headword) && !isWaiting(relatedTermPath(headword))).map((term) => withOptions(term, choices[term.headword], nextChoices[term.headword]))
+  return { ...counts, related }
+}
+
+export const relatedTermsFirst = copyFirst(['related-terms'], '/related-terms', relatedTermsIn)
+
 export function useRelatedTerms(enabled = true) {
   return useQuery({
     queryKey: ['related-terms'],
-    queryFn: async () => {
-      const { terms, words, choices = {}, nextChoices = {}, ...counts } = await withCopy<WaitingTerms>('/related-terms', { load: () => savedFirst(() => api<WaitingTerms>('/related-terms')) })
-      const related = relatedTermsOf(words).filter(({ headword }) => terms.includes(headword) && !isWaiting(relatedTermPath(headword))).map((term) => withOptions(term, choices[term.headword], nextChoices[term.headword]))
-      return { ...counts, related }
-    },
+    queryFn: async () => relatedTermsIn(await withCopy<WaitingTerms>('/related-terms', { load: () => savedFirst(() => api<WaitingTerms>('/related-terms')) })),
     enabled,
     networkMode: 'always',
   })
@@ -99,10 +103,25 @@ export function useReviewTomorrow(onScheduled: () => void) {
   })
 }
 
+export const learnedFirst = copyFirst(['learned'], '/learned', (learned: Learned) => learned, { onlyToday: true })
+
 export function useLearned() {
   return useQuery({
     queryKey: ['learned'],
     queryFn: () => withCopy<Learned>('/learned', { load: () => savedFirst(() => api<Learned>('/learned')) }),
+    networkMode: 'always',
+  })
+}
+
+export type StudiedDay = { date: string; learned: number; known?: number; reviewed: number; practiced?: number; read?: number }
+export type History = { today: string; days: StudiedDay[] }
+
+export const historyFirst = copyFirst(['learned', 'history'], '/history', (history: History) => history, { onlyToday: true })
+
+export function useHistory() {
+  return useQuery({
+    queryKey: ['learned', 'history'],
+    queryFn: () => withCopy<History>('/history', { load: () => savedFirst(() => api<History>('/history')) }),
     networkMode: 'always',
   })
 }

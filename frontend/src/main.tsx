@@ -7,6 +7,7 @@ import { listenForInstallPrompt } from '@/lib/home-screen'
 import { reloadIntoNewVersion } from '@/lib/new-version'
 import { isOldBrowser } from '@/lib/old-browser'
 import { listenForProblems } from '@/lib/problems'
+import { followScreenTop } from '@/lib/screen-top'
 import { applyTextSize } from '@/lib/text-size'
 import './index.css'
 
@@ -15,6 +16,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 applyTextSize()
+followScreenTop()
 listenForInstallPrompt()
 listenForProblems()
 reloadIntoNewVersion()
