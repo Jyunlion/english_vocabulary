@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bookmark, Check, CloudOff, Ellipsis, ExternalLink, Headphones, Pointer, Square, TriangleAlert, Undo2, Volume2 } from 'lucide-react'
+import { Bookmark, Check, CloudOff, Ellipsis, ExternalLink, Headphones, Pencil, Pointer, Square, TriangleAlert, Undo2, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
+import { RevealButton } from '@/components/reveal-button'
 import { BackLink } from '@/components/back-link'
 import { Figures } from '@/components/figures'
 import { IconLine } from '@/components/icon-line'
@@ -214,8 +215,11 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
       />
       {own && (
         <div className="mt-6 flex flex-wrap items-start gap-x-6">
-          <Button asChild variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground">
-            <Link to={`${readingPath(id)}/edit`}>修改這篇</Link>
+          <Button asChild variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground">
+            <Link to={`${readingPath(id)}/edit`}>
+              <Pencil aria-hidden />
+              修改這篇
+            </Link>
           </Button>
           <DeleteArticle id={id} />
         </div>
@@ -474,9 +478,9 @@ function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, gloss
   if (!isOpen) {
     return (
       <section className="scroll-mt-4 pt-4">
-        <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" onClick={() => setIsOpen(true)}>
+        <RevealButton onClick={() => setIsOpen(true)}>
           看前情提要
-        </Button>
+        </RevealButton>
       </section>
     )
   }
@@ -489,11 +493,11 @@ function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, gloss
         <SlipNote key={slip.start} slip={slip} written={paragraph.text.slice(slip.start, slip.end)} />
       ))}
       {translated && <p className="mt-2 leading-relaxed">{paragraph.translation}</p>}
-      <div className="-ml-4 flex flex-wrap items-center text-muted-foreground">
+      <div className="-ml-3 flex flex-wrap items-center text-muted-foreground">
         {paragraph.translation && (
-          <Button variant="ghost" className="h-11 text-base" aria-expanded={translated} onClick={() => setTranslated(!translated)}>
+          <RevealButton isOpen={translated} className="ml-0" onClick={() => setTranslated(!translated)}>
             {translated ? '收起翻譯' : '看翻譯'}
-          </Button>
+          </RevealButton>
         )}
         {own && paragraph.text.length <= maxTranslatedLength && (
           <Button asChild variant="ghost" className="h-11 text-base">

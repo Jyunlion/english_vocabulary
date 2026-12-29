@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocation } from 'react-router'
+import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { fromToday, rememberedAffixPath, type StudiedWord } from '@/features/book/api'
 import { savedWordPath } from '@/features/book/saved-words'
@@ -196,6 +197,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
         <>
           {!onlyClue && (
             <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3" onClick={changeClue}>
+              <RefreshCw aria-hidden />
               換練法
             </Button>
           )}

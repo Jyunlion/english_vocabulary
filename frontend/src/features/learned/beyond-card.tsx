@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check, X } from 'lucide-react'
+import { RevealButton } from '@/components/reveal-button'
 import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { Highlighted } from '@/components/word/highlighted'
@@ -36,9 +37,9 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
             <Highlighted example={sentence} />
           </p>
           {!chosen && !showsParts && (
-            <Button variant="ghost" className="mt-2 -ml-4 h-11 text-base text-muted-foreground" onClick={() => setShowsParts(true)}>
+            <RevealButton className="mt-2" onClick={() => setShowsParts(true)}>
               猜不出來，看拆開的部分
-            </Button>
+            </RevealButton>
           )}
           {!chosen && showsParts && (
             <div className="mt-5">

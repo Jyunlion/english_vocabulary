@@ -5,6 +5,7 @@ import { Link, useLocation, useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { KeyHint } from '@/components/key-hint'
 import { ScoreTitle } from '@/components/score-title'
+import { RevealButton } from '@/components/reveal-button'
 import { Button } from '@/components/ui/button'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { fromListening, fromReading, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
@@ -243,14 +244,9 @@ function QuestionCard({ question, order, evidence, heard, isPassageBeside, chose
             <p className="mt-3 text-lg leading-relaxed">{question.explanation}</p>
             {heard}
             {evidence && (
-              <Button
-                variant="ghost"
-                className={cn('mt-2 -ml-4 h-11 text-base text-muted-foreground', isPassageBeside && 'lg:hidden')}
-                aria-expanded={showsEvidence}
-                onClick={() => setShowsEvidence(!showsEvidence)}
-              >
+              <RevealButton isOpen={showsEvidence} className={cn('mt-2', isPassageBeside && 'lg:hidden')} onClick={() => setShowsEvidence(!showsEvidence)}>
                 {showsEvidence ? '收起原文' : '看原文這一段'}
-              </Button>
+              </RevealButton>
             )}
             {showsEvidence && evidence && (
               <p ref={evidenceText} lang="en" className="mt-2 scroll-mt-4 scroll-mb-28 text-lg leading-relaxed break-words">
