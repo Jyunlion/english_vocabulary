@@ -4,10 +4,12 @@ import { daysOf, monthOf, monthTitle, weekdays } from './months'
 export function RecallFrame() {
   return (
     <div aria-hidden className="mb-8">
-      <p className="font-bold">最近 30 天記得</p>
-      <div className="mt-1 h-18 lg:h-36" />
-      <div className="mt-4 h-3 bg-field" />
+      <div className="h-18 lg:h-36" />
+      <p className="mt-2 font-bold">最近 30 天複習時記得</p>
+      <div className="mt-3 h-3 bg-field" />
       <div className="mt-1 h-[1.8125rem]" />
+      <p className="mt-6 font-bold">放久了還記得</p>
+      <div className="mt-3 h-14" />
     </div>
   )
 }

@@ -36,7 +36,7 @@ func TestExamIsSavedOnceOnItsStudyDay(t *testing.T) {
 	f.submitExam(id, 15)
 	f.now = f.now.AddDate(0, 0, 1)
 	f.submitExam(id, 9)
-	if got, want := f.examResults(), []study.ListedExamResult{{ID: id, Date: "2026-03-10", Correct: 15, Total: 20}}; !slices.Equal(got, want) {
+	if got, want := f.examResults(), []study.ListedExamResult{{ID: id, Date: "2026-03-10", SubmittedAt: "2026-03-11T03:00:00Z", Correct: 15, Total: 20}}; !slices.Equal(got, want) {
 		t.Fatalf("got %+v", got)
 	}
 	history, err := f.service.History(context.Background())

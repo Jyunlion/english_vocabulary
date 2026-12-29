@@ -1,6 +1,6 @@
 import { useDeferredValue } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CloudOff, Download, Headphones, ListChecks, ShieldCheck } from 'lucide-react'
+import { CloudOff, Headphones, ListChecks, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router'
 import { TextSizeSelect } from '@/components/text-size-select'
 import { IconLine } from '@/components/icon-line'
@@ -17,6 +17,7 @@ import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { isUnreachable } from '@/lib/api'
 import { useOutdatedContent } from '@/lib/content-revision'
 import { useDeviceBackup, useLastingStorage } from '@/lib/device-backup'
+import { useIsHomeScreenHinted } from '@/lib/home-screen'
 import { studyDay } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
 import { finishedToday, hasFinishedBook, inRound, isDoneForToday, keptSummary, useSummary, type Summary } from '@/lib/summary'
@@ -27,7 +28,6 @@ import { Assignment } from './assignment'
 import { Attendance } from './attendance'
 import { BookProgress, FinishedBook } from './book-progress'
 import { ContentUpdate, UnfinishedImport } from './content-update'
-import { ReminderLink } from './daily-reminder'
 import { heroClass } from './hero-class'
 import { HomeScreenHint } from './home-screen-hint'
 import { NextReading } from './next-reading'
@@ -106,6 +106,7 @@ function Today({ summary, round, isOpening, onSignedOut }: TodayProps) {
   const { lastImport, isUnfinished, isOutdated, dismiss } = useOutdatedContent()
   const readings = useReadings()
   const offers = useOffersLoading()
+  const isHomeScreenHinted = useIsHomeScreenHinted(summary)
   const isRoundOver = !round && (inRound(summary) === 0 || summary.roundFinished)
   const loading = [readings, lastImport, ...(isRoundOver ? [offers] : [])]
   if (summary.wordCount === 0) {
@@ -141,21 +142,17 @@ function Today({ summary, round, isOpening, onSignedOut }: TodayProps) {
             {summary.activeDayCount > 0 && <Attendance summary={summary} />}
             {!isFinishDay && (hasFinishedBook(summary) ? <FinishedBook summary={summary} /> : <BookProgress summary={summary} />)}
           </div>
-          <Tiles>
+          <div className="space-y-px empty:hidden lg:col-span-full">
             <SiteUpdate summary={summary} />
+            {isHomeScreenHinted && <HomeScreenHint />}
+          </div>
+          <Tiles>
             {(summary.weekLearned ?? 0) > 0 && (
               <TileLink to={listeningPath('recent')} state={{ ...fromToday, plays: true }} Icon={Headphones}>
                 用聽的複習最近學的
               </TileLink>
             )}
-            {summary.backupOverdue && (
-              <TileLink to="/import" Icon={Download}>
-                自己留一份學習進度
-              </TileLink>
-            )}
-            {summary.learnedCount > 0 && <HomeScreenHint />}
-            {summary.activeDayCount > 0 && <ReminderLink />}
-            <Preferences onSignedOut={onSignedOut} />
+            <Preferences isBackupOverdue={summary.backupOverdue} isHomeScreenHinted={isHomeScreenHinted} onSignedOut={onSignedOut} />
           </Tiles>
         </Steady>
       )}

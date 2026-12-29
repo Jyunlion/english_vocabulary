@@ -20,7 +20,7 @@ import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { cn } from '@/lib/utils'
 import { TranslationOnDemand } from '@/components/word/translation-on-demand'
 import { dayLabel } from './day-label'
-import { choose, drawQuestions, examSize, gainOverLast, goTo, isFarBelow, keepExam, keptExam, learnedIn, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type Question } from './exam'
+import { choose, drawQuestions, examSize, gainOverLast, goTo, isFarBelow, keepExam, keptExam, learnedIn, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type ExamResult, type Question } from './exam'
 import { useExamResults, useExamWords, useSubmitExam } from './exam-api'
 import { FilledField } from './filled-field'
 import { forgetPractice } from './kept-practice'
@@ -146,17 +146,27 @@ function PastResults() {
     <section className="px-5 py-6 sm:px-8">
       <h2 className="text-lg font-bold">之前的成績</h2>
       <ul className="mt-3 space-y-2">
-        {results.map(({ id, date, correct, total }) => (
-          <li key={id}>
-            <span className="sr-only">{`${dayLabel(date, studyDay())}，${total} 題答對 ${correct} 題`}</span>
-            <span aria-hidden>
-              <BarRow name={dayLabel(date, studyDay())} value={correct} max={total} figure={`${correct} / ${total}`} />
-            </span>
-          </li>
-        ))}
+        {results.map((result) => {
+          const { id, correct, total } = result
+          const taken = takenAt(result, results)
+          return (
+            <li key={id}>
+              <span className="sr-only">{`${taken}，${total} 題答對 ${correct} 題`}</span>
+              <span aria-hidden>
+                <BarRow name={taken} value={correct} max={total} figure={`${correct} / ${total}`} />
+              </span>
+            </li>
+          )
+        })}
       </ul>
     </section>
   )
+}
+
+function takenAt({ id, date, submittedAt }: ExamResult, results: ExamResult[]) {
+  const day = dayLabel(date, studyDay())
+  const isOnlyThatDay = !results.some((other) => other.id !== id && other.date === date)
+  return isOnlyThatDay || !submittedAt ? day : `${day} ${new Date(submittedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
 }
 
 type QuestionScreenProps = { exam: Exam; question: Question; onChanged: (exam: Exam) => void }

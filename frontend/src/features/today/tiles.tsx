@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
-import { ChevronDown, ChevronRight, X, type LucideIcon } from 'lucide-react'
+import { ChevronDown, ChevronRight, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 const cellClass = 'relative min-w-0 grow basis-2/5 lg:basis-1/6 bg-background has-[details[open]]:basis-full'
@@ -35,21 +34,10 @@ export function TileLink({ to, state, ...face }: FaceProps & { to: string; state
   )
 }
 
-export function TileButton({ onClick, dismiss, ...face }: FaceProps & { onClick: () => void; dismiss?: ReactNode }) {
-  return (
-    <div className={dismiss ? `${cellClass} pr-11` : cellClass}>
-      <button type="button" className={faceClass} onClick={onClick}>
-        <Face {...face} />
-      </button>
-      {dismiss}
-    </div>
-  )
-}
-
-export function TileFold({ Icon, title, id, children }: { Icon: LucideIcon; title: string; id?: string; children: ReactNode }) {
+export function TileFold({ Icon, title, children }: { Icon: LucideIcon; title: string; children: ReactNode }) {
   return (
     <section className={cellClass}>
-      <details id={id} className="group/tile h-full">
+      <details className="group/tile h-full">
         <summary className={cn(faceClass, 'list-none group-open/tile:h-auto group-open/tile:min-h-16')}>
           <Face Icon={Icon} Sign={ChevronDown}>
             <h2 className="group-open/tile:font-bold">{title}</h2>
@@ -58,14 +46,5 @@ export function TileFold({ Icon, title, id, children }: { Icon: LucideIcon; titl
         <div className="px-2.5 pt-1 pb-4">{children}</div>
       </details>
     </section>
-  )
-}
-
-export function DismissButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
-  return (
-    <Button variant="ghost" className="mt-2 -ml-3 h-11 text-base text-muted-foreground" onClick={onClick}>
-      <X aria-hidden className="size-5" />
-      {children}
-    </Button>
   )
 }

@@ -1,13 +1,11 @@
 import { useState } from 'react'
-import { Bell, CalendarCheck } from 'lucide-react'
+import { CalendarCheck } from 'lucide-react'
 import { IconLine } from '@/components/icon-line'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { isApplePhone } from '@/lib/home-screen'
 import { SettingFold } from './setting-row'
-import { TileButton } from './tiles'
 
-export const preferencesId = 'preferences'
 const timeInputId = 'reminder-time'
 const halfHour = 30
 const timeKey = 'reminder-time'
@@ -52,23 +50,6 @@ function rememberReminder({ time, days }: Reminder) {
 function describe({ time, days }: Reminder) {
   if (days.length === week.length) return `每天 ${time}`
   return `每週${week.flatMap(({ name, code }) => (days.includes(code) ? [name] : [])).join('、')} ${time}`
-}
-
-export function ReminderLink() {
-  const [isSet] = useState(() => rememberedReminder() !== null)
-  if (isSet) return null
-  return (
-    <TileButton Icon={Bell} onClick={showReminder}>
-      每天提醒我
-    </TileButton>
-  )
-}
-
-function showReminder() {
-  const time = document.getElementById(timeInputId)
-  for (const fold of document.querySelectorAll('details')) if (fold.contains(time)) fold.open = true
-  time?.scrollIntoView({ block: 'center' })
-  time?.focus({ preventScroll: true })
 }
 
 export function DailyReminder() {

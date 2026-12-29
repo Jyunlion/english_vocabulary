@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import type { Summary } from '@/lib/summary'
 
 type InstallPrompt = Event & { prompt: () => Promise<unknown> }
 
@@ -56,6 +57,12 @@ export function useHomeScreenHint() {
   const isTurnedDown = useSyncExternalStore(subscribe, () => canBeAdded() && isDismissed())
   const prompt = useSyncExternalStore(subscribe, () => offered)
   return { isWanted, isTurnedDown, prompt }
+}
+
+const newcomerDays = 7
+
+export function useIsHomeScreenHinted({ learnedCount, activeDayCount }: Pick<Summary, 'learnedCount' | 'activeDayCount'>) {
+  return useHomeScreenHint().isWanted && learnedCount > 0 && activeDayCount <= newcomerDays
 }
 
 export function isApplePhone(userAgent = navigator.userAgent) {
