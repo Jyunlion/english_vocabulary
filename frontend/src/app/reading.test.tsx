@@ -340,11 +340,13 @@ test('a story marked as read by mistake can be opened again', async () => {
   open('/readings/3')
   await userEvent.click(await screen.findByRole('button', { name: '讀完了' }))
   expect(screen.getByText('讀過了')).toBeInTheDocument()
+  expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([screen.getByRole('region', { name: '讀完了' }).parentElement])
   await userEvent.click(screen.getByRole('button', { name: '復原' }))
   expect(screen.getByText('讀過了')).toBeInTheDocument()
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '復原' }))
   expect(screen.getByRole('button', { name: '讀完了' })).toBeInTheDocument()
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()
   await waitFor(() => expect(changesSent()).toEqual(['PUT /api/readings/3/finished', 'DELETE /api/readings/3/finished']))
   cleanup()
   replies['GET /api/readings/3'] = [{ status: 200, body: { ...quizStory, finished: true } }]
@@ -691,6 +693,29 @@ test('a story names the words forgotten lately, before and after reading', async
   expect(within(before).getAllByRole('button').map((button) => button.textContent)).toEqual(['refillable'])
   await userEvent.click(screen.getByRole('button', { name: '讀完了' }))
   expect(await screen.findByRole('region', { name: '再看一眼這兩週忘過的' })).toHaveTextContent(word.senses[0].meaning)
+})
+
+test('only the words forgotten lately stand out in the text, in any of their forms', async () => {
+  const studied = { ...word, status: 'learning', known: false, dueInDays: 3 }
+  const paragraphs = [{ text: 'He played and refilled it.', translation: '他玩過也補滿了。', focus: ['played', 'refilled'] }]
+  replies['GET /api/readings/3'] = [{ status: 200, body: { ...forgottenStory, paragraphs } }]
+  replies['GET /api/readings/3/words'] = [{ status: 200, body: { words: [{ ...studied, headword: 'refill', forgottenLately: true }, { ...studied, id: 8, headword: 'play', forgottenLately: false }] } }]
+  open('/readings/3')
+  expect(await screen.findByRole('button', { name: 'refilled' })).toHaveClass('font-bold', 'underline', 'decoration-2')
+  const other = screen.getByRole('button', { name: 'played' })
+  expect(other).toHaveClass('underline', 'decoration-1')
+  expect(other).not.toHaveClass('font-bold')
+})
+
+test('a word in another form is titled once, with the form that was tapped beside it', async () => {
+  replies['GET /api/readings/3'] = [{ status: 200, body: { ...forgottenStory, paragraphs: [{ text: 'He refilled it.', translation: '他補滿了。', focus: ['refilled'] }] } }]
+  replies['GET /api/words?q=refilled'] = [{ status: 200, body: { words: [{ ...word, headword: 'refill', status: 'learning', known: false, dueInDays: 3, affix: 'fill', via: null }], similar: false } }]
+  open('/readings/3')
+  await userEvent.click(await screen.findByRole('button', { name: 'refilled' }))
+  const lookup = await screen.findByRole('region', { name: '查「refilled」' })
+  expect(await within(lookup).findByRole('heading', { name: 'refill' })).toBeInTheDocument()
+  expect(within(lookup).getAllByRole('heading', { level: 2 })).toHaveLength(1)
+  expect(within(lookup).getByText('refilled')).toBeInTheDocument()
 })
 
 test('a word lists the other stories that use it', async () => {

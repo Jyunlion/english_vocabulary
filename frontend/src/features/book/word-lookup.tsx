@@ -17,18 +17,22 @@ export function WordLookup({ text, tapped, onClose }: { text: string; tapped?: T
   const player = useClipPlayer()
   const isBeside = useLookupPlace() !== null
   const results = useQuery(searchQuery(text))
+  const found = results.data && !results.data.similar ? oncePerHeadword(results.data.words).slice(0, mostShown) : []
+  const only = found.length === 1 ? found[0] : undefined
+  const title = only?.headword ?? text
+  const isNamedBelow = title === text || only?.via?.term === text
   return (
-    <LookupPanel text={text} onClose={onClose}>
+    <LookupPanel text={text} title={title} tappedForm={isNamedBelow ? undefined : text} onClose={onClose}>
       <QueryState query={results}>
-        {({ words, similar }) =>
-          words.length === 0 || similar ? (
+        {() =>
+          found.length === 0 ? (
             <p className="pb-6">這個字在書裡沒有單獨的解釋。</p>
           ) : (
             <ul className="border-t">
-              {oncePerHeadword(words).slice(0, mostShown).map((word, index) => (
+              {found.map((word, index) => (
                 <li key={word.id} className="border-b last:border-b-0">
                   <StartsOpenContext value={isBeside && index === 0}>
-                    <WordItem word={word} isTitled={word.headword === text} here={tapped && senseHere(tapped.spelled, allMeanings(word.senses), tapped.passage)} affix={word.affix} via={word.via} player={player} />
+                    <WordItem word={word} isTitled={word.headword === title} here={tapped && senseHere(tapped.spelled, allMeanings(word.senses), tapped.passage)} affix={word.affix} via={word.via} player={player} />
                   </StartsOpenContext>
                 </li>
               ))}

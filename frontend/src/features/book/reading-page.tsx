@@ -17,6 +17,7 @@ import { emptyPlaces } from '@/features/learned/blanks'
 import { keptGaps } from '@/features/learned/gaps'
 import { keptAttempt } from '@/features/learned/kept-questions'
 import { meaningOf, noGlosses, useGlosses, useGlossList, type Glosses } from '@/lib/glosses'
+import { canMove } from '@/lib/motion'
 import { useOutbox } from '@/lib/outbox'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
@@ -36,7 +37,7 @@ import { isPlausible, startReadingClock, type ReadingClock } from './reading-clo
 import { describeReadingTime, readingFigures, roundedWords } from './reading-record'
 import { episodeAfter, episodeBefore, episodeOf, episodesToday, hasRecap, isEpisode, rememberEpisode, nextStory, passedStories, storiesLike, suggestedStories } from './stories'
 import { savedIn, useSavedWords, waitingWords } from './saved-words'
-import { LookupText } from './lookup-text'
+import { bookWordLine, LookupText, notLearnedLine } from './lookup-text'
 import { WordLookup, type Tapped } from './word-lookup'
 
 const origins: Record<string, { to: string; label: string } | undefined> = {
@@ -47,6 +48,7 @@ const origins: Record<string, { to: string; label: string } | undefined> = {
 const toolClass = 'flex min-h-16 flex-col items-center justify-center gap-1 px-2 py-2 text-center text-sm leading-tight font-medium outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50'
 const toolRowClass = 'flex min-h-14 w-full items-center gap-3 border-b px-1 py-2 text-left outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50'
 const topMargin = 80
+const spaceAbovePanel = 16
 const scrollSettledMs = 200
 const maxTranslatedLength = 4000
 
@@ -84,6 +86,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
   const isWide = useIsWide()
   const glosses = useGlosses()
   const { learnedCount, notLearned } = useOwnArticleWords(reading)
+  const forgottenLately = useForgottenLately(id)
   const { data: readings } = useReadings()
   const isFirstRead = readings?.every((other) => !other.finished) ?? false
   const [lookup, setLookup] = useState<{ text: string; tapped?: Tapped } | null>(null)
@@ -214,6 +217,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
               own={own}
               slips={reading.slips?.filter((slip) => slip.paragraph === index + 1)}
               notLearned={notLearned}
+              forgotten={forgottenLately}
               glosses={glosses}
               isReadAloud={readingAloud === index}
               isFolded={knowsStorySoFar && focusedParagraph !== index && hasRecap(paragraph)}
@@ -261,11 +265,11 @@ function WordLegend({ learned, notLearned }: { learned: number; notLearned: numb
     <p className="sr-only">這篇有 {learned} 個你學過的單字{notLearned > 0 && `，${notLearned} 個還沒學`}</p>
     <p aria-hidden className="mt-2 flex flex-wrap gap-x-6">
       <span>
-        <span className="font-bold underline decoration-2 underline-offset-4">學過</span> {learned} 個
+        <span className={bookWordLine}>學過</span> {learned} 個
       </span>
       {notLearned > 0 && (
         <span>
-          <span className="font-bold underline decoration-dashed decoration-2 underline-offset-4">還沒學</span> {notLearned} 個
+          <span className={cn(bookWordLine, notLearnedLine)}>還沒學</span> {notLearned} 個
         </span>
       )}
     </p>
@@ -281,12 +285,26 @@ function headwordsOf(words: StudiedWord[]) {
   return new Set(words.map(({ headword }) => headword.toLowerCase()))
 }
 
+function useForgottenLately(id: number) {
+  const { data = [] } = useReadingWords(String(id))
+  return headwordsOf(data.filter(({ forgottenLately }) => forgottenLately))
+}
+
 function useOwnArticleWords({ id, own }: Reading) {
   const { data = [] } = useReadingWords(String(id), own)
   const words = own ? data : []
   const learned = headwordsOf(words.filter(({ status }) => status !== 'new'))
   const notLearned = words.filter(({ headword }) => !learned.has(headword.toLowerCase()))
   return { learnedCount: learned.size, notLearned: headwordsOf(notLearned) }
+}
+
+function bringIntoView(panel: HTMLElement, nextSteps: HTMLElement) {
+  const { scrollPaddingBottom } = getComputedStyle(document.documentElement)
+  const room = window.innerHeight - (parseFloat(scrollPaddingBottom) || 0) - spaceAbovePanel
+  const fits = (element: HTMLElement) => element.getBoundingClientRect().height <= room
+  const behavior = canMove() ? 'smooth' : 'auto'
+  if (fits(nextSteps)) nextSteps.scrollIntoView({ block: 'nearest', behavior })
+  else panel.scrollIntoView({ block: fits(panel) ? 'start' : 'end', behavior })
 }
 
 type FinishReadingProps = { reading: Reading; onLookup: (text: string) => void; secondsSpent: () => number; onFinished: () => void }
@@ -297,6 +315,14 @@ function FinishReading({ reading, onLookup, secondsSpent, onFinished }: FinishRe
   const markFinished = useMarkFinished()
   const [canUndo, setCanUndo] = useState(false)
   const unlessDoubleTap = useDoubleTapGuard(reading.finished)
+  const isJustFinished = reading.finished && canUndo
+  const nextSteps = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLElement>(null)
+  useSummary()
+
+  useEffect(() => {
+    if (isJustFinished && panel.current && nextSteps.current) bringIntoView(panel.current, nextSteps.current)
+  }, [isJustFinished])
 
   function finish() {
     onFinished()
@@ -312,8 +338,8 @@ function FinishReading({ reading, onLookup, secondsSpent, onFinished }: FinishRe
 
   if (reading.finished) {
     return (
-      <div className="mt-10">
-        <section aria-label="讀完了" className="-mx-5 bg-field px-5 py-6 sm:mx-0 sm:px-8">
+      <div ref={nextSteps} className="mt-10 scroll-mt-4 scroll-mb-[env(safe-area-inset-bottom)] sm:scroll-mb-4">
+        <section ref={panel} aria-label="讀完了" className="-mx-5 scroll-mt-4 scroll-mb-[env(safe-area-inset-bottom)] sm:scroll-mb-4 bg-field px-5 py-6 short:py-4 sm:mx-0 sm:px-8">
           <div className="flex min-h-11 items-center justify-between gap-3">
             <p role="status" className="flex items-center gap-3 text-2xl font-bold">
               <span aria-hidden className="grid size-9 place-items-center rounded-full bg-foreground text-background">
@@ -335,7 +361,7 @@ function FinishReading({ reading, onLookup, secondsSpent, onFinished }: FinishRe
             </IconLine>
           )}
           <ForgottenWords readingId={reading.id} title="再看一眼這兩週忘過的：" onLookup={onLookup} withMeanings className="mt-4" />
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-3 short:mt-3">
             <Button asChild variant={state?.from === fromStudy.from ? 'outline' : 'default'} className="h-14 min-w-40 flex-1 text-lg sm:flex-none">
               <Link to="/">回今天</Link>
             </Button>
@@ -512,6 +538,7 @@ type ReadingParagraphProps = {
   own: boolean
   slips?: Slip[]
   notLearned: Set<string>
+  forgotten: Set<string>
   isReadAloud: boolean
   isFolded: boolean
   onReadAloud: () => void
@@ -520,7 +547,7 @@ type ReadingParagraphProps = {
   onPlainLookup: (word: string) => void
 }
 
-function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, glosses, isReadAloud, isFolded, onReadAloud, onLookup, onPlainLookup }: ReadingParagraphProps) {
+function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, forgotten, glosses, isReadAloud, isFolded, onReadAloud, onLookup, onPlainLookup }: ReadingParagraphProps) {
   const [translated, setTranslated] = useState(false)
   const [isKeeping, setIsKeeping] = useState(false)
   const [isOpen, setIsOpen] = useState(!isFolded)
@@ -538,7 +565,7 @@ function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, gloss
   return (
     <section className="reveals scroll-mt-4 pt-4" data-revealed={isReadAloud || isKeeping}>
       <p lang="en" className="text-lg leading-[1.85] wrap-anywhere">
-        <LookupText paragraph={paragraph} glosses={glosses} notLearned={notLearned} onLookup={onLookup} onPlainLookup={onPlainLookup} />
+        <LookupText paragraph={paragraph} glosses={glosses} notLearned={notLearned} forgotten={forgotten} onLookup={onLookup} onPlainLookup={onPlainLookup} />
       </p>
       {slips.map((slip) => (
         <SlipNote key={slip.start} slip={slip} written={paragraph.text.slice(slip.start, slip.end)} />
