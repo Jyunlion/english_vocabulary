@@ -71,6 +71,7 @@
 - [第 67 到 70 輪](https://github.com/Jyunlion/english_vocabulary/blob/19bc69a/docs/user-feedback.md)
 - [第 71 到 82 輪](https://github.com/Jyunlion/english_vocabulary/blob/bf96734/docs/user-feedback.md)
 - [第 85 輪](https://github.com/Jyunlion/english_vocabulary/blob/d9f31fb/docs/user-feedback.md)
+- [第 87 輪](https://github.com/Jyunlion/english_vocabulary/blob/eaaceea/docs/user-feedback.md)
 - [第 86 輪](https://github.com/Jyunlion/english_vocabulary/blob/e673f2d/docs/user-feedback.md)
 - [第 83、84 輪](https://github.com/Jyunlion/english_vocabulary/blob/9b2f5343ed9c714a00caef044896bb052f53ff26/docs/user-feedback.md)
 
@@ -177,10 +178,11 @@
 - 測試機沒有英文語音，也沒有用過真的手機。
 
 ### 歷次角色與版本
-最近 18 輪；更早的見[第 1 到 70 輪](https://github.com/Jyunlion/english_vocabulary/blob/bf96734/docs/user-feedback.md#歷次角色與版本)。
+最近 19 輪；更早的見[第 1 到 70 輪](https://github.com/Jyunlion/english_vocabulary/blob/bf96734/docs/user-feedback.md#歷次角色與版本)。
 
 | 輪次 | 日期 | 角色 | 測試版本 |
 |------|------|------|----------|
+| 89 | 12-29 | 輪班的護理師，斷續學了三週、78 個單字、兩天沒開，走 2 天，手機和電腦 | PR 351 |
 | 88 | 12-29 | 午休用電腦、晚上用手機的上班族，手機和電腦 | PR 349 |
 | 87 | 12-29 | 斷斷續續才來的上班族，學了半年、停五天、改版後才回來，走 2 天，手機和電腦 | PR 345 |
 | 86 | 12-29 | 第一次使用、不熟電腦的人，還沒開始學，走 2 天，手機和電腦 | PR 339 |
@@ -200,6 +202,34 @@
 | 72 | 12-28 | 每天通勤的上班族，剛學完整本書 | PR 290 |
 | 71 | 12-28 | 斷斷續續才來的上班族，六週來十幾天 | PR 288 |
 
+## 2026-12-29 第 89 輪：輪班的護理師，斷續學了三週、兩天沒開
+- 測試版本：develop eaaceea（PR 351）
+- 每個目標都先不看說明試做
+
+| 目標 | 結果 |
+|------|------|
+| 中途離開再接著做、按錯評分救回、隔天看得懂要做什麼 | 不看說明就完成 |
+| 用聽的複習單字、找短文來聽、只練忘過的 | 看說明才完成 |
+| 調少每天的份 | 完成，但日期沒看懂（#1） |
+| 讓會的字不再問 | 未完成（#2） |
+
+| # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
+|---|------|------|---------|--------|------|----------|
+| 1 | 錯誤 | 調整每天的份 | 複習從 30 改成 20，學完日期反而從 2029 年變成 2028 年，表格卻寫三年以上 | 嚴重 | 採納：照最近的步調寫三年以上，每天都做完的日期用小字 | [PR 352](https://github.com/Jyunlion/english_vocabulary/pull/352) |
+| 2 | 困惑 | 早就會了 | 按了「不用學」卻寫 16 天後會再考 | 嚴重 | 採納：按鈕直接寫約半個月後確認；確認一次後就很久才問，不改成永遠不問 | [PR 352](https://github.com/Jyunlion/english_vocabulary/pull/352) |
+| 3 | 困惑 | 我打算 | 選了一週來 4 天以後，「照最近這樣」不見了 | 輕微 | 採納：一直留在選單裡 | [PR 352](https://github.com/Jyunlion/english_vocabulary/pull/352) |
+| 4 | 困惑 | 調整每天的份 | 剛調少，上面又建議調多 | 輕微 | 採納：調過後這次不再建議 | [PR 352](https://github.com/Jyunlion/english_vocabulary/pull/352) |
+| 5 | 困惑 | 今天 | 兩個「預計學完」一樣大，不知道該信哪個 | 輕微 | 採納：一個大的，另一個用小字 | [PR 352](https://github.com/Jyunlion/english_vocabulary/pull/352) |
+| 6 | 卡住 | 搜尋 | 查不到 tachycardia，也不能自己加 | 輕微 | 採納：可以用 Google 翻譯，或自己寫意思加入練習 | [PR 352](https://github.com/Jyunlion/english_vocabulary/pull/352) |
+| 7 | 困惑 | 閱讀測驗結果 | 答錯的只列正確答案，看起來像答對 | 輕微 | 採納：列出選錯的那一個 | [PR 352](https://github.com/Jyunlion/english_vocabulary/pull/352) |
+| 8 | 困惑 | 重複的字 | 意思相近的第一個是自己、拆字格 interest 寫兩次、查字標題寫兩次 | 輕微 | 採納 | [PR 352](https://github.com/Jyunlion/english_vocabulary/pull/352) |
+| 9 | 想要 | 搜尋 | vertigo 和字根 vert 有關，沒有連起來 | 輕微 | 不採納：只看拼法會把不同字源的字連錯 |  |
+| 10 | 想要 | 調整每天的份 | 想一天只學 2、3 個 | 輕微 | 不採納：最少 5 個大約兩分鐘，再少要三年以上才學得完 |  |
+| 11 | 困惑 | 今天 | 直條看不懂；30 加 5 卻是 40 步 | 輕微 | 不採納：旁邊的「複習」「新單字」有同樣高度的直條；新單字會再問一次 |  |
+| 12 | 困惑 | 練習上方 | 「還剩 18 個，再問 1 個」把進度條擠短 | 輕微 | 不採納：分開寫才知道答錯的會再問 |  |
+| 13 | 困惑 | 全書 | Part 1 和 Part 3 有同名的分類 | 輕微 | 不採納：書本身就這樣分 |  |
+| 14 | 喜歡 | 今天、練習 | 沒有欠債感；離開再回來也能復原；藥局對話很貼近工作 |  |  |  |
+
 ## 2026-12-29 第 88 輪：午休用電腦、晚上用手機的上班族
 - 測試版本：develop e673f2d（PR 349）
 - 每個目標都先不看說明試做：8 個都完成，7 個不看說明，備份看了說明才完成
@@ -217,30 +247,3 @@
 | 9 | 困惑 | 搜尋 | 找 dis- 只列 30 個，不知道一共幾個 | 輕微 | 採納：寫出總數，可以看其他的 | [PR 350](https://github.com/Jyunlion/english_vocabulary/pull/350) |
 | 10 | 困惑 | 搜尋 | 找短文篇名「Our office」，先出現不相干的 moderate | 輕微 | 採納：篇名排前面，單字下面列出對到的例句 | [PR 350](https://github.com/Jyunlion/english_vocabulary/pull/350) |
 | 11 | 困惑 | 用詞 | 「學習中」「還在複習」「忘了的」「還不熟的」混著用 | 輕微 | 採納：統一成「還在複習」「還不熟的」 | [PR 350](https://github.com/Jyunlion/english_vocabulary/pull/350) |
-
-## 2026-12-29 第 87 輪：斷斷續續才來的上班族，學了半年、停五天、改版後才回來，走 2 天
-- 測試版本：develop 9c3656f（PR 345）
-- 每個目標都先不看說明試做
-
-| 目標 | 結果 |
-|------|------|
-| 看懂今天要做多少並做完；只練介系詞；讀下一集、留句子、再找回；調整每天的份再改回；看這個月的紀錄；電腦上查單字、聽短文 | 不看說明就完成 |
-| 只練昨天忘的字 | 用「最近 7 天忘過的」代替 |
-| 斷線學習再連回 | 看說明才完成，紀錄都在 |
-
-| # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
-|---|------|------|---------|--------|------|----------|
-| 1 | 錯誤 | 短文 | 段落的書籤一按就變實心，以為留好了，其實還沒選句子 | 嚴重 | 採納：留了才變實心，並寫「要留哪一句？」 | [PR 346](https://github.com/Jyunlion/english_vocabulary/pull/346) |
-| 2 | 困惑 | 斷線時的今天 | 寫「做完了」又寫「剩下的 40 步」；再做幾個後連線，「做完了」不見了 | 嚴重 | 採納：寫「再做 40 步」；多做到一半仍然寫做完了 | [PR 346](https://github.com/Jyunlion/english_vocabulary/pull/346) |
-| 3 | 困惑 | 例句 | 短文例句的中文比英文多一句 | 輕微 | 採納：英文也列出合在一起翻的那兩句 | [PR 346](https://github.com/Jyunlion/english_vocabulary/pull/346) |
-| 4 | 困惑 | 聽整篇 | 先念收起來的前情提要，對不上第一段 | 輕微 | 採納 | [PR 346](https://github.com/Jyunlion/english_vocabulary/pull/346) |
-| 5 | 困惑 | 今天 | 「看全部的練習」停在頁面最上面 | 輕微 | 採納：停在練習那一段 | [PR 346](https://github.com/Jyunlion/english_vocabulary/pull/346) |
-| 6 | 困惑 | 做完的畫面 | 第二輪做完，數字是一整天的；「還剩 609 個」不知道是什麼 | 輕微 | 採納：標出「今天一共」「全書還剩」 | [PR 346](https://github.com/Jyunlion/english_vocabulary/pull/346) |
-| 7 | 困惑 | 單字卡 | 「忘過 3 天了」像是已經忘了三天 | 輕微 | 採納：改成「有 3 天忘記過」 | [PR 346](https://github.com/Jyunlion/english_vocabulary/pull/346) |
-| 8 | 困惑 | 全書 | 自己要寫的信讀了 3 篇，卻沒寫讀過幾篇 | 輕微 | 採納 | [PR 346](https://github.com/Jyunlion/english_vocabulary/pull/346) |
-| 9 | 困惑 | 重複的字 | 記得的比例寫兩次、短文篇數出現兩次、斷線說明每張卡都兩行 | 輕微 | 採納 | [PR 346](https://github.com/Jyunlion/english_vocabulary/pull/346) |
-| 10 | 困惑 | 最近 7 天忘過的 | 今天新學時忘的字不在裡面 | 輕微 | 不採納：新學當天忘的明天就會再問，不算複習時忘記 |  |
-| 11 | 困惑 | 留下來的句子 | 少了單字頁上的用法提醒 | 輕微 | 不採納：是測試資料裡先放好的句子，實際留下時會一起存 |  |
-| 12 | 困惑 | 今天 | 小直條和 48 步看不懂 | 輕微 | 不採納：旁邊的「複習」「新單字」前面就有同樣高度的直條；新單字會再問一次，所以步數比個數多 |  |
-| 13 | 想要 | 最近 7 天忘過的 | 想只練昨天忘的 | 輕微 | 不採納：昨天忘的今天複習會先問 |  |
-| 14 | 喜歡 | 今天、小說、斷線 | 停五天沒有被責備，份量自己減少；讀完直接給下一集；斷線照樣能學 |  |  |  |
