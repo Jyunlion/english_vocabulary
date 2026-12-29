@@ -51,13 +51,15 @@ export function translatedSentences({ text, translation = '' }: { text: string; 
   return [...new Set(sentences(text))].map((text) => ({ text, translation: translations.get(text) ?? translation }))
 }
 
-export function translationOfExcerpt(excerpt: string, { text, translation }: { text: string; translation: string }) {
+export function excerptWithTranslation(excerpt: string, { text, translation }: { text: string; translation: string }) {
   const isShown = (sentence: string) => {
     const bare = sentence.replace(quotes, '')
     return excerpt.replace(quotes, '').includes(bare) || bare.includes(excerpt.replace(quotes, ''))
   }
   const shown = matchedSentences(text, translation).filter(({ texts }) => texts.some(isShown))
-  return balanced(shown.map(({ translation }) => translation).join('')) || translation
+  if (shown.length === 0) return { text: excerpt, translation }
+  const whole = shown.flatMap(({ texts }) => texts).join(' ')
+  return { text: whole.length > excerpt.length ? whole : excerpt, translation: balanced(shown.map(({ translation }) => translation).join('')) }
 }
 
 function balanced(translation: string) {

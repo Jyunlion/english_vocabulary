@@ -11,6 +11,7 @@ export function ParagraphSentences({ paragraph, source }: { paragraph: Paragraph
   const hasKept = sentences.some(({ text }) => kept.some((sentence) => sentence.text === text))
   return (
     <div className="mt-2 mb-4 ml-4">
+      <h3 className="py-2 font-bold">要留哪一句？</h3>
       <ul className="border-t">
         {sentences.map(({ text, translation }) => (
           <li key={text} className="flex items-start gap-1 border-b py-3 last:border-b-0">

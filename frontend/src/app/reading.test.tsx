@@ -830,9 +830,10 @@ test('a sentence of a story can be kept and found again', async () => {
   replies['GET /api/readings/3'] = [{ status: 200, body: { ...letter, paragraphs: [{ text, translation: '很抱歉。您的檯燈星期五會到。', focus: [] }] } }]
   open('/readings/3')
   const kept = { id: 'a', text: 'Your lamps will arrive on Friday.', translation: '您的檯燈星期五會到。', source: 'A Late Order' }
-  replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: [] } }, { status: 200, body: { sentences: [kept] } }]
+  replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: [] } }, { status: 200, body: { sentences: [] } }, { status: 200, body: { sentences: [kept] } }]
   await userEvent.click(await screen.findByRole('button', { name: '留下句子' }))
   expect(screen.queryByRole('link', { name: /^留下來的句子/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '留下句子' }).querySelector('svg')).toHaveAttribute('fill', 'none')
   await userEvent.click(screen.getAllByRole('button', { name: '留下這一句' })[1])
   expect(await screen.findByRole('button', { name: '不留這一句了' })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByRole('link', { name: /^留下來的句子/ })).toHaveAttribute('href', '/sentences')

@@ -399,8 +399,12 @@ func TestReviewsAreNotRefilledUntilTheNewWordsOfTheRoundAreDone(t *testing.T) {
 	for _, id := range newWords {
 		f.review(id, study.Recalled)
 	}
-	if got := f.summary(); got.ReviewsInRound != 8 || !got.RoundFinished {
+	if got := f.summary(); got.ReviewsInRound != 8 || !got.RoundFinished || got.ExtraRound {
 		t.Fatalf("next round: got %+v", got)
+	}
+	f.review(f.queue()[0].Word.ID, study.Recalled)
+	if got := f.summary(); got.ReviewsInRound != 7 || got.RoundFinished || !got.ExtraRound {
+		t.Fatalf("next round left halfway: got %+v", got)
 	}
 }
 

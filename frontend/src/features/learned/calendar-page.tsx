@@ -67,7 +67,7 @@ function ReadingTotal({ readings }: { readings: ReadingTitle[] }) {
   const spoken = `讀完 ${finished.length} 篇短文，約 ${words.toLocaleString()} 字${speed ? `，每分鐘約 ${speed.now} 字` : ''}`
   return (
     <section className="mb-8">
-      <h2 className="mb-3 font-bold">讀完的</h2>
+      <h2 className="mb-3 font-bold">一共讀完</h2>
       <Figures isSmall spoken={spoken} figures={figures} />
     </section>
   )

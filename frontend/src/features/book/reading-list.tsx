@@ -25,7 +25,7 @@ export function ReadingLists() {
       <div className="border-t">
       <ReadingList title="喜歡的短文" readings={liked} isChosen />
       <ReadingList title="書裡的短文" readings={book} />
-      {splitByKind(extra).map(({ title, note, stories, isModel }) => isModel ? <ReadingList key={title} title={title} note={note} readings={stories} isChosen /> : (
+      {splitByKind(extra).map(({ title, note, stories, isModel }) => isModel ? <ReadingList key={title} title={title} note={note} readings={stories} isModel /> : (
         <ReadingList
           key={title}
           title={title}
@@ -51,13 +51,13 @@ export function ReadingLists() {
 
 const longListSize = 10
 
-type ReadingListProps = { title: string; note?: string; readings: ReadingTitle[]; total?: number; marksReady?: boolean; learnedThroughPage?: number; isChosen?: boolean }
+type ReadingListProps = { title: string; note?: string; readings: ReadingTitle[]; total?: number; marksReady?: boolean; learnedThroughPage?: number; isChosen?: boolean; isModel?: boolean }
 
-function ReadingList({ title, note, readings, total = readings.length, marksReady = false, isChosen = false, learnedThroughPage = Infinity }: ReadingListProps) {
+function ReadingList({ title, note, readings, total = readings.length, marksReady = false, isChosen = false, isModel = false, learnedThroughPage = Infinity }: ReadingListProps) {
   if (readings.length === 0) return null
   const done = readings.filter((reading) => reading.finished)
   const finished = title === serialTitle ? done : latestFirst(done)
-  const foldsFinished = !isChosen && readings.length > longListSize && finished.length > 0
+  const foldsFinished = !isChosen && !isModel && readings.length > longListSize && finished.length > 0
   const listed = foldsFinished ? readings.filter((reading) => !reading.finished) : readings
   return (
     <KeptDetails

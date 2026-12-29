@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, ClipboardCheck, Headphones, LockKeyhole } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { BackLink } from '@/components/back-link'
@@ -242,8 +242,14 @@ function MoreKinds({ isPreparing, hasMore, children }: { isPreparing: boolean; h
   const { data: affixes = [] } = useAffixes()
   const { data: beyond } = useBeyondWords()
   const state = useLocation().state as { opensKinds?: boolean } | null
+  const place = useRef<HTMLDivElement>(null)
+  const isLoaded = terms !== undefined && beyond !== undefined
+  useEffect(() => {
+    if (state?.opensKinds && isLoaded) place.current?.scrollIntoView?.({ block: 'start' })
+  }, [state?.opensKinds, isLoaded])
   if (!hasMore && !terms?.related.length && !terms?.remembered && !beyond?.words.length && affixRound(affixes).length === 0) return null
   return (
+    <div ref={place} className="scroll-mt-4">
     <KeptDetails
       name="kinds"
       startsOpen={isPreparing || state?.opensKinds}
@@ -263,6 +269,7 @@ function MoreKinds({ isPreparing, hasMore, children }: { isPreparing: boolean; h
         </div>
       )}
     </KeptDetails>
+    </div>
   )
 }
 

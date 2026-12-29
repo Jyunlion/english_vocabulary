@@ -65,7 +65,7 @@ export function WordDetail({ word, player, showsMeaning = true, newSentence, day
       {needsAnotherWay && (
         <section aria-label="換個方法記">
           <IconLine Icon={RotateCcw} className="font-bold">
-            忘過 {daysForgotten} 天了，換個方法記
+            有 {daysForgotten} 天忘記過，換個方法記
           </IconLine>
           <WordNote note="" onSave={setNote} />
         </section>

@@ -20,13 +20,14 @@ export function RecallShare({ recall, recallBefore, ...kept }: RecallShareProps)
       <h2 className="flex flex-wrap items-baseline justify-between gap-x-4 text-xl font-bold">
         最近 30 天記得 <span className="text-4xl leading-none tabular-nums">{now}%</span>
       </h2>
-      {showsBefore ? (
-        <div className="mt-3 space-y-1">
-          <BarRow name="這 30 天" value={now} max={100} figure={`${now}%`} />
-          <BarRow name="再前 30 天" value={before} max={100} figure={`${before}%`} />
+      <progress aria-hidden className="book-progress mt-3" max={100} value={now} />
+      {showsBefore && (
+        <div className="mt-1 text-muted-foreground">
+          <progress aria-hidden className="book-progress h-1.5 opacity-60" max={100} value={before} />
+          <p className="flex justify-between">
+            再前 30 天 <span className="tabular-nums">{before}%</span>
+          </p>
         </div>
-      ) : (
-        <progress aria-hidden className="book-progress mt-3" max={100} value={now} />
       )}
       {figures.length > 0 && (
         <div className="mt-6">
