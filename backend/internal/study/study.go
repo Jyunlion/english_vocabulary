@@ -424,7 +424,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	if len(studyDays) > 0 {
 		summary.StartedOn = slices.MinFunc(studyDays, time.Time.Compare).Format(time.DateOnly)
 	}
-	for offset := recentDays - 1; offset >= 0; offset-- {
+	for offset := recentDays; offset >= 0; offset-- {
 		day := p.today.AddDate(0, 0, -offset)
 		summary.Days = append(summary.Days, Day{Date: day.Format(time.DateOnly), Active: active[day]})
 	}

@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { BookOpenText } from 'lucide-react'
 import { Link } from 'react-router'
+import { WholePieces } from '@/components/whole-pieces'
 import { Button } from '@/components/ui/button'
 import { fromToday, useReadings, type ReadingTitle } from '@/features/book/api'
 import { startedReading } from '@/features/book/reading-place'
@@ -50,7 +51,7 @@ export function StoryLink({ story, resumes, other }: { story: ReadingTitle; resu
       {story.translation}
       {story.opening && <span className="block">{story.opening}</span>}
       {forgottenIn(story) > 0 && <span className="block">裡面有你這兩週忘過的 {forgottenIn(story)} 個單字</span>}
-      {details && <span className="block text-muted-foreground">{details}</span>}
+      {details && <span className="block text-muted-foreground"><WholePieces>{details}</WholePieces></span>}
     </Invitation>
   )
 }

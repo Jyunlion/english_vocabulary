@@ -274,6 +274,20 @@ test('signing out other devices asks first', async () => {
   expect(await screen.findByText('其他裝置都已登出。')).toBeInTheDocument()
 })
 
+test('the days of the last two weeks do not drop because a new day began', async () => {
+  const days = Array.from({ length: 15 }, (_, index) => ({ date: `2026-03-${10 + index}`, active: index !== 4 }))
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, days, streak: 10 } }]
+  const bars = () => [...screen.getByRole('heading', { name: /^最近兩週來了/ }).closest('section')!.querySelectorAll('li')].map((bar) => bar.title)
+  open('/')
+  expect(await screen.findByRole('heading', { name: '最近兩週來了 13 天' })).toBeInTheDocument()
+  expect(bars()).toEqual(days.slice(1).map(({ date }) => date))
+  cleanup()
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, days: days.map((day, index) => ({ ...day, active: day.active && index < 14 })), streak: 9 } }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '最近兩週來了 13 天' })).toBeInTheDocument()
+  expect(bars()).toEqual(days.slice(0, 14).map(({ date }) => date))
+})
+
 test('the finish dates of other settings can be compared', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-10', newPerDay: 10, reviewsPerRound: 40, notIntroduced: 300, daysToFinish: 40 } }]
   replies['GET /api/finish-options?daysPerWeek=7'] = [

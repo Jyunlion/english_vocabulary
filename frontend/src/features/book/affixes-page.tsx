@@ -19,7 +19,7 @@ type View = { text: string; covered: boolean; filter: AffixFilter; revealed: str
 const firstView: View = { text: '', covered: false, filter: 'all', revealed: [], opened: [] }
 
 const belowStrip = 'scroll-mt-14 sm:scroll-mt-26 xl:scroll-mt-14 sideways:scroll-mt-14'
-const chosen = 'z-1 border-foreground bg-foreground font-bold text-background'
+const chosen = 'z-1 border-primary bg-primary font-bold text-primary-foreground'
 const choice = 'relative min-h-11 border px-2.5 outline-none focus-visible:z-2 focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
 const openedRow = 'lg:border-foreground lg:shadow-[0_1px_0_var(--foreground)] lg:after:absolute lg:after:top-full lg:after:left-8 lg:after:border-x-8 lg:after:border-t-8 lg:after:border-x-transparent lg:after:border-t-foreground'

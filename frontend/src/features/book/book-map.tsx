@@ -153,7 +153,7 @@ function JumpCell({ progress, isCurrent = false, onJump, children }: JumpCellPro
   return (
     <button
       type="button"
-      className={cn(tileCell, 'flex min-h-12 flex-col items-center justify-center text-sm leading-tight', isCurrent && 'z-10 border-foreground bg-foreground font-bold text-background')}
+      className={cn(tileCell, 'flex min-h-12 flex-col items-center justify-center text-sm leading-tight', isCurrent && 'z-10 border-primary bg-primary font-bold text-primary-foreground')}
       onClick={onJump}
     >
       {progress && !isCurrent && <Learned {...progress} />}
@@ -177,7 +177,7 @@ function Share({ learnedCount, wordCount }: Progress) {
 function CurrentPlace({ group, onJump }: { group: Group; onJump: () => void }) {
   const { name, kind } = tileLabel(group.title)
   return (
-    <button type="button" onClick={onJump} className="flex min-h-12 w-full items-center gap-3 lg:w-auto lg:flex-[2] bg-foreground px-3 py-2 text-left text-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+    <button type="button" onClick={onJump} className="flex min-h-12 w-full items-center gap-3 lg:w-auto lg:flex-[2] bg-primary px-3 py-2 text-left text-primary-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
       <MapPin aria-hidden className="size-5 shrink-0" />
       <span className="flex-1">
         正在學 <b className="inline-block">{name}</b> <span className="inline-block">{kind}</span>
@@ -216,7 +216,7 @@ function Tile({ group, isOpen, isCurrent, isChosen, onToggle }: TileProps) {
           className={cn(
             tileCell,
             'flex min-h-13 scroll-mt-4 flex-col justify-between px-2 py-1 [:only-child>h3>&]:col-span-2 text-left leading-snug hover:z-10 hover:border-foreground',
-            isCurrent && 'z-10 border-foreground bg-foreground text-background',
+            isCurrent && 'z-10 border-primary bg-primary text-primary-foreground',
             isOpen && openTile,
           )}
           onClick={(event) => onToggle(event.currentTarget)}

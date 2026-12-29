@@ -263,7 +263,7 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
                   className={cn(
                     'h-11 w-full bg-field font-bold tabular-nums outline-none hover:ring-2 hover:ring-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
                     date === today ? 'border-2 border-foreground' : 'max-[22rem]:border-2 max-[22rem]:border-background',
-                    chosen?.date === date && 'bg-foreground text-background',
+                    chosen?.date === date && 'bg-primary text-primary-foreground',
                   )}
                   onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setPointed(day)}
                   onPointerLeave={() => setPointed(null)}

@@ -98,18 +98,18 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
         <ol className="pt-1 pb-4">
           {texts.map((text, index) => (
             <li key={index} className="border-t border-foreground/15">
-              <div className={cn('flex flex-wrap items-center gap-x-2', playing === index && '-mx-3 bg-foreground px-3 text-background')}>
+              <div className={cn('flex flex-wrap items-center gap-x-2', playing === index && '-mx-3 bg-primary px-3 text-primary-foreground')}>
                 <span className={cn('mr-auto text-lg', playing === index && 'text-xl font-bold')} aria-current={playing === index || undefined}>
                   {nameOf(index)}{playing === index && <strong className="ml-2 text-base font-normal">正在念</strong>}
                 </span>
-                <RevealButton isOpen={shown.includes(index)} className={cn('ml-0 h-12', playing === index && 'text-background hover:bg-background/15 hover:text-background')} onClick={() => toggleShown(index)}>
+                <RevealButton isOpen={shown.includes(index)} className={cn('ml-0 h-12', playing === index && 'text-primary-foreground hover:bg-background/15 hover:text-primary-foreground')} onClick={() => toggleShown(index)}>
                   {shown.includes(index) ? '收起' : '看文字'}
                   <span className="sr-only">，{nameOf(index)}</span>
                 </RevealButton>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className={cn('size-12 rounded-full hover:bg-foreground/5', playing === index && 'hover:bg-background/15 hover:text-background')}
+                  className={cn('size-12 rounded-full hover:bg-foreground/5', playing === index && 'hover:bg-background/15 hover:text-primary-foreground')}
                   disabled={!canReadAloud}
                   aria-label={`${playing === index ? '停止' : '聽這段'}，${nameOf(index)}`}
                   title={playing === index ? '停止' : '聽這段'}

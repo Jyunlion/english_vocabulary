@@ -1,4 +1,5 @@
 import { Bookmark, CheckSquare, ChevronRight, Clock, Table2, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { useAffixes, usePostponedWords } from './api'
@@ -22,7 +23,11 @@ export function WordTools() {
       )}
       {canPick && (
         <ToolLink to="/book/known" Icon={CheckSquare}>
-          挑出早就會的單字
+          <span className="break-keep">
+            挑出早就會的
+            <wbr />
+            單字
+          </span>
         </ToolLink>
       )}
       {kept.length > 0 && (
@@ -39,13 +44,13 @@ export function WordTools() {
   )
 }
 
-function ToolLink({ to, Icon, figure, children }: { to: string; Icon: LucideIcon; figure?: string; children: string }) {
+function ToolLink({ to, Icon, figure, children }: { to: string; Icon: LucideIcon; figure?: string; children: ReactNode }) {
   return (
     <Link
       to={to}
       className="-mr-px -mb-px grid min-h-16 grid-cols-[1fr_auto] content-center items-center gap-x-1 border px-2.5 py-2 outline-none last:odd:col-span-2 hover:bg-muted focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:last:odd:col-span-1"
     >
-      <span className="col-span-2 text-[0.9375rem]">{children}</span>
+      <span className="col-span-2 text-[0.9375rem] text-balance">{children}</span>
       <span className="flex h-5 items-center gap-2 text-sm text-muted-foreground tabular-nums">
         <Icon aria-hidden className="size-4 shrink-0 text-foreground" />
         {figure}

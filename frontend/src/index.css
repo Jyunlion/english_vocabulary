@@ -8,6 +8,7 @@
   --background: #ffffff;
   --foreground: #17243b;
   --field: #dfeaf5;
+  --track: #a9b9cc;
   --muted: #eef3f8;
   --muted-foreground: #51617a;
   --border: #c5d2e0;
@@ -26,10 +27,11 @@
     --background: #172233;
     --foreground: #e6edf6;
     --field: #22344d;
+    --track: #4f6584;
     --muted: #1f2d42;
     --muted-foreground: #a7b6ca;
     --border: #3a4d68;
-    --primary: #e6edf6;
+    --primary: #b4c5db;
     --primary-foreground: #172233;
     --prefix: #8fbdf5;
     --root-part: #f29cae;
@@ -240,16 +242,11 @@
   height: 0.75rem;
   appearance: none;
   border: 0;
-  background: var(--field);
-}
-
-.bg-field .book-progress,
-.bg-field .book-progress::-webkit-progress-bar {
-  background: var(--background);
+  background: var(--track);
 }
 
 .book-progress::-webkit-progress-bar {
-  background: var(--field);
+  background: var(--track);
 }
 
 .book-progress::-webkit-progress-value {
