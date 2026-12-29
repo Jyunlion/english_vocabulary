@@ -3,37 +3,45 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { minutesFor } from '@/lib/pace'
 import { useEnterToOpen } from '@/lib/shortcuts'
+import { cn } from '@/lib/utils'
+import { heroClass } from './hero-class'
 
 type RoundHeroProps = { reviews: number; newWords: number; toRecall?: number; steps: number; done?: number; opening?: string | null; children?: ReactNode }
 
 export function RoundHero({ reviews, newWords, toRecall = 0, steps, done = 0, opening, children }: RoundHeroProps) {
   const spoken = [reviews > 0 && `複習 ${reviews} 個`, newWords > 0 && `學 ${newWords} 個新單字`, toRecall > 0 && `回想看過的 ${toRecall} 個`].filter(Boolean).join('，')
+  const amounts = [
+    { count: reviews, name: '複習' },
+    { count: newWords, name: '新單字' },
+    { count: toRecall, name: '再想一次' },
+  ].filter(({ count }) => count > 0)
   return (
-    <section className="bg-field px-5 pt-7 pb-6 sm:px-8 sm:pt-9 sm:pb-8">
+    <section className={heroClass}>
       {opening && <p className="mb-4 text-lg font-bold">{opening}</p>}
       <h1>
         <span className="sr-only">{spoken}</span>
-        <span aria-hidden className="flex flex-wrap items-end gap-x-7 gap-y-2">
-          {reviews > 0 && <Amount count={reviews} name="複習" />}
-          {newWords > 0 && <Amount count={newWords} name="新單字" />}
-          {toRecall > 0 && <Amount count={toRecall} name="再想一次" />}
-        </span>
+        <Amounts amounts={amounts} />
       </h1>
       {done > 0 && <progress aria-hidden className="book-progress mt-5" max={done + steps} value={done} />}
       <StartButton label={done > 0 ? '繼續' : '開始'} minutes={minutesFor(steps)} />
       <p className="sr-only">
         大約 {minutesFor(steps)} 分鐘。
       </p>
-      <div className="mt-5 space-y-2 empty:hidden">{children}</div>
+      <div className="mt-3 space-y-2 empty:hidden">{children}</div>
     </section>
   )
 }
 
-function Amount({ count, name }: { count: number; name: string }) {
+function Amounts({ amounts }: { amounts: { count: number; name: string }[] }) {
+  const isAlone = amounts.length === 1
   return (
-    <span className="flex items-end gap-2">
-      <span className="text-[3.25rem] leading-none font-bold tabular-nums">{count}</span>
-      <span className="pb-1 text-lg leading-none">{name}</span>
+    <span aria-hidden className="grid auto-cols-[minmax(max-content,1fr)] grid-flow-col">
+      {amounts.map(({ count, name }) => (
+        <span key={name} className={cn('not-first:border-l-2 not-first:border-foreground/20 not-first:pl-3 sm:not-first:pl-6', isAlone && 'flex items-end gap-3')}>
+          <span className={cn('block leading-none font-bold tabular-nums', isAlone ? 'text-7xl' : 'text-[3.25rem]')}>{count}</span>
+          <span className={cn('block leading-none', isAlone ? 'pb-2 text-xl' : 'mt-2')}>{name}</span>
+        </span>
+      ))}
     </span>
   )
 }
@@ -41,7 +49,7 @@ function Amount({ count, name }: { count: number; name: string }) {
 function StartButton({ label, minutes }: { label: string; minutes: number }) {
   useEnterToOpen('/study')
   return (
-    <Button asChild className="mt-6 h-16 w-full justify-between px-6 text-xl sm:w-80">
+    <Button asChild className="mt-5 h-16 w-full justify-between px-6 text-xl">
       <Link to="/study" aria-keyshortcuts="Enter">
         {label}
         <span aria-hidden className="text-base font-normal tabular-nums">

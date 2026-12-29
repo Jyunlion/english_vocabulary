@@ -1,57 +1,64 @@
-import { ChevronRight } from 'lucide-react'
+import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { Button } from '@/components/ui/button'
 import { fromToday, useReadings, type ReadingTitle } from '@/features/book/api'
 import { startedReading } from '@/features/book/reading-place'
 import { detailsOf } from '@/features/book/reading-record'
-import { exercisesIn, forgottenIn, type MissedPassage } from '@/features/book/stories'
+import { episodeOf, exercisesIn, forgottenIn, isEpisode, type MissedPassage } from '@/features/book/stories'
 import { isAnswering } from '@/features/learned/kept-questions'
 
-const rowClass = 'mt-3 flex min-h-11 items-center gap-3 border-y py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50'
+type InvitationProps = { title: string; to: string; state: unknown; action: string; other?: ReactNode; children: ReactNode }
 
-export function StoryLink({ story, resumes }: { story: ReadingTitle; resumes: boolean }) {
-  const details = detailsOf(story, exercisesIn(story))
+function Invitation({ title, to, state, action, other, children }: InvitationProps) {
+  const id = useId()
   return (
-    <Link
-      to={`/readings/${story.id}`}
-      state={{ ...fromToday, resumes }}
-      className={rowClass}
-    >
-      <span className="flex-1">
-        <span lang="en" className="block text-lg font-bold">
-          {story.title}
-        </span>
-        {story.translation}
-        {story.opening && <span className="block">{story.opening}</span>}
-        {forgottenIn(story) > 0 && <span className="block">裡面有你這兩週忘過的 {forgottenIn(story)} 個單字</span>}
-        {details && <span className="block text-muted-foreground">{details}</span>}
-      </span>
-      <ChevronRight aria-hidden className="size-5 shrink-0" />
-    </Link>
+    <section className="relative -mx-2 px-2 hover:bg-muted">
+      <h2 id={`${id}-title`} lang="en" className="text-2xl leading-tight font-bold text-balance">
+        {title}
+      </h2>
+      <div id={`${id}-about`} className="mt-1.5">
+        {children}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <Button asChild variant="outline" className="h-12 border-foreground px-6 dark:border-foreground text-base after:absolute after:inset-0">
+          <Link id={`${id}-action`} to={to} state={state} aria-labelledby={`${id}-title ${id}-action`} aria-describedby={`${id}-about`}>
+            {action}
+          </Link>
+        </Button>
+        {other && <div className="relative">{other}</div>}
+      </div>
+    </section>
   )
 }
 
-export function PassageLink({ passage: { id, title, kind, missed, unit, path } }: { passage: MissedPassage }) {
+export function StoryLink({ story, resumes, other }: { story: ReadingTitle; resumes: boolean; other?: ReactNode }) {
+  const details = detailsOf(story, exercisesIn(story))
   return (
-    <Link to={`/readings/${id}/${path}`} state={fromToday} className={rowClass}>
-      <span className="flex-1">
-        <span lang="en" className="block text-lg font-bold">
-          {title}
-        </span>
-        {kind}上次錯了 {missed} {unit}
-      </span>
-      <ChevronRight aria-hidden className="size-5 shrink-0" />
-    </Link>
+    <Invitation
+      title={story.title}
+      to={`/readings/${story.id}`}
+      state={{ ...fromToday, resumes }}
+      action={resumes ? '接著讀' : isEpisode(story) ? `讀第 ${episodeOf(story)} 集` : '讀這篇'}
+      other={other}
+    >
+      {story.translation}
+      {story.opening && <span className="block">{story.opening}</span>}
+      {forgottenIn(story) > 0 && <span className="block">裡面有你這兩週忘過的 {forgottenIn(story)} 個單字</span>}
+      {details && <span className="block text-muted-foreground">{details}</span>}
+    </Invitation>
+  )
+}
+
+export function PassageLink({ passage: { id, title, kind, missed, unit, path }, other }: { passage: MissedPassage; other?: ReactNode }) {
+  return (
+    <Invitation title={title} to={`/readings/${id}/${path}`} state={fromToday} action="再做一次" other={other}>
+      {kind}上次錯了 {missed} {unit}
+    </Invitation>
   )
 }
 
 export function UnfinishedStory() {
   const { data: readings } = useReadings()
   const story = readings?.find(({ id, finished }) => id === startedReading() && !finished && !isAnswering(id))
-  if (!story) return null
-  return (
-    <section>
-      <h2 className="text-xl font-bold">上次還沒讀完的</h2>
-      <StoryLink story={story} resumes />
-    </section>
-  )
+  return story ? <StoryLink story={story} resumes /> : null
 }

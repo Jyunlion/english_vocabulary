@@ -36,8 +36,8 @@ export function TodayPractices({ date }: { date: string }) {
   const folded = latestFirst.slice(listed)
   return (
     <section>
-      <h2 className="text-xl font-bold">今天的練習</h2>
-      <ul className="mt-3 border-t">
+      <h2 className="text-lg font-bold">今天的練習</h2>
+      <ul className="mt-2 border-t">
         {latestFirst.slice(0, listed).map((practice) => (
           <PracticeRow key={practice.path} {...practice} />
         ))}
@@ -71,7 +71,7 @@ type PracticeRowProps = { path: string; title: string; lang?: string; progress: 
 function PracticeRow({ path, title, lang, progress, showsFinished = false }: PracticeRowProps) {
   return (
     <li className="border-b">
-      <Link to={path} state={{ ...fromToday, showsFinished }} className="flex min-h-11 items-center gap-3 py-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <Link to={path} state={{ ...fromToday, showsFinished }} className="flex min-h-11 items-center gap-3 py-2.5 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
         <span className="flex-1">
           <span lang={lang} className="block text-lg font-bold">
             {title}

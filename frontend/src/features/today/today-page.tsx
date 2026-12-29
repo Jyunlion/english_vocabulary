@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, CloudOff, Download, ListChecks, ShieldCheck } from 'lucide-react'
+import { CloudOff, Download, Headphones, ListChecks, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router'
 import { TextSizeSelect } from '@/components/text-size-select'
 import { IconLine } from '@/components/icon-line'
@@ -7,8 +7,9 @@ import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
 import { RowLink } from '@/components/row-link'
 import { Button } from '@/components/ui/button'
-import { useReadings } from '@/features/book/api'
+import { fromToday, useReadings } from '@/features/book/api'
 import { useOfflineCopy } from '@/features/book/offline-copy'
+import { listeningPath } from '@/features/learned/kept-practice'
 import { fetchSession, keptSession } from '@/features/study/kept-session'
 import { useKeptTomorrow } from '@/features/study/use-kept-tomorrow'
 import { isUnreachable } from '@/lib/api'
@@ -16,17 +17,20 @@ import { useOutdatedContent } from '@/lib/content-revision'
 import { useDeviceBackup, useLastingStorage } from '@/lib/device-backup'
 import { studyDay } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
-import { finishedToday, inRound, isDoneForToday, keptSummary, useSummary, type Summary } from '@/lib/summary'
+import { finishedToday, hasFinishedBook, inRound, isDoneForToday, keptSummary, useSummary, type Summary } from '@/lib/summary'
 import { useReconnect } from '@/lib/use-reconnect'
 import { Assignment } from './assignment'
 import { Attendance } from './attendance'
-import { BookProgress } from './book-progress'
+import { BookProgress, FinishedBook } from './book-progress'
 import { ContentUpdate, UnfinishedImport } from './content-update'
+import { ReminderLink } from './daily-reminder'
+import { heroClass } from './hero-class'
 import { HomeScreenHint } from './home-screen-hint'
 import { NextReading } from './next-reading'
 import { useOffersLoading } from './practice-offers'
 import { Preferences } from './preferences'
 import { SiteUpdate } from './site-update'
+import { TileLink, Tiles } from './tiles'
 import { WaitingRound, OfflineRound } from './waiting-round'
 
 export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
@@ -49,7 +53,7 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   return (
     <>
       {last && shown && isOffline && (
-        <div role="status" className="mb-5">
+        <div role="status" className="mb-10 sm:mb-5">
           <IconLine Icon={CloudOff}>現在連不上網站，先顯示上次連線時的內容。</IconLine>
         </div>
       )}
@@ -83,7 +87,7 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
   const loading = [useReadings(), lastImport, useOffersLoading()]
   if (summary.wordCount === 0) {
     return (
-      <section className="bg-field px-5 py-8 sm:px-8">
+      <section className={heroClass}>
         <h1 className="text-3xl font-bold">還沒有單字</h1>
         <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
           <Link to="/import">匯入單字檔和音檔</Link>
@@ -93,37 +97,41 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
   }
   const isFinishDay = finishedToday(summary)
   return (
-    <div className="space-y-10">
-      {isFinishDay && <BookProgress summary={summary} />}
+    <div className="space-y-7">
+      {isFinishDay && <FinishedBook summary={summary} isHero />}
       <Assignment summary={summary} />
       {summary.learnedCount === 0 && (
-        <Link to="/book/known" className="flex min-h-14 items-center gap-3 border-y outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-          <ListChecks aria-hidden className="size-5 shrink-0" />
-          <span className="flex-1">挑出早就會的單字，不用再學</span>
-          <ChevronRight aria-hidden className="size-5 shrink-0" />
-        </Link>
+        <div>
+          <RowLink to="/book/known" Icon={ListChecks} className="mb-4 border-t">
+            挑出早就會的單字，不用再學
+          </RowLink>
+          <TextSizeSelect />
+        </div>
       )}
-      {summary.learnedCount === 0 && <TextSizeSelect />}
-      <SiteUpdate summary={summary} />
-      <Steady until={loading} className="space-y-10">
+      <Steady until={loading} className="space-y-7">
         <NextReading summary={summary} />
         {isUnfinished ? <UnfinishedImport /> : isOutdated && <ContentUpdate onDismiss={dismiss} />}
-        <Attendance summary={summary} />
-        {!isFinishDay && <BookProgress summary={summary} />}
-        <div className="border-t">
-          {summary.learnedCount > 0 && <HomeScreenHint />}
-          {summary.backupOverdue && <BackupReminder />}
-          <Preferences onSignedOut={onSignedOut} />
+        <div className="space-y-5">
+          {summary.activeDayCount > 0 && <Attendance summary={summary} />}
+          {!isFinishDay && (hasFinishedBook(summary) ? <FinishedBook summary={summary} /> : <BookProgress summary={summary} />)}
         </div>
+        <Tiles>
+          <SiteUpdate summary={summary} />
+          {(summary.weekLearned ?? 0) > 0 && (
+            <TileLink to={listeningPath('recent')} state={{ ...fromToday, plays: true }} Icon={Headphones}>
+              用聽的複習最近學的
+            </TileLink>
+          )}
+          {summary.backupOverdue && (
+            <TileLink to="/import" Icon={Download}>
+              自己留一份學習進度
+            </TileLink>
+          )}
+          {summary.learnedCount > 0 && <HomeScreenHint />}
+          {summary.activeDayCount > 0 && <ReminderLink />}
+          <Preferences onSignedOut={onSignedOut} />
+        </Tiles>
       </Steady>
     </div>
-  )
-}
-
-function BackupReminder() {
-  return (
-    <RowLink to="/import" Icon={Download}>
-      自己留一份學習進度
-    </RowLink>
   )
 }

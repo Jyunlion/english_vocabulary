@@ -10,6 +10,7 @@ import { canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews
 import { useReadings } from '@/features/book/api'
 import { AwaitedEpisode } from '@/features/book/awaited-episode'
 import { pageLink } from '@/features/book/place'
+import { heroClass } from './hero-class'
 import { PracticeOffer } from './practice-offer'
 import { RoundHero } from './round-hero'
 
@@ -97,9 +98,9 @@ export function EpisodeAhead({ summary: { learnedThroughPage, newPerDay, extraWo
 
 export function FinishedRound({ title, pages, children }: { title: string; pages?: number[]; children: ReactNode }) {
   return (
-    <section className="bg-field px-5 py-7 sm:px-8 sm:py-9">
+    <section className={heroClass}>
       <DoneTitle>{title}</DoneTitle>
-      <div className="mt-3 space-y-2 text-lg">
+      <div className="mt-3 space-y-2 text-lg text-pretty">
         <PagesInBook pages={pages} />
         {children}
       </div>
