@@ -45,11 +45,14 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
   const isPlaying = playing !== null
   const end = texts.length - 1
   const canResume = !isPlaying && resumeAt > 0 && resumeAt <= end
+  const [hasPlayed, setHasPlayed] = useState(false)
+  const hasHeard = hasPlayed && !isPlaying && !canResume && !failed
 
   useEffect(() => keep(storageKey, { readingId: id, paragraph: playing ?? resumeAt } satisfies Place), [id, playing, resumeAt])
 
   function play(first: number, last = end, slowly = isSlow) {
     lastToRead.current = last
+    setHasPlayed(true)
     setResumeAt(last < end ? last + 1 : 0)
     read(texts, first, last, slowly ? slowRate : readingRate)
   }
@@ -77,7 +80,7 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
             {title}
           </h1>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Button className="h-14 min-w-36 px-8 text-lg" disabled={!canReadAloud} onClick={() => (isPlaying ? pause() : play(canResume ? resumeAt : 0))}>
+            <Button variant={hasHeard && questions.length > 0 ? 'outline' : 'default'} className="h-14 min-w-36 px-8 text-lg" disabled={!canReadAloud} onClick={() => (isPlaying ? pause() : play(canResume ? resumeAt : 0))}>
               {isPlaying ? <Square className="size-5" fill="currentColor" /> : <Volume2 className="size-5" />}
               {isPlaying ? '停止' : canResume ? `從${nameOf(resumeAt)}接著聽` : '從頭聽'}
             </Button>
@@ -124,7 +127,7 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
       </div>
       {questions.length > 0 && (
         <footer className="sticky bottom-0 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
-          <Button asChild className="h-14 w-full text-lg">
+          <Button asChild variant={hasHeard ? 'default' : 'outline'} className="h-14 w-full text-lg">
             <Link to={`${readingPath(id)}/questions`} state={fromListening}>
               聽完了，做 {questions.length} 題
             </Link>

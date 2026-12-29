@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bookmark, Check, CloudOff, Ellipsis, ExternalLink, Headphones, Pencil, Pointer, Square, TriangleAlert, Undo2, Volume2 } from 'lucide-react'
+import { Bookmark, Check, CircleHelp, CloudOff, Ellipsis, ExternalLink, Headphones, Layers, ListTodo, Pencil, Pointer, Square, TextCursorInput, TriangleAlert, Undo2, Volume2, type LucideIcon } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { RevealButton } from '@/components/reveal-button'
 import { BackLink } from '@/components/back-link'
@@ -269,6 +269,7 @@ type FinishReadingProps = { reading: Reading; onLookup: (text: string) => void; 
 
 function FinishReading({ reading, onLookup, secondsSpent, onFinished }: FinishReadingProps) {
   const { stuck } = useOutbox()
+  const { state } = useLocation() as { state: ReadingOrigin | null }
   const markFinished = useMarkFinished()
   const [canUndo, setCanUndo] = useState(false)
   const unlessDoubleTap = useDoubleTapGuard(reading.finished)
@@ -310,17 +311,19 @@ function FinishReading({ reading, onLookup, secondsSpent, onFinished }: FinishRe
         )}
         <ForgottenWords readingId={reading.id} title="再看一眼這兩週忘過的：" onLookup={onLookup} withMeanings className="mt-4" />
         {isEpisode(reading) && <NextStory after={reading} />}
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-6 border-t empty:hidden">
           <WordPracticeLink reading={reading} />
-          <QuestionsLink reading={reading} />
-          <GapsLink reading={reading} />
-          <ClozeLink reading={reading} />
-          <LikeButton reading={reading} />
-          <Button asChild variant="outline" className="h-12 text-base">
-            <Link to="/">回今天</Link>
-          </Button>
+          <QuestionsLink reading={reading} isRow />
+          <GapsLink reading={reading} isRow />
+          <ClozeLink reading={reading} isRow />
         </div>
         {!isEpisode(reading) && <NextStory after={reading} />}
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Button asChild variant={state?.from === fromStudy.from ? 'outline' : 'default'} className="h-14 min-w-40 flex-1 text-lg sm:flex-none">
+            <Link to="/">回今天</Link>
+          </Button>
+          <LikeButton reading={reading} />
+        </div>
       </div>
     )
   }
@@ -357,6 +360,27 @@ function WayBack({ isPartWay }: { isPartWay: boolean }) {
   )
 }
 
+type ExerciseProps = { reading: Reading; isRow?: boolean }
+
+type ExerciseLinkProps = { to: string; state?: unknown; Icon: LucideIcon; isRow?: boolean; className?: string; children: string }
+
+function ExerciseLink({ to, state, Icon, isRow = false, className, children }: ExerciseLinkProps) {
+  if (isRow) {
+    return (
+      <RowLink to={to} state={state} Icon={Icon}>
+        {children}
+      </RowLink>
+    )
+  }
+  return (
+    <Button asChild variant="outline" className={cn('h-auto min-h-12 max-w-full py-2 text-base whitespace-normal', className)}>
+      <Link to={to} state={state}>
+        {children}
+      </Link>
+    </Button>
+  )
+}
+
 function WordPracticeLink({ reading }: { reading: Reading }) {
   const { data: saved } = useSavedWords()
   const practice = readingPath(reading.id)
@@ -364,38 +388,38 @@ function WordPracticeLink({ reading }: { reading: Reading }) {
   const hasWords = hasBookWords(reading) || waitingWords(savedIn(reading, saved)).length > 0
   if (!hasWords) return null
   return (
-    <Button asChild variant={isEpisode(reading) ? 'outline' : 'default'} className="h-12 text-base">
-      <Link to={`${practice}/practice`}>{left > 0 ? `接著練習，還剩 ${left} 個` : '練習這篇的單字'}</Link>
-    </Button>
+    <ExerciseLink to={`${practice}/practice`} Icon={Layers} isRow>
+      {left > 0 ? `接著練習，還剩 ${left} 個` : '練習這篇的單字'}
+    </ExerciseLink>
   )
 }
 
-function QuestionsLink({ reading: { id, questions = [] } }: { reading: Reading }) {
+function QuestionsLink({ reading: { id, questions = [] }, isRow }: ExerciseProps) {
   if (questions.length === 0) return null
   const answered = keptAttempt(id, questions.length)?.answers.length ?? 0
   const left = questions.length - answered
   const label = answered === 0 ? `做 ${left} 題閱讀測驗` : left > 0 ? `接著做閱讀測驗，還剩 ${left} 題` : '看閱讀測驗的結果'
   return (
-    <Button asChild variant="outline" className="h-auto min-h-12 max-w-full py-2 text-base whitespace-normal">
-      <Link to={`${readingPath(id)}/questions`} state={fromReading}>{label}</Link>
-    </Button>
+    <ExerciseLink to={`${readingPath(id)}/questions`} state={fromReading} Icon={CircleHelp} isRow={isRow}>
+      {label}
+    </ExerciseLink>
   )
 }
 
-function GapsLink({ reading: { id, finished, gaps = [] }, className }: { reading: Reading; className?: string }) {
+function GapsLink({ reading: { id, finished, gaps = [] }, isRow, className }: ExerciseProps & { className?: string }) {
   if (gaps.length === 0) return null
   const attempt = keptGaps(id, gaps)
   const left = attempt ? emptyPlaces(attempt.answers).length : gaps.length
   const started = left > 0 ? `接著做段落填空，還剩 ${left} 格` : '接著做段落填空'
   const label = attempt?.checked ? '看段落填空的結果' : left < gaps.length ? started : finished ? '做段落填空' : '先不看，做段落填空'
   return (
-    <Button asChild variant="outline" className={cn('h-auto min-h-12 max-w-full py-2 text-base whitespace-normal', className)}>
-      <Link to={`${readingPath(id)}/gaps`}>{label}</Link>
-    </Button>
+    <ExerciseLink to={`${readingPath(id)}/gaps`} Icon={TextCursorInput} isRow={isRow} className={className}>
+      {label}
+    </ExerciseLink>
   )
 }
 
-function ClozeLink({ reading: { id, own, paragraphs } }: { reading: Reading }) {
+function ClozeLink({ reading: { id, own, paragraphs }, isRow }: ExerciseProps) {
   const { data: words } = useReadingWords(String(id))
   const isPossible = useMemo(() => words !== undefined && drawCloze(paragraphs, words, [], fewestBlanksIn({ own })) !== null, [own, paragraphs, words])
   if (!isPossible) return null
@@ -404,9 +428,9 @@ function ClozeLink({ reading: { id, own, paragraphs } }: { reading: Reading }) {
   const hasStarted = attempt !== null && left < attempt.blanks.length
   const label = attempt?.checked ? '看文意選填的結果' : hasStarted ? (left > 0 ? `接著做文意選填，還剩 ${left} 格` : '接著做文意選填') : '做文意選填'
   return (
-    <Button asChild variant="outline" className="h-auto min-h-12 max-w-full py-2 text-base whitespace-normal">
-      <Link to={`${readingPath(id)}/cloze`}>{label}</Link>
-    </Button>
+    <ExerciseLink to={`${readingPath(id)}/cloze`} Icon={ListTodo} isRow={isRow}>
+      {label}
+    </ExerciseLink>
   )
 }
 
