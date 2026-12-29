@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book/booktest"
@@ -245,16 +246,19 @@ func TestALongBreakEasesOnlyTheFirstDayBackAndCountsAllForgottenWords(t *testing
 	if got := f.summary().NewGoal; got != 3 {
 		t.Fatalf("got %d new words on the day back", got)
 	}
+	var lastForgotten int64
 	for _, item := range f.queue() {
 		if item.Mode == "review" {
 			f.review(item.Word.ID, study.Forgot)
+			lastForgotten = item.Word.ID
+			f.now = f.now.Add(time.Second)
 		}
 	}
 	if got := f.summary().NewGoal; got != 3 {
 		t.Fatalf("got %d new words later on the day back", got)
 	}
-	if got := f.learned(); len(got.ForgottenLately) != 20 || got.ForgottenCount != 25 {
-		t.Fatalf("got %d of %d forgotten words", len(got.ForgottenLately), got.ForgottenCount)
+	if got := f.learned(); len(got.ForgottenLately) != 25 || got.ForgottenLately[0].ID != lastForgotten {
+		t.Fatalf("got %d forgotten words, not all of them with the last one first: %+v", len(got.ForgottenLately), got.ForgottenLately)
 	}
 	f.now = f.now.AddDate(0, 0, 1)
 	if got := f.summary().NewGoal; got == 3 {

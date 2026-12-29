@@ -15,7 +15,7 @@ import { useOffersLoading } from '@/features/today/practice-offers'
 import { allMeanings, relationText } from '@/lib/book'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { useClipPlayer } from '@/lib/use-clip-player'
-import { firmKey, forgottenLatelyTotal, practiceForgottenLately, useRelatedTerms, useLearned, type Learned } from './api'
+import { firmKey, useRelatedTerms, useLearned, type Learned } from './api'
 import { useBeyondWords } from './beyond-words'
 import { affixRound, waitingAffixes } from './affix-practice'
 import { dayLabel, shortDayLabel } from './day-label'
@@ -175,17 +175,16 @@ function usePracticeTiles(learned: Partial<Learned>, player: Player): { again: P
   const { data: terms } = useRelatedTerms()
   const { data: affixes = [] } = useAffixes()
   const { data: beyond } = useBeyondWords()
-  const { oftenForgotten = [], forgottenLately = [], forgottenLatelyCount, lookalikes = [], nearSynonyms = [], patterns = [], collocations = [], wordForms = [], firmWords = [] } = learned
+  const { oftenForgotten = [], forgottenLately = [], lookalikes = [], nearSynonyms = [], patterns = [], collocations = [], wordForms = [], firmWords = [] } = learned
   const waitingSaved = saved.filter(({ isWaiting }) => isWaiting).length
   const missedUses = uses.isLoading ? 0 : missedUseCount()
   const hasLearned = learned.days !== undefined
-  const lately = { forgottenLately, forgottenLatelyCount }
   const round = affixRound(affixes)
   const related = terms?.related ?? []
 
   const again: PracticeTile[] = [
     { practice: 'forgotten', title: '常忘記的', sign: RotateCcw, count: oftenForgotten.length, hasSound: canListen(oftenForgotten), items: oftenForgotten.map((word) => <WordItem key={word.id} word={word} note={`有 ${word.times} 天忘過`} player={player} />) },
-    { practice: 'week', title: '7 天內忘過的', sign: History, count: forgottenLatelyTotal(lately), practiceLabel: practiceForgottenLately(lately), hasSound: canListen(forgottenLately), extra: <SharedStory words={forgottenLately} label="一篇用到這裡的" origin={fromLearned} />, items: wordItems(forgottenLately, player) },
+    { practice: 'week', title: '7 天內忘過的', sign: History, count: forgottenLately.length, hasSound: canListen(forgottenLately), extra: <SharedStory words={forgottenLately} label="一篇用到這裡的" origin={fromLearned} />, items: wordItems(forgottenLately, player) },
     { practice: 'lookalikes', title: '容易搞混的', sign: ArrowLeftRight, count: lookalikes.length, hasSound: canListen(lookalikes), items: lookalikes.map((word) => <WordItem key={word.id} word={word} note={`像 ${word.looksLike}`} player={player} />) },
     { practice: missedUsesKey, title: '上次答錯的', sign: CircleX, count: missedUses, extra: <MissedWords /> },
     { practice: 'saved', title: '自己收的單字', sign: PenLine, count: saved.length, practiceCount: waitingSaved, practiceLabel: `${waitingSaved < saved.length ? '練習還沒記得的' : '練習這'} ${waitingSaved} 個`, items: saved.map((word) => <SavedItem key={word.id} word={word} onRemove={() => remove(word.term)} />) },
