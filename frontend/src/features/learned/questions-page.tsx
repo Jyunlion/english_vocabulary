@@ -30,6 +30,7 @@ import { RedoNotice } from './redo-notice'
 import { saveReadingAnswer } from './reading-answers'
 import { TimeSpent } from './time-spent'
 import { RightAnswer, SpokenRightAnswer, WrongAnswer } from './right-answer'
+import { Verdict } from './verdict'
 
 export function QuestionsPage() {
   const { readingId = '' } = useParams()
@@ -239,9 +240,9 @@ function QuestionCard({ question, order, evidence, heard, isPassageBeside, chose
         </ul>
         {isAnswered && (
           <div className="px-5 pb-7 sm:px-8">
-            <p ref={status} role="status" tabIndex={-1} className="scroll-mt-4 text-xl font-bold outline-none">
+            <Verdict ref={status} isRight={isRight} className="scroll-mt-4">
               {isRight ? '答對了' : '答錯了'}
-            </p>
+            </Verdict>
             {!isRight && <SpokenRightAnswer term={question.answer} />}
             <p className="mt-3 text-lg leading-relaxed">{question.explanation}</p>
             {heard}
