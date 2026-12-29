@@ -1,14 +1,17 @@
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, ChevronDown, ChevronRight, TrendingUp } from 'lucide-react'
+import { CalendarDays, ChevronDown, Headphones, ListChecks, TrendingUp } from 'lucide-react'
 import { Link } from 'react-router'
 import { IconLine } from '@/components/icon-line'
+import { RowLink } from '@/components/row-link'
 import { StackedBar } from '@/components/stacked-bar'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
 import { targetDateOf } from '@/lib/target-date'
 import { describeJourney, describeRecentGains, finishForecasts, hasFinishedBook, moreReviews, type Summary } from '@/lib/summary'
+import { fromToday } from '@/features/book/api'
+import { listeningPath } from '@/features/learned/kept-practice'
 import { DailyChoices } from './daily-choices'
 import { describeChange, describeTimeLeft, shortDate, smallerRound, type Change } from './finish-target'
 import { useShareTargetDate } from './use-exam-plan'
@@ -84,10 +87,14 @@ export function BookProgress({ summary }: { summary: Summary }) {
       )}
       <DailyAmount summary={summary} />
       {summary.notIntroduced < wordCount && (
-        <Link to="/learned" className="flex min-h-14 items-center gap-3 border-b outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-          <span className="flex-1">看學過的單字</span>
-          <ChevronRight aria-hidden className="size-5 shrink-0" />
-        </Link>
+        <RowLink to="/learned" Icon={ListChecks}>
+          看學過的單字
+        </RowLink>
+      )}
+      {(summary.weekLearned ?? 0) > 0 && (
+        <RowLink to={listeningPath('recent')} state={fromToday} Icon={Headphones}>
+          用聽的複習最近學的
+        </RowLink>
       )}
     </section>
   )

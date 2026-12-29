@@ -309,6 +309,12 @@ test('someone who began after the update is not told about it', async () => {
   expect(screen.queryByRole('heading', { name: /網站更新了/ })).not.toBeInTheDocument()
 })
 
+test('recent words can be listened to from today once some were learned', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 12, weekLearned: 12 } }]
+  open('/')
+  expect(await screen.findByRole('link', { name: '用聽的複習最近學的' })).toHaveAttribute('href', '/listen/recent')
+})
+
 test('the comparison starts from how often someone really came', async () => {
   const body = { newPerDay: [{ count: 10, days: 70 }], reviewsPerRound: [{ count: 40, days: 70 }] }
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, notIntroduced: 300, activeLately: 34, latelyDays: 56 } }]
