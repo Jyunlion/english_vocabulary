@@ -51,7 +51,7 @@ export function keepPractice(chosen: string, { clue, pending, ...practice }: Pra
 
 export function dropGoneWords(chosen: string, words: StudiedWord[]) {
   const { [chosen]: practice, ...others } = stored()
-  if (!practice) return
+  if (!practice || isFinished(practice)) return
   const left = withoutGone(practice, words)
   const isGone = practice.pending.length > 0 && left.pending.length === 0
   keep(storageKey, isGone ? others : { ...others, [chosen]: left })

@@ -64,6 +64,14 @@ test('words that left the list are no longer counted as left', () => {
   expect(practicesToday()).toEqual([])
 })
 
+test('a finished practice keeps its result when other words are offered next', () => {
+  const allMissed = words.reduce((practice) => answer(practice, true, { isLastTry: true }), startPractice(words, 'mixed-use'))
+  keepPractice('mixed-uses', allMissed)
+  dropGoneWords('mixed-uses', [words[0], { id: 9 } as StudiedWord])
+  expect(practicesToday()).toEqual([{ chosen: 'mixed-uses', left: 0, missed: 3, scheduled: false }])
+  expect(resumePractice('mixed-uses', words, true)).toMatchObject({ total: 3, missed: allMissed.missed })
+})
+
 test('words without a preposition are skipped and come back with another kind of practice', () => {
   const pattern = { phrase: 'lean on', meaning: '靠著', text: 'We lean on walls.', translation: '我們靠著牆。', focus: ['on'], wrong: ['of', 'by', 'to'] }
   const mixed = words.map((word) => (word.id === 2 ? { ...word, pattern } : word))
