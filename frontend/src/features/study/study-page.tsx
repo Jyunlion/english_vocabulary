@@ -295,7 +295,7 @@ function Finished({ hasSound, learned, recalled, known, hasPassedDayStart, onNex
   )
   return (
     <section className="mx-5 mt-6 bg-field px-5 py-8 sm:mx-8 sm:px-8">
-      <DoneTitle>{finishedBook ? '整本書學完了' : isOffline || remaining > 0 ? '這一輪做完了' : '今天的份做完了'}</DoneTitle>
+      <DoneTitle>{finishedBook ? '整本書學完了' : isOffline || !canRest ? '這一輪做完了' : '今天的份做完了'}</DoneTitle>
       <div className="mt-5 space-y-3 text-lg">
         {finishedBook && (
           <p>

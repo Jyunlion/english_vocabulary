@@ -354,7 +354,7 @@ func (h studyHandler) settingSaver(change settingsChange) (save func(context.Con
 		return func(ctx context.Context) error { return h.study.SetNewPerDay(ctx, *change.NewPerDay) }, ""
 	case change.ReviewsPerRound != nil:
 		if *change.ReviewsPerRound < study.MinReviewsPerRound || *change.ReviewsPerRound > study.MaxReviewsPerRound {
-			return nil, fmt.Sprintf("每輪複習要在 %d 到 %d 個之間。", study.MinReviewsPerRound, study.MaxReviewsPerRound)
+			return nil, fmt.Sprintf("每天最多複習要在 %d 到 %d 個之間。", study.MinReviewsPerRound, study.MaxReviewsPerRound)
 		}
 		return func(ctx context.Context) error { return h.study.SetReviewsPerRound(ctx, *change.ReviewsPerRound) }, ""
 	case change.DaysPerWeek != nil:

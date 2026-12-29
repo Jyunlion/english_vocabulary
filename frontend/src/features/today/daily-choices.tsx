@@ -128,7 +128,7 @@ export function DailyChoices({
       )}
       <AmountChoices
         name="reviews-per-round"
-        title="每輪複習"
+        title="每天最多複習"
         heading={newPerDay > 0 ? heading : undefined}
         choices={outcomes(
           [...reviewsPerRoundChoices, reviewsPerRound],
@@ -244,7 +244,7 @@ function TargetVerdict({
             {describeChange(change)}
           </Button>
           <p className="mt-2 text-muted-foreground">
-            一輪最多約 {minutesAfter(change)} 分鐘，現在是 {minutesNow} 分鐘
+            每天最多約 {minutesAfter(change)} 分鐘，現在是 {minutesNow} 分鐘
           </p>
         </>
       )}

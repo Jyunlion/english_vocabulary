@@ -44,7 +44,7 @@ test('reviews beyond the finished round wait until the new words are done', asyn
 test('after a full round the start page says that resting is fine', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 18, reviewsInRound: 18, roundFinished: true, reviewedToday: 40 } }]
   open('/')
-  expect(await screen.findByRole('heading', { name: '今天的一輪做完了' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: '今天的份做完了' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: '再複習 18 個' })).toBeInTheDocument()
 })
 
@@ -259,10 +259,10 @@ test('the finish dates of other settings can be compared', async () => {
   ]
   replies['GET /api/finish-options?daysPerWeek=3'] = [{ status: 200, body: { newPerDay: [{ count: 10, days: 95 }], reviewsPerRound: [{ count: 40, days: 95 }] } }]
   open('/')
-  expect(await screen.findByText('每天新單字 10 個，每輪複習 40 個')).toBeInTheDocument()
+  expect(await screen.findByText('每天新單字 10 個，每天最多複習 40 個')).toBeInTheDocument()
   expect(requests.some(({ key }) => key.includes('finish-options'))).toBe(false)
   await userEvent.click(await screen.findByText('調整每天的份、填考試日期'))
-  expect(await screen.findByRole('radio', { name: '每天新單字 5 個，三年以上學完，一輪最多 13 分鐘' })).toBeInTheDocument()
+  expect(await screen.findByRole('radio', { name: '每天新單字 5 個，三年以上學完，每天最多 13 分鐘' })).toBeInTheDocument()
   expect(screen.getByRole('radio', { name: /^每天新單字 10 個，2026 年 4 月中旬/ })).toBeChecked()
   await userEvent.selectOptions(screen.getByLabelText('我打算'), '一週來 3 天、都做完')
   expect(await screen.findByRole('radio', { name: /^每天新單字 10 個，2026 年 6 月中旬/ })).toBeInTheDocument()
@@ -280,7 +280,7 @@ test('a day to aim for shows how many words are learned before it', async () => 
   expect(await screen.findByRole('radio', { name: /^每天新單字 20 個，整本學完/ })).toBeInTheDocument()
   expect(screen.getAllByRole('radio', { name: /約 850 個/ })).toHaveLength(2)
   expect(screen.getByText(/^照現在的個數，4\/1 前大約學過 850 個，還差 .*每天新單字改成 20 個，就學得完整本。$/)).toBeInTheDocument()
-  expect(screen.getByText('一輪最多約 20 分鐘，現在是 15 分鐘')).toBeInTheDocument()
+  expect(screen.getByText('每天最多約 20 分鐘，現在是 15 分鐘')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '每天新單字改成 20 個' }))
   expect(requests.filter(({ key }) => key === 'PUT /api/settings').map(({ body }) => body)).toEqual([{ targetDate: '2026-04-01' }, { newPerDay: 20 }])
   cleanup()
@@ -352,9 +352,9 @@ test('someone who mostly does part of a round is offered a smaller one', async (
   replies['PUT /api/settings'] = [{ status: 204 }]
   open('/')
   await userEvent.click(await screen.findByText(/可以改輕鬆一點/))
-  expect(screen.getByText(/一輪大約 \d+ 分鐘/)).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '每天新單字改成 5 個、每輪複習改成 20 個' }))
-  await waitFor(() => expect(screen.queryByRole('button', { name: '每天新單字改成 5 個、每輪複習改成 20 個' })).not.toBeInTheDocument())
+  expect(screen.getByText(/每天大約 \d+ 分鐘/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '每天新單字改成 5 個、複習最多改成 20 個' }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: '每天新單字改成 5 個、複習最多改成 20 個' })).not.toBeInTheDocument())
   expect(requests.filter(({ key }) => key === 'PUT /api/settings').map(({ body }) => body)).toEqual([{ reviewsPerRound: 20 }, { newPerDay: 5 }])
 })
 
