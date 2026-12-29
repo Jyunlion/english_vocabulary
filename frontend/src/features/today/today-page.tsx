@@ -59,6 +59,7 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
           <IconLine Icon={CloudOff}>現在連不上網站，先顯示上次連線時的內容。</IconLine>
         </div>
       )}
+      {!shown && <h1 className="sr-only">今天</h1>}
       {shown ? <Today summary={shown} onSignedOut={onSignedOut} /> : <QueryState query={summary} fieldClass={cn(heroClass, 'py-8')}>{() => null}</QueryState>}
       {summary.isError && !(last && shown) && (
         <IconLine Icon={ShieldCheck} className="mt-4 text-muted-foreground">

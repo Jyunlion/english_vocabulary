@@ -105,7 +105,7 @@ function DailyAmount({ summary }: { summary: Summary }) {
         </span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
       </summary>
-      <div className="pt-2 pb-5">
+      <div className="pt-2">
         {smaller && (
           <Suggestion change={smaller} isSaving={save.isPending} onChange={save.mutate}>
             每天大約 {minutesFor((smaller.reviewsPerRound ?? reviewsPerRound) + (smaller.newPerDay ?? newPerDay) * 2)} 分鐘，學完整本的時間差不多
