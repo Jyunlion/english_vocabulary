@@ -479,10 +479,10 @@ test('the previous new word can be seen again', async () => {
   expect(screen.getByText('新單字')).toBeInTheDocument()
   await userEvent.keyboard(' ')
   await screen.findByRole('heading', { name: 'replay' })
-  await userEvent.click(screen.getByRole('button', { name: '回到上一個單字' }))
+  await userEvent.click(screen.getByRole('button', { name: '上一個單字' }))
   expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: '下一個' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: '回到上一個單字' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '上一個單字' })).not.toBeInTheDocument()
 })
 
 test('a review can show the word in a sentence', async () => {
