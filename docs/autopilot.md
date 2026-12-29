@@ -55,8 +55,9 @@
 | 721 | 換一個角色試用（第 91 輪），再看一次先前的問題 | 完成，常常三天就放棄的人，第一次打開 |
 | 722 | 打開和做完時先看到小說的下一集 | 完成，[PR 358](https://github.com/Jyunlion/english_vocabulary/pull/358) |
 | 723 | 第 91 輪其他看不懂的：還剩幾個、忘過的個數、練習清單的箭頭、例句能點 | 完成，[PR 359](https://github.com/Jyunlion/english_vocabulary/pull/359) |
-| 724 | 「今天」往下滑太長，次要的收起來 | 進行中，[PR 360](https://github.com/Jyunlion/english_vocabulary/pull/360) |
-| 725 | 還沒有內容的畫面都給下一步的按鈕，不只寫一句話 | 待辦 |
+| 724 | 「今天」往下滑太長，次要的收起來 | 完成，[PR 360](https://github.com/Jyunlion/english_vocabulary/pull/360) |
+| 725 | 還沒有內容的畫面都給下一步的按鈕，不只寫一句話 | 進行中，[PR 361](https://github.com/Jyunlion/english_vocabulary/pull/361) |
+| 726 | 電腦大小的每個畫面，再看一次第一眼看得出下一步 | 待辦 |
 
 #1 到 #694 都已結案。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
