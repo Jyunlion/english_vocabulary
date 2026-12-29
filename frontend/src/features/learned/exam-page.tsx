@@ -270,10 +270,16 @@ function HandInScreen({ exam, onChanged, onHandedIn }: { exam: Exam; onChanged: 
         </section>
       </div>
       <Footer>
-        <Button variant="outline" className={footerButton} onClick={unlessDoubleTap(() => onChanged(goTo(exam, exam.questions.length - 1)))}>
-          上一題
-        </Button>
-        <Button className={footerButton} onClick={unlessDoubleTap(() => onHandedIn())}>
+        {unanswered.length > 0 ? (
+          <Button className={footerButton} onClick={unlessDoubleTap(() => onChanged(goTo(exam, unanswered[0])))}>
+            答第 {unanswered[0] + 1} 題
+          </Button>
+        ) : (
+          <Button variant="outline" className={footerButton} onClick={unlessDoubleTap(() => onChanged(goTo(exam, exam.questions.length - 1)))}>
+            上一題
+          </Button>
+        )}
+        <Button variant={unanswered.length > 0 ? 'outline' : 'default'} className={footerButton} onClick={unlessDoubleTap(() => onHandedIn())}>
           交卷
         </Button>
       </Footer>
