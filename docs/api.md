@@ -84,7 +84,7 @@
 | `PUT`、`DELETE /api/beyond-words/{term}/remembered` | 記住或取消一個猜對的字 |
 | `PUT`、`DELETE /api/affixes/{term}/remembered` | 記住或取消一個字首字根 |
 | `GET /api/kept-sentences` | 留下來的句子，最近留的在前。`source` 是出自哪個單字或哪篇短文的篇名 |
-| `PUT`、`DELETE /api/kept-sentences/{id}` | 留下一句（同一句只留一次）或不留了 |
+| `PUT`、`DELETE /api/kept-sentences/{id}` | 留下一句（同一句只留一次）或不留了。`keptAt` 可以省略，復原時用來放回原來的位置 |
 | `GET /api/saved-words` | 讀文章時自己收的字 |
 | `PUT`、`DELETE /api/saved-words/{term}` | 收起來或不收 |
 | `PUT`、`DELETE /api/saved-words/{term}/remembered` | 記住或取消一個自己收的字 |
@@ -128,6 +128,7 @@
 |------|-----------|
 | `GET /api/readings` | 書裡的短文、延伸短文（`extra` 為 true）與自己貼的文章，欄位見[下面](#短文清單的欄位) |
 | `GET /api/readings/{id}` | 全文、逐段翻譯、可以查的單字與閱讀測驗題（`questions`）與段落填空（`gaps`），沒有時都是空陣列。書裡有的單字在讀取時才比對，不存起來，網址裡的字不比對。自己貼的文章另外有 `slips`：接錯介系詞的地方（第幾段、第幾到第幾個字元、該接什麼，空字串代表直接接名詞） |
+| `GET /api/paragraphs?form=` | 用到某個字的段落，最多 4 篇各一段。`form` 可以重複，1 到 20 個小寫英文字形 |
 | `GET /api/readings/{id}/words` | 文章裡標出的單字。同一個字在書裡出現多次時，取這篇用到的頁碼以前最後一次。`forgottenLately` 是最近 14 天忘過 |
 | `PUT /api/readings/{id}/finished` | 記錄讀完。可以附 `seconds`（讀了幾秒），前端覺得不像真的在讀就不送。第一次讀完時也在 `activities` 加一筆，刪掉文章後仍保留 |
 | `DELETE /api/readings/{id}/finished` | 按錯時改回還沒讀完，並拿掉那一天在 `activities` 的一筆；本來就沒讀完時不變 |
