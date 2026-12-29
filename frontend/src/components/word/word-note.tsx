@@ -37,7 +37,7 @@ export function WordNote({ note, isUrged = false, onSave }: { note: string; isUr
 
   if (draft !== null) {
     return (
-      <form ref={showWholeForm} className="space-y-3" onSubmit={submit}>
+      <form ref={showWholeForm} className="w-full space-y-3" onSubmit={submit}>
         <textarea
           autoFocus
           aria-label="我的記法"
@@ -61,7 +61,7 @@ export function WordNote({ note, isUrged = false, onSave }: { note: string; isUr
   }
   if (note === '') {
     return (
-      <Button variant={isUrged ? 'outline' : 'ghost'} className={cn('h-11 text-base', isUrged ? 'mt-2' : '-ml-3 text-muted-foreground')} onClick={() => setDraft('')}>
+      <Button variant={isUrged ? 'outline' : 'ghost'} className={cn('h-11 text-base', !isUrged && '-ml-3 text-muted-foreground')} onClick={() => setDraft('')}>
         <Pencil aria-hidden className="size-4" />
         {isUrged ? '換個方法記' : '寫自己的記法'}
       </Button>

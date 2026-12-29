@@ -8,8 +8,7 @@ export function OtherStories({ ids }: { ids: number[] }) {
   const stories = readings.filter(({ id }) => ids.includes(id))
   if (stories.length === 0) return null
   return (
-    <li>
-      <details>
+    <details>
         <FoldSummary>
           還有 {stories.length} 篇短文用到這個單字
         </FoldSummary>
@@ -29,7 +28,6 @@ export function OtherStories({ ids }: { ids: number[] }) {
             </li>
           ))}
         </ul>
-      </details>
-    </li>
+    </details>
   )
 }

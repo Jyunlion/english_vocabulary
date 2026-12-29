@@ -12,7 +12,7 @@ const partColor: Record<PartKind, string> = {
 export function WordParts({ parts, headword }: { parts: WordPart[] | null; headword: string }) {
   if (!parts?.length) return null
   return (
-    <div className="@container">
+    <div className="@container flex flex-wrap items-end gap-x-6 gap-y-2">
       <ol className="word-parts flex flex-wrap gap-y-4" aria-label="構詞">
         {parts.map((part, index) => (
           <li key={index} className={cn('word-part border-current', partColor[part.kind])}>
@@ -34,7 +34,7 @@ function PartsNote({ parts, headword }: { parts: WordPart[]; headword: string })
   const blended = changed.filter(({ became }) => !became)
   if (changed.length === 0 && !hasLinkingLetters) return null
   return (
-    <ul className="mt-4 space-y-1 text-muted-foreground">
+    <ul className="space-y-1 text-muted-foreground">
       {told.map(({ form, became }) => (
         <Spelling key={form} from={form} to={became ?? headword} />
       ))}

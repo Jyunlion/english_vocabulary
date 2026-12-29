@@ -30,15 +30,15 @@ export function WordStanding({ word }: { word: StudiedWord }) {
   const canAskTomorrow = !isNew && (word.dueInDays ?? 0) > 1
   const choices = isNew ? [...(isAwaited ? [learnToday] : []), alreadyKnown, ...(isAwaited ? [word.postponed ? stopPostponing : postpone] : [])] : canAskTomorrow && isUnsure ? [askTomorrow] : []
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-      <p role="status">{isAwaited ? word.postponed ? '放到最後' : '還沒輪到' : canAskTomorrow && isUnsure ? '要重新記這個單字嗎？明天考你，之後也會比較常問。' : nextReviewText(word)}</p>
+    <div className="flex flex-wrap items-center gap-2">
+      <p role="status" className="mr-2">{isAwaited ? word.postponed ? '放到最後' : '還沒輪到' : canAskTomorrow && isUnsure ? '要重新記這個單字嗎？明天考你，之後也會比較常問。' : nextReviewText(word)}</p>
       {choices.map((choice) => (
-        <Button key={choice.label} variant="outline" className="h-auto min-h-12 max-w-full px-5 py-2 text-base whitespace-normal" disabled={change.isPending} onClick={() => change.mutate(choice)}>
+        <Button key={choice.label} variant="outline" className="h-auto min-h-11 max-w-full px-3 py-2 text-base whitespace-normal" disabled={change.isPending} onClick={() => change.mutate(choice)}>
           {choice.label}
         </Button>
       ))}
       {canAskTomorrow && (
-        <Button variant="outline" className="h-auto min-h-12 max-w-full px-5 py-2 text-base whitespace-normal" disabled={change.isPending} onClick={() => setIsUnsure(!isUnsure)}>
+        <Button variant="outline" className="h-auto min-h-11 max-w-full px-3 py-2 text-base whitespace-normal" disabled={change.isPending} onClick={() => setIsUnsure(!isUnsure)}>
           {isUnsure ? '不用，照原來的' : '其實不會，明天考我'}
         </Button>
       )}

@@ -84,20 +84,22 @@ export function WordItem({ word, here, affix, note, showsPage, via, example, isT
         </summary>
       }
     >
-      <div className="space-y-6 pt-2 pb-8 lg:max-w-[40.5rem]">
-        <div className="flex flex-wrap items-center gap-1">
-          <span className="text-lg">{word.pronunciations.map((ipa) => `[${ipa}]`).join(' ')}</span>
-          <PlayButton player={player} track={word.track} clip={word.audio} label={`播放 ${word.headword} 的發音`} />
-          <WordFrequency word={word} />
-        </div>
-        <div className="space-y-5 bg-field px-5 py-5">
+      <div className="space-y-4 pb-6 lg:max-w-[40.5rem]">
+        <div className="space-y-3 bg-field px-4 pt-1.5 pb-4">
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="text-lg">{word.pronunciations.map((ipa) => `[${ipa}]`).join(' ')}</span>
+            <PlayButton player={player} track={word.track} clip={word.audio} label={`播放 ${word.headword} 的發音`} />
+            <WordFrequency word={word} />
+          </div>
           <Meaning senses={word.senses} />
           <WordParts parts={word.parts} headword={word.headword} />
+          {word.origin && <p className="leading-relaxed">{word.origin}</p>}
         </div>
-        <WordDetail word={word} player={player} />
-        <p className="text-muted-foreground">
-          書本第 {word.page} 頁{word.track > 0 && `，${trackName(word.track)}`}
-        </p>
+        <WordDetail word={word} player={player} isDense>
+          <p className="flex min-h-11 items-center text-muted-foreground">
+            書本第 {word.page} 頁{word.track > 0 && `，${trackName(word.track)}`}
+          </p>
+        </WordDetail>
         <WordStanding word={word} />
       </div>
     </KeptDetails>

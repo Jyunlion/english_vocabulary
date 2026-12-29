@@ -17,12 +17,25 @@ type Member = { id: number; headword: string; meaning: string; learned: boolean 
 type Family = { form: string; kind: 'prefix' | 'root'; meaning: string; translation: string; words: Member[] }
 type RelatedWords = { families: Family[]; lookalikes: Member[]; paired: Member[] }
 
+function sharedParts({ parts }: Word) {
+  return (parts ?? []).filter(({ kind }) => kind !== 'suffix')
+}
+
 export function WordFamilies({ word }: { word: Word }) {
   const [opened, setOpened] = useState(false)
   return (
-    <details className="group/family border-y" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <span className="flex-1 group-open/family:font-bold">同字根、容易搞混的單字</span>
+    <details className="group/family" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <span className="flex flex-1 flex-wrap items-baseline gap-x-3">
+          <span className="group-open/family:font-bold">同字根、容易搞混的單字</span>
+          <span lang="en" className="flex gap-2 font-bold group-open/family:hidden">
+            {sharedParts(word).map(({ form, kind }) => (
+              <span key={`${kind}-${form}`} className={kind === 'prefix' ? 'text-prefix' : 'text-root-part'}>
+                {form}
+              </span>
+            ))}
+          </span>
+        </span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/family:rotate-180" />
       </summary>
       {opened && <Families word={word} />}

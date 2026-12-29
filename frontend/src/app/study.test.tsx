@@ -413,6 +413,29 @@ test('a word lists the others that share its root', async () => {
   expect(screen.getByText('填滿').closest('h2')).toHaveTextContent('fillfill填滿')
 })
 
+test('an answer shows one sentence and samples the others, and folds a long list of related words', async () => {
+  const sentence = (text: string) => ({ text, translation: `${text}的中文`, focus: ['refillable'], audio: null })
+  const related = ['refill', 'refiller', 'filling', 'filled', 'filler'].map((term) => ({ relation: 'derivative', term, partOfSpeech: '名', meaning: `${term} 的意思` }))
+  const parts = [{ form: 'fill', kind: 'root', meaning: 'fill', translation: '填滿' }, { form: 'able', kind: 'suffix', meaning: '形容詞字尾' }]
+  const examples = [sentence('My pen is refillable.'), sentence('The shop on the corner sells refillable pens.')]
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: { ...word, examples, related, parts, origin: '能再填滿的。' }, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  expect(screen.queryByText('能再填滿的。')).not.toBeInTheDocument()
+  await userEvent.keyboard(' ')
+  expect(screen.getByText('能再填滿的。')).toBeInTheDocument()
+  expect(screen.getByText(`${examples[0].text}的中文`)).toBeInTheDocument()
+  expect(screen.queryByText(`${examples[1].text}的中文`)).not.toBeInTheDocument()
+  const others = screen.getByText('還有 1 句').closest('summary')!
+  expect(others).toHaveTextContent('還有 1 句…the corner sells refillable pens.')
+  await userEvent.click(others)
+  expect(screen.getByText(`${examples[1].text}的中文`)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'filled' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '再看 2 個' }))
+  expect(screen.getByRole('button', { name: 'filled' }).parentElement).toHaveTextContent('filled名filled 的意思')
+  expect(screen.getByText('同字根、容易搞混的單字').closest('summary')).toHaveTextContent('同字根、容易搞混的單字fill')
+})
+
 test('a word can be put together with another one that gets mixed up', async () => {
   const none = { families: [], lookalikes: [], paired: [] }
   replies['GET /api/words/7/families'] = [
@@ -618,6 +641,7 @@ test('a story opened from a card starts at the word and comes back to the open a
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' ')
   expect(screen.queryByText(/篇短文用到這個單字/)).not.toBeInTheDocument()
+  await userEvent.click(screen.getByText('還有 1 句'))
   expect(screen.getByText('她的筆可以補充。')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('link', { name: '讀過的連載小說：Two Pens' }))
   await userEvent.click(await screen.findByRole('link', { name: '回到單字卡' }))
