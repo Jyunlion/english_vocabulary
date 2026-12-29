@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { CalendarCheck } from 'lucide-react'
+import { cellFrame, cellInput, choiceCell } from '@/components/choice-cells'
 import { IconLine } from '@/components/icon-line'
+import { PickedField } from '@/components/picked-field'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { isApplePhone } from '@/lib/home-screen'
+import { cn } from '@/lib/utils'
 import { SettingFold } from './setting-row'
 
 const timeInputId = 'reminder-time'
@@ -72,23 +75,18 @@ export function DailyReminder() {
         <Label htmlFor={timeInputId} className="text-base font-normal">
           提醒我
         </Label>
-        <input
-          id={timeInputId}
-          type="time"
-          required
-          className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          value={time}
-          onChange={(event) => setTime(event.target.value || suggested)}
-        />
+        <PickedField id={timeInputId} type="time" required value={time} shown={time} onChange={(chosen) => setTime(chosen || suggested)} />
       </div>
-      <fieldset className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(2.75rem,1fr))] gap-px">
+      <fieldset className="@container mt-3">
         <legend className="mb-1">星期幾提醒</legend>
+        <div className={cn(cellFrame, 'grid grid-cols-4 @min-[19.5rem]:grid-cols-7')}>
         {week.map(({ name, code }) => (
-          <label key={code} className="relative flex h-11 items-center justify-center border has-checked:bg-primary has-checked:font-bold has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
-            <input type="checkbox" aria-label={`星期${name}`} className="absolute inset-0 opacity-0" checked={days.includes(code)} onChange={() => toggle(code)} />
+          <label key={code} className={cn(choiceCell, code === 'SU' && 'col-span-2 @min-[19.5rem]:col-span-1')}>
+            <input type="checkbox" aria-label={`星期${name}`} className={cellInput} checked={days.includes(code)} onChange={() => toggle(code)} />
             {name}
           </label>
         ))}
+        </div>
       </fieldset>
       <Button asChild variant="outline" className="mt-3 h-11 text-base">
         <a

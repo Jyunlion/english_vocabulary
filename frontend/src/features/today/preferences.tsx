@@ -29,25 +29,29 @@ export function Preferences({ isBackupOverdue, isHomeScreenHinted, onSignedOut }
   const error = signOut.error ?? signOutOthers.error
   return (
     <TileFold Icon={Settings} title="字的大小與設定">
-      <div className="divide-y border-y">
-        <TextSizeSelect className={settingRow} />
-        <AutoPlayToggle className={cn(settingRow, 'w-full flex-row-reverse flex-nowrap leading-snug')} />
-        <ReviewStyleSelect className={settingRow} />
-        <DailyReminder />
-        {!isHomeScreenHinted && <HomeScreenSetting />}
-        <RowLink to="/import" Icon={DatabaseBackup} note={isBackupOverdue && '自己留一份學習進度'} className="border-b-0">
-          匯入與備份
-        </RowLink>
-      </div>
-      <div className="mt-3 -ml-3 flex flex-wrap">
-        <Button variant="ghost" className="h-11 text-base" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
-          <LogOut aria-hidden className="size-5" />
-          登出
-        </Button>
-        <Button variant="ghost" className="h-11 text-base" aria-expanded={askingOthers} onClick={() => setAskingOthers(true)}>
-          <MonitorSmartphone aria-hidden className="size-5" />
-          登出其他裝置
-        </Button>
+      <div className="border-t lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-14">
+        <div className="divide-y">
+          <TextSizeSelect className={settingRow} />
+          <AutoPlayToggle className={cn(settingRow, 'w-full flex-row-reverse flex-nowrap leading-snug')} />
+          <ReviewStyleSelect className="pt-3.5 pb-5" />
+        </div>
+        <div className="divide-y max-lg:border-t-2 max-lg:border-foreground">
+          <DailyReminder />
+          {!isHomeScreenHinted && <HomeScreenSetting />}
+          <RowLink to="/import" Icon={DatabaseBackup} note={isBackupOverdue && '自己留一份學習進度'} className="border-b-0">
+            匯入與備份
+          </RowLink>
+          <div className="-mx-3 flex flex-wrap pt-2">
+            <Button variant="ghost" className="h-11 text-base" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
+              <LogOut aria-hidden className="size-5" />
+              登出
+            </Button>
+            <Button variant="ghost" className="h-11 text-base" aria-expanded={askingOthers} onClick={() => setAskingOthers(true)}>
+              <MonitorSmartphone aria-hidden className="size-5" />
+              登出其他裝置
+            </Button>
+          </div>
+        </div>
       </div>
       {askingOthers && (
         <div className="mt-3">

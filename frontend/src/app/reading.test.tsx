@@ -1,4 +1,4 @@
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
@@ -640,6 +640,24 @@ test('an article that was not saved is still there after leaving the page', asyn
   await userEvent.click(screen.getByRole('button', { name: '全部清掉' }))
   expect(screen.getByLabelText('內文')).toHaveValue('')
   expect(localStorage.getItem('article-draft')).toBeNull()
+})
+
+test('an article is pasted with one tap, or typed when the browser refuses', async () => {
+  const readText = vi.fn().mockRejectedValueOnce(new Error('refused')).mockResolvedValueOnce('A Quiet Harbour\n\nThe boats stayed in.')
+  open('/articles/new')
+  vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: { readText } } }))
+  await userEvent.type(await screen.findByLabelText('內文'), 'x{Backspace}')
+  expect(screen.getByRole('button', { name: '存起來讀' })).toHaveAttribute('data-variant', 'outline')
+  fireEvent.click(screen.getByRole('button', { name: '貼上' }))
+  await waitFor(() => expect(readText).toHaveBeenCalledOnce())
+  await waitFor(() => expect(screen.getByLabelText('內文')).toHaveFocus())
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: '貼上' }))
+  await waitFor(() => expect(screen.getByLabelText('內文')).toHaveValue('The boats stayed in.'))
+  expect(screen.getByLabelText('標題（可以不填）')).toHaveValue('A Quiet Harbour')
+  expect(screen.queryByRole('button', { name: '貼上' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '存起來讀' })).toHaveAttribute('data-variant', 'default')
+  vi.unstubAllGlobals()
 })
 
 test('another story can be suggested', async () => {
