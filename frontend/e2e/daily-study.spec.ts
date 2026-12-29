@@ -293,6 +293,7 @@ test('a round goes on without a connection and is saved afterwards', async ({ pa
   await recall(page, 4)
   await expect(page.getByRole('status')).toContainText('現在連不上網站')
   await expect(page.getByText('另外 1 個早就會了')).toBeVisible()
+  await page.waitForTimeout(doubleTapMs)
   await page.getByRole('link', { name: '回到今天' }).click()
   await expect(page.getByRole('heading', { name: '這一輪做完了' })).toBeVisible()
   await context.setOffline(false)

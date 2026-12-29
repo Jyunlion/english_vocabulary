@@ -4,6 +4,7 @@ import { IconLine } from '@/components/icon-line'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { isApplePhone } from '@/lib/home-screen'
+import { SettingFold } from './setting-row'
 import { TileButton } from './tiles'
 
 export const preferencesId = 'preferences'
@@ -64,9 +65,8 @@ export function ReminderLink() {
 }
 
 function showReminder() {
-  const preferences = document.getElementById(preferencesId)
-  if (preferences instanceof HTMLDetailsElement) preferences.open = true
   const time = document.getElementById(timeInputId)
+  for (const fold of document.querySelectorAll('details')) if (fold.contains(time)) fold.open = true
   time?.scrollIntoView({ block: 'center' })
   time?.focus({ preventScroll: true })
 }
@@ -77,6 +77,7 @@ export function DailyReminder() {
   const [time, setTime] = useState(suggested)
   const [days, setDays] = useState(previous?.days ?? everyDay)
   const [added, setAdded] = useState<Reminder | null>(null)
+  const shown = added ?? previous
   const isEveryDay = days.length === week.length
 
   function toggle(code: string) {
@@ -85,7 +86,7 @@ export function DailyReminder() {
   }
 
   return (
-    <div className="mb-4">
+    <SettingFold title="每天提醒" value={shown ? describe(shown) : '還沒設'}>
       <div className="flex flex-wrap items-center gap-3">
         <Label htmlFor={timeInputId} className="text-base font-normal">
           提醒我
@@ -99,10 +100,10 @@ export function DailyReminder() {
           onChange={(event) => setTime(event.target.value || suggested)}
         />
       </div>
-      <fieldset className="mt-3 flex flex-wrap gap-1">
+      <fieldset className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(2.75rem,1fr))] gap-px">
         <legend className="mb-1">星期幾提醒</legend>
         {week.map(({ name, code }) => (
-          <label key={code} className="relative flex size-11 items-center justify-center border has-checked:bg-primary has-checked:font-bold has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
+          <label key={code} className="relative flex h-11 items-center justify-center border has-checked:bg-primary has-checked:font-bold has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
             <input type="checkbox" aria-label={`星期${name}`} className="absolute inset-0 opacity-0" checked={days.includes(code)} onChange={() => toggle(code)} />
             {name}
           </label>
@@ -121,7 +122,7 @@ export function DailyReminder() {
       </Button>
       {!added && previous && (
         <IconLine Icon={CalendarCheck} className="mt-3">
-          {describe(previous)}，要改或取消到行事曆
+          要改或取消到行事曆
         </IconLine>
       )}
       {added && (
@@ -134,6 +135,6 @@ export function DailyReminder() {
           </ol>
         </div>
       )}
-    </div>
+    </SettingFold>
   )
 }
