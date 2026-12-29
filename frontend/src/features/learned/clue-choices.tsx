@@ -5,7 +5,7 @@ import type { Clue } from './kept-practice'
 
 const kinds = ['自己想', '四選一', '混著問'] as const
 export type ClueKind = (typeof kinds)[number]
-export type ClueChoice = { clue: Clue; label: string; kind: ClueKind; count?: number }
+export type ClueChoice = { clue: Clue; label: string; kind: ClueKind; sample?: string; count?: number }
 
 const mostChoicesAtOnce = 3
 
@@ -39,10 +39,17 @@ function Kind({ kind, choices, onChosen }: { kind: ClueKind; choices: ClueChoice
     <section className="mt-7">
       <h2 className="border-b border-foreground/20 pb-2 font-bold">{kind}</h2>
       <ul>
-        {choices.map(({ clue, label, count }) => (
+        {choices.map(({ clue, label, sample, count }) => (
           <li key={clue} className="border-b border-foreground/20">
             <button type="button" className="flex min-h-13 w-full items-center gap-3 py-2 text-left text-lg outline-none hover:bg-background focus-visible:ring-[3px] focus-visible:ring-ring/50" onClick={() => onChosen(clue)}>
-              <span className="min-w-0 flex-1">{label}</span>
+              <span className="min-w-0 flex-1">
+                {label}
+                {sample && (
+                  <span lang="en" className="block text-base text-muted-foreground">
+                    {sample}
+                  </span>
+                )}
+              </span>
               {count !== undefined && <span className="shrink-0 text-base text-muted-foreground tabular-nums">{count} 個</span>}
               <ChevronRight aria-hidden className="size-5 shrink-0" />
             </button>

@@ -29,6 +29,7 @@ import { PracticeFinished } from './practice-finished'
 import { PatternCard } from './pattern-card'
 import { isSecondSentenceNext, noteSentenceAsked, takeBackSentence } from './sentence-turns'
 import { countUseAnswer, uncountUseAnswer } from './use-results'
+import { useSamples } from './use-samples'
 import { useAnswersPath } from './synced-uses'
 import { UseNote } from './use-note'
 import { WordFormCard } from './word-form-card'
@@ -93,9 +94,9 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
     { clue: 'parts', kind: '自己想', label: areRelatedTerms ? '看中文和相關的單字，想這個字' : areSaved ? '看中文，想單字' : '看中文和構詞，想單字', isOffered: !areAffixes },
     { clue: 'sentence', kind: '自己想', label: '看例句，想單字', isOffered: !areRelatedTerms && has(({ examples }) => examples.length > 0) },
     { clue: 'fill-in', kind: '四選一', label: '填進沒讀過的句子', isOffered: has(fillIn) },
-    { clue: 'preposition', kind: '四選一', label: '選介系詞', count: howMany(({ pattern }) => pattern), isOffered: has(({ pattern }) => pattern) },
-    { clue: 'collocation', kind: '四選一', label: '選搭配的字', count: howMany(({ collocation }) => collocation), isOffered: has(({ collocation }) => collocation) },
-    { clue: 'word-form', kind: '四選一', label: '選詞性', count: howMany(({ wordForm }) => wordForm), isOffered: has(({ wordForm }) => wordForm) },
+    { clue: 'preposition', kind: '四選一', label: '選介系詞', sample: useSamples.preposition, count: howMany(({ pattern }) => pattern), isOffered: has(({ pattern }) => pattern) },
+    { clue: 'collocation', kind: '四選一', label: '選搭配的字', sample: useSamples.collocation, count: howMany(({ collocation }) => collocation), isOffered: has(({ collocation }) => collocation) },
+    { clue: 'word-form', kind: '四選一', label: '選詞性', sample: useSamples['word-form'], count: howMany(({ wordForm }) => wordForm), isOffered: has(({ wordForm }) => wordForm) },
     { clue: 'new-sentence', kind: '自己想', label: '看沒讀過的句子，想單字', isOffered: has(({ newSentence }) => newSentence) },
     { clue: 'sound', kind: '自己想', label: '聽發音，想單字', isOffered: has(({ audio }) => audio) },
     { clue: 'heard-sentence', kind: '四選一', label: '聽句子，選出聽到的單字', count: howMany(heardSentence), isOffered: has(heardSentence) },

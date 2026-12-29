@@ -29,6 +29,7 @@ import { canMixUses, mixedSize, mixedUsesKey } from './mixed-uses'
 import { useSyncedUses } from './synced-uses'
 import { UseStandings } from './use-standings'
 import { RecallShare, UpcomingReviews } from './recall-summary'
+import { useSamples } from './use-samples'
 
 function LockedExam({ learnedCount }: { learnedCount: number }) {
   return (
@@ -123,21 +124,21 @@ export function LearnedPage() {
                   )}
                   <ListeningPractice />
                   {wordForms.length > 0 && (
-                    <Fold title="選詞性" count={wordForms.length} practice="word-forms" hasSound={false}>
+                    <Fold title="選詞性" sample={useSamples['word-form']} count={wordForms.length} practice="word-forms" hasSound={false}>
                       {wordForms.map((word) => (
                         <WordItem key={word.id} word={word} player={player} />
                       ))}
                     </Fold>
                   )}
                   {patterns.length > 0 && (
-                    <Fold title="選介系詞" count={patterns.length} practice="patterns" hasSound={false}>
+                    <Fold title="選介系詞" sample={useSamples.preposition} count={patterns.length} practice="patterns" hasSound={false}>
                       {patterns.map((word) => (
                         <WordItem key={word.id} word={word} player={player} />
                       ))}
                     </Fold>
                   )}
                   {collocations.length > 0 && (
-                    <Fold title="選搭配" count={collocations.length} practice="collocations" hasSound={false}>
+                    <Fold title="選搭配" sample={useSamples.collocation} count={collocations.length} practice="collocations" hasSound={false}>
                       {collocations.map((word) => (
                         <WordItem key={word.id} word={word} player={player} />
                       ))}
@@ -337,9 +338,9 @@ function PracticeRow({ title, note, count, practice }: { title: string; note: st
   )
 }
 
-type FoldProps = { title: string; count: number; practiceCount?: number; startsOpen?: boolean; practice: string; hasSound: boolean; practiceLabel?: string; extra?: ReactNode; children?: ReactNode[] }
+type FoldProps = { title: string; sample?: string; count: number; practiceCount?: number; startsOpen?: boolean; practice: string; hasSound: boolean; practiceLabel?: string; extra?: ReactNode; children?: ReactNode[] }
 
-function Fold({ title, count, practiceCount = count, startsOpen = false, practice, hasSound, practiceLabel = `${count > practiceCount ? '先練' : '練習這'} ${practiceCount} 個`, extra, children = [] }: FoldProps) {
+function Fold({ title, sample, count, practiceCount = count, startsOpen = false, practice, hasSound, practiceLabel = `${count > practiceCount ? '先練' : '練習這'} ${practiceCount} 個`, extra, children = [] }: FoldProps) {
   const left = practiceLeft(practice)
   return (
     <KeptDetails
@@ -348,7 +349,14 @@ function Fold({ title, count, practiceCount = count, startsOpen = false, practic
       className="group/fold border-b"
       summary={
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-          <h3 className="flex-1 text-lg group-open/fold:font-bold">{title}</h3>
+          <div className="flex-1 py-2">
+            <h3 className="text-lg group-open/fold:font-bold">{title}</h3>
+            {sample && (
+              <p lang="en" className="text-muted-foreground">
+                {sample}
+              </p>
+            )}
+          </div>
           <span className="text-muted-foreground">{count} 個</span>
           <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
         </summary>
