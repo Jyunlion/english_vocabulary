@@ -302,7 +302,8 @@ test('a plain word in a pasted article can be kept and practised', async () => {
   cleanup()
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
   open('/learned')
-  await userEvent.click(await screen.findByRole('button', { name: '看自己收的單字，1 個' }))
+  await userEvent.click(await screen.findByRole('button', { name: '看清單' }))
+  expect(screen.getByRole('button', { name: '看自己收的單字，1 個' })).toHaveAttribute('aria-expanded', 'true')
   await userEvent.click(screen.getByRole('link', { name: '練習這 1 個' }))
   await userEvent.click(await screen.findByRole('button', { name: /^看中文，想單字/ }))
   await userEvent.keyboard(' ')

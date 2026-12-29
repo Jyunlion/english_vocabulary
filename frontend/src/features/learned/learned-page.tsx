@@ -1,8 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { ArrowLeftRight, ChevronRight, CircleX, ClipboardCheck, Compass, Dices, Ear, EqualApproximately, GitFork, Headphones, History, Languages, Link2, ListChecks, LockKeyhole, PenLine, Puzzle, RotateCcw } from 'lucide-react'
+import { ArrowLeftRight, ChevronRight, CircleX, ClipboardCheck, Compass, Dices, Ear, EqualApproximately, GitFork, Headphones, History, Languages, Link2, ListChecks, PenLine, Puzzle, RotateCcw } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { NothingLearned } from '@/components/empty-state'
-import { ProgressFigure } from '@/components/progress-figure'
 import { QueryState } from '@/components/query-state'
 import { RowLink } from '@/components/row-link'
 import { Steady } from '@/components/steady'
@@ -26,7 +25,7 @@ import { listeningCount, listeningKey } from './listening-words'
 import { useExamWords } from './exam-api'
 import { missedKindsOf, missedUseCount, missedUsesKey, wordsMissedBefore } from './missed-uses'
 import { canMixUses, mixedSize, mixedUsesKey } from './mixed-uses'
-import { PracticeDays, PracticeTiles, type PracticeDay, type PracticeTile } from './practice-tiles'
+import { LockedPractice, PracticeDays, PracticeLink, PracticeLists, PracticeTiles, TileGrid, type PracticeDay, type PracticeTile, type RowWidths } from './practice-tiles'
 import { RecommendedPractice } from './recommended-practice'
 import { useSyncedUses } from './synced-uses'
 import { LearnedFrame } from './learned-frame'
@@ -62,13 +61,15 @@ export function LearnedPage() {
           {(data) => {
             const { today, days, upcoming } = data
             if (days.length === 0) {
+              const saved = again.filter(({ practice }) => practice === 'saved')
               return (
                 <>
                   <div className="mb-10">
                     <NothingLearned hasWords={summary?.wordCount !== 0}>還沒有學過的單字</NothingLearned>
                   </div>
                   {summary?.knownCount ? <RowLink to="/book" Icon={ListChecks} className="mb-10 border-t">早就會的 {summary.knownCount} 個在全書</RowLink> : null}
-                  <TileGroup title="再練一次" tiles={again.filter(({ practice }) => practice === 'saved')} inRow={3} />
+                  <TileGroup title="再練一次" tiles={saved} widths={[3]} />
+                  <PracticeLists sets={saved} />
                 </>
               )
             }
@@ -79,17 +80,11 @@ export function LearnedPage() {
               <div className="lg:grid lg:grid-cols-5 lg:items-start lg:gap-x-10 xl:gap-x-14">
                 {summary && <div className={again.length > 0 ? 'lg:sticky lg:top-8 lg:col-span-2' : 'lg:col-span-full'}><RecommendedPractice summary={summary} titles={titles} fallback={{ name: latest.practice, lead: titles[latest.practice], action: `練習 ${latest.count} 個`, to: `/practice/${latest.practice}` }} /></div>}
                 <AllKinds isLoaded={!loading.some(({ isPending }) => isPending)}>
-                  <TileGroup title="再練一次" tiles={again} inRow={Math.min(5, Math.max(3, again.length))} className="lg:col-span-3" />
-                  <TileGroup title="換個考法" tiles={others} inRow={5} className="lg:col-span-full" />
+                  <TileGroup title="再練一次" tiles={again} widths={[3, 2]} className="lg:col-span-3" />
+                  <TileGroup title="換個考法" tiles={others} wideWidths={[5, 4, 3]} className="lg:col-span-full" />
                 </AllKinds>
-                <div className="mb-7 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] pr-px pb-px empty:hidden lg:col-span-full">
-                  {summary && <Exam learnedCount={summary.learnedCount} />}
-                  {days.length > 1 && canListen(days.flatMap(({ words }) => words)) && (
-                    <BoxLink to={listeningPath('recent')} Icon={Headphones}>
-                      連續播放最近學的 {days.reduce((sum, { words }) => sum + words.length, 0)} 個
-                    </BoxLink>
-                  )}
-                </div>
+                <Challenges learnedCount={summary?.learnedCount} recentCount={days.length > 1 && canListen(days.flatMap(({ words }) => words)) ? days.reduce((sum, { words }) => sum + words.length, 0) : 0} />
+                <PracticeLists sets={[...again, ...others]} />
                 <div className="lg:col-span-3">
                   <div className="flex flex-wrap items-center justify-between gap-x-4">
                     <h2 className="text-xl font-bold">最近學的</h2>
@@ -117,38 +112,29 @@ export function LearnedPage() {
   )
 }
 
-function BoxLink({ to, Icon, children }: { to: string; Icon: typeof Headphones; children: ReactNode }) {
+function Challenges({ learnedCount, recentCount }: { learnedCount?: number; recentCount: number }) {
+  const count = Number(learnedCount !== undefined) + Number(recentCount > 0)
+  if (count === 0) return null
+  const isStarted = keptExam()?.submitted === false
   return (
-    <Link to={to} className="-mr-px -mb-px flex min-h-14 items-center gap-2.5 border px-3 py-2 leading-snug outline-none hover:z-10 hover:border-foreground focus-visible:z-20 focus-visible:ring-[3px] focus-visible:ring-ring/50">
-      <Icon aria-hidden className="size-5 shrink-0" />
-      <span className="flex-1">{children}</span>
-    </Link>
+    <TileGrid count={count} widths={[2]} className="mb-5 lg:col-span-full">
+      {learnedCount !== undefined && (learnedCount < examSize ? (
+        <LockedPractice title="小考" done={learnedCount} total={examSize} />
+      ) : (
+        <PracticeLink to="/exam" sign={ClipboardCheck} title={isStarted ? '接著小考' : '小考'} spoken={`${examSize} 題`} figure={isStarted ? undefined : examSize} isStarted={isStarted} />
+      ))}
+      {recentCount > 0 && <PracticeLink to={listeningPath('recent')} sign={Headphones} title="連續播放" spoken={`最近學的 ${recentCount} 個`} figure={recentCount} />}
+    </TileGrid>
   )
 }
 
-function Exam({ learnedCount }: { learnedCount: number }) {
-  if (learnedCount >= examSize) {
-    return (
-      <BoxLink to="/exam" Icon={ClipboardCheck}>
-        {keptExam()?.submitted === false ? '接著小考' : `小考 ${examSize} 題`}
-      </BoxLink>
-    )
-  }
-  return (
-    <p className="-mr-px -mb-px flex min-h-14 items-center gap-2.5 border border-dashed px-3 py-2 leading-snug text-muted-foreground">
-      <LockKeyhole aria-hidden className="size-5 shrink-0" />
-      <span className="flex-1">學滿 {examSize} 個，開放小考</span>
-      <ProgressFigure spoken={`學過 ${learnedCount} 個`} done={learnedCount} total={examSize} />
-    </p>
-  )
-}
-
-function TileGroup({ title, tiles, inRow, className }: { title: string; tiles: PracticeTile[]; inRow: number; className?: string }) {
-  if (tiles.length === 0) return null
+function TileGroup({ title, tiles, className, ...widths }: RowWidths & { title: string; tiles: PracticeTile[]; className?: string }) {
+  const ready = tiles.filter(({ count, practiceCount = count }) => practiceCount > 0)
+  if (ready.length === 0) return null
   return (
     <section className={cn('mb-5', className)}>
       <h2 className="mb-2 text-lg leading-snug font-bold">{title}</h2>
-      <PracticeTiles name={title} tiles={tiles} inRow={inRow} />
+      <PracticeTiles tiles={ready} {...widths} />
     </section>
   )
 }
