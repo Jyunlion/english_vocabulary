@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, ChevronDown, Headphones, ListChecks, TrendingUp } from 'lucide-react'
+import { CalendarDays, ChevronDown, Headphones, ListChecks, SlidersHorizontal, TrendingUp } from 'lucide-react'
 import { Link } from 'react-router'
 import { IconLine } from '@/components/icon-line'
 import { RowLink } from '@/components/row-link'
@@ -120,6 +120,7 @@ function DailyAmount({ summary }: { summary: Summary }) {
   return (
     <details className="group/fold mt-5 border-y" onToggle={(event) => setIsOpen(event.currentTarget.open)}>
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <SlidersHorizontal aria-hidden className="size-5 shrink-0" />
         <span className="flex-1">
           <span className="block group-open/fold:font-bold">{!hasNewWords ? '調整每天的份' : target > summary.date ? `調整每天的份，看 ${shortDate(target, summary.date)} 前學不學得完` : '調整每天的份、填考試日期'}</span>
           <span className="block text-muted-foreground group-open/fold:hidden">
