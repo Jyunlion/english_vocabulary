@@ -6,7 +6,7 @@ import { isWaiting, savedFirst, saveLater, waitingBody, waitingMethod } from '@/
 import { offlineReading, offlineReadingWords, offlineSearch, offlineSection } from './offline-copy'
 import type { AffixDetail, Related, Section, Word } from '@/lib/book'
 
-export type SectionProgress = Section & { wordCount: number; learnedCount: number; firmCount: number }
+export type SectionProgress = Section & { wordCount: number; learnedCount: number; firmCount: number; laterCount?: number }
 type WordStatus = 'new' | 'learning' | 'firm'
 export type StudiedWord = Word & { status: WordStatus; known: boolean; dueInDays: number | null; postponed?: boolean }
 
