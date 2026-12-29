@@ -6,6 +6,7 @@ import { Steady } from '@/components/steady'
 import { Input } from '@/components/ui/input'
 import { useRelatedTerms } from '@/features/learned/api'
 import { useSummary } from '@/lib/summary'
+import { cn } from '@/lib/utils'
 import { useAffixes, useGuides, useReadings, useSections } from './api'
 import { BookMap } from './book-map'
 import { BookSize } from './book-size'
@@ -44,7 +45,7 @@ export function BookPage() {
         autoComplete="off"
         spellCheck={false}
         maxLength={50}
-        className="mt-6 mb-8 h-12 text-base md:text-base"
+        className={cn('mt-6 h-12 text-base md:text-base', isSearching ? 'mb-5' : 'mb-8')}
         value={text}
         onChange={(event) => search(event.target.value)}
       />

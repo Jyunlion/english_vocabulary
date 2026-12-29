@@ -213,9 +213,9 @@ function QuestionCard({ question, order, evidence, heard, isPassageBeside, chose
 
   return (
     <>
-      <div className="flex-1">
-        <section className="bg-field px-5 py-8 sm:px-8">
-          <h1 ref={heading} tabIndex={-1} lang="en" className="text-xl leading-snug font-bold break-words outline-none">
+      <div className="flex flex-1 flex-col">
+        <section className="flex flex-1 items-center bg-field px-5 py-8 sm:flex-none sm:px-8">
+          <h1 ref={heading} tabIndex={-1} lang="en" className="min-w-0 text-2xl leading-snug font-bold break-words outline-none">
             {question.question}
           </h1>
         </section>

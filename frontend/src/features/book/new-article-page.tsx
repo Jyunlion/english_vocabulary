@@ -46,7 +46,7 @@ export function NewArticlePage() {
     <>
       <BackLink to="/book" label="全書" />
       <h1 className="text-3xl font-bold">貼上英文文章</h1>
-      <IconLine Icon={Lock} className="mt-3 text-muted-foreground">只有登入的你看得到</IconLine>
+      <IconLine Icon={Lock} className="mt-1.5 text-muted-foreground">只有登入的你看得到</IconLine>
       {shared && (
         <p role="status" className="mt-5 border-l-4 border-foreground pl-4">
           {shared === 'text' ? '分享過來的文字已經放進內文，檢查一下再存。' : '分享過來的只有網址，沒有文章內容。請回到原本的網頁，選取文字後再分享。'}

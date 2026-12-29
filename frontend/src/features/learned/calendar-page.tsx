@@ -147,6 +147,15 @@ function Standings() {
   )
 }
 
+function mergedAffixes(sections: Learned['sectionsLately']) {
+  const merged = new Map<string, Learned['sectionsLately'][number]>()
+  for (const section of sections) {
+    const same = merged.get(section.affix)
+    merged.set(section.affix, same ? { ...same, count: same.count + section.count } : section)
+  }
+  return [...merged.values()]
+}
+
 function LastSevenDays({ learned }: { learned: Learned }) {
   const { sectionsLately, forgottenLately } = learned
   if (sectionsLately.length + forgottenLately.length === 0) return null
@@ -158,7 +167,7 @@ function LastSevenDays({ learned }: { learned: Learned }) {
         <>
           <h3 className="mt-3 text-muted-foreground">學了哪些字首字根</h3>
           <ul className="mt-2 flex flex-wrap gap-2">
-            {sectionsLately.map(({ id, affix, count }) => (
+            {mergedAffixes(sectionsLately).map(({ id, affix, count }) => (
               <li key={id}>
                 <Link to={`/book/${id}`} className="flex min-h-11 items-center gap-2 border px-3 outline-none hover:border-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
                   <span lang="en" className="text-lg">

@@ -4,6 +4,7 @@ import { BackLink } from '@/components/back-link'
 import { IconLine } from '@/components/icon-line'
 import { QueryState } from '@/components/query-state'
 import { Input } from '@/components/ui/input'
+import { ListTitle } from './list-title'
 import { KeptSentenceList } from './kept-sentence-list'
 import { sentencesNamed, useKeptSentences } from './kept-sentences'
 
@@ -15,7 +16,7 @@ export function KeptSentencesPage() {
   return (
     <>
       <BackLink to="/book" label="全書" />
-      <h1 className="mb-6 text-3xl font-bold">留下來的句子</h1>
+      <ListTitle count={kept.data?.length} unit="句">留下來的句子</ListTitle>
       <QueryState query={kept}>
         {(sentences) => {
           const isSearching = text.trim().length > 1
@@ -31,7 +32,7 @@ export function KeptSentencesPage() {
                   autoCapitalize="none"
                   autoComplete="off"
                   spellCheck={false}
-                  className="mb-6 h-12 text-base md:text-base"
+                  className="mb-4 h-12 text-base md:text-base"
                   value={text}
                   onChange={(event) => setText(event.target.value)}
                 />

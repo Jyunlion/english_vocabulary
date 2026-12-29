@@ -116,12 +116,14 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
   return (
     <>
       <div className={cn('flex-1 px-5 pt-3 pb-6 sm:px-8', active !== null && 'pb-[60dvh]')}>
-        <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
-          {title}
-        </h1>
-        {hint && <p className="mt-3 text-muted-foreground">{hint}</p>}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+          <h1 ref={heading} tabIndex={-1} className="text-xl font-bold outline-none">
+            {title}
+          </h1>
+          {hint && <p className="text-muted-foreground">{hint}</p>}
+        </div>
         {paragraphs.map((pieces, index) => (
-          <div key={index} className="pt-6">
+          <div key={index} className="pt-4">
             <BlankedText
               pieces={withoutArticleHints(pieces)}
               renderBlank={(blank) => {

@@ -51,7 +51,7 @@ function Picker({ words }: { words: UnlearnedWord[] }) {
 
   return (
     <>
-      <p ref={list} tabIndex={-1} className="mt-6 flex scroll-mt-4 items-baseline justify-between gap-4 outline-none">
+      <p ref={list} tabIndex={-1} className="mt-4 flex scroll-mt-4 items-baseline justify-between gap-4 outline-none">
         <span>常見的排在前面</span>
         <span className="text-muted-foreground tabular-nums">
           <span className="sr-only">第 </span>
@@ -59,13 +59,13 @@ function Picker({ words }: { words: UnlearnedWord[] }) {
         </span>
       </p>
       <progress aria-hidden className="book-progress mt-2" max={words.length} value={start + shown.length} />
-      <ul className="mt-3 border-t">
+      <ul className="mt-3 border-t sm:grid sm:grid-cols-2 sm:gap-x-8">
         {shown.map((word) => (
           <li key={word.id} className="border-b">
-            <label className="flex min-h-14 cursor-pointer items-center gap-4 py-2 hover:bg-muted">
+            <label className="flex min-h-12 cursor-pointer items-center gap-4 py-1.5 hover:bg-muted">
               <input type="checkbox" className="size-6 shrink-0 accent-foreground" checked={marked[word.id] !== undefined} onChange={() => toggle(word)} />
               <span className="min-w-0 flex-1">
-                <span lang="en" className="block text-xl font-bold break-words">
+                <span lang="en" className="block text-xl leading-snug font-bold break-words">
                   {word.headword}
                 </span>
                 {marked[word.id] && <span className="block">{allMeanings(word.senses)}</span>}
