@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, CloudOff, ListChecks, ShieldCheck } from 'lucide-react'
+import { ChevronRight, CloudOff, Download, ListChecks, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router'
 import { TextSizeSelect } from '@/components/text-size-select'
 import { IconLine } from '@/components/icon-line'
@@ -120,9 +120,12 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
 function BackupReminder() {
   return (
     <section>
-      <h2 className="text-xl font-bold">一個月沒有備份學習進度了</h2>
+      <h2 className="text-xl font-bold">自己留一份學習進度</h2>
       <Button asChild variant="outline" className="mt-4 h-12 text-base">
-        <Link to="/import">去備份</Link>
+        <Link to="/import">
+          <Download aria-hidden />
+          去備份
+        </Link>
       </Button>
     </section>
   )

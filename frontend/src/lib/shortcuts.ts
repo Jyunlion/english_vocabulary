@@ -27,6 +27,18 @@ export function useRoundShortcuts(leaveTo: string, onUndo: (() => void) | null) 
   })
 }
 
+export function useEnterToStart(start: () => unknown) {
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Enter' || event.repeat || event.defaultPrevented || !isProceedKey(event)) return
+      event.preventDefault()
+      start()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
+}
+
 export function useEnterToOpen(path: string) {
   const navigate = useNavigate()
   useEffect(() => {

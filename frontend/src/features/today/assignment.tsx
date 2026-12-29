@@ -7,7 +7,7 @@ import { IconLine } from '@/components/icon-line'
 import { Button } from '@/components/ui/button'
 import { describeDayStart } from '@/lib/kept-today'
 import { describePages } from '@/lib/pages'
-import { canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, describeReturn, inRound, reviewsTomorrow, stepsInRound, type Summary } from '@/lib/summary'
+import { canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, describeReturn, describeTomorrow, inRound, stepsInRound, type Summary } from '@/lib/summary'
 import { PracticeOffer } from './practice-offer'
 import { RoundHero } from './round-hero'
 
@@ -21,7 +21,7 @@ export function Assignment({ summary }: { summary: Summary }) {
     return (
       <FinishedRound title={started ? '今天的份做完了' : '今天沒有要學的'} pages={summary.pagesToday}>
         <p>
-          {summary.dueTomorrow > 0 ? `明天複習 ${reviewsTomorrow(summary)} 個。` : '學過的單字快忘記時會再出現。'}
+          {describeTomorrow(summary)}
           {summary.dueTomorrow > 0 && describeLaterReviews(summary)}
         </p>
         {dayStart && <p>{dayStart}</p>}

@@ -171,8 +171,10 @@ export function describeLaterReviews({ date, finished, reviewsPerRound }: Summar
   return `複習會越來越少，照推算兩三個月後每天大約 ${finished.steadyReviews} 個。`
 }
 
-export function reviewsTomorrow({ dueTomorrow, reviewsPerRound }: Summary) {
-  return Math.min(dueTomorrow, reviewsPerRound)
+export function describeTomorrow({ dueTomorrow, reviewsPerRound }: Summary) {
+  if (dueTomorrow === 0) return '學過的單字快忘記時會再出現。'
+  if (dueTomorrow <= reviewsPerRound) return `明天複習 ${dueTomorrow} 個。`
+  return `明天要複習的有 ${dueTomorrow} 個，先問最容易忘的 ${reviewsPerRound} 個。`
 }
 
 function describeFewerNewWords({ extraWordsPaused, newGoal, newPerDay }: Summary) {
@@ -216,13 +218,18 @@ const nearlyAsPlanned = 0.9
 export type Forecast = { finish: string; basis: string }
 
 export function finishForecasts(summary: Summary): Forecast[] {
-  const { date, newPerDay, notIntroduced, daysToFinish, daysPerWeek } = summary
+  const { date, newPerDay, notIntroduced, daysToFinish, daysToFinishAtPace, daysPerWeek } = summary
   if (newPerDay === 0 || notIntroduced === 0) return []
   const planned = { finish: finishDate(date, daysToFinish), basis: `${describePlan(summary)}的話` }
   const recent = finishAtRecentPace(summary)
-  if (!recent) return [planned]
-  const lately = { finish: recent, basis: '照最近的步調' }
+  const basis = '照最近的步調'
+  if (!recent) return [daysPerWeek === undefined && isAlmostAsPlanned(summary) ? { finish: finishDate(date, daysToFinishAtPace), basis } : planned]
+  const lately = { finish: recent, basis }
   return daysPerWeek === undefined ? [lately] : [planned, lately]
+}
+
+function isAlmostAsPlanned({ daysToFinish, daysToFinishAtPace }: Summary) {
+  return daysToFinishAtPace !== daysToFinish && daysToFinishAtPace < farthestProjectedDay
 }
 
 function finishAtRecentPace({ date, daysToFinish, daysToFinishAtPace }: Summary) {

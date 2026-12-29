@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useEnterToStart } from '@/lib/shortcuts'
 import type { Clue } from './kept-practice'
 
 const kinds = ['自己想', '四選一', '混著問'] as const
@@ -14,6 +15,7 @@ type ClueChoicesProps = { choices: ClueChoice[]; startsWide: boolean; onChosen: 
 export function ClueChoices({ choices, startsWide, onChosen }: ClueChoicesProps) {
   const [showsAll, setShowsAll] = useState(startsWide || choices.length <= mostChoicesAtOnce)
   const [first, ...others] = choices
+  useEnterToStart(() => onChosen(first.clue))
   return (
     <>
       <h1 className="text-3xl font-bold">要怎麼練習？</h1>

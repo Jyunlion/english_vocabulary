@@ -27,6 +27,10 @@ test('a sentence cut out of a longer speech gets its quotation marks back', () =
     { text: '“The road is closed today.', translation: '「這條路今天封閉。」' },
     { text: 'You can take the bus.”', translation: '「你可以搭公車。」' },
   ])
+  expect(translatedSentences({ text: 'It rained. We stayed in. The sun came out.', translation: '下雨了，我們待在家裡。太陽出來了。' })).toEqual([
+    { text: 'It rained. We stayed in.', translation: '下雨了，我們待在家裡。' },
+    { text: 'The sun came out.', translation: '太陽出來了。' },
+  ])
   expect(excerptWithTranslation('“You can take the bus.”', speech).translation).toBe('「你可以搭公車。」')
 })
 
