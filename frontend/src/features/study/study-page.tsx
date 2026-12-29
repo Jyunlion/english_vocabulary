@@ -19,7 +19,7 @@ import { studyDay } from '@/lib/kept-today'
 import { hasChosenReviewStyle, isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle } from '@/lib/review-style'
 import { useReturnAfterLongAway } from '@/lib/use-return'
 import { canLearnMore, describeBacklog, describeFirstWeek, describeJourney, describeLaterReviews, describeMissed, describeRecalledAgain, describeWeek, hasFinishedBook, inRound, looksBackToday, overcomeWords, useSummary, wordsLeft } from '@/lib/summary'
-import { PagesInBook } from '@/features/today/assignment'
+import { EpisodeAhead, PagesInBook } from '@/features/today/assignment'
 import { PracticeOffer } from '@/features/today/practice-offer'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
@@ -251,6 +251,7 @@ function Finished({ hasSound, learned, recalled, known, hasPassedDayStart, onNex
     if (waiting > 0) return
     void queryClient.invalidateQueries({ queryKey: ['summary'] })
     void queryClient.invalidateQueries({ queryKey: ['sections'] })
+    void queryClient.invalidateQueries({ queryKey: ['readings'], exact: true })
   }, [queryClient, waiting])
 
   useKeptTomorrow(summary)
@@ -318,6 +319,7 @@ function Finished({ hasSound, learned, recalled, known, hasPassedDayStart, onNex
       </div>
       {upToDate && !finishedBook && (
         <div className="mt-7 space-y-3 text-lg empty:hidden">
+          {canRest && <EpisodeAhead summary={upToDate} />}
           {left > 0 && (
             <div>
               <progress className="book-progress" aria-label="全書進度" max={upToDate.wordCount} value={upToDate.learnedCount} />

@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button'
 import { describeDayStart } from '@/lib/kept-today'
 import { describePages } from '@/lib/pages'
 import { canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, describeReturn, describeTomorrow, inRound, stepsInRound, type Summary } from '@/lib/summary'
+import { useReadings } from '@/features/book/api'
+import { AwaitedEpisode } from '@/features/book/awaited-episode'
 import { PracticeOffer } from './practice-offer'
 import { RoundHero } from './round-hero'
 
@@ -24,6 +26,7 @@ export function Assignment({ summary }: { summary: Summary }) {
           {describeTomorrow(summary)}
           {summary.dueTomorrow > 0 && describeLaterReviews(summary)}
         </p>
+        <EpisodeAhead summary={summary} />
         {dayStart && <p>{dayStart}</p>}
         {canLearnMore(summary) && (
           <div className="pt-4">
@@ -38,6 +41,7 @@ export function Assignment({ summary }: { summary: Summary }) {
     return (
       <FinishedRound title="今天的一輪做完了">
         <p>{describeBacklog(summary)}</p>
+        <EpisodeAhead summary={summary} />
         {dayStart && <p>{dayStart}</p>}
         <div className="flex flex-col gap-3 pt-4 sm:flex-row">
           <ToStudy>再複習 {summary.reviewsInRound} 個</ToStudy>
@@ -83,6 +87,11 @@ export function Assignment({ summary }: { summary: Summary }) {
       )}
     </RoundHero>
   )
+}
+
+export function EpisodeAhead({ summary: { learnedThroughPage, newPerDay, extraWordsPaused } }: { summary: Summary }) {
+  const { data: readings = [] } = useReadings()
+  return <AwaitedEpisode readings={readings} learnedThroughPage={learnedThroughPage} newPerDay={extraWordsPaused ? 0 : newPerDay} />
 }
 
 export function FinishedRound({ title, pages, children }: { title: string; pages?: number[]; children: ReactNode }) {

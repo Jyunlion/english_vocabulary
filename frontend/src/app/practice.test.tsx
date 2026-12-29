@@ -728,20 +728,20 @@ test('learned words with sound can be stepped through on the listening page', as
   expect(await screen.findByRole('heading', { name: 'remake' })).toBeInTheDocument()
 })
 
-test('what was missed comes before the serial, which waits where stories are suggested', async () => {
+test('the next episode comes first, then what was missed, while the episode waits where stories are suggested', async () => {
   const story = { title: 'The Lamp 1', translation: '燈 1：門（連載）', page: 1, extra: true, own: false, finished: false }
   const missedPassage = { ...story, title: 'Lift Repairs', translation: '電梯維修（公告）', finished: true, gapCount: 4, gapsMissed: 2, missedOn: '2026-03-01' }
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [{ ...story, id: 3 }, { ...missedPassage, id: 4 }, { ...missedPassage, id: 5, missedOn: '2026-03-02' }] } }]
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-12', learnedThroughPage: 5, learnedCount: 12, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 } }]
   localStorage.setItem('missed-uses', JSON.stringify([{ wordId: 7, clue: 'preposition', on: '2026-03-01' }]))
   open('/')
-  expect(await screen.findByRole('link', { name: /^再考這 1 個/ })).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: /^讀第 1 集/ })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: '連載小說，第 1 集' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '推薦別的' }))
+  expect(screen.getByRole('link', { name: /^再考這 1 個/ })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '連載小說，第 1 集' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '推薦別的' }))
   expect(screen.getByText('「Lift Repairs」上次錯了 2 格，之後還有 1 篇')).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '推薦別的' }))
-  expect(screen.getByRole('link', { name: /^讀第 1 集/ })).toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: '連載小說，第 1 集' })).not.toBeInTheDocument()
 })
 
 test('before an exam, letters and questions about use take turns ahead of the serial', async () => {

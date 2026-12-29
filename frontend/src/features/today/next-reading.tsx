@@ -53,12 +53,14 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
   const next = started ?? suggested
   const due = missedPassage(offered, summary.date)
   const [passedPassage, setPassedPassage] = useState(() => kept<number>(passedPassageKey))
-  const redo = isRoundOver || started || due?.id === passedPassage ? undefined : due
+  const isEpisodeNext = next !== undefined && isEpisode(next)
+  const redo = isRoundOver || started || isEpisodeNext || due?.id === passedPassage ? undefined : due
   const keptId = suggested && !isEpisode(suggested) ? suggested.id : undefined
   useEffect(() => {
     if (keptId !== undefined) keep(suggestedKey, keptId)
   }, [keptId])
   const practices = <TodayPractices date={summary.date} />
+  const awaited = !isRoundOver && <AwaitedEpisode readings={readings ?? []} learnedThroughPage={summary.learnedThroughPage} className="mt-2" />
   if (redo) {
     return (
       <div className="space-y-10">
@@ -79,6 +81,7 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
               今天先不做
             </Button>
           </div>
+          {awaited}
         </section>
       </div>
     )
@@ -87,7 +90,7 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
     return (
       <div className="space-y-2">
         {practices}
-        <AwaitedEpisode readings={readings ?? []} learnedThroughPage={summary.learnedThroughPage} />
+        {awaited}
       </div>
     )
   }
@@ -117,8 +120,8 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
               {started ? '先不讀這篇' : '換一篇'}
             </Button>
           )}
-          </div>
-        <AwaitedEpisode readings={readings ?? []} learnedThroughPage={summary.learnedThroughPage} className="mt-2" />
+        </div>
+        {awaited}
       </section>
     </div>
   )

@@ -128,9 +128,9 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
   const reading = episode !== undefined && episode.page <= learnedThroughPage && episode.id !== startedReading() && { name: episodeOffer, lead: episode.translation, action: `讀第 ${episodeOf(episode)} 集`, to: `/readings/${episode.id}` }
 
   const offers = [
+    !isPreparing && reading,
     missedUses > 0 && { name: 'missed-uses', lead: '上次答錯的用法題', action: `再考這 ${missedUses} 個`, to: '/practice/missed-uses' },
     passage !== undefined && { name: 'missed-passage', lead: `「${passage.title}」上次錯了 ${passage.missed} ${passage.unit}${passage.later > 0 ? `，之後還有 ${passage.later} 篇` : ''}`, action: `再做一次${passage.kind}`, to: `/readings/${passage.id}/${passage.path}` },
-    !isPreparing && reading,
     isPreparing && isLetterDay && working,
     isGuessingFirst && guessing,
     hasStartedExam && { name: 'exam', lead: '小考還沒交卷', action: '接著考', to: '/exam' },
