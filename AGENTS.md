@@ -28,6 +28,7 @@ Run Go commands in `backend/`, npm commands in `frontend/`. `docker compose up -
 - Book content reaches the app only through the signed-in import page or the import command, and is served only to a signed-in owner.
 - `develop` is not deployed anywhere; only `main` deploys (docs/deploy.md). Migrations must keep the previous app version working.
 - The owner's 「上線」 approves merging that release PR into `main`: merge it yourself with a merge commit once every check has passed and nothing the owner must do first is left. Without 「上線」, never merge into `main`.
+- Autopilot follows 「開發速度」 in `docs/autopilot.md`; it wins over `wf-autopilot` where they differ.
 - Involvement default: autonomous <!-- autonomous | involved -->
 <!-- ai-workflow:project:end -->
 
