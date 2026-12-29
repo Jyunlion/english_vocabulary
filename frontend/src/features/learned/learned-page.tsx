@@ -15,6 +15,7 @@ import { SharedStory } from '@/features/book/shared-story'
 import { WordItem } from '@/features/book/word-item'
 import { allMeanings, relationText } from '@/lib/book'
 import { keptSummary, useSummary } from '@/lib/summary'
+import { cn } from '@/lib/utils'
 import { isPreparingExam } from '@/lib/target-date'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { firmKey, forgottenLatelyTotal, practiceForgottenLately, useRelatedTerms, useLearned } from './api'
@@ -32,6 +33,9 @@ import { useSyncedUses } from './synced-uses'
 import { UseStandings } from './use-standings'
 import { RecallShare, UpcomingReviews } from './recall-summary'
 import { useSamples } from './use-samples'
+
+const rowText = 'flex min-w-0 flex-1 flex-wrap items-center gap-x-3'
+const startButton = 'inline-flex min-h-11 shrink-0 items-center rounded-md border bg-background px-3 shadow-xs'
 
 function LockedExam({ learnedCount }: { learnedCount: number }) {
   return (
@@ -94,7 +98,6 @@ export function LearnedPage() {
                     count={oftenForgotten.length}
                     practice="forgotten"
                     hasSound={canListen(oftenForgotten)}
-                   
                   >
                     {oftenForgotten.map((word) => (
                       <WordItem key={word.id} word={word} note={`有 ${word.times} 天忘過`} player={player} />
@@ -222,7 +225,6 @@ function MissedUses() {
       count={count}
       practice={missedUsesKey}
       hasSound={false}
-     
       extra={<MissedWords />}
     />
   )
@@ -342,12 +344,14 @@ function PracticeRow({ title, note, count, practice }: { title: string; note: st
   const left = practiceLeft(practice)
   return (
     <Link to={`/practice/${practice}`} className="flex min-h-14 items-center gap-3 border-b py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-      <span className="flex-1">
-        <span className="block text-lg">{title}</span>
-        <span className="text-muted-foreground">{note}</span>
+      <span className={rowText}>
+        <span className="flex-[1_1_7rem]">
+          <span className="block text-lg">{title}</span>
+          <span className="text-muted-foreground">{note}</span>
+        </span>
+        <span className="shrink-0 text-muted-foreground">{left > 0 ? `還剩 ${left} 個` : `${count} 個`}</span>
       </span>
-      <span className="text-muted-foreground">{left > 0 ? `還剩 ${left} 個` : `${count} 個`}</span>
-      <span aria-hidden className="shrink-0 rounded-md border bg-background px-3 py-1.5 shadow-xs">
+      <span aria-hidden className={cn(startButton, 'mr-8')}>
         {left > 0 ? '接著練' : '練習'}
       </span>
     </Link>
@@ -356,53 +360,61 @@ function PracticeRow({ title, note, count, practice }: { title: string; note: st
 
 type FoldProps = { title: string; sample?: string; count: number; practiceCount?: number; startsOpen?: boolean; practice: string; hasSound: boolean; practiceLabel?: string; extra?: ReactNode; children?: ReactNode[] }
 
-function Fold({ title, sample, count, practiceCount = count, startsOpen = false, practice, hasSound, practiceLabel = `${count > practiceCount ? '先練' : '練習這'} ${practiceCount} 個`, extra, children = [] }: FoldProps) {
+function Fold({ title, sample, count, practiceCount = count, startsOpen = false, practice, hasSound, practiceLabel = `${count > practiceCount ? '練習其中' : '練習這'} ${practiceCount} 個`, extra, children = [] }: FoldProps) {
   const left = practiceLeft(practice)
+  const startLabel = left > 0 ? '接著練' : '練習'
   return (
-    <KeptDetails
-      name={practice}
-      startsOpen={startsOpen}
-      className="group/fold border-b"
-      summary={
-        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-          <div className="flex-1 py-2">
-            <h3 className="text-lg group-open/fold:font-bold">{title}</h3>
-            {sample && (
-              <p lang="en" className="text-muted-foreground">
-                {sample}
-              </p>
+    <div className="relative border-b">
+      <KeptDetails
+        name={practice}
+        startsOpen={startsOpen}
+        className="group/fold"
+        summary={
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <div className={cn(rowText, 'py-2')}>
+              <div className="flex-[1_1_7rem]">
+                <h3 className="text-lg group-open/fold:font-bold">{title}</h3>
+                {sample && (
+                  <p lang="en" className="text-muted-foreground">
+                    {sample}
+                  </p>
+                )}
+              </div>
+              <span className="shrink-0 text-muted-foreground">{left > 0 ? `還剩 ${left} 個` : `${count} 個`}</span>
+            </div>
+            {practiceCount > 0 && (
+              <span aria-hidden className={cn(startButton, 'invisible')}>
+                {startLabel}
+              </span>
             )}
-          </div>
-          <span className="text-muted-foreground">{count} 個</span>
-          <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
-        </summary>
-      }
-    >
-      <div className="mb-4 ml-4 flex flex-wrap gap-3">
-        {practiceCount > 0 && (
-          <Button asChild variant="outline" className="h-12 text-base">
-            <Link to={`/practice/${practice}`}>{left > 0 ? `接著練，還剩 ${left} 個` : practiceLabel}</Link>
-          </Button>
-        )}
+            <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
+          </summary>
+        }
+      >
         {hasSound && (
-          <Button asChild variant="outline" className="h-12 text-base">
+          <Button asChild variant="outline" className="mb-4 ml-4 h-12 text-base">
             <Link to={listeningPath(practice)}>
               <Headphones aria-hidden className="size-5" />
               連續播放
             </Link>
           </Button>
         )}
-      </div>
-      {extra}
-      {children.length > 0 && (
-        <ul className="mb-4 ml-4 border-t">
-          {children.map((child, index) => (
-            <li key={index} className="border-b last:border-b-0">
-              {child}
-            </li>
-          ))}
-        </ul>
+        {extra}
+        {children.length > 0 && (
+          <ul className="mb-4 ml-4 border-t">
+            {children.map((child, index) => (
+              <li key={index} className="border-b last:border-b-0">
+                {child}
+              </li>
+            ))}
+          </ul>
+        )}
+      </KeptDetails>
+      {practiceCount > 0 && (
+        <Link to={`/practice/${practice}`} aria-label={left > 0 ? `接著練，還剩 ${left} 個` : practiceLabel} className={cn(startButton, sample ? 'top-3' : 'top-1.5', 'absolute right-8 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50')}>
+          {startLabel}
+        </Link>
       )}
-    </KeptDetails>
+    </div>
   )
 }
