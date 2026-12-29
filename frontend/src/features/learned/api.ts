@@ -32,9 +32,13 @@ export type Learned = {
   upcoming: { date: string; count: number }[]
 }
 
-export function describeForgottenLately({ forgottenLately = [], forgottenLatelyCount = 0 }: Pick<Learned, 'forgottenLately' | 'forgottenLatelyCount'>) {
-  const isCut = forgottenLatelyCount > forgottenLately.length
-  return `隔天以後複習時忘記的，學新單字當天忘的不算。${isCut ? `一共 ${forgottenLatelyCount} 個，先列忘過最多次和最近忘的 ${forgottenLately.length} 個，其他的複習時還是會問。` : ''}`
+export function forgottenLatelyTotal({ forgottenLately = [], forgottenLatelyCount = 0 }: Pick<Learned, 'forgottenLately' | 'forgottenLatelyCount'>) {
+  return Math.max(forgottenLatelyCount, forgottenLately.length)
+}
+
+export function practiceForgottenLately(learned: Pick<Learned, 'forgottenLately' | 'forgottenLatelyCount'>) {
+  const { length } = learned.forgottenLately
+  return forgottenLatelyTotal(learned) > length ? `先練最常忘的 ${length} 個` : `練習這 ${length} 個`
 }
 
 export function chosenWords({ days, oftenForgotten, forgottenLately, lookalikes, nearSynonyms, patterns, collocations, wordForms, firmWords }: Learned, chosen: string): StudiedWord[] {
