@@ -5,7 +5,7 @@ import { fromLearned, learnedWords, useAffixes, useReading, useReadingWords, use
 import { describePlace, pageLink, pagePath, usePage } from '@/features/book/place'
 import { savedIn, useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { RoundFrame } from '@/features/study/round-frame'
-import { isCopyBeingRenewed } from '@/lib/copy-first'
+import { useIsRenewed } from '@/lib/copy-first'
 import { affixQuestions, affixRound } from './affix-practice'
 import { useBeyondWords } from './beyond-words'
 import { allLearned, chosenWords, firmKey, useLearned, useRelatedTerms } from './api'
@@ -24,9 +24,10 @@ const onlyClueOf: Record<string, Clue | undefined> = { 'near-synonyms': 'near-sy
 type RoundPageProps<T> = { query: UseQueryResult<T, Error>; isReady?: boolean; leaveTo: string; children: (data: T) => ReactNode }
 
 function RoundPage<T>({ query, isReady = true, leaveTo, children }: RoundPageProps<T>) {
+  const isRenewed = useIsRenewed(query)
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      {query.isSuccess && isReady && !isCopyBeingRenewed(query) ? (
+      {query.isSuccess && isRenewed && isReady ? (
         children(query.data)
       ) : (
         <RoundFrame query={query} leaveTo={leaveTo} />
@@ -59,7 +60,7 @@ export function PracticePage() {
 export function RelatedTermsPage() {
   const terms = useRelatedTerms()
   return (
-    <RoundPage query={terms} isReady={terms.isFetchedAfterMount} leaveTo="/learned">
+    <RoundPage query={terms} leaveTo="/learned">
       {({ related }) => <PracticeRound chosen="related" words={related} />}
     </RoundPage>
   )
@@ -68,7 +69,7 @@ export function RelatedTermsPage() {
 export function BeyondWordsPage() {
   const beyond = useBeyondWords()
   return (
-    <RoundPage query={beyond} isReady={beyond.isFetchedAfterMount} leaveTo="/learned">
+    <RoundPage query={beyond} leaveTo="/learned">
       {({ words }) => <PracticeRound chosen="beyond" words={words} onlyClue="beyond" />}
     </RoundPage>
   )
@@ -78,7 +79,7 @@ export function AffixPracticePage() {
   const affixes = useAffixes()
   const leaveTo = useLeaveTo('/affixes')
   return (
-    <RoundPage query={affixes} isReady={affixes.isFetchedAfterMount} leaveTo={leaveTo}>
+    <RoundPage query={affixes} leaveTo={leaveTo}>
       {(listed) => <PracticeRound chosen="affixes" words={affixRound(listed)} others={affixQuestions(listed)} leaveTo={leaveTo} />}
     </RoundPage>
   )
@@ -129,7 +130,7 @@ export function SavedWordsPage() {
   const saved = useSavedWords()
   const learned = useLearned()
   return (
-    <RoundPage query={saved} isReady={saved.isFetchedAfterMount && !learned.isPending} leaveTo="/learned">
+    <RoundPage query={saved} isReady={!learned.isPending} leaveTo="/learned">
       {(waiting) => <PracticeRound chosen="saved" words={waitingWords(waiting)} others={learned.data && allLearned(learned.data)} />}
     </RoundPage>
   )

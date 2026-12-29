@@ -32,10 +32,13 @@ export type ListedAffix = AffixDetail & {
   isWaiting?: boolean
 }
 
+const shortlyKeptMs = 5 * 60_000
+
 export function searchQuery(text: string) {
   return queryOptions({
     queryKey: ['sections', 'search', text],
     queryFn: () => withFallback(api<SearchResults>(`/words?q=${encodeURIComponent(text)}`), () => offlineSearch(text)),
+    gcTime: shortlyKeptMs,
     networkMode: 'always',
   })
 }
@@ -128,6 +131,7 @@ export function useReadingWords(id: string, isWanted = true) {
     queryKey: ['readings', id, 'words'],
     queryFn: async () => (await withCopy<{ words: ReadingWord[] }>(`/readings/${id}/words`, { otherwise: () => offlineReadingWords(id) })).words,
     staleTime: Infinity,
+    gcTime: shortlyKeptMs,
     networkMode: 'always',
   })
 }

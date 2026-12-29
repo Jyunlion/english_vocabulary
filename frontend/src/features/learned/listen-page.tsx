@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { Link, useLocation, useNavigationType, useParams } from 'react-router'
@@ -11,7 +11,7 @@ import { RoundFrame } from '@/features/study/round-frame'
 import { RoundHeader } from '@/features/study/round-header'
 import { isStored, preloadAudio } from '@/lib/audio-cache'
 import { allMeanings, type Word } from '@/lib/book'
-import { isCopyBeingRenewed } from '@/lib/copy-first'
+import { useIsRenewed } from '@/lib/copy-first'
 import { keep, kept, keptBefore } from '@/lib/kept-today'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { cn } from '@/lib/utils'
@@ -45,10 +45,11 @@ export function ListenPage() {
   const isOpened = useNavigationType() === 'PUSH'
   const learned = useLearned()
   const leaveTo = state?.from === fromToday.from ? '/' : '/learned'
+  const isRenewed = useIsRenewed(learned)
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      {learned.isSuccess && !isCopyBeingRenewed(learned) ? (
-        <Playlist chosen={chosen} words={chosenWords(learned.data, chosen)} leaveTo={leaveTo} plays={isOpened && state?.plays === true} />
+      {learned.isSuccess && isRenewed ? (
+        <Playlist key={chosen} chosen={chosen} words={chosenWords(learned.data, chosen)} leaveTo={leaveTo} plays={isOpened && state?.plays === true} />
       ) : (
         <RoundFrame query={learned} leaveTo={leaveTo} />
       )}
@@ -67,10 +68,11 @@ export function BookPageListenPage() {
 }
 
 function LearnedPlaylist({ query, chosen, leaveTo }: { query: UseQueryResult<{ words: StudiedWord[] }, Error>; chosen: string; leaveTo: string }) {
+  const isRenewed = useIsRenewed(query)
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      {query.isSuccess ? (
-        <Playlist chosen={chosen} words={learnedWords(query.data)} leaveTo={leaveTo} />
+      {query.isSuccess && isRenewed ? (
+        <Playlist key={chosen} chosen={chosen} words={learnedWords(query.data)} leaveTo={leaveTo} />
       ) : (
         <RoundFrame query={query} leaveTo={leaveTo} />
       )}
@@ -79,7 +81,7 @@ function LearnedPlaylist({ query, chosen, leaveTo }: { query: UseQueryResult<{ w
 }
 
 function Playlist({ chosen, words, leaveTo, plays = false }: { chosen: string; words: Word[]; leaveTo: string; plays?: boolean }) {
-  const audible = useMemo(() => words.filter(({ audio }) => audio), [words])
+  const [audible] = useState(() => words.filter(({ audio }) => audio))
   const [position, setPosition] = useState(() => positionIn(kept<Place>(storageKey), chosen, audible))
   const [earlier, setEarlier] = useState(() => positionIn(keptBefore<Place>(storageKey), chosen, audible))
   const [skipped, setSkipped] = useState(0)
@@ -88,7 +90,6 @@ function Playlist({ chosen, words, leaveTo, plays = false }: { chosen: string; w
   const { playAll, stop, playing, loading, failure } = useClipPlayer()
   const notice = isStuck ? nothingStored : skipped > 0 ? describeSkipped(skipped) : null
   const current = audible.at(position)
-
 
   const moveTo = useCallback(
     (index: number) => {

@@ -36,11 +36,21 @@ export function LookupPanel({ text, onClose, children }: { text: string; onClose
       growing.disconnect()
     }
   }, [text, beside])
+  useEffect(() => {
+    const shown = panel.current
+    const opener = document.activeElement
+    if (!shown || !(opener instanceof HTMLElement) || !beside?.parentElement?.contains(opener)) return
+    shown.focus({ preventScroll: true })
+    return () => {
+      if (document.activeElement === document.body || shown.contains(document.activeElement)) opener.focus({ preventScroll: true })
+    }
+  }, [beside])
   const lookup = (
     <section
       ref={panel}
+      tabIndex={-1}
       aria-label={`查「${text}」`}
-      className={cn('overflow-y-auto border-t-4 border-foreground bg-background', beside ? 'max-h-[calc(100dvh-8.5rem)]' : 'fixed inset-x-0 bottom-0 z-40 max-h-[55dvh] pb-[env(safe-area-inset-bottom)]')}
+      className={cn('overflow-y-auto border-t-4 border-foreground bg-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset', beside ? 'max-h-[calc(100dvh-8.5rem)]' : 'fixed inset-x-0 bottom-0 z-40 max-h-[55dvh] pb-[env(safe-area-inset-bottom)]')}
     >
       <div className={beside ? '@container pr-3' : 'lookup-column mx-auto max-w-2xl px-5'}>
         <div className="sticky top-0 flex items-center justify-between bg-background pt-2">
