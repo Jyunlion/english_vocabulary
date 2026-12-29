@@ -34,13 +34,16 @@
 | 740 | 學習體驗 | 功能 | 「今天」的個數排成等寬的欄，不會落單換行；下面的次要項目分出輕重，頁面變短 | 完成 | [PR 378](https://github.com/Jyunlion/english_vocabulary/pull/378) |
 | 741 | 書的內容 | 功能 | 字首字根一覽表可以直接跳到某個字母，一個畫面看得到更多個 | 完成 | [PR 378](https://github.com/Jyunlion/english_vocabulary/pull/378) |
 | 742 | 學習體驗 | 功能 | 「學過的單字」專心放練習，「學習紀錄」專心放成績，同一張卡不出現兩次 | 完成 | [PR 378](https://github.com/Jyunlion/english_vocabulary/pull/378) |
-| 743 | 手機與上線 | 功能 | 電腦寬螢幕用到兩側空間，不只是放大的手機版面 | 進行中 | [PR 379](https://github.com/Jyunlion/english_vocabulary/pull/379) |
+| 743 | 手機與上線 | 功能 | 電腦寬螢幕用到兩側空間，不只是放大的手機版面 | 完成 | [PR 379](https://github.com/Jyunlion/english_vocabulary/pull/379) |
 | 745 | 書的內容 | 功能 | 章節頁和單字清單：按鈕收成一組，單字清單一個畫面看得到更多個 | 完成 | [PR 378](https://github.com/Jyunlion/english_vocabulary/pull/378) |
-| 746 | 學習體驗 | 功能 | 練習的題目和小考用滿畫面，和每天的單字卡同一種樣子；選練法和開始的按鈕在拇指按得到的地方 | 進行中 | [PR 379](https://github.com/Jyunlion/english_vocabulary/pull/379) |
-| 747 | 書的內容 | 功能 | 短文清單、閱讀頁、連續播放、搜尋的版面分出輕重；紀錄裡同一個字根合在一起 | 進行中 | [PR 379](https://github.com/Jyunlion/english_vocabulary/pull/379) |
-| 748 | 學習體驗 | 功能 | 閱讀測驗、段落填空、文意選填和練習的題目同一種版面 | 進行中 | 分支 feat/reading-quiz-layout |
-| 749 | 學習體驗 | 功能 | 做完今天的份、登入、斷網、出錯等其餘畫面跟上新版面 | 進行中 | 分支 feat/remaining-screens |
-| 750 | 維運與品質 | 品質 | 第 95 輪（第一次用、手機）與第 96 輪（午休用電腦）試用，並檢查第一到三批的程式 | 進行中 | |
+| 746 | 學習體驗 | 功能 | 練習的題目和小考用滿畫面，和每天的單字卡同一種樣子；選練法和開始的按鈕在拇指按得到的地方 | 完成 | [PR 379](https://github.com/Jyunlion/english_vocabulary/pull/379) |
+| 747 | 書的內容 | 功能 | 短文清單、閱讀頁、連續播放、搜尋的版面分出輕重；紀錄裡同一個字根合在一起 | 完成 | [PR 379](https://github.com/Jyunlion/english_vocabulary/pull/379) |
+| 748 | 學習體驗 | 功能 | 閱讀測驗、段落填空、文意選填和練習的題目同一種版面 | 進行中 | [PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
+| 749 | 學習體驗 | 功能 | 做完今天的份、登入、斷網、出錯等其餘畫面跟上新版面 | 進行中 | [PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
+| 751 | 書的內容 | 功能 | 電腦上讀短文時，查字的說明放在文章右邊，不從下面蓋住；搜尋結果用到寬螢幕 | 進行中 | 分支 feat/reading-side-panel |
+| 752 | 學習體驗 | 功能 | 單字說明分出主次：先意思和拆解，例句、搭配、同字根和自己的記法各有固定位置 | 進行中 | 分支 feat/word-explanation |
+| 753 | 手機與上線 | 功能 | 手機上像 app：狀態列顏色跟著畫面、按下去有反應、讀取中先畫出版面、換頁不閃 | 進行中 | 分支 feat/app-feel |
+| 750 | 維運與品質 | 品質 | 第 95 輪（第一次用、手機）與第 96 輪（午休用電腦）試用，並檢查第一到三批的程式 | 完成 | [user-feedback.md](user-feedback.md)、[PR 380](https://github.com/Jyunlion/english_vocabulary/pull/380) |
 | 744 | 維運與品質 | 品質 | 第 94 輪試用：請沒看過新版面的人用 | 完成 | 紀錄在 [user-feedback.md](user-feedback.md) |
 
 #1 到 #736 都已結案。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
