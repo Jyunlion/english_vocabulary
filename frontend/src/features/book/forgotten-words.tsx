@@ -16,7 +16,7 @@ export function ForgottenWords({ readingId, title, onLookup, withMeanings = fals
             <button
               type="button"
               lang="en"
-              className="min-h-11 text-lg font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="min-h-11 text-lg font-bold underline decoration-2 underline-offset-[0.3em] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               onClick={() => onLookup(headword)}
             >
               {headword}
