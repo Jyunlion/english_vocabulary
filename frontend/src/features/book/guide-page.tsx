@@ -21,9 +21,9 @@ export function GuidePage() {
             {summary.length > 0 && (
               <section className="mt-6 bg-field px-5 py-6 sm:px-8">
                 <h2 className="text-xl font-bold">重點</h2>
-                <ul className="mt-3 space-y-3 text-lg leading-relaxed">
+                <ul className="mt-4 divide-y divide-foreground/20 border-y border-foreground/20 text-lg leading-relaxed">
                   {summary.map((point) => (
-                    <li key={point}>{point}</li>
+                    <li key={point} className="py-4">{point}</li>
                   ))}
                 </ul>
               </section>
