@@ -1,4 +1,5 @@
 import { ChevronDown } from 'lucide-react'
+import { DoneMark } from '@/components/done-mark'
 import { KeptDetails } from '@/components/kept-details'
 import { PlayButton } from '@/components/word/play-button'
 import { WordDetail } from '@/components/word/word-detail'
@@ -24,11 +25,25 @@ function otherMeanings({ senses }: StudiedWord, here: string) {
     .join('；')
 }
 
+function StandingMark({ word }: { word: StudiedWord }) {
+  const label = standingLabel(word)
+  if (word.status !== 'firm') return <span>{label}</span>
+  return (
+    <>
+      <span className="sr-only">{label}</span>
+      <span aria-hidden className="revealed hidden text-muted-foreground group-open:inline [@media(hover:hover)]:inline">
+        {label}
+      </span>
+      <DoneMark />
+    </>
+  )
+}
+
 export function WordItem({ word, here, affix, note, showsPage, via, player }: WordItemProps) {
   return (
     <KeptDetails
       name={`word ${word.id}`}
-      className="group"
+      className="reveals group"
       summary={
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
@@ -55,7 +70,10 @@ export function WordItem({ word, here, affix, note, showsPage, via, player }: Wo
                 {affix}
               </span>
             )}
-            <span className="max-w-full shrink-0">{showsPage && `第 ${word.page} 頁，`}{note ?? standingLabel(word)}</span>
+            <span className="flex max-w-full shrink-0 items-center gap-2">
+              {(showsPage || note) && <span>{[showsPage && `第 ${word.page} 頁`, note].filter(Boolean).join('，')}</span>}
+              {!note && <StandingMark word={word} />}
+            </span>
           </span>
           <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
         </summary>

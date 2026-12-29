@@ -1,3 +1,4 @@
+import { Headphones } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { canListen } from '@/features/learned/clips'
@@ -76,7 +77,10 @@ function SectionPractice({ section }: { section: SectionDetail }) {
       </Button>
       {canListen(words) && (
         <Button asChild variant="outline" className="h-12 text-base">
-          <Link to={`${path}/listen`}>連續播放</Link>
+          <Link to={`${path}/listen`}>
+            <Headphones aria-hidden className="size-5" />
+            連續播放
+          </Link>
         </Button>
       )}
       {related.length > 0 && (

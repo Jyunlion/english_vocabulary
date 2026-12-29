@@ -350,7 +350,10 @@ function Fold({ title, count, practiceCount = count, startsOpen = false, practic
         )}
         {hasSound && (
           <Button asChild variant="outline" className="h-12 text-base">
-            <Link to={listeningPath(practice)}>連續播放</Link>
+            <Link to={listeningPath(practice)}>
+              <Headphones aria-hidden className="size-5" />
+              連續播放
+            </Link>
           </Button>
         )}
       </div>
