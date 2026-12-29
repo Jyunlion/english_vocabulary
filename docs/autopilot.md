@@ -1,12 +1,12 @@
 # 自主開發紀錄
 
-- 狀態：執行中（第八次，擁有者 2026-12-29 19:35 說「開始自主開發，這次一樣從畫面設計為主」）；第七次為止的功能都已上線（[PR 370](https://github.com/Jyunlion/english_vocabulary/pull/370)）
+- 狀態：已結束（第八次，擁有者 2026-12-29 19:35 說「開始自主開發，這次一樣從畫面設計為主」，23:15 說「第七批結束後就停止自主開發」）；第八次的改動都在 `develop`，還沒上線
 - 優先方向：
   - 每天用手機打開（擁有者 2026-12-22 提出）。
   - 畫面「用視覺層次和 signifier 引導，不要加過多說明文字」，也寫進畫面開發規則（擁有者 2026-12-29 提出，第七、八次的主軸）。
 
 ## 排程
-- 自動繼續：英文字彙：自動繼續開發（`trig_01K8hpR2pZAu5QRJHL2CTSMv`，每 2 小時）
+- 自動繼續：無（這次結束時已刪除，下次開始時重建）
 - 每週研究：英文字彙：每週研究（`trig_01DsVnqLj9s6gWg35JBB943M`，每週六 14:51，台北時間）
 
 ## 開發速度
@@ -16,7 +16,8 @@
 - **同時做 2～3 項**，同一個類別也可以，但不能改到同一個畫面或檔案。每個子代理用自己的 git worktree（工具的隔離模式不能用時，自己用 `git worktree add` 建）、連接埠和測試資料庫。測試因為搶 CPU 而逾時，就降為 2 項。
 - **小改動每 3～5 項合成一個 PR**，每項一個 commit。做好的不等還沒做完的；`develop` 壞掉、資料遺失和資安問題單獨先修。
 - **下一批的分支從合併後的 `develop` 開**：疊在還沒合併的分支上，rebase 合併後 commit 編號會變，下一個 PR 就會衝突、CI 不跑（PR 380 等了 8 分鐘才發現）。非疊不可時，合併後把自己的 commit 重新 cherry-pick 到 `develop`。
-- **比較基準**（第七次，約 5 小時、34 個 PR）：一次只做一項；第 93 輪使用者測試讓開發停了約 21 分鐘；每個 PR 從開到合併平均約 3 分鐘。下次結束時用同樣的方法量一次，記在批次紀錄。
+- **最慢的一項決定整批的時間**：主流程要等同一次派出的子代理全部結束。第八次最長等了 37 分鐘。一批裡每一項的份量要相近，超過 25 分鐘的拆開。
+- **下次比較用**：第七次與第八次的數字在[批次紀錄](#批次紀錄)。
 
 ## 類別
 - 手機與上線：部署、從手機開啟、主畫面圖示、載入速度
@@ -45,13 +46,13 @@
 | 752 | 學習體驗 | 功能 | 單字說明分出主次：先意思和拆解，例句、搭配、同字根和自己的記法各有固定位置 | 完成 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
 | 753 | 手機與上線 | 功能 | 手機上像 app：狀態列顏色跟著畫面、按下去有反應、讀取中先畫出版面、換頁不閃 | 完成 | [PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
 | 754 | 維運與品質 | 品質 | 第 97 輪試用（用不出來的 PM）、請沒參與的人重看所有畫面、檢查第四到五批的程式 | 完成 | 紀錄在 [user-feedback.md](user-feedback.md) |
-| 755 | 學習體驗 | 功能 | 四選一作答前後題目和選項不移動，說明接在下面；選練法先列四種 | 進行中 | [PR 382](https://github.com/Jyunlion/english_vocabulary/pull/382) |
-| 756 | 書的內容 | 功能 | 「全書」在手機上收起學完的部分，正在學的提早出現；中文搜尋也列出常用字和找到的原因 | 進行中 | [PR 382](https://github.com/Jyunlion/english_vocabulary/pull/382) |
-| 757 | 書的內容 | 功能 | 短文的單字改用細底線，只有這兩週忘過的加粗；讀完後下一步整塊看得到 | 進行中 | [PR 382](https://github.com/Jyunlion/english_vocabulary/pull/382) |
-| 758 | 學習體驗 | 功能 | 完成畫面、紀錄的數字、「今天」最下面、練習的格子各統一成一種樣子；修 8 個程式檢查找到的問題 | 進行中 | [PR 382](https://github.com/Jyunlion/english_vocabulary/pull/382) |
-| 759 | 學習體驗 | 功能 | 答案卡：「意思相近，怎麼分」不被評分鈕蓋住，沒有搭配的單字也看得到前後接什麼 | 進行中 | 分支 feat/answer-card-differences |
-| 760 | 手機與上線 | 功能 | 設定、貼文章、留下來的句子不再像預設的表單；深色模式的亮塊降低亮度 | 進行中 | 分支 feat/forms-and-sentences |
-| 761 | 維運與品質 | 品質 | 第 98 輪試用：看第六批的新版面 | 進行中 | |
+| 755 | 學習體驗 | 功能 | 四選一作答前後題目和選項不移動，說明接在下面；選練法先列四種 | 完成 | [PR 382](https://github.com/Jyunlion/english_vocabulary/pull/382) |
+| 756 | 書的內容 | 功能 | 「全書」在手機上收起學完的部分，正在學的提早出現；中文搜尋也列出常用字和找到的原因 | 完成 | [PR 382](https://github.com/Jyunlion/english_vocabulary/pull/382) |
+| 757 | 書的內容 | 功能 | 短文的單字改用細底線，只有這兩週忘過的加粗；讀完後下一步整塊看得到 | 完成 | [PR 382](https://github.com/Jyunlion/english_vocabulary/pull/382) |
+| 758 | 學習體驗 | 功能 | 完成畫面、紀錄的數字、「今天」最下面、練習的格子各統一成一種樣子；修 8 個程式檢查找到的問題 | 完成 | [PR 382](https://github.com/Jyunlion/english_vocabulary/pull/382) |
+| 759 | 學習體驗 | 功能 | 答案卡：「意思相近，怎麼分」不被評分鈕蓋住，沒有搭配的單字也看得到前後接什麼 | 完成 | [PR 383](https://github.com/Jyunlion/english_vocabulary/pull/383) |
+| 760 | 手機與上線 | 功能 | 設定、貼文章、留下來的句子不再像預設的表單；深色模式的亮塊降低亮度 | 完成 | [PR 383](https://github.com/Jyunlion/english_vocabulary/pull/383) |
+| 761 | 維運與品質 | 品質 | 第 98 輪試用：看第六批的新版面 | 完成 | 紀錄在 [user-feedback.md](user-feedback.md)，小修正在 [PR 383](https://github.com/Jyunlion/english_vocabulary/pull/383) |
 | 750 | 維運與品質 | 品質 | 第 95 輪（第一次用、手機）與第 96 輪（午休用電腦）試用，並檢查第一到三批的程式 | 完成 | [user-feedback.md](user-feedback.md)、[PR 381](https://github.com/Jyunlion/english_vocabulary/pull/381) |
 | 744 | 維運與品質 | 品質 | 第 94 輪試用：請沒看過新版面的人用 | 完成 | 紀錄在 [user-feedback.md](user-feedback.md) |
 
@@ -125,7 +126,8 @@
 | 2026-12-25 | 第四次自主開發：#402 到 #490，PR 194 到 224 | 第 51 到 72 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
 | 2026-12-26 | 第五次自主開發：#491 到 #584，PR 225 到 276 | 第 73 到 105 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
 | 2026-12-28 到 12-29 | 第六次自主開發：#585 到 #694，PR 283 到 327 | 第 106 到 150 批，2026-12-29 上線（[PR 331](https://github.com/Jyunlion/english_vocabulary/pull/331)）；[每個 PR 的內容](https://github.com/Jyunlion/english_vocabulary/blob/bf96734/docs/autopilot.md#批次紀錄) |
-| 2026-12-29 | 第七次自主開發：#695 到 #736，PR 333 到 369 | 第 151 到 184 批，2026-12-29 上線（[PR 370](https://github.com/Jyunlion/english_vocabulary/pull/370)） |
+| 2026-12-29 | 第七次自主開發：#695 到 #736，PR 333 到 369 | 第 151 到 184 批，2026-12-29 上線（[PR 370](https://github.com/Jyunlion/english_vocabulary/pull/370)）。約 5 小時、42 項、34 個 PR，程式與測試約改 5,300 行；每次停下來等最多 21 分鐘 |
+| 2026-12-29 | 第八次自主開發：#737 到 #761，PR 376 到 383 | 7 批，還沒上線。約 4 小時 30 分鐘、25 項、7 個 PR，約改 11,600 行；每次停下來等最多 37 分鐘。每一項比第七次大（整頁重排），所以項數不能直接比；端對端測試點得太快造成的 CI 失敗多花約 40 分鐘 |
 
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
@@ -133,25 +135,32 @@
 - 無
 
 ## 提案（未實作）
-- 無
+第 98 輪試用留下的，下次開始時先看：
+
+- 搜尋「商業」找不到商業短文；「權限」「專案」沒有結果，也不建議「授權」這類相近的字。
+- 「常忘記的」寫「還剩 13 個，再問 2 個」，練習頁卻寫「還剩 15 個」。
+- 看一眼連載就離開後，「還有時間的話」的位置換成別的練習。
+- 考完小考再按「小考」，出現的是剛才的成績，不是新的考試。
+- 小考寫學過 1,318 個、「今天」寫 1,327 個：小考不重複算同一個字，成績頁沒有寫明。
 
 ## 執行摘要
-第七次的主軸是「用視覺層次和 signifier 引導，不要加過多說明文字」，逐項和 PR 看上面的需求清單。都已上線（2026-12-29，[PR 370](https://github.com/Jyunlion/english_vocabulary/pull/370)）。
+第八次的主軸是構圖：說明文字已經很少，這次讓每個畫面第一眼就看得出最重要的是什麼。逐項和 PR 看上面的需求清單，規則寫進[設計](design.md)。都在 `develop`，還沒上線。
 
-- **規則**：寫進[設計](design.md)。去另一頁用 `>`，原地展開用 `⌄`，底線只給連結；一個畫面只有一個深色按鈕；次要的資訊與操作在電腦上移過去才出現，手機直接看得到。
-- **每天的份**：「今天」用大字、刻度和長條取代說明句；不再寫「一輪」，改成每天最多幾個、幾分鐘；加學的單字可以取消；做完後只推薦一篇連載小說。
-- **單字卡與完成畫面**：說明句改成圖示和數字；第一天記得第一個單字之後才顯示還剩幾個；書本頁碼點了就到那一頁。
-- **全書、短文、練習、小考**：每一種練習都有「練習」按鈕；答對和答錯有圖示；沒答完的小考不凸顯交卷；空的畫面都有下一步。
-- **修正的錯誤**：做完的練習再點進去，成績會變成都記得了（[PR 368](https://github.com/Jyunlion/english_vocabulary/pull/368)）。
+- **導覽與全書**：手機下方四個入口；全書是一張地圖，學完的收成一列，正在學的在第一個畫面。
+- **每天的份**：單字用滿畫面；答案卡第一個畫面就看得到意思、拆解、例句、搭配和「怎麼分」；學新單字時每張都有進度。
+- **練習**：格子按了就開始；四選一作答前後題目和選項不移動；答完的句子可以留下來。
+- **搜尋**：中文也找得到常用字，寫出是因為哪個字；書以外的字附短文裡的句子。
+- **短文**：單字改用細底線，只有這兩週忘過的加粗；電腦上查字的說明在文章旁邊。
+- **其餘畫面**：完成畫面、紀錄、設定、登入、貼文章、留下來的句子、斷網與出錯都是同一種樣子。
+- **修正的錯誤**：手機查字的說明被導覽蓋住；練習用到幾小時前的清單；短文裡的單字狀態最多舊 24 小時；空白鍵會把小考交出去；天天來的人換日後少一天。
 
-第六次改了什麼、怎麼驗證，看[當時的摘要](https://github.com/Jyunlion/english_vocabulary/blob/9b2f5343ed9c714a00caef044896bb052f53ff26/docs/autopilot.md#執行摘要)；更早的：[前四次](https://github.com/Jyunlion/english_vocabulary/blob/db1c7a8/docs/autopilot.md#執行摘要)、[第五次](https://github.com/Jyunlion/english_vocabulary/blob/4c23e8ea45f8d31b19e6b31ab8546b5f7fb9b67d/docs/autopilot.md#執行摘要)。網站現在做得到什麼，看[設計](design.md)。
+第七次改了什麼、怎麼驗證，看[當時的摘要](https://github.com/Jyunlion/english_vocabulary/blob/5bac3c3/docs/autopilot.md#執行摘要)；第六次改了什麼、怎麼驗證，看[當時的摘要](https://github.com/Jyunlion/english_vocabulary/blob/9b2f5343ed9c714a00caef044896bb052f53ff26/docs/autopilot.md#執行摘要)；更早的：[前四次](https://github.com/Jyunlion/english_vocabulary/blob/db1c7a8/docs/autopilot.md#執行摘要)、[第五次](https://github.com/Jyunlion/english_vocabulary/blob/4c23e8ea45f8d31b19e6b31ab8546b5f7fb9b67d/docs/autopilot.md#執行摘要)。網站現在做得到什麼，看[設計](design.md)。
 
 ### 驗證
-- 每個 PR 的 CI 都用 Chromium 與 WebKit 通過；最後一批單元測試 517 個、e2e 6 個通過。
-- 上線版本之後的前後端程式差異分段看過，著重邏輯，只找到上面那個成績的錯誤。
-- 在測試站隨機亂按約 2,500 步（手機、320 px、電腦寬度），沒有程式錯誤、伺服器錯誤、空白頁或跑版。
-- 模擬使用者試用做到第 93 輪，採納的問題都已修正。
-- 演練過從上線前的版本升級到 PR 325；之後沒有新的 migration（最新 00046）。
+- 每個 PR 的 CI 都用 Chromium 與 WebKit 通過；最後一批單元測試 609 個、e2e 6 個通過。
+- 模擬使用者試用第 94 到 98 輪（5 種人），採納的問題大多已修正，剩下的在[提案](#提案未實作)。
+- 請沒參與設計的人看過所有畫面，12 個建議都做了；第一到五批的程式由另外的人檢查過，第六、七批還沒有。
+- 沒有新的 migration（最新 00046）。
 
 ### 已知的問題與限制
 - 主要流程用 WebKit 與 Chromium 測過，還沒有用真的手機和螢幕閱讀器測過。
