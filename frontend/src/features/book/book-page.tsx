@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLocation, useNavigationType, useSearchParams } from 'react-router'
 import { NoWords } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
 import { Input } from '@/components/ui/input'
 import { useRelatedTerms } from '@/features/learned/api'
+import { useSlashToSearch } from '@/lib/shortcuts'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { useAffixes, useGuides, useReadings, useSections } from './api'
@@ -27,6 +28,8 @@ export function BookPage() {
     setShownKey(key)
     if (navigation !== 'REPLACE') setText(params.get('q') ?? '')
   }
+  const searchField = useRef<HTMLInputElement>(null)
+  useSlashToSearch(searchField)
   const isSearching = text.trim() !== ''
 
   function search(next: string) {
@@ -39,7 +42,9 @@ export function BookPage() {
       <div className="lg:mb-6 lg:flex lg:items-center lg:gap-8">
         <h1 className="shrink-0 text-3xl font-bold">全書</h1>
         <Input
+          ref={searchField}
           type="search"
+          aria-keyshortcuts="/"
           aria-label="搜尋單字"
           placeholder="搜尋單字、意思、頁碼或短文"
           autoCapitalize="none"

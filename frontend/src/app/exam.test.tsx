@@ -144,8 +144,8 @@ test('an exam can be answered and moved on from the keyboard, but not skipped by
   expect(screen.getByRole('button', { name: '交卷' })).toBeInTheDocument()
   await userEvent.keyboard('{Enter}')
   expect(screen.queryByRole('heading', { name: /^20 題答對/ })).not.toBeInTheDocument()
-  await pastDoubleTap()
-  await userEvent.click(screen.getByRole('button', { name: '交卷' }))
+  await new Promise((resolve) => setTimeout(resolve, 850))
+  await userEvent.keyboard('{Enter}')
   expect(screen.getByRole('heading', { name: /^20 題答對/ })).toBeInTheDocument()
 })
 

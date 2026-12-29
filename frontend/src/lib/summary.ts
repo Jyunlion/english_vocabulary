@@ -171,8 +171,9 @@ export function describeLaterReviews({ date, finished, reviewsPerRound }: Summar
   return `複習會越來越少，照推算兩三個月後每天大約 ${finished.steadyReviews} 個。`
 }
 
-export function describeTomorrow({ dueTomorrow, reviewsPerRound }: Summary) {
-  if (dueTomorrow === 0) return '學過的單字快忘記時會再出現。'
+export function describeTomorrow({ dueTomorrow, reviewsPerRound, notIntroduced, newGoal }: Summary) {
+  const newTomorrow = Math.min(newGoal, notIntroduced)
+  if (dueTomorrow === 0) return newTomorrow > 0 ? `明天學 ${newTomorrow} 個新單字。` : '學過的單字快忘記時會再出現。'
   if (dueTomorrow <= reviewsPerRound) return `明天複習 ${dueTomorrow} 個。`
   return `明天要複習的有 ${dueTomorrow} 個，先問最容易忘的 ${reviewsPerRound} 個。`
 }
