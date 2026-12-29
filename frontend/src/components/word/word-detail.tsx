@@ -73,28 +73,28 @@ export function WordDetail({ word, player, newSentence, daysForgotten = 0, hints
       {showsHint && glosses !== noGlosses && <IconLine Icon={Pointer}>點一個字，看它的意思</IconLine>}
       <ul className="space-y-5">
         {newSentence && (
-          <li>
+          <li className="reveals">
             <p lang="en" className="text-lg leading-relaxed">
               <Highlighted example={newSentence} glosses={glosses} onLookup={lookUpIn(newSentence)} />
             </p>
             <p className="mt-1 leading-relaxed text-muted-foreground">{newSentence.translation}</p>
             <div className="flex items-center gap-1">
               <ReadAloudButton text={newSentence.text} onStart={player.stop} />
-              <KeepSentenceButton sentence={{ text: newSentence.text, translation: newSentence.translation, source: word.headword }} />
+              <KeepSentenceButton isSecondary sentence={{ text: newSentence.text, translation: newSentence.translation, source: word.headword }} />
             </div>
           </li>
         )}
         {word.examples.map((example, index) => (
-          <li key={index} className="flex items-start gap-1">
+          <li key={index} className="reveals flex items-start gap-1">
             <div className="min-w-0 flex-1">
               <p lang="en" className="text-lg leading-relaxed whitespace-pre-line">
                 <Highlighted example={example} glosses={glosses} onLookup={lookUpIn(example)} />
               </p>
               <p className="mt-1 leading-relaxed whitespace-pre-line text-muted-foreground">{example.translation}</p>
             </div>
-            <div className="-mt-1.5 flex shrink-0 flex-col">
+            <div className="-mt-1.5 flex shrink-0 flex-col sm:flex-row-reverse">
               <PlayButton player={player} track={word.track} clip={example.audio} label={`播放例句 ${index + 1}`} />
-              <KeepSentenceButton sentence={{ text: example.text, translation: example.translation, source: word.headword }} />
+              <KeepSentenceButton isSecondary sentence={{ text: example.text, translation: example.translation, source: word.headword }} />
             </div>
           </li>
         ))}

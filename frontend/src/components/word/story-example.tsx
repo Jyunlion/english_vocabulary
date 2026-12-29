@@ -13,7 +13,7 @@ type Props = Pick<ComponentProps<typeof Highlighted>, 'glosses' | 'onLookup'> & 
 export function StoryExample({ word, story, glosses, onLookup, onReadAloud, isStudying }: Props) {
   const { text, translation } = excerptWithTranslation(story.text, { text: story.paragraphText ?? story.text, translation: story.paragraphTranslation })
   return (
-    <li className="flex items-start gap-1">
+    <li className="reveals flex items-start gap-1">
       <div className="min-w-0 flex-1">
         <p lang="en" className="text-lg leading-relaxed">
           <Highlighted example={{ text, focus: story.focus }} glosses={glosses} onLookup={onLookup} />
@@ -29,9 +29,9 @@ export function StoryExample({ word, story, glosses, onLookup, onReadAloud, isSt
           <span lang="en">{story.title}</span>
         </Link>
       </div>
-      <div className="-mt-1.5 flex shrink-0 flex-col">
+      <div className="-mt-1.5 flex shrink-0 flex-col sm:flex-row-reverse">
         <ReadAloudButton text={text} isIconOnly onStart={onReadAloud} />
-        <KeepSentenceButton sentence={{ text, translation, source: story.title }} />
+        <KeepSentenceButton isSecondary sentence={{ text, translation, source: story.title }} />
       </div>
     </li>
   )
