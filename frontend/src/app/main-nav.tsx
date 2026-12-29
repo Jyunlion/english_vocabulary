@@ -16,7 +16,7 @@ export function MainNav() {
   return (
     <nav
       aria-label="主要"
-      className="fixed inset-x-0 bottom-0 z-5 border-t bg-background pb-[env(safe-area-inset-bottom)] sm:static sm:border-t-0 sm:py-4"
+      className="fixed inset-x-0 bottom-0 z-30 border-t bg-background pb-[env(safe-area-inset-bottom)] sm:static sm:border-t-0 sm:py-4"
     >
       <ul className="mx-auto grid max-w-2xl grid-cols-4 sm:flex sm:gap-7">
         {places.map(({ to, label, Icon }) => (

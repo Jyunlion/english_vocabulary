@@ -22,7 +22,12 @@ export function RoundHero({ reviews, newWords, toRecall = 0, steps, done = 0, op
         <span className="sr-only">{spoken}</span>
         <Amounts amounts={amounts} />
       </h1>
-      {done > 0 && <progress aria-hidden className="book-progress mt-5" max={done + steps} value={done} />}
+      {done > 0 && (
+        <p className="mt-5 flex items-center gap-3 font-bold">
+          <progress aria-hidden className="book-progress flex-1" max={done + steps} value={done} />
+          <span className="tabular-nums">做完 {done} 個</span>
+        </p>
+      )}
       <StartButton label={done > 0 ? '繼續' : '開始'} minutes={minutesFor(steps)} />
       <p className="sr-only">
         大約 {minutesFor(steps)} 分鐘。

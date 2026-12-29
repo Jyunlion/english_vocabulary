@@ -72,7 +72,7 @@ function OfflineReading() {
         讀短文或查單字
       </RowLink>
       <RowLink to="/learned" Icon={ListChecks} className="border-foreground/20">
-        看學過的單字
+        練習學過的單字
       </RowLink>
     </div>
   )
