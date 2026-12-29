@@ -787,7 +787,7 @@ test('the record of a day lists the stories read then', async () => {
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [story(1, 'First Rain', '2026-12-27T02:00:00Z'), story(2, 'Late Snow', '2026-12-28T02:00:00Z')] } }]
   open('/calendar')
   expect(await screen.findByText(/這個月來了 2 天，讀完 2 篇短文（約 410 字）/)).toBeInTheDocument()
-  expect(screen.getByText('到現在讀完 2 篇短文，大約 410 字。')).toBeInTheDocument()
+  expect(screen.getByText('讀完 2 篇短文，約 410 字')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: /^27 日/ }))
   const list = screen.getByRole('list', { name: '這天讀完的短文' })
   expect(within(list).getByRole('link', { name: /First Rain/ })).toHaveAttribute('href', '/readings/1')

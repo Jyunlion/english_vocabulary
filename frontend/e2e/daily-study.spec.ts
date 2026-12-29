@@ -133,7 +133,7 @@ test('derivatives picked without a connection are remembered afterwards', async 
   await expect(page.getByRole('link', { name: /練這/ })).toBeHidden()
   await page.getByRole('link', { name: '看學過的單字' }).click()
   await page.getByText('其他種類的練習').click()
-  await expect(page.getByText(`衍生字和同義字記得 ${derivatives.length} 個`)).toBeVisible({ timeout: 40_000 })
+  await expect(page.getByText(new RegExp(`^記得的衍生字、同義字${derivatives.length} / `))).toBeVisible({ timeout: 40_000 })
 })
 
 test('a text that was never opened can be read after reopening without a connection', async ({ page }) => {

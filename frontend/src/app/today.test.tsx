@@ -187,7 +187,7 @@ test('the calendar tells what was learned on a day', async () => {
   replies['GET /api/exam-results'] = [{ status: 200, body: { results: [{ id: 'latest', date: '2026-03-09', correct: 18, total: 20 }, { id: 'before', date: '2026-03-01', correct: 12, total: 20 }] } }]
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: '看每個月的紀錄' }))
-  expect(await screen.findByText(/^最近一次小考.*20 題答對 18 題。/)).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: /^小考成績.*20 題答對 18 題/ })).toBeInTheDocument()
   expect(await screen.findByRole('heading', { name: '2026 年 3 月' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: '最近 30 天記得 85%' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '9 日，學了 10 個新單字，複習 18 個' }))
@@ -433,5 +433,5 @@ test('before an exam the page of learned words opens the questions about use, an
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: '看學過的單字' }))
   expect(await screen.findByRole('heading', { name: '上次答錯的' })).toBeInTheDocument()
-  expect(await screen.findByText(/考試常考單字怎麼用/)).toBeVisible()
+  expect(await screen.findByRole('heading', { name: '選詞性' })).toBeVisible()
 })
