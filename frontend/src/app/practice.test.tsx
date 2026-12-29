@@ -329,7 +329,7 @@ test('learned prefixes and roots are practised from the table until they are rem
   replies['PUT /api/affixes/re-/remembered'] = [{ status: 204 }]
   replies['DELETE /api/affixes/lum/remembered'] = [{ status: 204 }]
   open('/affixes')
-  await userEvent.click(await screen.findByRole('link', { name: '練習學過的 2 個' }))
+  await userEvent.click(await screen.findByRole('link', { name: '練習 2 個' }))
   expect(screen.queryByRole('button', { name: /想單字/ })).not.toBeInTheDocument()
   await userEvent.click(await screen.findByRole('button', { name: /選意思/ }))
   const asked = () => listed.find(({ affix }) => screen.getByRole('heading', { level: 1 }).textContent?.startsWith(affix))!

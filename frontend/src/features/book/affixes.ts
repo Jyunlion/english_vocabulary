@@ -3,6 +3,8 @@ import type { ListedAffix } from './api'
 const shortestMeaning = 3
 const oftenForgottenTimes = 3
 
+export const letterId = (letter: string) => `letter-${letter}`
+
 export type AffixFilter = 'all' | 'learned' | 'forgotten'
 
 export function filterAffixes(affixes: ListedAffix[], filter: AffixFilter) {
@@ -12,14 +14,16 @@ export function filterAffixes(affixes: ListedAffix[], filter: AffixFilter) {
 }
 
 export function byFirstLetter(affixes: ListedAffix[]) {
-  const groups: { letter: string; affixes: ListedAffix[] }[] = []
+  const groups = new Map<string, ListedAffix[]>()
   for (const affix of affixes) {
     const letter = affix.affix.charAt(0).toUpperCase()
-    const last = groups.at(-1)
-    if (last?.letter === letter) last.affixes.push(affix)
-    else groups.push({ letter, affixes: [affix] })
+    groups.set(letter, [...(groups.get(letter) ?? []), affix])
   }
-  return groups
+  return [...groups].map(([letter, group]) => ({ letter, affixes: group })).sort((a, b) => a.letter.localeCompare(b.letter))
+}
+
+export function currentLetter(headings: { letter: string; top: number }[], edge: number) {
+  return (headings.findLast(({ top }) => top <= edge) ?? headings[0])?.letter
 }
 
 export function matchingAffixes(affixes: ListedAffix[], text: string) {
