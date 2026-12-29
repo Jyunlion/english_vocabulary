@@ -3,12 +3,13 @@ import { BlankedSentence } from '@/components/word/sentence-prompt'
 import type { Option } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
+import { KeptTranslation } from './kept-translation'
 import { AnswerOption, NextFooter, OptionList, QuestionLine, QuestionStage, SentenceHint } from './question-stage'
 import { useChoiceCard } from './use-choice-card'
 import { SpokenRightAnswer } from './right-answer'
 import { Verdict } from './verdict'
 
-export type BlankCardProps = { isLastTry: boolean; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
+export type BlankCardProps = { headword: string; isLastTry: boolean; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
 
 type Props = BlankCardProps & {
   sentence: { text: string; translation: string; focus: string[] }
@@ -20,9 +21,10 @@ type Props = BlankCardProps & {
   children?: ReactNode
 }
 
-export function BlankCard({ sentence, question, options, answer, areShort = false, prompt, children, isLastTry, chosen, onChosen, onAnswered }: Props) {
+export function BlankCard({ headword, sentence, question, options, answer, areShort = false, prompt, children, isLastTry, chosen, onChosen, onAnswered }: Props) {
   const [shown] = useState(() => shuffled(options))
   const isRight = chosen === answer
+  const toKeep = { text: sentence.text, translation: sentence.translation, source: headword }
   const [showsTranslation, setShowsTranslation] = useState(false)
   const terms = shown.map(({ term }) => term)
   const heading = useChoiceCard({ terms, chosen, onChosen, onNext: () => onAnswered(isRight) })
@@ -36,7 +38,7 @@ export function BlankCard({ sentence, question, options, answer, areShort = fals
             <h1 ref={heading} tabIndex={-1} className="outline-none">
               <QuestionLine className={cn(prompt !== undefined && 'text-center')}>{question}</QuestionLine>
             </h1>
-            {!prompt && <SentenceHint translation={sentence.translation} isShown={showsTranslation} isAnswered={chosen !== null} onShown={() => setShowsTranslation(true)} />}
+            {!prompt && <SentenceHint sentence={toKeep} isShown={showsTranslation} isAnswered={chosen !== null} onShown={() => setShowsTranslation(true)} />}
           </>
         }
         answers={
@@ -56,7 +58,7 @@ export function BlankCard({ sentence, question, options, answer, areShort = fals
               </Verdict>
               {!isRight && <SpokenRightAnswer term={answer} />}
               {children}
-              {!showsTranslation && <p className="mt-3 leading-relaxed text-muted-foreground">{sentence.translation}</p>}
+              {prompt ? <KeptTranslation sentence={toKeep} className="mt-3" /> : !showsTranslation && <p className="mt-3 leading-relaxed text-muted-foreground">{sentence.translation}</p>}
             </>
           ) : null
         }

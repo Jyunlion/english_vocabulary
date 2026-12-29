@@ -288,7 +288,7 @@ function Result({ total, isForPleasure, seconds, missed, texts, isListening, lea
   return (
     <>
       <FilledField>
-        <ScoreTitle ref={heading} right={total - missed.length} total={total} unit="題" isLarge />
+        <ScoreTitle ref={heading} right={total - missed.length} total={total} unit="題" />
         <TimeSpent seconds={seconds} count={total} unit="題" isForPleasure={isForPleasure} />
       </FilledField>
       {missed.length > 0 && (

@@ -9,6 +9,7 @@ import { BlankedSentence } from '@/components/word/sentence-prompt'
 import { allMeanings, withoutSpellings, type Example, type Option, type Word } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
+import { KeptTranslation } from './kept-translation'
 import { AnswerOption, NextFooter, OptionList, QuestionLine, QuestionStage, SentenceHint } from './question-stage'
 import { useChoiceCard } from './use-choice-card'
 import { SpokenRightAnswer } from './right-answer'
@@ -55,7 +56,7 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
                 </>
               )}
             </h1>
-            {sentence && <SentenceHint translation={sentence.translation} isShown={showsTranslation} isAnswered={chosen !== null} onShown={() => setShowsTranslation(true)} />}
+            {sentence && <SentenceHint sentence={{ text: sentence.text, translation: sentence.translation, source: word.headword }} isShown={showsTranslation} isAnswered={chosen !== null} onShown={() => setShowsTranslation(true)} />}
           </>
         }
         answers={
@@ -110,7 +111,7 @@ function Explanation({ word: { parts, headword, origin, listedAffix }, example }
           <p lang="en" className="text-lg leading-relaxed">
             <Highlighted example={example} />
           </p>
-          <p className="mt-1 text-muted-foreground">{example.translation}</p>
+          <KeptTranslation sentence={{ text: example.text, translation: example.translation, source: headword }} className="mt-1" />
         </div>
       )}
     </div>

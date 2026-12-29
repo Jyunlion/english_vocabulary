@@ -1032,6 +1032,20 @@ test('the Chinese of a sentence can be read before choosing', async () => {
   expect(screen.getByText(wordPattern.translation)).toBeInTheDocument()
 })
 
+test('a sentence can be kept once it is answered, with its Chinese and the word it is about', async () => {
+  const kept = { id: 'a', text: wordPattern.text, translation: wordPattern.translation, source: 'refillable' }
+  replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: [] } }, { status: 200, body: { sentences: [kept] } }]
+  replies['PUT /api/kept-sentences'] = [{ status: 204 }]
+  await openPrepositionPractice()
+  expect(screen.queryByRole('button', { name: '留下這一句' })).not.toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: wordPattern.focus[0] }))
+  await userEvent.click(await screen.findByRole('button', { name: '留下這一句' }))
+  expect(await screen.findByRole('button', { name: '不留這一句了' })).toBeInTheDocument()
+  expect(requests.findLast(({ key }) => key.startsWith('PUT /api/kept-sentences/'))?.body).toEqual({ text: wordPattern.text, translation: wordPattern.translation, source: 'refillable' })
+  expect(screen.getByRole('button', { name: '下一個' })).toBeInTheDocument()
+})
+
 test('a word is practised with the word it usually goes with, and its phrase shows on its card', async () => {
   const collocation = { phrase: 'hold a refillable', meaning: '拿著可補充的', text: 'Please hold the refillable cup.', translation: '請拿著可以補充的杯子。', focus: ['hold'], wrong: ['do', 'say', 'run'], tip: '拿著東西用 hold。', again: { text: 'I hold my refillable pen.', translation: '我拿著筆。', focus: ['hold'] } }
   const learned = { ...word, status: 'learning', known: false, dueInDays: 7, collocation }

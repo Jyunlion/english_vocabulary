@@ -301,7 +301,7 @@ export function BlankResult({ timeSpent, whatNext, paragraphs, right, chosen, le
   return (
     <>
       <FilledField>
-        <ScoreTitle ref={heading} right={rightCount} total={total} unit="格" isLarge />
+        <ScoreTitle ref={heading} right={rightCount} total={total} unit="格" />
         {timeSpent}
       </FilledField>
       <div className="px-5 pb-6 sm:px-8">
