@@ -38,7 +38,8 @@
 | 704 | 修正第 86 輪發現的 9 個問題 | 完成，[PR 342](https://github.com/Jyunlion/english_vocabulary/pull/342) |
 | 705 | 每天的份直接點一列就改；提醒、設定與搜尋剩下的說明句 | 完成，[PR 343](https://github.com/Jyunlion/english_vocabulary/pull/343) |
 | 706 | 放大字、深色、橫放、離線與讀不到資料時各看一遍，重複的句子合成一句 | 完成，[PR 344](https://github.com/Jyunlion/english_vocabulary/pull/344) |
-| 707 | 練習附英文示範，留下句子後看得到存到哪裡 | 進行中，[PR 345](https://github.com/Jyunlion/english_vocabulary/pull/345) |
+| 707 | 練習附英文示範，留下句子後看得到存到哪裡 | 完成，[PR 345](https://github.com/Jyunlion/english_vocabulary/pull/345) |
+| 708 | 修正第 87 輪發現的 9 個問題 | 進行中，[PR 346](https://github.com/Jyunlion/english_vocabulary/pull/346) |
 
 #1 到 #694 都已結案。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
