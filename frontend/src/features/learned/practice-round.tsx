@@ -181,6 +181,7 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
         total={total}
         remaining={current ? questionsLeft(pending.length - askedAgain, askedAgain) : null}
         onUndo={clue && (picked || steps.length > 0) ? undo : null}
+        holdsUndoPlace={current !== undefined}
       >
         {current && asked && !onlyClue && (
           <Button variant="ghost" className="h-11 text-base hover:bg-foreground/10" onClick={changeClue}>

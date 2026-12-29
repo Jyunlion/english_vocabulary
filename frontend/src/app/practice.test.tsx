@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { section, word, summary, noRelatedTerms, replies, requests, changesSent, answersCounted, open, pastDoubleTap, followAnimations } from './app-test-kit'
@@ -485,7 +485,8 @@ test('a word is picked out of a sentence that is only heard', async () => {
   expect(screen.getByRole('status')).toHaveTextContent('答對了')
   expect(document.body).toHaveTextContent('She left the lamp on.')
   expect(screen.getByText('她沒關燈。')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: '再聽一次' })).toHaveTextContent('再聽一次')
+  expect(screen.getByRole('button', { name: '再聽一次' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '聽不清楚，看句子' })).not.toBeInTheDocument()
 })
 
 test('a sentence heard wrong is asked again the next day', async () => {
@@ -1093,7 +1094,7 @@ test('someone who has only picked out known words is told where they are', async
   expect(screen.getByRole('link', { name: '早就會的 40 個在全書' })).toHaveAttribute('href', '/book')
 })
 
-test('after choosing, the options travel to their place and the explanation starts at its result', async () => {
+test('after choosing, the question and the options stay where they are and the page does not scroll', async () => {
   const animate = followAnimations(false)
   await openPrepositionPractice()
   expect(await screen.findByRole('button', { name: 'into' })).toBeInTheDocument()
@@ -1101,18 +1102,28 @@ test('after choosing, the options travel to their place and the explanation star
   vi.mocked(window.scrollTo).mockClear()
   await userEvent.keyboard('1')
   expect(await screen.findByRole('button', { name: '下一個' })).toBeInTheDocument()
-  expect(window.scrollTo).toHaveBeenCalledOnce()
-  expect(animate.mock.contexts).toEqual(expect.arrayContaining(screen.getAllByRole('listitem')))
-  expect(Math.max(...animate.mock.calls.map(([, { duration }]) => Number(duration)))).toBeLessThanOrEqual(250)
+  expect(window.scrollTo).not.toHaveBeenCalled()
+  expect(animate).not.toHaveBeenCalled()
+  expect(screen.getByRole('heading', { name: '空格裡是哪一個介系詞？' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: /看說明/ })).not.toBeInTheDocument()
 })
 
-test('choosing shows the result at once for someone who prefers less motion', async () => {
-  const animate = followAnimations(true)
+test('an explanation below the screen is announced beside the next button and one tap away', async () => {
+  followAnimations(true)
   await openPrepositionPractice()
   await screen.findByRole('button', { name: 'into' })
+  const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined)
+  const places = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return new DOMRect(0, this.matches('[data-verdict]') ? 900 : 500, 300, 40)
+  })
   await userEvent.keyboard('1')
-  expect(await screen.findByRole('button', { name: '下一個' })).toBeInTheDocument()
-  expect(animate).not.toHaveBeenCalled()
+  const toExplanation = await screen.findByRole('button', { name: /^答(對|錯)了\s*看說明$/ })
+  await pastDoubleTap()
+  await userEvent.click(toExplanation)
+  expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole('status')])
+  places.mockRestore()
+  fireEvent.scroll(window)
+  expect(screen.queryByRole('button', { name: /看說明$/ })).not.toBeInTheDocument()
 })
 
 test('the way to practise is asked under what will be practised and how many', async () => {

@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { LetterSlots } from '@/components/word/letter-slots'
-import { hideArticle, splitByFocus, type Example } from '@/lib/book'
+import { ReservedText } from '@/components/word/reserved-text'
+import { articleBeforeBlank, splitByFocus, type Example } from '@/lib/book'
 
 const marksAfterWord = /^[^\sA-Za-z0-9]+/
 
@@ -19,32 +20,59 @@ export function SentencePrompt({ example }: { example: Sentence }) {
   )
 }
 
-function withoutArticleHint({ text, focus }: Sentence) {
-  return splitByFocus({ text, focus })
-    .map((piece, index, pieces) => (pieces[index + 1]?.isFocus ? hideArticle(piece.text) : piece.text))
-    .join('')
-}
+type BlankedSentenceProps = { example: Sentence; showsFirstLetter?: boolean; candidates?: string[]; isFilled?: boolean }
 
-export function BlankedSentence({ example, showsFirstLetter = false }: { example: Sentence; showsFirstLetter?: boolean }) {
-  const pieces = splitByFocus(showsFirstLetter ? example : { ...example, text: withoutArticleHint(example) })
+export function BlankedSentence({ example, showsFirstLetter = false, candidates = [], isFilled = false }: BlankedSentenceProps) {
+  const pieces = splitByFocus(example)
   return (
     <p lang="en" className="text-[clamp(1.25rem,min(7.2vw,3.6dvh),2.25rem)] leading-relaxed whitespace-pre-line short:leading-normal">
       {pieces.map(({ text, isFocus }, index) => {
-        if (!isFocus) return <Fragment key={index}>{pieces[index - 1]?.isFocus ? text.slice(leadingMarks(text).length) : text}</Fragment>
         const next = pieces[index + 1]
+        if (!isFocus) {
+          const unmarked = pieces[index - 1]?.isFocus ? text.slice(leadingMarks(text).length) : text
+          return <Fragment key={index}>{next?.isFocus && !showsFirstLetter ? <BeforeBlank text={unmarked} isFilled={isFilled} /> : unmarked}</Fragment>
+        }
         return (
           <span key={index} className="whitespace-nowrap">
-            {showsFirstLetter ? (
-              <LetterSlots text={text} />
-            ) : (
-              <span role="img" aria-label="空格" className="mx-1 inline-block w-20 border-b-2 border-foreground">
-                {'\u00a0'}
-              </span>
-            )}
+            {showsFirstLetter ? <LetterSlots text={text} /> : <Blank answer={text} candidates={candidates} isFilled={isFilled} />}
             {next && !next.isFocus && leadingMarks(next.text)}
           </span>
         )
       })}
     </p>
+  )
+}
+
+function BeforeBlank({ text, isFilled }: { text: string; isFilled: boolean }) {
+  const found = articleBeforeBlank(text)
+  if (!found) return text
+  return (
+    <>
+      {found.before}
+      <span className="inline-grid">
+        <span className="[grid-area:1/1]">{isFilled ? found.article : found.hidden}</span>
+        <ReservedText className="[grid-area:1/1]">{found.hidden}</ReservedText>
+      </span>{' '}
+    </>
+  )
+}
+
+function Blank({ answer, candidates, isFilled }: { answer: string; candidates: string[]; isFilled: boolean }) {
+  const widths = candidates.length > 0 ? [...new Set([...candidates, answer])] : []
+  return (
+    <span className="mx-1 inline-grid min-w-20 justify-items-center border-b-2 border-foreground">
+      {isFilled ? (
+        <strong className="[grid-area:1/1]">{answer}</strong>
+      ) : (
+        <span role="img" aria-label="空格" className="[grid-area:1/1]">
+          {'\u00a0'}
+        </span>
+      )}
+      {widths.map((term) => (
+        <ReservedText key={term} className="font-bold [grid-area:1/1]">
+          {term}
+        </ReservedText>
+      ))}
+    </span>
   )
 }
