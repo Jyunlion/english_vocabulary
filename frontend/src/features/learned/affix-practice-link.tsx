@@ -9,10 +9,8 @@ export function AffixPracticeLink({ affixes }: { affixes: ListedAffix[] }) {
   const round = affixRound(affixes).length
   if (left + round === 0) return null
   return (
-    <div className="mt-6">
-      <Button asChild className="h-auto min-h-12 py-2 text-base whitespace-normal">
-        <Link to="/practice/affixes">{left > 0 ? `接著練，還剩 ${left} 個` : `練習學過的 ${round} 個`}</Link>
-      </Button>
-    </div>
+    <Button asChild className="h-12 text-base">
+      <Link to="/practice/affixes">{left > 0 ? `接著練 ${left} 個` : `練習 ${round} 個`}</Link>
+    </Button>
   )
 }

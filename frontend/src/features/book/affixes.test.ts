@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { byFirstLetter, filterAffixes, matchingAffixes } from './affixes'
+import { byFirstLetter, currentLetter, filterAffixes, matchingAffixes } from './affixes'
 import type { ListedAffix } from './api'
 
 function affix(spelling: string, variants: string[], meaning: string, headword: string, translation: string, sampleMeaning: string): ListedAffix {
@@ -31,6 +31,21 @@ test('affixes are grouped by their first letter', () => {
     ['A', 2],
     ['B', 1],
   ])
+})
+
+test('letters stay in order when the affixes are sorted by how often they were forgotten', () => {
+  const [ab, aud, bi] = affixes
+  expect(byFirstLetter([bi, aud, ab]).map(({ letter, affixes: group }) => [letter, group.map(({ affix }) => affix)])).toEqual([
+    ['A', ['aud', 'ab-']],
+    ['B', ['bi-']],
+  ])
+})
+
+test('the current letter is the last one that reached the strip', () => {
+  const headings = [{ letter: 'A', top: -300 }, { letter: 'C', top: 40 }, { letter: 'P', top: 600 }]
+  expect(currentLetter(headings, 60)).toBe('C')
+  expect(currentLetter(headings, -400)).toBe('A')
+  expect(currentLetter([], 60)).toBeUndefined()
 })
 
 test('affixes can be limited to the learned or the often forgotten ones', () => {
