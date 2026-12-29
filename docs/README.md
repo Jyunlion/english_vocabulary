@@ -13,7 +13,7 @@
 
 | 文件 | 什麼時候看 |
 |------|-----------|
-| [design.md](design.md) | 所有畫面的共同規則，全書、匯入、斷網等畫面的行為，以及視覺設計 |
+| [design.md](design.md) | 所有畫面的共同規則，全書、搜尋、匯入、斷網等畫面的行為，以及視覺設計 |
 | [design-today.md](design-today.md) | 「今天」頁的規則：推薦練習的順序、學完日期的推算、調整每天的份 |
 | [design-study.md](design-study.md) | 每天的份怎麼出題與評分、單字說明的內容、發音 |
 | [design-practice.md](design-practice.md) | 學過的單字、各種練習與小考的規則 |

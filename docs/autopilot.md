@@ -83,9 +83,8 @@
 | 2026-12-24 | 介系詞題的錯選項逐題寫好，不自動產生 | 自動產生的選項常常也說得通 | [PR 146](https://github.com/Jyunlion/english_vocabulary/pull/146) |
 | 2026-12-24 | 小考成績換算成學過的大約記得幾個，寫成範圍 | 只有分數看不出意義；20 題抓不準，單一數字會和「最近 30 天記得的比例」對不起來 | [PR 145](https://github.com/Jyunlion/english_vocabulary/pull/145)、[PR 153](https://github.com/Jyunlion/english_vocabulary/pull/153) |
 | 2026-12-24 | 做完今天的份後一次只推薦一個練習 | 功能變多後連結排成一長串，反而不知道做哪個；全部練習仍在「學過的單字」 | [PR 147](https://github.com/Jyunlion/english_vocabulary/pull/147) |
-| 2026-12-24 | 練法超過五種時先列三種，其他收起來 | 九種一次列出來，不熟電腦的人不敢選 | [PR 149](https://github.com/Jyunlion/english_vocabulary/pull/149) |
 | 2026-12-24 | 意思相近的單字自成一組練習，不排進每天的複習 | 要兩個以上都學過才問得出差別；避免每天的份變多 | [PR 148](https://github.com/Jyunlion/english_vocabulary/pull/148) |
-| 2026-12-24 | 練習只留一個開始按鈕，其他種類和設定都收起來 | 第一次使用的人說，每天的份以外選擇太多是最可能放棄的原因；取代 PR 149 一次列三種的做法 | [PR 155](https://github.com/Jyunlion/english_vocabulary/pull/155) |
+| 2026-12-24 | 練習只留一個開始按鈕，其他種類和設定都收起來 | 第一次使用的人說，每天的份以外選擇太多是最可能放棄的原因；一次列九種時，不熟電腦的人不敢選（取代 [PR 149](https://github.com/Jyunlion/english_vocabulary/pull/149) 先列三種的做法） | [PR 155](https://github.com/Jyunlion/english_vocabulary/pull/155) |
 | 2026-12-25 | 加入「猜書外的字」，考書裡沒有的字 | 擁有者同意擴充學習方法；字首字根學會後能用在沒背過的字，是這本書最大的好處 | [PR 215](https://github.com/Jyunlion/english_vocabulary/pull/215) |
 | 2026-12-25 | 考試日期和一週來幾天存到伺服器；沒選過時用最近實際來的天數推算 | 換裝置就不見；預設每天來太樂觀。做到一半的練習仍留在那台裝置，要同步得多存很多狀態 | [PR 213](https://github.com/Jyunlion/english_vocabulary/pull/213) |
 | 2026-12-25 | 加入連載小說，每學 25 個單字多一集；還沒輪到的集數只寫還差幾個單字，不能先打開 | 測試裡的人說最想要的是固定兩三天一集；先讀完就沒有回來的理由，也會遇到還沒學的單字 | [PR 219](https://github.com/Jyunlion/english_vocabulary/pull/219)、[PR 220](https://github.com/Jyunlion/english_vocabulary/pull/220) |
@@ -105,7 +104,7 @@
 | 2026-12-24 到 12-25 | 第三次自主開發：#240 到 #401，PR 144 到 192 | 2026-12-25 上線（[PR 193](https://github.com/Jyunlion/english_vocabulary/pull/193)） |
 | 2026-12-25 | 第四次自主開發：#402 到 #490，PR 194 到 224 | 第 51 到 72 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
 | 2026-12-26 | 第五次自主開發：#491 到 #584，PR 225 到 276 | 第 73 到 105 批，2026-12-28 上線（[PR 277](https://github.com/Jyunlion/english_vocabulary/pull/277)） |
-| 2026-12-28 到 12-29 | 第六次自主開發：#585 到 #694，PR 283 到 327 | 第 106 到 150 批，2026-12-29 上線（[PR 331](https://github.com/Jyunlion/english_vocabulary/pull/331)）；改了什麼見[執行摘要](#執行摘要)，[每個 PR 的內容](https://github.com/Jyunlion/english_vocabulary/blob/bf96734/docs/autopilot.md#批次紀錄) |
+| 2026-12-28 到 12-29 | 第六次自主開發：#585 到 #694，PR 283 到 327 | 第 106 到 150 批，2026-12-29 上線（[PR 331](https://github.com/Jyunlion/english_vocabulary/pull/331)）；[每個 PR 的內容](https://github.com/Jyunlion/english_vocabulary/blob/bf96734/docs/autopilot.md#批次紀錄) |
 
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
@@ -118,32 +117,12 @@
 ## 執行摘要
 2026-12-29 的現況：PR 283 到 327 都已上線（[PR 331](https://github.com/Jyunlion/english_vocabulary/pull/331)），擁有者 01:19 已重新匯入單字檔.zip。
 
-這一次改了什麼：
-- **決定學什麼**：早就會的單字可以在「全書」一次挑出來，不再排進新單字，兩週後起每天最多問 10 個確認；用不到的可以「放到最後再學」，另有清單可以放回來。
-- **學完日期與數字**：全書只寫一個推算日期，照最近 56 天來的天數和做的份量；剩下的裡面有幾個是書上重複的也寫出來。
-- **複習**：做完當天的份先重做答錯的；同一題隔幾天換句子；記牢的單字每天 10 個看中文想英文；隔一個月以上還想得起來的有幾個看得到。
-- **單字說明**：「用的時候」講語氣和場合；33 個拆解改成真正的意思；短文的句子直接附那一句的中文；例句標出書上畫底線的詞組。
-- **短文與寫作**：工作上自己要寫的信和報告獨立一份；想用的句子可以留下來；貼上的文章介系詞接錯會提醒；連載小說前面排得比較密。
-- **找得到**：頁碼、MP3 編號、詞組、中文意思和短文的句子都能搜尋。
-- **更新之後**：第一次打開說明多了什麼、進度都還在。
-
-重大決策（已照建議處理）見上面的「重大決策」表；沒有等擁有者決定的事。
-
-以前的摘要：[前四次](https://github.com/Jyunlion/english_vocabulary/blob/db1c7a8/docs/autopilot.md#執行摘要)、[第五次](https://github.com/Jyunlion/english_vocabulary/blob/4c23e8ea45f8d31b19e6b31ab8546b5f7fb9b67d/docs/autopilot.md#執行摘要)。
-
-### 目前做得到的
-- **每天的份**：打開就有「開始」，複習和新單字穿插，隨時離開都接得回來；常常只做一部分時提議把一輪改小。
-- **學完日期**：照實際的步調或自己選的一週幾天推算；填了考試日期，會寫來不來得及、怎麼調才學得完。
-- **看得到成果**：最近新學與記牢幾個、第一週的單字還記得幾個、每天的學習紀錄。
-- **練習**：小考、詞性、介系詞、搭配、意思相近的單字、聽句子、猜書外的字、字首字根。
-- **閱讀**：433 篇自己寫的短文（其中 77 集是連載小說），附閱讀測驗與填空；也可以貼自己的文章。
-- **穩定**：斷網、主機或資料庫停擺時照常學，紀錄不丟；手機和電腦接著學。
+第七次進行中，做到哪裡看上面的需求清單。第六次改了什麼、怎麼驗證，看[當時的摘要](https://github.com/Jyunlion/english_vocabulary/blob/9b2f5343ed9c714a00caef044896bb052f53ff26/docs/autopilot.md#執行摘要)；更早的：[前四次](https://github.com/Jyunlion/english_vocabulary/blob/db1c7a8/docs/autopilot.md#執行摘要)、[第五次](https://github.com/Jyunlion/english_vocabulary/blob/4c23e8ea45f8d31b19e6b31ab8546b5f7fb9b67d/docs/autopilot.md#執行摘要)。網站現在做得到什麼，看[設計](design.md)。
 
 ### 驗證
-- PR 283 到 325 的程式差異整份檢查過，沒有發現問題；PR 326、327 沒有再整份重看。CI 用 Chromium 與 WebKit 都通過。
-- 從線上版本更新到 PR 325 演練過：學了 62 天的資料、做到一半換版、重新匯入，學過的單字和紀錄都在。新的 migration 是 00042 到 00046，之後沒有再增加。
+- PR 283 到 325 整份 code review 過，沒有發現問題；PR 326、327 沒有再整份重看。CI 用 Chromium 與 WebKit 都通過。
+- 演練過從上線前的版本升級到 PR 325：62 天的資料、做到一半換版、重新匯入，紀錄都在。之後沒有新的 migration（最新 00046）。
 - 模擬使用者試用做完 85 輪，阻擋的問題都已修正。
-- 搭配題換過選項的 597 題請沒看過答案的 AI 重做，全部答對。
 
 ### 已知的問題與限制
 - 主要流程用 WebKit 與 Chromium 測過，還沒有用真的手機和螢幕閱讀器測過。
