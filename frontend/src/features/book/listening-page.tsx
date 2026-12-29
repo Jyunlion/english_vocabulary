@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Square, Volume2 } from 'lucide-react'
 import { Link, useParams } from 'react-router'
+import { RevealButton } from '@/components/reveal-button'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { readingPath } from '@/features/learned/kept-practice'
@@ -102,10 +103,10 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
                 <span className="mr-auto text-lg" aria-current={playing === index || undefined}>
                   {nameOf(index)}{playing === index && <strong className="ml-2">正在念</strong>}
                 </span>
-                <Button variant="ghost" className="h-12 text-base" aria-expanded={shown.includes(index)} onClick={() => toggleShown(index)}>
+                <RevealButton isOpen={shown.includes(index)} className="ml-0 h-12 text-foreground" onClick={() => toggleShown(index)}>
                   {shown.includes(index) ? '收起' : '看文字'}
                   <span className="sr-only">，{nameOf(index)}</span>
-                </Button>
+                </RevealButton>
                 <Button variant="ghost" className="h-12 text-base" disabled={!canReadAloud} onClick={() => (playing === index ? pause() : play(index, index))}>
                   {playing === index ? <Square className="size-5" fill="currentColor" /> : <Volume2 className="size-5" />}
                   {playing === index ? '停止' : '聽這段'}

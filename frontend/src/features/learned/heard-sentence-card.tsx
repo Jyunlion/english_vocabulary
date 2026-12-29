@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Volume2 } from 'lucide-react'
+import { RevealButton } from '@/components/reveal-button'
 import { Button } from '@/components/ui/button'
 import { PlayButton } from '@/components/word/play-button'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
@@ -45,9 +46,9 @@ export function HeardSentenceCard({ word, sentence, pool, ...card }: Props) {
           {showsSentence ? (
             <BlankedSentence example={sentence} />
           ) : (
-            <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" onClick={() => setShowsSentence(true)}>
+            <RevealButton onClick={() => setShowsSentence(true)}>
               聽不清楚，看句子
-            </Button>
+            </RevealButton>
           )}
         </div>
       }

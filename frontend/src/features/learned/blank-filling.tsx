@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Check, X } from 'lucide-react'
 import { Link } from 'react-router'
+import { RevealButton } from '@/components/reveal-button'
 import { KeyHint } from '@/components/key-hint'
 import { ScoreTitle } from '@/components/score-title'
 import { Button } from '@/components/ui/button'
@@ -352,9 +353,9 @@ function ResultParagraph({ translation, children }: { translation: string; child
       {children}
       {translated && <p className="mt-2 leading-relaxed">{translation}</p>}
       {translation && (
-        <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" aria-expanded={translated} onClick={() => setTranslated(!translated)}>
+        <RevealButton isOpen={translated} onClick={() => setTranslated(!translated)}>
           {translated ? '收起翻譯' : '看翻譯'}
-        </Button>
+        </RevealButton>
       )}
     </section>
   )

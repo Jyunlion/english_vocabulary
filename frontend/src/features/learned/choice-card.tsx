@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check, X } from 'lucide-react'
+import { RevealButton } from '@/components/reveal-button'
 import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { AffixExplanation } from '@/components/word/affix-detail'
@@ -59,9 +60,9 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
             )}
           </h1>
           {sentence && !showsTranslation && !chosen && (
-            <Button variant="ghost" className="mt-2 -ml-4 h-11 text-base text-muted-foreground" onClick={() => setShowsTranslation(true)}>
+            <RevealButton className="mt-2" onClick={() => setShowsTranslation(true)}>
               看句子的中文
-            </Button>
+            </RevealButton>
           )}
         </section>
         <ul className="grid content-start gap-3 px-5 py-6 sideways:grid-cols-[minmax(0,1fr)] sideways:gap-2 sideways:py-3 sm:px-8">

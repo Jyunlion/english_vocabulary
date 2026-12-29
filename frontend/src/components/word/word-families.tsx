@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown } from 'lucide-react'
+import { RevealButton } from '@/components/reveal-button'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
@@ -125,9 +126,9 @@ function Members({ words, onRemove }: { words: Member[]; onRemove?: (member: Mem
         ))}
       </ul>
       {shown.length < words.length && (
-        <Button variant="ghost" className="-ml-4 h-11 text-base" onClick={() => setShowsAll(true)}>
+        <RevealButton onClick={() => setShowsAll(true)}>
           再看 {words.length - shown.length} 個
-        </Button>
+        </RevealButton>
       )}
     </>
   )
