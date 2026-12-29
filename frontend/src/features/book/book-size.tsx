@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react'
 import type { TermCounts } from '@/features/learned/api'
 
-export function BookSize({ wordCount, terms }: { wordCount: number; terms: TermCounts }) {
+export function BookSize({ wordCount, repeatsLeft, terms }: { wordCount: number; repeatsLeft: number; terms: TermCounts }) {
   const { headwords, derivatives, synonyms } = terms.size
   return (
     <details className="group/fold mb-8 border-y">
@@ -15,6 +15,7 @@ export function BookSize({ wordCount, terms }: { wordCount: number; terms: TermC
           <dd>
             每天學新的，之後會安排複習。
             {wordCount > headwords && `有些字在書裡出現兩次以上，所以進度算 ${counted(wordCount)} 個。`}
+            {repeatsLeft > 0 && `還沒學的裡面有 ${counted(repeatsLeft)} 個是這種重複的字。`}
           </dd>
         </div>
         {derivatives + synonyms > 0 && (

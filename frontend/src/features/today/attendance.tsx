@@ -1,3 +1,4 @@
+import { CalendarDays } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { type Summary } from '@/lib/summary'
@@ -30,7 +31,10 @@ export function Attendance({ summary }: { summary: Summary }) {
       {summary.activeDayCount > 0 && (
         <div className="mt-1 -ml-4 flex flex-wrap">
           <Button asChild variant="ghost" className="h-11 text-base text-muted-foreground">
-            <Link to="/calendar">看每個月的紀錄</Link>
+            <Link to="/calendar">
+              <CalendarDays aria-hidden className="size-5" />
+              看每個月的紀錄
+            </Link>
           </Button>
           <ReminderLink />
         </div>

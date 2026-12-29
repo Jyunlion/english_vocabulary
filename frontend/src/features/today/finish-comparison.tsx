@@ -5,13 +5,12 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
-import { everyDay, finishDate, type Summary } from '@/lib/summary'
+import { describePlan, everyDay, finishDate, type Summary } from '@/lib/summary'
 import { targetDateOf } from '@/lib/target-date'
 import { cn } from '@/lib/utils'
 import { daysUntil, describeChange, describeTarget, recentDaysPerWeek, shortDate, type Change, type FinishOptions, type Option } from './finish-target'
 import { useSaveExamPlan } from './use-exam-plan'
 
-const noticeableDays = 21
 const recently = 'recently'
 const weeks = [everyDay, 6, 5, 4, 3, 2, 1]
 
@@ -62,7 +61,7 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
           )}
           {weeks.map((count) => (
             <option key={count} value={count}>
-              {count === everyDay ? '每天來' : `一週來 ${count} 天`}
+              {describePlan({ daysPerWeek: count })}
               {planned !== undefined && count === recentDays && '（最近大約這樣）'}
             </option>
           ))}
@@ -87,21 +86,14 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
         )}
         {target && !upcoming && <p className="w-full">這一天已經過了，可以選新的日期。</p>}
       </div>
-      <p>{isAsLately ? '下面照你最近來的天數和做的份量算，和上面寫的一樣。' : '下面算的是來的那幾天都做完一輪。'}</p>
       <QueryState query={options}>
         {(data) => (
           <>
-            {upcoming && <TargetVerdict {...describeTarget(data, summary, upcoming)} day={shortDate(upcoming, date)} minutesAfter={(change) => minutesFor((change.reviewsPerRound ?? reviewsPerRound) + (change.newPerDay ?? newPerDay) * 2)} minutesNow={minutesFor(reviewsPerRound + newPerDay * 2)} onChange={onChange} />}
+            {upcoming && <TargetVerdict {...describeTarget(data, summary, upcoming)} minutesAfter={(change) => minutesFor((change.reviewsPerRound ?? reviewsPerRound) + (change.newPerDay ?? newPerDay) * 2)} minutesNow={minutesFor(reviewsPerRound + newPerDay * 2)} onChange={onChange} />}
             <Comparison title="每天新單字" attendance={attendance} options={data.newPerDay} chosen={newPerDay} date={date} target={upcoming} minutes={(count) => minutesFor(reviewsPerRound + count * 2)} />
-            {!upcoming && (addingWordsHardlyHelps(data.newPerDay, newPerDay) ? (
-              <p>每天學更多新單字，學完的時間也差不多，因為複習變多時，新單字會先減少。{moreReviewsHelp(data.reviewsPerRound, reviewsPerRound) && '想早點學完，可以調多每輪複習。'}</p>
-            ) : (
-              largestAreAlike(data.newPerDay) && <p>每天 {secondLargest(data.newPerDay)} 個以上，學完的時間就差不多，因為複習變多時，新單字會先減少。</p>
-            ))}
             {newPerDay > 0 && (
               <Comparison title="每輪複習" attendance={attendance} options={data.reviewsPerRound} chosen={reviewsPerRound} date={date} target={upcoming} minutes={(count) => minutesFor(count + newPerDay * 2)} />
             )}
-            {!upcoming && newPerDay > 0 && largestAreAlike(data.reviewsPerRound) && <p>每輪複習 {secondLargest(data.reviewsPerRound)} 個以上，學完的時間就差不多，因為每天到期的大多做得完了。</p>}
           </>
         )}
       </QueryState>
@@ -110,14 +102,13 @@ export function FinishComparison({ summary, onChange }: { summary: Summary; onCh
           {save.error.message}
         </p>
       )}
-      <p className="text-muted-foreground">「一輪」是複習排滿時大約要花的時間。</p>
     </div>
   )
 }
 
-type TargetVerdictProps = ReturnType<typeof describeTarget> & { day: string; minutesAfter: (change: Change) => number; minutesNow: number; onChange: (change: Change) => void }
+type TargetVerdictProps = ReturnType<typeof describeTarget> & { minutesAfter: (change: Change) => number; minutesNow: number; onChange: (change: Change) => void }
 
-function TargetVerdict({ text, change, day, minutesAfter, minutesNow, onChange }: TargetVerdictProps) {
+function TargetVerdict({ text, change, minutesAfter, minutesNow, onChange }: TargetVerdictProps) {
   return (
     <div>
       <p className="text-lg">{text}</p>
@@ -126,12 +117,11 @@ function TargetVerdict({ text, change, day, minutesAfter, minutesNow, onChange }
           <Button className="mt-3 h-auto min-h-12 max-w-full py-2 text-base whitespace-normal" onClick={() => onChange(change)}>
             {describeChange(change)}
           </Button>
-          <p className="mt-3">
-            改了以後，複習排滿時一輪大約 {minutesAfter(change)} 分鐘，現在是 {minutesNow} 分鐘。
+          <p className="mt-2 text-muted-foreground">
+            一輪最多約 {minutesAfter(change)} 分鐘，現在是 {minutesNow} 分鐘
           </p>
         </>
       )}
-      <p className="mt-3">有些單字會排到 {day} 以後才再問，是因為預計到那時大多還想得起來。</p>
     </div>
   )
 }
@@ -142,26 +132,6 @@ function dayAfter(date: string) {
   return day.toISOString().slice(0, 10)
 }
 
-function addingWordsHardlyHelps(options: Option[], chosen: number) {
-  const more = options.filter(({ count }) => count >= chosen)
-  const now = more.find(({ count }) => count === chosen)
-  return now !== undefined && more.length > 1 && more.every(({ days }) => days > now.days - noticeableDays)
-}
-
-function largestAreAlike(options: Option[]) {
-  const [second, most] = options.slice(-2)
-  return most !== undefined && Math.abs(second.days - most.days) < noticeableDays
-}
-
-function secondLargest(options: Option[]) {
-  return options.at(-2)?.count
-}
-
-function moreReviewsHelp(options: Option[], chosen: number) {
-  const now = options.find(({ count }) => count === chosen)
-  return now !== undefined && options.some(({ count, days }) => count > chosen && days <= now.days - noticeableDays)
-}
-
 function learnedBefore(count: number, isFinished: boolean) {
   return isFinished ? '整本學完' : `約 ${count} 個`
 }
@@ -169,20 +139,24 @@ function learnedBefore(count: number, isFinished: boolean) {
 type ComparisonProps = { title: string; attendance: string | null; options: Option[]; chosen: number; date: string; target: string; minutes: (count: number) => number }
 
 function Comparison({ title, attendance, options, chosen, date, target, minutes }: ComparisonProps) {
+  const longest = Math.max(1, ...options.map(({ days, learnedByTarget }) => learnedByTarget ?? days))
   return (
     <table className="w-full">
       <thead>
         <tr className="border-b text-left">
           <th className="py-2 pr-3 font-bold whitespace-nowrap">{title}</th>
           <th className="py-2 font-bold">{target ? `${shortDate(target, date)} 前學過` : '學完'}{attendance && <span className="font-normal">（{attendance}）</span>}</th>
-          <th className="py-2 text-right font-bold">一輪</th>
+          <th className="py-2 text-right font-bold">一輪最多</th>
         </tr>
       </thead>
       <tbody>
         {options.map(({ count, days, learnedByTarget }) => (
           <tr key={count} aria-current={count === chosen || undefined} className={cn('border-b last:border-b-0', count === chosen && 'bg-field font-bold')}>
             <td className="py-2 tabular-nums">{count} 個</td>
-            <td className="py-2 tabular-nums">{target && learnedByTarget !== undefined ? learnedBefore(learnedByTarget, daysUntil(date, target) > days) : finishDate(date, days)}</td>
+            <td className="py-2 pr-3 tabular-nums">
+              {target && learnedByTarget !== undefined ? learnedBefore(learnedByTarget, daysUntil(date, target) > days) : finishDate(date, days)}
+              <span aria-hidden className="mt-1 block h-1.5 bg-foreground" style={{ width: `${(100 * (learnedByTarget ?? days)) / longest}%` }} />
+            </td>
             <td className="py-2 text-right whitespace-nowrap tabular-nums">{minutes(count)} 分鐘</td>
           </tr>
         ))}
