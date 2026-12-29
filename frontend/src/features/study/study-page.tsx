@@ -92,10 +92,12 @@ export function StudyPage() {
   })
   if (!queue.isSuccess) {
     return (
-      <main className="mx-auto max-w-2xl px-5 py-6">
-        <LeaveLink />
-        <div className="mt-6">
-          <QueryState query={queue}>{() => null}</QueryState>
+      <main className="mx-auto max-w-2xl px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-6">
+        <div className="-mx-2">
+          <LeaveLink />
+        </div>
+        <div className="mt-3">
+          <QueryState query={queue} fieldClass="-mx-5 min-h-[58dvh] sm:mx-0">{() => null}</QueryState>
         </div>
       </main>
     )

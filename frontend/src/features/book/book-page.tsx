@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation, useNavigationType, useSearchParams } from 'react-router'
-import { EmptyState } from '@/components/empty-state'
+import { NoWords } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
 import { Input } from '@/components/ui/input'
@@ -62,20 +62,22 @@ function Contents() {
   const summary = useSummary()
   const hasStories = useHasStories()
   const loading = [sections, terms, useReadings(), summary, useAffixes(), useGuides()]
+  const isEmpty = sections.data?.length === 0
   return (
     <Steady until={loading}>
-      <WordTools />
+      {!isEmpty && <WordTools />}
       <QueryState query={sections}>
         {(data) =>
           data.length === 0 ? (
-            <EmptyState to="/import" action="匯入單字檔和音檔">
-              還沒有單字
-            </EmptyState>
+            <div className="mb-10">
+              <NoWords />
+            </div>
           ) : (
             <BookMap groups={groupSections(data)} hasStories={hasStories} />
           )
         }
       </QueryState>
+      {isEmpty && <WordTools />}
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-14">
         <ReadingLists />
         {sections.data && sections.data.length > 0 && (

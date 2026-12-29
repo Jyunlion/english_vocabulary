@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { TextSizeSelect } from '@/components/text-size-select'
 import { IconLine } from '@/components/icon-line'
 import { QueryState } from '@/components/query-state'
+import { stateButton } from '@/components/state-field'
 import { Steady } from '@/components/steady'
 import { RowLink } from '@/components/row-link'
 import { Button } from '@/components/ui/button'
@@ -19,6 +20,7 @@ import { studyDay } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
 import { finishedToday, hasFinishedBook, inRound, isDoneForToday, keptSummary, useSummary, type Summary } from '@/lib/summary'
 import { useReconnect } from '@/lib/use-reconnect'
+import { cn } from '@/lib/utils'
 import { Assignment } from './assignment'
 import { Attendance } from './attendance'
 import { BookProgress, FinishedBook } from './book-progress'
@@ -57,7 +59,7 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
           <IconLine Icon={CloudOff}>現在連不上網站，先顯示上次連線時的內容。</IconLine>
         </div>
       )}
-      {shown ? <Today summary={shown} onSignedOut={onSignedOut} /> : <QueryState query={summary}>{() => null}</QueryState>}
+      {shown ? <Today summary={shown} onSignedOut={onSignedOut} /> : <QueryState query={summary} fieldClass={cn(heroClass, 'py-8')}>{() => null}</QueryState>}
       {summary.isError && !(last && shown) && (
         <IconLine Icon={ShieldCheck} className="mt-4 text-muted-foreground">
           學過的紀錄都還在
@@ -89,7 +91,7 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
     return (
       <section className={heroClass}>
         <h1 className="text-3xl font-bold">還沒有單字</h1>
-        <Button asChild className="mt-7 h-14 w-full text-lg sm:w-56">
+        <Button asChild className={cn(stateButton, 'mt-6 mb-5')}>
           <Link to="/import">匯入單字檔和音檔</Link>
         </Button>
       </section>
