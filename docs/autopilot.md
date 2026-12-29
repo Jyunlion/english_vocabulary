@@ -26,14 +26,15 @@
 
 | # | 需求 | 狀態 |
 |---|------|------|
-| 695 | 把「視覺層次和 signifier 優先，少用說明文字」寫進畫面開發規則 | 進行中，第 151 批 |
-| 696 | 「今天」：步數、進度、學完日期改用大字與圖形，說明句拿掉 | 進行中，第 151 批 |
-| 697 | 單字卡與完成畫面 | 待辦 |
-| 698 | 學過的單字與學習紀錄 | 待辦 |
-| 699 | 全書、挑早就會的、短文 | 待辦 |
-| 700 | 練習與小考 | 待辦 |
-| 701 | 匯入與備份、設定 | 待辦 |
-| 702 | 請沒看過網站的人試用，確認少了說明還是看得懂 | 待辦 |
+| 695 | 把「視覺層次和 signifier 優先，少用說明文字」寫進畫面開發規則 | 完成，[PR 333](https://github.com/Jyunlion/english_vocabulary/pull/333) |
+| 696 | 「今天」：步數、進度、學完日期改用大字與圖形，說明句拿掉 | 完成，[PR 333](https://github.com/Jyunlion/english_vocabulary/pull/333) |
+| 697 | 單字卡與完成畫面 | 完成，[PR 334](https://github.com/Jyunlion/english_vocabulary/pull/334) |
+| 698 | 學過的單字與學習紀錄 | 完成，[PR 335](https://github.com/Jyunlion/english_vocabulary/pull/335) |
+| 699 | 全書、挑早就會的、短文 | 完成，[PR 337](https://github.com/Jyunlion/english_vocabulary/pull/337) |
+| 700 | 練習與小考 | 完成，[PR 338](https://github.com/Jyunlion/english_vocabulary/pull/338) |
+| 701 | 匯入與備份、設定 | 完成，[PR 338](https://github.com/Jyunlion/english_vocabulary/pull/338) |
+| 702 | 請沒看過網站的人試用，記錄每件事不看說明能不能完成 | 進行中，第 86 輪 |
+| 703 | 照新版 `wf-design` 重看主要流程和所有畫面，次要的資訊與操作改用 Hover Reveal（擁有者 12-29 09:12） | 進行中，[PR 339](https://github.com/Jyunlion/english_vocabulary/pull/339) |
 
 #1 到 #694 都已結案。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
@@ -109,13 +110,13 @@
 逐批紀錄見[整理前的版本](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/autopilot.md#循環紀錄)。
 
 ## 需要你處理
-- 到匯入頁重新匯入專案檔案區的「單字檔.zip」（MP3 不用），才看得到多出來的 292 個單字的搭配題、137 個單字的詞性題、39 篇短文的段落填空、244 句拆解說明、357 個字的意思，以及這一句的意思和書上畫的底線
+- 無
 
 ## 提案（未實作）
 - 無
 
 ## 執行摘要
-2026-12-29 的現況：PR 283 到 327 都已上線（[PR 331](https://github.com/Jyunlion/english_vocabulary/pull/331)），等擁有者重新匯入單字檔.zip（MP3 不用）。
+2026-12-29 的現況：PR 283 到 327 都已上線（[PR 331](https://github.com/Jyunlion/english_vocabulary/pull/331)），擁有者 01:19 已重新匯入單字檔.zip。
 
 這一次改了什麼：
 - **決定學什麼**：早就會的單字可以在「全書」一次挑出來，不再排進新單字，兩週後起每天最多問 10 個確認；用不到的可以「放到最後再學」，另有清單可以放回來。
