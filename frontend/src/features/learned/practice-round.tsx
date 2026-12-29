@@ -69,6 +69,7 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
   const { clue, total, pending, steps } = practice
   const current = pending.at(0)
   const isMissed = current !== undefined && practice.missed.includes(current.id)
+  const isUnderway = clue !== null || steps.length > 0
   const askedAgain = pending.filter(({ id }) => practice.missed.includes(id)).length
   const asked = current ? askedClue(current, practice, isMissed, startedOn) : null
   const isAskedAgain = current !== undefined && isUseClue(asked) && isSecondSentenceNext(asked, current.id, isMissed !== (clue === 'missed-use'))
@@ -178,10 +179,10 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
         leaveTo={leaveTo}
         label="練習進度"
         done={total - pending.length + (asksOnlyUse ? askedAgain / 2 : 0)}
-        total={total}
-        remaining={current ? questionsLeft(pending.length - askedAgain, askedAgain) : null}
+        total={isUnderway ? total : 0}
+        remaining={current && isUnderway ? questionsLeft(pending.length - askedAgain, askedAgain) : null}
         onUndo={clue && (picked || steps.length > 0) ? undo : null}
-        holdsUndoPlace={current !== undefined}
+        holdsUndoPlace={current !== undefined && clue !== null}
       >
         {current && asked && !onlyClue && (
           <Button variant="ghost" className="h-11 text-base hover:bg-foreground/10" onClick={changeClue}>

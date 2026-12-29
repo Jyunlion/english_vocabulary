@@ -11,7 +11,9 @@ const noReviews = { reviewed: 0, remembered: 0 }
 const learnedLately = { today: '2026-03-10', days: [{ date: '2026-03-09', words: [{ ...word, status: 'learning', known: false, dueInDays: 7 }] }], oftenForgotten: [], lookalikes: [], recall: noReviews, recallBefore: noReviews, firmCount: 0, upcoming: [] }
 
 async function pickClue(name: string | RegExp) {
-  await userEvent.click(await screen.findByRole('button', { name: /^其他 \d 種練法$/ }))
+  await screen.findByRole('heading', { name: '要怎麼練習？' })
+  const others = screen.queryByRole('button', { name: /^其他 \d 種練法$/ })
+  if (others) await userEvent.click(others)
   await userEvent.click(screen.getByRole('button', { name }))
 }
 
@@ -105,7 +107,7 @@ test('practicing forgotten words repeats the unsure ones and leaves the reviews 
   ]
   replies['POST /api/reviews'] = [{ status: 204 }]
   open('/practice/forgotten')
-  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^看英文，想意思/ }))
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' 1')
   await screen.findByRole('heading', { name: 'reusable' })
@@ -143,7 +145,7 @@ test('practicing from a sentence hides the word until the answer is shown', asyn
     { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [{ ...word, status: 'learning', known: false, dueInDays: 7 }] }], lookalikes: [], oftenForgotten: [] } },
   ]
   open('/practice/2026-03-09')
-  await userEvent.click(await screen.findByRole('button', { name: '看例句，想單字' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^看例句，想單字/ }))
   expect(await screen.findByText('這枝筆可以換筆芯。')).toBeInTheDocument()
   expect(screen.getByRole('img', { name: '空格，r 開頭，10 個字母' })).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('refillable')
@@ -160,7 +162,7 @@ test('the learned words of one prefix can be practised together', async () => {
   replies['GET /api/sections/1'] = [{ status: 200, body: { id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', words } }]
   open('/book/1')
   await userEvent.click(await screen.findByRole('link', { name: '練習學過的 2 個' }))
-  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^看英文，想意思/ }))
   expect(screen.getByText('還剩 2 個')).toBeInTheDocument()
   await userEvent.keyboard(' 2')
   cleanup()
@@ -178,7 +180,7 @@ test('the related terms of learned words can be practised from the word they com
   await userEvent.click(await screen.findByRole('link', { name: '練衍生字和同義字 1 個' }))
   expect(await screen.findByRole('heading', { name: '要怎麼練習？' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '看例句，想單字' })).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '看中文和相關的單字，想這個字' }))
+  await userEvent.click(screen.getByRole('button', { name: /^看中文和相關的單字，想這個字/ }))
   expect(screen.getByText('可補充的特性')).toBeInTheDocument()
   expect(screen.getByText('refillable')).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('refillability')
@@ -256,7 +258,7 @@ test('remembered related terms are saved and the others are asked again', async 
   }
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: /^練這 2 個/ }))
-  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^看英文，想意思/ }))
   const asked = screen.getByRole('heading', { level: 1 }).textContent
   const other = body.terms.find((term) => term !== asked)
   await userEvent.keyboard(' 1')
@@ -322,9 +324,9 @@ test('a sentence never read before is completed with one of four words', async (
   }))
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: forgotten } }]
   open('/practice/forgotten')
-  expect(await screen.findByRole('button', { name: '看英文，想意思' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: /^看英文，想意思/ })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /填進沒讀過的句子/ })).not.toBeInTheDocument()
-  await pickClue('填進沒讀過的句子')
+  await pickClue(/^填進沒讀過的句子/)
   expect(screen.getByRole('heading', { name: '空格裡是哪一個單字？' })).toBeInTheDocument()
   expect(screen.getByRole('img', { name: '空格' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '看句子的中文' }))
@@ -387,7 +389,7 @@ test('tapping twice neither answers the next question nor skips the explanation'
   }))
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: forgotten } }]
   open('/practice/forgotten')
-  await pickClue(/選意思$/)
+  await pickClue(/^選意思/)
   await userEvent.click(screen.getByRole('button', { name: '燈' }))
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
   await pastDoubleTap()
@@ -412,7 +414,7 @@ test('often forgotten words can be picked out of four meanings', async () => {
   }))
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: forgotten } }]
   open('/practice/forgotten')
-  await pickClue(/選意思$/)
+  await pickClue(/^選意思/)
   const asked = screen.getByRole('heading', { level: 1 }).textContent
   const answer = forgotten.find(({ headword }) => asked?.startsWith(headword))!
   await pastDoubleTap()
@@ -430,7 +432,7 @@ test('practice continues where it stopped', async () => {
     },
   ]
   open('/practice/2026-03-09')
-  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^看英文，想意思/ }))
   await userEvent.keyboard(' 2')
   expect(screen.getByText('還剩 1 個')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
@@ -451,7 +453,7 @@ test('listening practice hides the word until the answer is shown', async () => 
   ]
   replies['GET /api/audio/1'] = [{ status: 404 }]
   open('/practice/2026-03-09')
-  await pickClue('聽發音，想單字')
+  await pickClue(/^聽發音，想單字/)
   expect(screen.getByRole('button', { name: '再聽一次' })).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('refillable')
   await userEvent.keyboard(' ')
@@ -519,7 +521,7 @@ test('a word can be recalled from the meanings of its parts', async () => {
     { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], oftenForgotten: [] } },
   ]
   open('/practice/2026-03-09')
-  await userEvent.click(await screen.findByRole('button', { name: '看中文和構詞，想單字' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^看中文和構詞，想單字/ }))
   expect(screen.getByRole('list', { name: '構詞的意思' })).toHaveTextContent('again再')
   expect(document.body).not.toHaveTextContent('refillable')
   await userEvent.keyboard(' ')
@@ -533,7 +535,7 @@ test('a word can be recalled from a sentence that is not in the book', async () 
     { status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], oftenForgotten: [] } },
   ]
   open('/practice/2026-03-09')
-  await pickClue('看沒讀過的句子，想單字')
+  await pickClue(/^看沒讀過的句子，想單字/)
   expect(screen.getByText('我的瓶子可以再裝。')).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('refillable')
   await userEvent.keyboard(' ')
@@ -634,7 +636,7 @@ test('the questions of all learned words can be practised from one place', async
 test('words without a pattern come back when the kind of practice changes', async () => {
   await openPrepositionPractice()
   await userEvent.click(screen.getByRole('button', { name: '換練法' }))
-  await userEvent.click(screen.getByRole('button', { name: '看英文，想意思' }))
+  await userEvent.click(screen.getByRole('button', { name: /^看英文，想意思/ }))
   expect(screen.getByText('還剩 3 個')).toBeInTheDocument()
 })
 
@@ -642,7 +644,7 @@ test('the preposition practice is not offered without patterns', async () => {
   const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], oftenForgotten: [] } }]
   open('/practice/2026-03-09')
-  await screen.findByRole('button', { name: '看英文，想意思' })
+  await screen.findByRole('button', { name: /^看英文，想意思/ })
   expect(screen.queryByRole('button', { name: /選介系詞/ })).not.toBeInTheDocument()
 })
 
@@ -1057,7 +1059,7 @@ test('the practice page starts with what is recommended and goes on with a start
   expect(screen.getByRole('link', { name: '30 天記得 84%' })).toHaveAttribute('href', '/calendar')
   expect(screen.getByRole('link', { name: '小考 20 題' })).toHaveAttribute('href', '/exam')
   await userEvent.click(screen.getByRole('link', { name: '7 天內忘過的，練習這 2 個' }))
-  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^看英文，想意思/ }))
   await userEvent.keyboard(' ')
   await userEvent.keyboard('2')
   await userEvent.click(screen.getByRole('link', { name: '離開，進度已保留' }))
@@ -1126,16 +1128,42 @@ test('an explanation below the screen is announced beside the next button and on
   expect(screen.queryByRole('button', { name: /看說明$/ })).not.toBeInTheDocument()
 })
 
-test('the way to practise is asked under what will be practised and how many', async () => {
-  replies['GET /api/learned'] = [{ status: 200, body: { ...learnedLately, days: [{ date: '2026-03-09', words: [{ ...learnedLately.days[0].words[0], pattern: wordPattern }, { ...word, id: 8, headword: 'lamp', status: 'learning', known: false, dueInDays: 7 }] }] } }]
+const fullyKnown = {
+  ...learnedLately.days[0].words[0],
+  pattern: wordPattern,
+  audio: { start: 0, end: 1 },
+  newSentence: { text: 'The cup is refillable.', translation: '杯子可以補充。', focus: ['refillable'] },
+}
+
+test('the way to practise starts with one tap, under what will be practised and how many', async () => {
+  replies['GET /api/audio/1'] = [{ status: 404 }]
+  replies['GET /api/learned'] = [{ status: 200, body: { ...learnedLately, days: [{ date: '2026-03-09', words: [fullyKnown, { ...word, id: 8, headword: 'lamp', status: 'learning', known: false, dueInDays: 7 }] }] } }]
   open('/practice/recent')
   expect(await screen.findByRole('heading', { level: 1, name: '最近學的' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { level: 2, name: '要怎麼練習？' })).toBeInTheDocument()
-  expect(screen.getByText('2', { selector: 'span' }).parentElement).toHaveTextContent('2個')
-  const main = screen.getByRole('button', { name: '看英文，想意思' })
+  expect(screen.getByText('2 個')).toBeInTheDocument()
+  expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  expect(screen.queryByText(/還剩/)).not.toBeInTheDocument()
+  const main = screen.getByRole('button', { name: /開始$/ })
+  expect(main).toHaveTextContent('看英文，想意思')
+  expect(screen.queryByRole('button', { name: /^選介系詞/ })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: /^其他 \d 種練法$/ }))
-  expect(screen.getByRole('button', { name: '看英文，想意思' })).toBe(main)
-  expect(screen.getByRole('button', { name: '看例句，想單字' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /開始$/ })).toBe(main)
+  expect(screen.getByRole('button', { name: /^選介系詞/ })).toHaveTextContent('1 個')
+  await userEvent.click(main)
+  expect(screen.getByRole('progressbar', { name: '練習進度' })).toBeInTheDocument()
+  expect(screen.getByText('還剩 2 個')).toBeInTheDocument()
+})
+
+test('the way used last time comes first and starts from the keyboard', async () => {
+  localStorage.setItem('practice-clue', 'new-sentence')
+  replies['GET /api/audio/1'] = [{ status: 404 }]
+  replies['GET /api/learned'] = [{ status: 200, body: { ...learnedLately, days: [{ date: '2026-03-09', words: [fullyKnown] }] } }]
+  open('/practice/recent')
+  expect(await screen.findByRole('button', { name: /開始$/ })).toHaveTextContent('看沒讀過的句子，想單字')
+  await userEvent.keyboard(' ')
+  expect(await screen.findByRole('button', { name: /看答案/ })).toBeInTheDocument()
+  expect(document.body).toHaveTextContent('The cup is')
 })
 
 test('a second tap on the last answer does not start another round', async () => {

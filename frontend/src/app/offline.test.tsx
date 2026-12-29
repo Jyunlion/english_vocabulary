@@ -179,7 +179,7 @@ test('texts, their practice and the search work offline without being opened bef
   expect(await screen.findAllByText('可重新裝填的')).not.toHaveLength(0)
   cleanup()
   open('/readings/4/practice')
-  expect(await screen.findByRole('button', { name: '看英文，想意思' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: /^看英文，想意思/ })).toBeInTheDocument()
   cleanup()
   open('/readings/4/questions')
   expect(await screen.findByRole('heading', { name: 'What color is the pen?' })).toBeInTheDocument()
