@@ -31,13 +31,16 @@
 | 737 | 手機與上線 | 功能 | 導覽改成四個有圖示的入口（今天、全書、練習、紀錄），手機放在畫面下方拇指按得到的地方 | 完成 | [PR 377](https://github.com/Jyunlion/english_vocabulary/pull/377) |
 | 738 | 書的內容 | 功能 | 「全書」改成一眼看完的地圖：每一章一格，看得出學到哪裡；常用工具不再各佔一整列 | 完成 | [PR 377](https://github.com/Jyunlion/english_vocabulary/pull/377) |
 | 739 | 學習體驗 | 功能 | 單字卡用滿手機畫面：看答案前單字更大、放在視線中間，下半部不再空白 | 完成 | [PR 377](https://github.com/Jyunlion/english_vocabulary/pull/377) |
-| 740 | 學習體驗 | 功能 | 「今天」的個數排成等寬的欄，不會落單換行；下面的次要項目分出輕重，頁面變短 | 進行中 | [PR 378](https://github.com/Jyunlion/english_vocabulary/pull/378) |
-| 741 | 書的內容 | 功能 | 字首字根一覽表可以直接跳到某個字母，一個畫面看得到更多個 | 進行中 | [PR 378](https://github.com/Jyunlion/english_vocabulary/pull/378) |
-| 742 | 學習體驗 | 功能 | 「學過的單字」專心放練習，「學習紀錄」專心放成績，同一張卡不出現兩次 | 進行中 | [PR 378](https://github.com/Jyunlion/english_vocabulary/pull/378) |
-| 743 | 手機與上線 | 功能 | 電腦寬螢幕用到兩側空間，不只是放大的手機版面 | 進行中 | 分支 feat/wide-layout |
-| 745 | 書的內容 | 功能 | 章節頁和單字清單：按鈕收成一組，單字清單一個畫面看得到更多個 | 進行中 | [PR 378](https://github.com/Jyunlion/english_vocabulary/pull/378) |
-| 746 | 學習體驗 | 功能 | 練習的題目和小考用滿畫面，和每天的單字卡同一種樣子；選練法和開始的按鈕在拇指按得到的地方 | 進行中 | 分支 feat/fuller-practice |
-| 747 | 書的內容 | 功能 | 短文清單、閱讀頁、連續播放、搜尋的版面分出輕重；紀錄裡同一個字根合在一起 | 進行中 | 分支 feat/reading-layout |
+| 740 | 學習體驗 | 功能 | 「今天」的個數排成等寬的欄，不會落單換行；下面的次要項目分出輕重，頁面變短 | 完成 | [PR 378](https://github.com/Jyunlion/english_vocabulary/pull/378) |
+| 741 | 書的內容 | 功能 | 字首字根一覽表可以直接跳到某個字母，一個畫面看得到更多個 | 完成 | [PR 378](https://github.com/Jyunlion/english_vocabulary/pull/378) |
+| 742 | 學習體驗 | 功能 | 「學過的單字」專心放練習，「學習紀錄」專心放成績，同一張卡不出現兩次 | 完成 | [PR 378](https://github.com/Jyunlion/english_vocabulary/pull/378) |
+| 743 | 手機與上線 | 功能 | 電腦寬螢幕用到兩側空間，不只是放大的手機版面 | 進行中 | [PR 379](https://github.com/Jyunlion/english_vocabulary/pull/379) |
+| 745 | 書的內容 | 功能 | 章節頁和單字清單：按鈕收成一組，單字清單一個畫面看得到更多個 | 完成 | [PR 378](https://github.com/Jyunlion/english_vocabulary/pull/378) |
+| 746 | 學習體驗 | 功能 | 練習的題目和小考用滿畫面，和每天的單字卡同一種樣子；選練法和開始的按鈕在拇指按得到的地方 | 進行中 | [PR 379](https://github.com/Jyunlion/english_vocabulary/pull/379) |
+| 747 | 書的內容 | 功能 | 短文清單、閱讀頁、連續播放、搜尋的版面分出輕重；紀錄裡同一個字根合在一起 | 進行中 | [PR 379](https://github.com/Jyunlion/english_vocabulary/pull/379) |
+| 748 | 學習體驗 | 功能 | 閱讀測驗、段落填空、文意選填和練習的題目同一種版面 | 進行中 | 分支 feat/reading-quiz-layout |
+| 749 | 學習體驗 | 功能 | 做完今天的份、登入、斷網、出錯等其餘畫面跟上新版面 | 進行中 | 分支 feat/remaining-screens |
+| 750 | 維運與品質 | 品質 | 第 95 輪（第一次用、手機）與第 96 輪（午休用電腦）試用，並檢查第一到三批的程式 | 進行中 | |
 | 744 | 維運與品質 | 品質 | 第 94 輪試用：請沒看過新版面的人用 | 完成 | 紀錄在 [user-feedback.md](user-feedback.md) |
 
 #1 到 #736 都已結案。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
