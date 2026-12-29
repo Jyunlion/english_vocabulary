@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { ChevronDown, DatabaseBackup, LogOut, MonitorSmartphone } from 'lucide-react'
+import { ChevronDown, DatabaseBackup, LogOut, MonitorSmartphone, Settings } from 'lucide-react'
 import { AutoPlayToggle } from '@/components/auto-play-toggle'
 import { ReviewStyleSelect } from '@/components/review-style-select'
 import { RowLink } from '@/components/row-link'
@@ -23,9 +23,10 @@ export function Preferences({ onSignedOut }: { onSignedOut: () => void }) {
   const signOutOthers = useMutation({ mutationFn: () => api('/sessions/others', 'DELETE'), onSettled: () => setAskingOthers(false) })
   const error = signOut.error ?? signOutOthers.error
   return (
-    <details id={preferencesId} className="group border-y">
+    <details id={preferencesId} className="group border-b">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <h2 className="flex-1 text-lg group-open:font-bold">提醒、字的大小、備份與設定</h2>
+        <Settings aria-hidden className="size-5 shrink-0" />
+        <h2 className="flex-1 group-open:font-bold">提醒、字的大小、備份與設定</h2>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
       </summary>
       <div className="pt-2 pb-6">

@@ -110,9 +110,11 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
         {isUnfinished ? <UnfinishedImport /> : isOutdated && <ContentUpdate onDismiss={dismiss} />}
         <Attendance summary={summary} />
         {!isFinishDay && <BookProgress summary={summary} />}
-        {summary.learnedCount > 0 && <HomeScreenHint />}
-        {summary.backupOverdue && <BackupReminder />}
-        <Preferences onSignedOut={onSignedOut} />
+        <div className="border-t">
+          {summary.learnedCount > 0 && <HomeScreenHint />}
+          {summary.backupOverdue && <BackupReminder />}
+          <Preferences onSignedOut={onSignedOut} />
+        </div>
       </Steady>
     </div>
   )
@@ -120,7 +122,7 @@ function Today({ summary, onSignedOut }: { summary: Summary; onSignedOut: () => 
 
 function BackupReminder() {
   return (
-    <RowLink to="/import" Icon={Download} className="border-t">
+    <RowLink to="/import" Icon={Download}>
       自己留一份學習進度
     </RowLink>
   )
