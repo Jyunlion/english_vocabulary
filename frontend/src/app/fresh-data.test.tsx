@@ -41,7 +41,7 @@ test('a practice waits for the words as they are now, not the ones read earlier'
   await userEvent.click(start)
   expect(screen.getByText('載入中')).toBeInTheDocument()
   release()
-  expect(await screen.findByText(/^2$/)).toBeInTheDocument()
+  expect(await screen.findByText('2 個')).toBeInTheDocument()
 })
 
 test('a practice starts with the words read earlier when there is no connection', async () => {
@@ -50,7 +50,7 @@ test('a practice starts with the words read earlier when there is no connection'
   const start = await screen.findByRole('link', { name: /^常忘記的/ })
   goOffline()
   await userEvent.click(start)
-  expect(await screen.findByRole('button', { name: '看英文，想意思' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: /^看英文，想意思/ })).toBeInTheDocument()
 })
 
 test('a playlist waits for the words as they are now and keeps them while it is open', async () => {
