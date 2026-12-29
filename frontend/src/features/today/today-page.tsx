@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, ListChecks } from 'lucide-react'
+import { ChevronRight, CloudOff, ListChecks, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router'
 import { TextSizeSelect } from '@/components/text-size-select'
+import { IconLine } from '@/components/icon-line'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
 import { Button } from '@/components/ui/button'
@@ -46,9 +47,17 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const shown = last ? last.summary : summary.isError ? null : summary.data
   return (
     <>
-      {last && shown && isOffline && <p role="status" className="mb-5">現在連不上網站，先顯示上次連線時的內容。</p>}
+      {last && shown && isOffline && (
+        <div role="status" className="mb-5">
+          <IconLine Icon={CloudOff}>現在連不上網站，先顯示上次連線時的內容。</IconLine>
+        </div>
+      )}
       {shown ? <Today summary={shown} onSignedOut={onSignedOut} /> : <QueryState query={summary}>{() => null}</QueryState>}
-      {summary.isError && !(last && shown) && <p className="mt-4">學過的紀錄都還在，也可以先到「全書」看單字、讀短文。</p>}
+      {summary.isError && !(last && shown) && (
+        <IconLine Icon={ShieldCheck} className="mt-4 text-muted-foreground">
+          學過的紀錄都還在
+        </IconLine>
+      )}
     </>
   )
 }

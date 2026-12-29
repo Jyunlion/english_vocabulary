@@ -191,7 +191,7 @@ test.describe('without a service worker', () => {
     await page.route('**/api/**', (route) => route.abort())
     await page.clock.setSystemTime(Date.now() + oneDayMs)
     await page.reload()
-    await expect(page.getByText('現在連不上網站，還是可以學')).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText('離線也可以學')).toBeVisible({ timeout: 20_000 })
     await page.getByRole('link', { name: '開始' }).click()
     await recall(page, 2)
     await expect(page.getByRole('button', { name: '下一個' })).toBeVisible()

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bookmark, Check, Ellipsis, ExternalLink, Headphones, Pointer, Square, TriangleAlert, Undo2, Volume2 } from 'lucide-react'
+import { Bookmark, Check, CloudOff, Ellipsis, ExternalLink, Headphones, Pointer, Square, TriangleAlert, Undo2, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { Figures } from '@/components/figures'
@@ -297,7 +297,11 @@ function FinishReading({ reading, onLookup, secondsSpent, onFinished }: FinishRe
           )}
         </div>
         <ReadingTime reading={reading} />
-        {stuck && <p className="mt-2">現在連不上網站，紀錄先存在這台裝置，連上後會自動儲存。</p>}
+        {stuck && (
+          <IconLine Icon={CloudOff} className="mt-2">
+            現在連不上網站，紀錄先存在這台裝置，連上後會自動儲存。
+          </IconLine>
+        )}
         <ForgottenWords readingId={reading.id} title="再看一眼這兩週忘過的：" onLookup={onLookup} withMeanings className="mt-4" />
         {isEpisode(reading) && <NextStory after={reading} />}
         <div className="mt-6 flex flex-wrap gap-3">
