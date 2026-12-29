@@ -10,18 +10,20 @@ import { savedPlace } from './reading-place'
 import { detailsOf, finishedDay, latestFirst } from './reading-record'
 import { isEpisode, scoredExercisesIn, serialTitle, shownEpisodes, splitByKind } from './stories'
 import { useReadings, type ReadingTitle } from './api'
+import { useHasStories } from './use-has-stories'
 
 export function ReadingLists() {
+  const hasStories = useHasStories()
   const { data: readings = [] } = useReadings()
   const { data: summary = keptSummary() } = useSummary()
   const extra = readings.filter((reading) => reading.extra)
   const own = readings.filter((reading) => reading.own)
   const liked = readings.filter((reading) => reading.liked)
   const book = readings.filter((reading) => !reading.extra && !reading.own)
-  if (readings.length === 0 && (!summary || summary.wordCount === 0)) return null
+  if (!hasStories) return null
   return (
     <section className="mb-10">
-      <h2 className="mb-3 text-xl font-bold">短文</h2>
+      <h2 id="stories" tabIndex={-1} className="mb-3 scroll-mt-4 text-xl font-bold outline-none">短文</h2>
       <div className="border-t">
       <ReadingList title="喜歡的短文" readings={liked} isChosen />
       <ReadingList title="書裡的短文" readings={book} />
@@ -39,7 +41,7 @@ export function ReadingLists() {
       <ReadingList title="我的文章" readings={own} />
       <Link
         to="/articles/new"
-        className="flex min-h-14 items-center gap-3 border-b outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="flex min-h-12 items-center gap-3 border-b outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         <span className="flex-1">貼上自己找的英文文章</span>
         <Plus aria-hidden className="size-5 shrink-0" />
@@ -64,13 +66,15 @@ function ReadingList({ title, note, readings, total = readings.length, marksRead
       name={title}
       className="group border-b"
       summary={
-        <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-          <div className="min-w-[5em] flex-1 py-2">
+        <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center gap-x-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <div className="min-w-[5em] flex-1 py-1.5">
             <h3 className="group-open:font-bold">{title}</h3>
             {note && <p className="text-muted-foreground">{note}</p>}
           </div>
-          {isChosen ? <span className="text-muted-foreground">{total} 篇</span> : <ProgressFigure spoken={`讀過 ${finished.length} / ${total} 篇`} done={finished.length} total={total} />}
-          <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
+          <span className="ml-auto flex items-center gap-3 py-1">
+            {isChosen ? <span className="text-muted-foreground">{total} 篇</span> : <ProgressFigure spoken={`讀過 ${finished.length} / ${total} 篇`} done={finished.length} total={total} />}
+            <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
+          </span>
         </summary>
       }
     >
