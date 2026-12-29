@@ -3,15 +3,15 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { Link, useLocation, useNavigationType, useParams } from 'react-router'
 import { LoadingIcon } from '@/components/loading-icon'
-import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { widestRunEms } from '@/components/word/headword-width'
 import { fromToday, learnedWords, useSection, type StudiedWord } from '@/features/book/api'
 import { pageLink, pagePath, usePage } from '@/features/book/place'
-import { LeaveLink } from '@/features/study/leave-link'
+import { RoundFrame } from '@/features/study/round-frame'
 import { RoundHeader } from '@/features/study/round-header'
 import { isStored, preloadAudio } from '@/lib/audio-cache'
 import { allMeanings, type Word } from '@/lib/book'
+import { isCopyBeingRenewed } from '@/lib/copy-first'
 import { keep, kept, keptBefore } from '@/lib/kept-today'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { cn } from '@/lib/utils'
@@ -47,15 +47,10 @@ export function ListenPage() {
   const leaveTo = state?.from === fromToday.from ? '/' : '/learned'
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      {learned.isSuccess ? (
+      {learned.isSuccess && !isCopyBeingRenewed(learned) ? (
         <Playlist chosen={chosen} words={chosenWords(learned.data, chosen)} leaveTo={leaveTo} plays={isOpened && state?.plays === true} />
       ) : (
-        <div className="px-5 py-6">
-          <LeaveLink to={leaveTo} />
-          <div className="mt-6">
-            <QueryState query={learned}>{() => null}</QueryState>
-          </div>
-        </div>
+        <RoundFrame query={learned} leaveTo={leaveTo} />
       )}
     </main>
   )
@@ -77,12 +72,7 @@ function LearnedPlaylist({ query, chosen, leaveTo }: { query: UseQueryResult<{ w
       {query.isSuccess ? (
         <Playlist chosen={chosen} words={learnedWords(query.data)} leaveTo={leaveTo} />
       ) : (
-        <div className="px-5 py-6">
-          <LeaveLink to={leaveTo} />
-          <div className="mt-6">
-            <QueryState query={query}>{() => null}</QueryState>
-          </div>
-        </div>
+        <RoundFrame query={query} leaveTo={leaveTo} />
       )}
     </main>
   )

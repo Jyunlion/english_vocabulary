@@ -11,7 +11,6 @@ import { fromLearned, useAffixes, type StudiedWord } from '@/features/book/api'
 import { useSavedWords, useSaveWord, type SavedWord } from '@/features/book/saved-words'
 import { SharedStory } from '@/features/book/shared-story'
 import { WordItem } from '@/features/book/word-item'
-import { useOffersLoading } from '@/features/today/practice-offers'
 import { allMeanings, relationText } from '@/lib/book'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { useClipPlayer } from '@/lib/use-clip-player'
@@ -30,6 +29,7 @@ import { canMixUses, mixedSize, mixedUsesKey } from './mixed-uses'
 import { PracticeDays, PracticeTiles, type PracticeDay, type PracticeTile } from './practice-tiles'
 import { RecommendedPractice } from './recommended-practice'
 import { useSyncedUses } from './synced-uses'
+import { LearnedFrame } from './learned-frame'
 import { UpcomingReviews } from './recall-summary'
 import { rememberedShare } from './remembered-share'
 import { useSamples } from './use-samples'
@@ -42,12 +42,13 @@ export function LearnedPage() {
   const player = useClipPlayer()
   const learned = useLearned()
   const { data: summary = keptSummary() } = useSummary()
-  const offersLoading = useOffersLoading()
+  const hasLearned = summary?.learnedCount !== 0
+  const loading = [learned, useSavedWords(), useRelatedTerms(), useAffixes(), useBeyondWords()]
   const { again, others } = usePracticeTiles(learned.data ?? nothingLearned, player)
   const share = learned.data && learned.data.days.length > 0 ? rememberedShare(learned.data.recall) : null
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4">
+      <div className="mb-5 flex min-h-11 flex-wrap items-center justify-between gap-x-4">
         <h1 className="text-3xl font-bold lg:leading-12">練習</h1>
         {share !== null && (
           <Link to="/calendar" className="-mr-1 flex min-h-11 items-center gap-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
@@ -56,8 +57,8 @@ export function LearnedPage() {
           </Link>
         )}
       </div>
-      <Steady until={[learned, offersLoading]}>
-        <QueryState query={learned}>
+      <Steady until={loading} frame={hasLearned && <LearnedFrame />}>
+        <QueryState query={learned} frame={hasLearned && <LearnedFrame />}>
           {(data) => {
             const { today, days, upcoming } = data
             if (days.length === 0) {
@@ -77,7 +78,7 @@ export function LearnedPage() {
             return (
               <div className="lg:grid lg:grid-cols-5 lg:items-start lg:gap-x-10 xl:gap-x-14">
                 {summary && <div className={again.length > 0 ? 'lg:sticky lg:top-8 lg:col-span-2' : 'lg:col-span-full'}><RecommendedPractice summary={summary} titles={titles} fallback={{ name: latest.practice, lead: titles[latest.practice], action: `練習 ${latest.count} 個`, to: `/practice/${latest.practice}` }} /></div>}
-                <AllKinds isLoaded={!offersLoading.isPending}>
+                <AllKinds isLoaded={!loading.some(({ isPending }) => isPending)}>
                   <TileGroup title="再練一次" tiles={again} inRow={Math.min(5, Math.max(3, again.length))} className="lg:col-span-3" />
                   <TileGroup title="換個考法" tiles={others} inRow={5} className="lg:col-span-full" />
                 </AllKinds>
@@ -172,13 +173,13 @@ function wordItems(words: StudiedWord[], player: Player) {
 function usePracticeTiles(learned: Partial<Learned>, player: Player): { again: PracticeTile[]; others: PracticeTile[] } {
   const { data: saved = [] } = useSavedWords()
   const { remove } = useSaveWord()
-  const uses = useSyncedUses()
+  useSyncedUses()
   const { data: terms } = useRelatedTerms()
   const { data: affixes = [] } = useAffixes()
   const { data: beyond } = useBeyondWords()
   const { oftenForgotten = [], forgottenLately = [], lookalikes = [], nearSynonyms = [], patterns = [], collocations = [], wordForms = [], firmWords = [] } = learned
   const waitingSaved = saved.filter(({ isWaiting }) => isWaiting).length
-  const missedUses = uses.isLoading ? 0 : missedUseCount()
+  const missedUses = missedUseCount()
   const hasLearned = learned.days !== undefined
   const round = affixRound(affixes)
   const related = terms?.related ?? []

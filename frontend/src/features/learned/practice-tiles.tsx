@@ -53,7 +53,7 @@ function Tile({ tile, isOpen, onToggle }: { tile: PracticeTile; isOpen: boolean;
   const figure = left > 0 ? `剩 ${left}` : count
   return (
     <li className="contents">
-      <div className={cn(cell, 'flex min-h-19 flex-col px-2 pb-1.5 hover:z-10 hover:border-foreground', left > 0 && 'bg-field', isOpen && opened)}>
+      <div className={cn(cell, 'presses flex min-h-19 flex-col px-2 pb-1.5 hover:z-10 hover:border-foreground', left > 0 && 'bg-field', isOpen && opened)}>
         <div className="flex h-11 items-center justify-between gap-1">
           {typeof Sign === 'string' ? (
             <span aria-hidden lang="en" className="font-bold whitespace-nowrap">

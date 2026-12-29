@@ -6,7 +6,6 @@ import { AutoPlayToggle } from '@/components/auto-play-toggle'
 import { ExtraWordsButton } from '@/components/extra-words-button'
 import { IconLine } from '@/components/icon-line'
 import { ReviewStyleSelect } from '@/components/review-style-select'
-import { QueryState } from '@/components/query-state'
 import { RowLink } from '@/components/row-link'
 import { Button } from '@/components/ui/button'
 import { preloadAudio } from '@/lib/audio-cache'
@@ -29,7 +28,7 @@ import { Card, type Choice } from './card'
 import { FinishedHero } from './finished-hero'
 import { FinishedSections } from './finished-sections'
 import { forgetOpenCard, keepSession, keepSteps, keptSession, keptSteps, loadSession, wasCardOpen } from './kept-session'
-import { LeaveLink } from './leave-link'
+import { RoundFrame } from './round-frame'
 import { RoundHeader } from './round-header'
 import {
   addStep,
@@ -92,13 +91,8 @@ export function StudyPage() {
   })
   if (!queue.isSuccess) {
     return (
-      <main className="mx-auto max-w-2xl px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-6">
-        <div className="-mx-2">
-          <LeaveLink />
-        </div>
-        <div className="mt-3">
-          <QueryState query={queue} fieldClass="-mx-5 min-h-[58dvh] sm:mx-0">{() => null}</QueryState>
-        </div>
+      <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+        <RoundFrame query={queue} />
       </main>
     )
   }
@@ -197,7 +191,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col [&>div>.col-span-full]:bg-field">
       <RoundHeader
         label="這一輪的進度"
         done={progress(session)}
@@ -207,18 +201,18 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
         onUndo={lastStep ? () => undo(lastStep) : null}
       />
       {outbox.stuck && (
-        <div role="status" className="px-5 pb-3 sm:px-8">
+        <div role="status" className="bg-field px-5 pb-3 sm:px-8">
           <IconLine Icon={CloudOff}>{outbox.isStorageFull ? waitingText(outbox) : `現在連不上網站，${outbox.waiting} 筆紀錄先存在這台裝置`}</IconLine>
         </div>
       )}
       {(lastStep?.isPostponed || lastStep?.replacedBy !== undefined) && (
-        <p role="status" className="px-5 pb-3 text-muted-foreground sm:px-8">
+        <p role="status" className="bg-field px-5 pb-3 text-muted-foreground sm:px-8">
           <span lang="en">{lastStep.item.word.headword}</span> {lastStep.isPostponed ? '放到最後再學' : '記成早就會了'}
           {lastStep.replacedBy !== undefined && '，補一個新單字'}
         </p>
       )}
       {lastStep?.rating === 'forgot' && (
-        <p role="status" className="px-5 pb-3 text-muted-foreground sm:px-8">
+        <p role="status" className="bg-field px-5 pb-3 text-muted-foreground sm:px-8">
           {current?.word.id === lastStep.item.word.id ? (
             '沒關係，這個單字再問一次。'
           ) : (

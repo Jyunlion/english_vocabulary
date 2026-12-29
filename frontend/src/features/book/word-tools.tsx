@@ -2,14 +2,16 @@ import { Bookmark, CheckSquare, ChevronRight, Clock, Table2, type LucideIcon } f
 import { Link } from 'react-router'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { useAffixes, usePostponedWords } from './api'
+import { ToolsFrame } from './book-frame'
 import { useKeptSentences } from './kept-sentences'
 
 export function WordTools() {
   const { data: summary = keptSummary() } = useSummary()
-  const { data: affixes = [] } = useAffixes()
+  const { data: affixes = [], isLoading } = useAffixes()
   const { data: kept = [] } = useKeptSentences()
   const { data: postponed = [] } = usePostponedWords()
   const canPick = (summary?.notIntroduced ?? 0) > 0
+  if (isLoading && canPick) return <ToolsFrame />
   if (!canPick && affixes.length + postponed.length + kept.length === 0) return null
   return (
     <div className="mb-6 grid grid-cols-2 pr-px pb-px sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
@@ -23,14 +25,14 @@ export function WordTools() {
           挑出早就會的單字
         </ToolLink>
       )}
-      {postponed.length > 0 && (
-        <ToolLink to="/book/postponed" Icon={Clock} figure={`${postponed.length} 個`}>
-          放到最後的單字
-        </ToolLink>
-      )}
       {kept.length > 0 && (
         <ToolLink to="/sentences" Icon={Bookmark} figure={`${kept.length} 句`}>
           留下來的句子
+        </ToolLink>
+      )}
+      {postponed.length > 0 && (
+        <ToolLink to="/book/postponed" Icon={Clock} figure={`${postponed.length} 個`}>
+          放到最後的單字
         </ToolLink>
       )}
     </div>

@@ -3,6 +3,7 @@ import { Undo2 } from 'lucide-react'
 import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { useRoundShortcuts } from '@/lib/shortcuts'
+import { fieldAtTop } from '@/lib/screen-top'
 import { LeaveLink } from './leave-link'
 
 type RoundHeaderProps = {
@@ -16,10 +17,12 @@ type RoundHeaderProps = {
   children?: ReactNode
 }
 
+export const roundHeader = 'flex flex-wrap items-center gap-x-2 bg-field px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:gap-x-4 sm:px-5'
+
 export function RoundHeader({ leaveTo = '/', label, done, total, remaining, undoLabel = '復原', onUndo, children }: RoundHeaderProps) {
   useRoundShortcuts(leaveTo, onUndo)
   return (
-    <header className="flex flex-wrap items-center gap-x-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:gap-x-4 sm:px-5">
+    <header ref={fieldAtTop} className={roundHeader}>
       <LeaveLink to={leaveTo} />
       <div className="flex flex-[1_1_0.5rem]">
         {total > 0 && <progress className="book-progress" aria-label={label} max={total} value={done} />}
@@ -35,7 +38,7 @@ export function RoundHeader({ leaveTo = '/', label, done, total, remaining, undo
           <KeyHint>Z</KeyHint>
         </Button>
       )}
-      {children && <div className="-mx-3 -mb-3 flex basis-[calc(100%+1.5rem)] justify-end bg-field px-2 sm:m-0 sm:basis-auto sm:bg-transparent sm:px-0">{children}</div>}
+      {children && <div className="-mx-3 -mb-3 flex basis-[calc(100%+1.5rem)] justify-end px-2 sm:m-0 sm:basis-auto sm:px-0">{children}</div>}
     </header>
   )
 }

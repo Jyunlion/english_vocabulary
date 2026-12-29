@@ -1,7 +1,7 @@
-import { useEffect } from 'react'
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import { savedCopy, withCopy, withFallback } from '@/lib/copies'
+import { withCopy, withFallback } from '@/lib/copies'
+import { copyFirst } from '@/lib/copy-first'
 import { isWaiting, savedFirst, saveLater, waitingBody, waitingMethod } from '@/lib/outbox'
 import { offlineReading, offlineReadingWords, offlineSearch, offlineSection } from './offline-copy'
 import type { AffixDetail, Related, Section, Word } from '@/lib/book'
@@ -40,10 +40,14 @@ export function searchQuery(text: string) {
   })
 }
 
+const wordsIn = ({ words }: { words: SearchResult[] }) => words
+
+export const postponedFirst = copyFirst(['sections', 'postponed'], '/postponed-words', wordsIn)
+
 export function usePostponedWords() {
   return useQuery({
     queryKey: ['sections', 'postponed'],
-    queryFn: async () => (await withCopy<{ words: SearchResult[] }>('/postponed-words', { load: () => savedFirst(() => api<{ words: SearchResult[] }>('/postponed-words')) })).words,
+    queryFn: async () => wordsIn(await withCopy<{ words: SearchResult[] }>('/postponed-words', { load: () => savedFirst(() => api<{ words: SearchResult[] }>('/postponed-words')) })),
     networkMode: 'always',
   })
 }
@@ -52,10 +56,14 @@ export function lookupText(focus: string) {
   return focus.toLowerCase()
 }
 
+const sectionsIn = ({ sections }: { sections: SectionProgress[] }) => sections
+
+export const sectionsFirst = copyFirst(['sections'], '/sections', sectionsIn)
+
 export function useSections() {
   return useQuery({
     queryKey: ['sections'],
-    queryFn: async () => (await withCopy<{ sections: SectionProgress[] }>('/sections')).sections,
+    queryFn: async () => sectionsIn(await withCopy<{ sections: SectionProgress[] }>('/sections')),
     networkMode: 'always',
   })
 }
@@ -64,13 +72,16 @@ export function rememberedAffixPath(affix: string) {
   return `/affixes/${encodeURIComponent(affix)}/remembered`
 }
 
+function affixesIn({ affixes }: { affixes: ListedAffix[] }) {
+  return affixes.map((affix) => (isWaiting(rememberedAffixPath(affix.affix)) ? { ...affix, isWaiting: false } : affix))
+}
+
+export const affixesFirst = copyFirst(['affixes'], '/affixes', affixesIn)
+
 export function useAffixes() {
   return useQuery({
     queryKey: ['affixes'],
-    queryFn: async () => {
-      const { affixes } = await withCopy<{ affixes: ListedAffix[] }>('/affixes', { load: () => savedFirst(() => api<{ affixes: ListedAffix[] }>('/affixes')) })
-      return affixes.map((affix) => (isWaiting(rememberedAffixPath(affix.affix)) ? { ...affix, isWaiting: false } : affix))
-    },
+    queryFn: async () => affixesIn(await withCopy<{ affixes: ListedAffix[] }>('/affixes', { load: () => savedFirst(() => api<{ affixes: ListedAffix[] }>('/affixes')) })),
     networkMode: 'always',
   })
 }
@@ -90,26 +101,17 @@ export type ReadingOrigin = { from?: string; focus?: string; resumes?: boolean }
 export const fromListening = { from: 'listening' }
 export const fromReading = { from: 'reading' }
 
+const readingsIn = ({ readings }: { readings: ReadingTitle[] }) => readings.map(withWaitingChanges)
+
+export const readingsFirst = copyFirst(['readings'], '/readings', readingsIn)
+
 export function useReadings(isWanted = true) {
-  useKeptReadings(isWanted)
   return useQuery({
     enabled: isWanted,
     queryKey: ['readings'],
-    queryFn: async () => (await withCopy<{ readings: ReadingTitle[] }>('/readings')).readings.map(withWaitingChanges),
+    queryFn: async () => readingsIn(await withCopy<{ readings: ReadingTitle[] }>('/readings')),
     networkMode: 'always',
   })
-}
-
-function useKeptReadings(isWanted: boolean) {
-  const queryClient = useQueryClient()
-  useEffect(() => {
-    const isLoaded = () => queryClient.getQueryData(['readings']) !== undefined
-    if (!isWanted || isLoaded()) return
-    void savedCopy<{ readings: ReadingTitle[] }>('/readings').then(
-      (copy) => copy && !isLoaded() && queryClient.setQueryData(['readings'], copy.readings.map(withWaitingChanges), { updatedAt: 0 }),
-      () => undefined,
-    )
-  }, [queryClient, isWanted])
 }
 
 export function useReading(id: string) {

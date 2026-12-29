@@ -2,9 +2,13 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { minutesFor } from '@/lib/pace'
+import { rememberField } from '@/lib/growing-field'
 import { useEnterToOpen } from '@/lib/shortcuts'
+import { fieldAtTop } from '@/lib/screen-top'
 import { cn } from '@/lib/utils'
 import { heroClass } from './hero-class'
+
+export type RoundNow = { reviews: number; newWords: number; toRecall: number; steps: number; done: number }
 
 type RoundHeroProps = { reviews: number; newWords: number; toRecall?: number; steps: number; done?: number; opening?: string | null; children?: ReactNode }
 
@@ -16,7 +20,7 @@ export function RoundHero({ reviews, newWords, toRecall = 0, steps, done = 0, op
     { count: toRecall, name: '再想一次' },
   ].filter(({ count }) => count > 0)
   return (
-    <section className={cn(heroClass, 'lg:grid lg:grid-cols-2 lg:items-center lg:gap-x-14')}>
+    <section ref={fieldAtTop} className={cn(heroClass, 'lg:grid lg:grid-cols-2 lg:items-center lg:gap-x-14')}>
       <div>
         {opening && <p className="mb-4 text-lg font-bold">{opening}</p>}
         <h1>
@@ -59,7 +63,7 @@ function StartButton({ label, minutes }: { label: string; minutes: number }) {
   useEnterToOpen('/study')
   return (
     <Button asChild className="mt-5 h-16 w-full lg:mt-0 lg:h-18 justify-between px-6 text-xl">
-      <Link to="/study" aria-keyshortcuts="Enter">
+      <Link to="/study" onClick={({ currentTarget }) => rememberField(currentTarget.closest('section'))} aria-keyshortcuts="Enter">
         {label}
         <span aria-hidden className="text-base font-normal tabular-nums">
           約 {minutes} 分鐘

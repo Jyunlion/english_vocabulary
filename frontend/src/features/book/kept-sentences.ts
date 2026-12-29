@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { withCopy } from '@/lib/copies'
+import { copyFirst } from '@/lib/copy-first'
 import { saveLater, savedFirst, waitingUnder } from '@/lib/outbox'
 import { createUUID } from '@/lib/uuid'
 
@@ -11,10 +12,14 @@ const queryKey = ['kept-sentences']
 const path = '/kept-sentences'
 export const longestKept = 1000
 
+const sentencesIn = ({ sentences }: { sentences: KeptSentence[] }) => withWaitingSentences(sentences)
+
+export const keptSentencesFirst = copyFirst(queryKey, path, sentencesIn)
+
 export function useKeptSentences() {
   return useQuery({
     queryKey,
-    queryFn: async () => withWaitingSentences((await withCopy<{ sentences: KeptSentence[] }>(path, { load: () => savedFirst(() => api<{ sentences: KeptSentence[] }>(path)) })).sentences),
+    queryFn: async () => sentencesIn(await withCopy<{ sentences: KeptSentence[] }>(path, { load: () => savedFirst(() => api<{ sentences: KeptSentence[] }>(path)) })),
     networkMode: 'always',
   })
 }

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { QueryCache, QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router'
+import { useMainCopies } from './main-copies'
 import { MainNav } from './main-nav'
 import { QueryState } from '@/components/query-state'
 import { LoginPage } from '@/features/auth/login-page'
@@ -36,6 +37,7 @@ import { useVisitedPages } from '@/lib/use-way-back'
 import { LookupLayer } from './lookup-layer'
 
 const signedOutKey = 'signed-out'
+const keptInMemoryMs = 24 * 60 * 60_000
 
 export function App() {
   const [queryClient] = useState(
@@ -46,7 +48,7 @@ export function App() {
             if (!(error instanceof ApiError)) recordProblem('資料讀不出來', error)
           },
         }),
-        defaultOptions: { queries: { retry: (count, error) => !(error instanceof ApiError && error.status > 0) && count < 2 }, mutations: { networkMode: 'always' } },
+        defaultOptions: { queries: { gcTime: keptInMemoryMs, retry: (count, error) => !(error instanceof ApiError && error.status > 0) && count < 2 }, mutations: { networkMode: 'always' } },
       }),
   )
   return (
@@ -89,7 +91,7 @@ function Gate() {
     return (
       <main className="mx-auto max-w-2xl px-5 pb-10">
         <h1 className="sr-only">字彙</h1>
-        <QueryState query={session} fieldClass="-mx-5 pt-[max(2.5rem,env(safe-area-inset-top))] sm:mx-0 sm:mt-6">{() => null}</QueryState>
+        <QueryState query={session} fieldClass="-mx-5 min-h-80 pt-[max(2.5rem,env(safe-area-inset-top))] sm:mx-0 sm:mt-6">{() => null}</QueryState>
       </main>
     )
   }
@@ -152,6 +154,7 @@ function useNewPageAtTop() {
 }
 
 function Shell() {
+  useMainCopies()
   useNewPageAtTop()
   return (
     <div className="mx-auto max-w-2xl px-5 pt-[env(safe-area-inset-top)] pb-[calc(var(--bottom-nav)+4rem)] [--bottom-nav:calc(4rem+env(safe-area-inset-bottom))] sm:[--bottom-nav:0rem] lg:grid lg:max-w-[84rem] lg:grid-cols-[6.5rem_minmax(0,1fr)] lg:items-start lg:gap-x-10 lg:px-8 xl:gap-x-14">

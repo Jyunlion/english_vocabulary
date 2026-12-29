@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Reading, StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
 import { withCopy } from '@/lib/copies'
+import { copyFirst } from '@/lib/copy-first'
 import { saveLater, savedFirst, waitingUnder } from '@/lib/outbox'
 import { withoutLoneQuotes } from '@/lib/sense-here'
 
@@ -16,13 +17,16 @@ export function savedWordPath(term: string) {
   return `${path}/${encodeURIComponent(term)}`
 }
 
+function savedWordsIn({ words }: { words: SavedWord[] }) {
+  return withWaitingChanges(words).map((word) => ({ ...word, sentence: withoutLoneQuotes(word.sentence) }))
+}
+
+export const savedWordsFirst = copyFirst(queryKey, path, savedWordsIn)
+
 export function useSavedWords() {
   return useQuery({
     queryKey,
-    queryFn: async () => {
-      const { words } = await withCopy<{ words: SavedWord[] }>(path, { load: () => savedFirst(() => api<{ words: SavedWord[] }>(path)) })
-      return withWaitingChanges(words).map((word) => ({ ...word, sentence: withoutLoneQuotes(word.sentence) }))
-    },
+    queryFn: async () => savedWordsIn(await withCopy<{ words: SavedWord[] }>(path, { load: () => savedFirst(() => api<{ words: SavedWord[] }>(path)) })),
     networkMode: 'always',
   })
 }

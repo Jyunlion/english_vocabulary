@@ -5,23 +5,25 @@ import { DoneTitle } from '@/components/done-title'
 import { DropExtraWordsButton, ExtraWordsButton } from '@/components/extra-words-button'
 import { Button } from '@/components/ui/button'
 import { describeDayStart } from '@/lib/kept-today'
+import { rememberField } from '@/lib/growing-field'
 import { describePages } from '@/lib/pages'
 import { canLearnMore, describeBacklog, describeCatchingUp, describeLaterReviews, describeReturn, describeTomorrow, inRound, stepsInRound, type Summary } from '@/lib/summary'
 import { useReadings } from '@/features/book/api'
 import { AwaitedEpisode } from '@/features/book/awaited-episode'
 import { pageLink } from '@/features/book/place'
+import { fieldAtTop } from '@/lib/screen-top'
 import { cn } from '@/lib/utils'
 import { heroClass } from './hero-class'
 import { PracticeOffer } from './practice-offer'
-import { RoundHero } from './round-hero'
+import { RoundHero, type RoundNow } from './round-hero'
 
-export function Assignment({ summary }: { summary: Summary }) {
+export function Assignment({ summary, round }: { summary: Summary; round?: RoundNow }) {
   const navigate = useNavigate()
   const total = inRound(summary)
   const started = summary.introducedToday + summary.reviewedToday > 0
   const recalledToday = summary.reviewedToday - summary.knownToday
   const dayStart = describeDayStart(summary.days.at(-2)?.active === true)
-  if (total === 0) {
+  if (!round && total === 0) {
     return (
       <FinishedRound title={started ? '今天的份做完了' : '今天沒有要學的'} pages={summary.pagesToday} aside={<PracticeOffer summary={summary} />}>
         <p>
@@ -38,7 +40,7 @@ export function Assignment({ summary }: { summary: Summary }) {
       </FinishedRound>
     )
   }
-  if (summary.roundFinished) {
+  if (!round && summary.roundFinished) {
     return (
       <FinishedRound title="今天的份做完了" pages={summary.pagesToday} aside={<PracticeOffer summary={summary} />}>
         <p>{describeBacklog(summary)}</p>
@@ -51,7 +53,7 @@ export function Assignment({ summary }: { summary: Summary }) {
       </FinishedRound>
     )
   }
-  if (summary.extraRound) {
+  if (!round && summary.extraRound) {
     const hasSeen = summary.toRecall + summary.reviewsInRound > 0
     return (
       <FinishedRound title="今天的份做完了">
@@ -72,6 +74,7 @@ export function Assignment({ summary }: { summary: Summary }) {
       toRecall={summary.toRecall}
       steps={stepsInRound(summary)}
       done={summary.introducedToday + recalledToday}
+      {...round}
     >
       {dayStart && <p>{dayStart}</p>}
       {summary.newInRound > 0 && <PagesInBook pages={summary.newPages} />}
@@ -97,7 +100,7 @@ export function EpisodeAhead({ summary: { learnedThroughPage, newPerDay, extraWo
 
 export function FinishedRound({ title, pages, aside, children }: { title: string; pages?: number[]; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section className={cn(heroClass, 'lg:grid lg:grid-cols-2 lg:gap-x-14')}>
+    <section ref={fieldAtTop} className={cn(heroClass, 'lg:grid lg:grid-cols-2 lg:gap-x-14')}>
       <div>
         <DoneTitle>{title}</DoneTitle>
         <div className="mt-3 space-y-2 text-lg text-pretty">
@@ -126,7 +129,7 @@ export function PagesInBook({ pages = [] }: { pages?: number[] }) {
 export function ToStudy({ children }: { children: ReactNode }) {
   return (
     <Button asChild variant="outline" className="h-14 w-full text-lg sm:w-56">
-      <Link to="/study">{children}</Link>
+      <Link to="/study" onClick={({ currentTarget }) => rememberField(currentTarget.closest('section'))}>{children}</Link>
     </Button>
   )
 }

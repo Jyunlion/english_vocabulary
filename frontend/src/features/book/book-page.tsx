@@ -6,13 +6,15 @@ import { Steady } from '@/components/steady'
 import { Input } from '@/components/ui/input'
 import { useRelatedTerms } from '@/features/learned/api'
 import { useSlashToSearch } from '@/lib/shortcuts'
-import { useSummary } from '@/lib/summary'
+import { keptSummary, useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
-import { useAffixes, useGuides, useReadings, useSections } from './api'
+import { useAffixes, useReadings, useSections } from './api'
+import { BookFrame, MapFrame } from './book-frame'
 import { BookMap } from './book-map'
 import { BookSize } from './book-size'
 import { groupSections } from './groups'
 import { Guides } from './guides'
+import { useKeptSentences } from './kept-sentences'
 import { ReadingLists } from './reading-list'
 import { SearchResults } from './search-results'
 import { useHasStories } from './use-has-stories'
@@ -66,12 +68,13 @@ function Contents() {
   const terms = useRelatedTerms()
   const summary = useSummary()
   const hasStories = useHasStories()
-  const loading = [sections, terms, useReadings(), summary, useAffixes(), useGuides()]
+  const loading = [sections, terms, useReadings(), summary, useAffixes(), useKeptSentences()]
   const isEmpty = sections.data?.length === 0
+  const hasContent = keptSummary()?.wordCount !== 0
   return (
-    <Steady until={loading}>
+    <Steady until={loading} frame={hasContent && <BookFrame />}>
       {!isEmpty && <WordTools />}
-      <QueryState query={sections}>
+      <QueryState query={sections} frame={hasContent && <MapFrame />}>
         {(data) =>
           data.length === 0 ? (
             <div className="mb-10">

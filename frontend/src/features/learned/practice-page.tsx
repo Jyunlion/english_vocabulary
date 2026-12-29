@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useLocation, useParams } from 'react-router'
-import { QueryState } from '@/components/query-state'
 import { fromLearned, learnedWords, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
 import { describePlace, pageLink, pagePath, usePage } from '@/features/book/place'
 import { savedIn, useSavedWords, waitingWords } from '@/features/book/saved-words'
-import { LeaveLink } from '@/features/study/leave-link'
+import { RoundFrame } from '@/features/study/round-frame'
+import { isCopyBeingRenewed } from '@/lib/copy-first'
 import { affixQuestions, affixRound } from './affix-practice'
 import { useBeyondWords } from './beyond-words'
 import { allLearned, chosenWords, firmKey, useLearned, useRelatedTerms } from './api'
@@ -26,15 +26,10 @@ type RoundPageProps<T> = { query: UseQueryResult<T, Error>; isReady?: boolean; l
 function RoundPage<T>({ query, isReady = true, leaveTo, children }: RoundPageProps<T>) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      {query.isSuccess && isReady ? (
+      {query.isSuccess && isReady && !isCopyBeingRenewed(query) ? (
         children(query.data)
       ) : (
-        <div className="px-5 py-6">
-          <LeaveLink to={leaveTo} />
-          <div className="mt-6">
-            <QueryState query={query}>{() => null}</QueryState>
-          </div>
-        </div>
+        <RoundFrame query={query} leaveTo={leaveTo} />
       )}
     </main>
   )

@@ -17,6 +17,7 @@ import { missedUseCount } from '@/features/learned/missed-uses'
 import { useSyncedUses } from '@/features/learned/synced-uses'
 import { standingsByUse, usePaths } from '@/features/learned/use-results'
 import { isAutoPlayOn } from '@/lib/auto-play'
+import { isCopyBeingRenewed } from '@/lib/copy-first'
 import { keep, kept } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
 import type { Summary } from '@/lib/summary'
@@ -39,14 +40,14 @@ const daysBetweenFirm = 3
 const fewestFirm = 5
 const sameWhenRepeated = [playlistPath, 'forgotten', 'word-forms', 'patterns', 'collocations', 'near-synonyms', listeningKey, mixedUsesKey, 'beyond', firmKey]
 
-const offerSources = ['saved-words', 'related-terms', 'beyond-words', 'affixes', 'learned', 'exam-results', 'use-answers', 'readings']
+const renewedSources = ['saved-words', 'related-terms', 'beyond-words', 'affixes', 'learned', 'exam-results', 'use-answers']
 
 export function useOffersLoading(): Loading {
-  const loadingCount = useIsFetching({ predicate: ({ queryKey, state }) => state.status === 'pending' && offerSources.includes(String(queryKey[0])) })
+  const loadingCount = useIsFetching({ predicate: ({ queryKey, state }) => (renewedSources.includes(String(queryKey[0])) ? state.dataUpdatedAt === 0 : queryKey[0] === 'readings' && state.status === 'pending') })
   return { isPending: loadingCount > 0, fetchStatus: loadingCount > 0 ? 'fetching' : 'idle' }
 }
 
-export function usePracticeOffers({ forgottenCount, learnedCount, learnedThroughPage, date, targetDate }: Summary): Offer[] | null {
+export function usePracticeOffers({ forgottenCount, learnedCount, learnedThroughPage, date, targetDate }: Summary, { showsCopies = false } = {}): Offer[] | null {
   const { waiting } = useOutbox()
   const canTakeExam = learnedCount >= examSize
   const saved = useSavedWords()
@@ -57,7 +58,9 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
   const results = useExamResults(canTakeExam)
   const syncedUses = useSyncedUses()
   const readings = useReadings()
-  if ([saved, related, beyond, affixes, learned, results, syncedUses, readings].some(({ isLoading }) => isLoading)) return null
+  const sources = [saved, related, beyond, affixes, learned, results]
+  if ([readings, ...sources].some(({ isLoading }) => isLoading)) return null
+  if (!showsCopies && (syncedUses.isLoading || sources.some(isCopyBeingRenewed))) return null
 
   const savedCount = waitingWords(saved.data ?? []).length
   const affixCount = affixRound(affixes.data ?? []).length

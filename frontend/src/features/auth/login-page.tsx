@@ -7,6 +7,7 @@ import { fittingHeadword } from '@/components/word/headword-size'
 import { WordParts } from '@/components/word/word-parts'
 import { api } from '@/lib/api'
 import type { WordPart } from '@/lib/book'
+import { fieldAtTop } from '@/lib/screen-top'
 import { cn } from '@/lib/utils'
 
 const opening = 'unforgettable'
@@ -29,7 +30,7 @@ export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
   }
 
   return (
-    <main className="min-h-dvh bg-field">
+    <main ref={fieldAtTop} className="min-h-dvh bg-field">
       <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-6 sm:justify-center sm:px-8 lg:max-w-5xl">
         <h1 className="text-2xl font-bold">字彙</h1>
         <OpeningWord />

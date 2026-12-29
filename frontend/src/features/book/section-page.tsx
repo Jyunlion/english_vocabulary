@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Headphones } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -12,7 +13,7 @@ import { affixColor } from '@/lib/book'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { cn } from '@/lib/utils'
 import { AffixSample } from '@/components/word/affix-sample'
-import { learnedWords, useAffixes, useReadings, useSection, type SectionDetail } from './api'
+import { learnedWords, useAffixes, useReadings, useSection, useSections, type ListedAffix, type SectionDetail } from './api'
 import { groupLink } from './groups'
 import { OtherSections } from './other-sections'
 import { SharedStory } from './shared-story'
@@ -20,37 +21,33 @@ import { WordItem } from './word-item'
 
 const secondary = 'h-auto min-h-12 flex-auto px-3 py-2 text-base whitespace-normal'
 
+const columns = 'lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-x-10 xl:grid-cols-[22rem_minmax(0,1fr)] xl:gap-x-14'
+
 export function SectionPage() {
   const { sectionId } = useParams()
   const section = useSection(sectionId ?? '')
+  const affixes = useAffixes()
+  const listed = useSections().data?.find(({ id }) => String(id) === sectionId)
+  const about = section.data ?? listed
+  const frame = about && <SectionFrame section={about} listed={affixes.data?.find(({ affix }) => affix === about.affix)} />
   return (
     <>
-      <BackLink to={section.data ? groupLink(section.data) : '/book'} label="全書" />
-      <QueryState query={section}>{(data) => <Section section={data} />}</QueryState>
+      <BackLink to={about ? groupLink(about) : '/book'} label="全書" />
+      <QueryState query={section} frame={frame}>{(data) => <Section section={data} frame={frame} />}</QueryState>
     </>
   )
 }
 
-function Section({ section }: { section: SectionDetail }) {
+function Section({ section, frame }: { section: SectionDetail; frame?: ReactNode }) {
   const player = useClipPlayer()
   const affixes = useAffixes()
   const loading = [affixes, useReadings()]
   const listed = affixes.data?.find(({ affix }) => affix === section.affix)
   return (
-    <Steady until={loading}>
-      <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-x-10 xl:grid-cols-[22rem_minmax(0,1fr)] xl:gap-x-14">
+    <Steady until={loading} frame={frame}>
+      <div className={columns}>
         <SideColumn isPinned>
-          <header className="-mx-5 bg-field px-5 pt-3 pb-5 sm:mx-0">
-            <h1 lang="en" className={cn('text-[clamp(2.5rem,15vw,4rem)] lg:text-[3.5rem] leading-tight font-bold break-words', affixColor(section.part))}>
-              {section.affix}
-            </h1>
-            {listed?.translation && <p className="text-2xl font-bold">{listed.translation}</p>}
-            <p lang="en" className={listed?.translation ? 'mt-1 text-lg' : 'text-2xl font-bold'}>
-              {section.meaning}
-              {section.variants.length > 0 && <span className="ml-3 text-lg font-normal text-muted-foreground">{section.variants.join(', ')}</span>}
-            </p>
-            {listed && <AffixSample sample={listed.sample} className="mt-4 border-t border-muted-foreground/40 px-0 pt-4 pb-0" />}
-          </header>
+          <SectionHeader section={section} listed={listed} />
           <SectionPractice section={section} />
         </SideColumn>
         <div>
@@ -71,6 +68,32 @@ function Section({ section }: { section: SectionDetail }) {
         </div>
       </div>
     </Steady>
+  )
+}
+
+type HeaderProps = { section: Omit<SectionDetail, 'words'>; listed?: ListedAffix }
+
+function SectionHeader({ section, listed }: HeaderProps) {
+  return (
+    <header className="-mx-5 bg-field px-5 pt-3 pb-5 sm:mx-0">
+      <h1 lang="en" className={cn('text-[clamp(2.5rem,15vw,4rem)] lg:text-[3.5rem] leading-tight font-bold break-words', affixColor(section.part))}>
+        {section.affix}
+      </h1>
+      {listed?.translation && <p className="text-2xl font-bold">{listed.translation}</p>}
+      <p lang="en" className={listed?.translation ? 'mt-1 text-lg' : 'text-2xl font-bold'}>
+        {section.meaning}
+        {section.variants.length > 0 && <span className="ml-3 text-lg font-normal text-muted-foreground">{section.variants.join(', ')}</span>}
+      </p>
+      {listed && <AffixSample sample={listed.sample} className="mt-4 border-t border-muted-foreground/40 px-0 pt-4 pb-0" />}
+    </header>
+  )
+}
+
+function SectionFrame({ section, listed }: HeaderProps) {
+  return (
+    <div className={columns}>
+      <SectionHeader section={section} listed={listed} />
+    </div>
   )
 }
 

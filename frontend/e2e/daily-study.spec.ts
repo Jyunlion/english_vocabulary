@@ -54,6 +54,29 @@ async function expectMapHoldsItsPlace(page: Page) {
   await expect(page.getByRole('link', { name: /^sample-/ })).toBeInViewport()
 }
 
+async function expectEdgesMatchField(page: Page, isField: boolean) {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const color = await page.evaluate((name) => {
+    const probe = document.body.appendChild(document.createElement('div'))
+    probe.style.background = `var(${name})`
+    const { backgroundColor } = getComputedStyle(probe)
+    probe.remove()
+    return backgroundColor
+  }, isField ? '--field' : '--background')
+  await expect(page.locator('html')).toHaveCSS('background-color', color)
+  await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute('content', color)
+}
+
+async function expectPressShows(page: Page, name: string) {
+  const link = page.getByRole('link', { name, exact: true })
+  await link.hover()
+  await page.mouse.down()
+  await expect(link).toHaveCSS('opacity', '0.7')
+  await page.mouse.move(0, 0)
+  await page.mouse.up()
+  await expect(link).toHaveCSS('opacity', '1')
+}
+
 async function expectStartWithoutScrolling(page: Page) {
   const before = page.viewportSize()!
   await page.setViewportSize({ width: 320, height: 568 })
@@ -82,6 +105,7 @@ async function expectAffixStaysBesideWords(page: Page) {
   const affix = page.getByRole('heading', { level: 1 })
   const word = page.getByRole('main').locator('summary').first()
   await expect(affix).toHaveText('sample-')
+  await expect(word).toBeVisible()
   expect((await affix.boundingBox())!.x).toBeLessThan((await word.boundingBox())!.x)
   await page.setViewportSize({ width: 1280, height: 400 })
   await page.evaluate(() => scrollBy(0, 200))
@@ -120,7 +144,10 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expect(page.getByRole('heading', { name: '學 5 個新單字' })).toBeVisible()
 
   await expectStartWithoutScrolling(page)
+  await expectEdgesMatchField(page, true)
+  await expectPressShows(page, '全書')
   await page.getByRole('link', { name: '開始' }).click()
+  await expectEdgesMatchField(page, true)
   await page.getByRole('button', { name: '播放發音' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-heard', /^0\.75/)
   await expectAccessible(page)
