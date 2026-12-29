@@ -5,19 +5,19 @@ export function PartsPrompt({ word: { headword, parts, senses, collocation } }: 
   const meaning = allMeanings(senses)
   return (
     <div>
-      <p className="text-2xl leading-snug font-bold">{meaning}</p>
+      <p className="text-[clamp(1.5rem,min(9vw,4.6dvh),3rem)] leading-snug font-bold text-balance sideways:text-xl">{meaning}</p>
       {collocation && !meaning.includes(collocation.meaning) && <p className="mt-3 text-lg">例如「{collocation.meaning}」</p>}
       {parts && parts.length > 0 && (
-        <ol aria-label="構詞的意思" className="mt-6 divide-y border-y border-foreground/20 text-lg">
+        <ol aria-label="構詞的意思" className="mt-6 divide-y short:mt-3 border-y border-foreground/20 text-lg">
           {parts.map(({ meaning, translation }, index) => (
-            <li key={index} className="flex flex-wrap gap-x-3 py-2">
+            <li key={index} className="flex flex-wrap gap-x-3 py-2 short:py-1 sideways:py-0.5">
               <span lang={translation ? 'en' : undefined}>{meaning}</span>
               {translation && <span>{translation}</span>}
             </li>
           ))}
         </ol>
       )}
-      <p className="mt-7 text-3xl">
+      <p className="mt-8 text-3xl short:mt-4 sideways:mt-2">
         <LetterSlots text={headword} />
       </p>
     </div>

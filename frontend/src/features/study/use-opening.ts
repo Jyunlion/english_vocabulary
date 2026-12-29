@@ -4,7 +4,11 @@ const openingMs = 220
 const timing: KeyframeAnimationOptions = { duration: openingMs, easing: 'cubic-bezier(0.3, 0, 0.1, 1)', fill: 'backwards' }
 
 type Place = { left: number; top: number; fontSize: number }
-type Layout = { field: DOMRect; places: Map<string, Place> }
+type Layout = { cover: DOMRect | undefined; places: Map<string, Place> }
+
+function coverIn(field: HTMLElement) {
+  return field.querySelector('[data-cover]')
+}
 
 function layoutOf(field: HTMLElement): Layout {
   const places = new Map<string, Place>()
@@ -12,7 +16,7 @@ function layoutOf(field: HTMLElement): Layout {
     const { left, top } = element.getBoundingClientRect()
     places.set(element.dataset.opens!, { left, top, fontSize: parseFloat(getComputedStyle(element).fontSize) })
   }
-  return { field: field.getBoundingClientRect(), places }
+  return { cover: coverIn(field)?.getBoundingClientRect(), places }
 }
 
 function canMove() {
@@ -22,10 +26,10 @@ function canMove() {
 function animateFrom(before: Layout, field: HTMLElement) {
   const after = layoutOf(field)
   field.animate({ zIndex: [1, 1] }, timing)
-  field.querySelector('[data-cover]')?.animate(
-    { transform: [`scale(${before.field.width / after.field.width}, ${(before.field.bottom - after.field.top) / after.field.height})`, 'none'] },
-    timing,
-  )
+  if (before.cover && after.cover) {
+    const { width, top, height } = after.cover
+    coverIn(field)?.animate({ transform: [`scale(${before.cover.width / width}, ${(before.cover.bottom - top) / height})`, 'none'] }, timing)
+  }
   for (const element of field.querySelectorAll<HTMLElement>('[data-opens]')) {
     const name = element.dataset.opens!
     const from = before.places.get(name)
@@ -39,16 +43,20 @@ function animateFrom(before: Layout, field: HTMLElement) {
   }
 }
 
-export function useOpening(field: RefObject<HTMLElement | null>, isOpen: boolean) {
+function scrollToTop() {
+  window.scrollTo(0, 0)
+}
+
+export function useOpening(field: RefObject<HTMLElement | null>, isOpen: boolean, scrollToAnswer = scrollToTop) {
   const before = useRef<Layout | null>(null)
 
   useLayoutEffect(() => {
     const layout = before.current
     before.current = null
     if (!isOpen || !layout || !field.current) return
-    window.scrollTo(0, 0)
+    scrollToAnswer()
     if (canMove()) animateFrom(layout, field.current)
-  }, [isOpen, field])
+  }, [isOpen, field, scrollToAnswer])
 
   return function rememberLayout() {
     if (field.current) before.current = layoutOf(field.current)

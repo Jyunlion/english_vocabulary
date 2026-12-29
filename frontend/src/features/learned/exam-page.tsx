@@ -8,6 +8,7 @@ import { QueryState } from '@/components/query-state'
 import { KeyHint } from '@/components/key-hint'
 import { ScoreTitle } from '@/components/score-title'
 import { Button } from '@/components/ui/button'
+import { fittingHeadword } from '@/components/word/headword-size'
 import { Highlighted } from '@/components/word/highlighted'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
 import { fromToday, type StudiedWord } from '@/features/book/api'
@@ -23,6 +24,7 @@ import { dayLabel } from './day-label'
 import { choose, drawQuestions, examSize, gainOverLast, goTo, isFarBelow, keepExam, keptExam, learnedIn, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type Question } from './exam'
 import { useExamResults, useExamWords, useSubmitExam } from './exam-api'
 import { forgetPractice } from './kept-practice'
+import { QuestionLine, QuestionStage, roundFooter } from './question-stage'
 import { ReviewTomorrow } from './review-tomorrow'
 
 const wideButton = 'h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal'
@@ -155,6 +157,7 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
   const next = nextPosition(exam)
   const isReturning = hasSeenAll && next === questions.length
   const isSkipping = !chosen && !isReturning
+  const spelling = fittingHeadword(headword, 'front')
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -172,45 +175,41 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
 
   return (
     <>
-      <div className="flex-1 sideways:grid sideways:grid-cols-2 sideways:content-start">
-        <section className="min-w-0 bg-field px-5 py-5 sideways:py-4 sm:px-8">
-          {sentence && (
-            <div className="mb-2">
-              <BlankedSentence example={sentence} />
-              <TranslationOnDemand>{sentence.translation}</TranslationOnDemand>
-            </div>
-          )}
-          <h1 id="question" ref={heading} tabIndex={-1} className="text-xl leading-snug font-bold outline-none">
-            {sentence ? (
-              '空格裡是哪一個單字？'
-            ) : (
-              <>
-                <span lang="en" className="block text-4xl break-words">
+      <QuestionStage
+        question={
+          <>
+            {sentence && <BlankedSentence example={sentence} />}
+            <h1 id="question" ref={heading} tabIndex={-1} className="outline-none">
+              {!sentence && (
+                <span lang="en" style={spelling.style} className={cn('block', spelling.className)}>
                   {headword}
                 </span>
-                <span className="mt-3 block">是什麼意思？</span>
-              </>
-            )}
-          </h1>
-        </section>
-        <div role="radiogroup" aria-labelledby="question" className="grid grid-cols-[minmax(0,1fr)] content-start gap-2 px-5 py-4 sideways:py-3 sm:px-8">
-          {options.map(({ term, meaning }, index) => (
-            <label
-              key={term}
-              className="flex cursor-pointer items-center gap-4 rounded-md border px-5 min-h-12 py-2 text-lg hover:bg-muted has-checked:border-foreground has-checked:bg-muted has-checked:font-bold has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
-              onClick={(event) => {
-                if (isDoubleTap(event)) event.preventDefault()
-              }}
-            >
-              <input type="radio" name="answer" checked={chosen === term} onChange={() => onChanged(choose(exam, term))} className="size-5 shrink-0 accent-foreground outline-none" />
-              <KeyHint>{index + 1}</KeyHint>
-              <span lang={sentence ? 'en' : undefined} className="min-w-0 break-words">
-                {sentence ? term : meaning}
-              </span>
-            </label>
-          ))}
-        </div>
-      </div>
+              )}
+              <QuestionLine>{sentence ? '空格裡是哪一個單字？' : '是什麼意思？'}</QuestionLine>
+            </h1>
+            {sentence && <TranslationOnDemand>{sentence.translation}</TranslationOnDemand>}
+          </>
+        }
+        answers={
+          <div role="radiogroup" aria-labelledby="question" className="grid grid-cols-[minmax(0,1fr)] gap-[clamp(0.375rem,1.2dvh,0.75rem)]">
+            {options.map(({ term, meaning }, index) => (
+              <label
+                key={term}
+                className="flex min-h-[clamp(2.75rem,6.7dvh,3.5rem)] cursor-pointer items-center gap-4 rounded-md border px-5 py-1.5 text-lg hover:bg-muted has-checked:border-foreground has-checked:bg-muted has-checked:font-bold has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+                onClick={(event) => {
+                  if (isDoubleTap(event)) event.preventDefault()
+                }}
+              >
+                <input type="radio" name="answer" checked={chosen === term} onChange={() => onChanged(choose(exam, term))} className="size-5 shrink-0 accent-foreground outline-none" />
+                <KeyHint>{index + 1}</KeyHint>
+                <span lang={sentence ? 'en' : undefined} className="min-w-0 break-words">
+                  {sentence ? term : meaning}
+                </span>
+              </label>
+            ))}
+          </div>
+        }
+      />
       <Footer>
         {position > 0 && (
           <Button variant="outline" className={footerButton} onClick={unlessDoubleTap(() => onChanged(goTo(exam, position - 1)))}>
@@ -226,7 +225,7 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
 }
 
 function Footer({ children }: { children: ReactNode }) {
-  return <footer className="sticky bottom-0 flex flex-wrap gap-3 border-t bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">{children}</footer>
+  return <footer className={cn(roundFooter, 'flex flex-wrap gap-3')}>{children}</footer>
 }
 
 function HandInScreen({ exam, onChanged, onHandedIn }: { exam: Exam; onChanged: (exam: Exam) => void; onHandedIn: () => void }) {
@@ -338,7 +337,7 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
         )}
         {right.length > 0 && (
           <details className="group/fold mt-3">
-            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <summary className="flex min-h-[clamp(2.75rem,6.7dvh,3.5rem)] cursor-pointer list-none items-center gap-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
               <h2 className="flex-1 text-lg group-open/fold:font-bold">答對的 {right.length} 個</h2>
               <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
             </summary>

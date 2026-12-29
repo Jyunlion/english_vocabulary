@@ -1,6 +1,6 @@
-import { useState, type CSSProperties, type Ref } from 'react'
+import { useState, type Ref } from 'react'
 import { AutoPlayToggle } from '@/components/auto-play-toggle'
-import { widestRunEms } from '@/components/word/headword-width'
+import { fittingHeadword, type HeadwordSize } from '@/components/word/headword-size'
 import { PlayButton } from '@/components/word/play-button'
 import { WordFrequency } from '@/components/word/word-frequency'
 import { hasChosenAutoPlay, setAutoPlay } from '@/lib/auto-play'
@@ -8,17 +8,11 @@ import type { Word } from '@/lib/book'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { cn } from '@/lib/utils'
 
-type Size = 'front' | 'fitted'
-
-const sizes: Record<Size, string> = {
-  front: '[--largest:min(6rem,12dvh)] sm:[--largest:min(6.5rem,12dvh)] sideways:[--largest:3rem]',
-  fitted: '[--largest:min(13vw,4rem)] sideways:[--largest:1.875rem]',
-}
-
-type Props = { word: Word; player: ClipPlayer; ref?: Ref<HTMLHeadingElement>; offersAutoPlay?: boolean; size?: Size }
+type Props = { word: Word; player: ClipPlayer; ref?: Ref<HTMLHeadingElement>; offersAutoPlay?: boolean; size?: HeadwordSize }
 
 export function WordHeading({ word, player, ref, offersAutoPlay = false, size }: Props) {
   const [isOffering, setIsOffering] = useState(false)
+  const fitting = size && fittingHeadword(word.headword, size)
 
   function offerOnce() {
     if (!offersAutoPlay || hasChosenAutoPlay()) return
@@ -33,8 +27,8 @@ export function WordHeading({ word, player, ref, offersAutoPlay = false, size }:
         tabIndex={-1}
         lang="en"
         data-opens="word"
-        style={size && ({ '--ems': widestRunEms(word.headword) } as CSSProperties)}
-        className={cn(size ? `text-[clamp(1.125rem,calc(100cqi/var(--ems)),var(--largest))] ${sizes[size]}` : 'text-[clamp(1.75rem,11vw,4rem)] sideways:text-3xl', 'leading-none font-bold wrap-anywhere outline-none', size && word.headword.includes(' ') ? 'hyphens-manual' : 'hyphens-auto')}
+        style={fitting?.style}
+        className={cn('outline-none', fitting ? fitting.className : 'text-[clamp(1.75rem,11vw,4rem)] leading-none font-bold wrap-anywhere hyphens-auto sideways:text-3xl')}
       >
         {word.headword}
       </h1>

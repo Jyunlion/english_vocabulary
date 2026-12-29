@@ -39,6 +39,7 @@
   }
 }
 
+@custom-variant short (@media (max-height: 40rem));
 @custom-variant sideways (@media (orientation: landscape) and (max-height: 31rem));
 
 @theme inline {

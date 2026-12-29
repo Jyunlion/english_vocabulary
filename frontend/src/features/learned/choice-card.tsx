@@ -1,18 +1,17 @@
 import { useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { RevealButton } from '@/components/reveal-button'
-import { KeyHint } from '@/components/key-hint'
-import { Button } from '@/components/ui/button'
 import { AffixExplanation } from '@/components/word/affix-detail'
+import { fittingHeadword } from '@/components/word/headword-size'
 import { Highlighted } from '@/components/word/highlighted'
 import { RelatedOrigin } from '@/components/word/related-prompt'
 import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
 import { allMeanings, withoutSpellings, type Example, type Option, type Word } from '@/lib/book'
-import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
+import { NextFooter, OptionButton, OptionList, QuestionLine, QuestionStage } from './question-stage'
 import { useChoiceCard } from './use-choice-card'
 import { SpokenRightAnswer } from './right-answer'
 import { Verdict } from './verdict'
@@ -26,77 +25,71 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
   const relation = origin && origin.relation !== 'derivative' ? origin : null
   const asksTerm = Boolean(sentence || relation)
   const isRight = chosen === word.headword
-  const heading = useChoiceCard({ terms: shown.map(({ term }) => term), chosen, onChosen, onNext: () => onAnswered(isRight) })
-  const unlessDoubleTap = useDoubleTapGuard(chosen)
+  const { heading, stage, choose } = useChoiceCard({ terms: shown.map(({ term }) => term), chosen, onChosen, onNext: () => onAnswered(isRight) })
+  const spelling = fittingHeadword(word.headword, chosen ? 'fitted' : 'front')
 
   return (
     <>
-      <div className="flex-1 sideways:grid sideways:grid-cols-2 sideways:content-start">
-        <section className="min-w-0 bg-field px-5 py-8 sideways:py-4 sm:px-8">
-          {sentence && (
-            <div className="mb-6">
-              <BlankedSentence example={sentence} />
-              {showsTranslation && <p className="mt-3 text-lg">{sentence.translation}</p>}
-            </div>
-          )}
-          {relation?.example && (
-            <p lang="en" className="mb-6 text-lg leading-relaxed">
-              <Highlighted example={relation.example} />
-            </p>
-          )}
-          <h1 ref={heading} tabIndex={-1} className="text-xl leading-snug font-bold outline-none">
-            {sentence ? (
-              '空格裡是哪一個單字？'
-            ) : relation ? (
-              <>
-                和 <span lang="en">{relation.headword}</span> 意思最{relation.relation === 'synonym' ? '接近' : '相反'}的是哪一個？
-              </>
-            ) : (
-              <>
-                <span lang="en" className="block text-4xl break-words">
-                  {word.headword}
-                </span>
-                <span className="mt-3 block">是什麼意思？</span>
-              </>
+      <QuestionStage
+        ref={stage}
+        question={
+          <>
+            {sentence && <BlankedSentence example={sentence} />}
+            {relation?.example && (
+              <p lang="en" className="mb-6 text-xl leading-relaxed sideways:mb-3">
+                <Highlighted example={relation.example} />
+              </p>
             )}
-          </h1>
-          {sentence && !showsTranslation && !chosen && (
-            <RevealButton className="mt-2" onClick={() => setShowsTranslation(true)}>
-              看句子的中文
-            </RevealButton>
-          )}
-        </section>
-        <ul className="grid content-start gap-3 px-5 py-6 sideways:grid-cols-[minmax(0,1fr)] sideways:gap-2 sideways:py-3 sm:px-8">
-          {shown.map(({ term, meaning }, index) => (
-            <li key={term}>
-              {chosen ? (
-                <AnsweredOption term={term} meaning={sentence && term === word.headword ? allMeanings(word.senses) : meaning} isAnswer={term === word.headword} isChosen={term === chosen} />
+            <h1 ref={heading} tabIndex={-1} className="outline-none">
+              {sentence ? (
+                <QuestionLine isAnswered={chosen !== null}>空格裡是哪一個單字？</QuestionLine>
+              ) : relation ? (
+                <span className="block text-2xl leading-snug font-bold text-balance">
+                  和 <span lang="en">{relation.headword}</span> 意思最{relation.relation === 'synonym' ? '接近' : '相反'}的是哪一個？
+                </span>
               ) : (
-                <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 sideways:min-h-12 sideways:py-2 text-left text-lg whitespace-normal" lang={asksTerm ? 'en' : undefined} onClick={unlessDoubleTap(() => onChosen(term))}>
-                  <KeyHint>{index + 1}</KeyHint>
-                  {asksTerm ? term : withoutSpellings(meaning)}
-                </Button>
+                <>
+                  <span lang="en" data-opens="word" style={spelling.style} className={cn('block', spelling.className)}>
+                    {word.headword}
+                  </span>
+                  <QuestionLine isAnswered={chosen !== null}>是什麼意思？</QuestionLine>
+                </>
               )}
-            </li>
-          ))}
-        </ul>
-        {chosen && (
-          <div className="col-span-full px-5 pb-7 sideways:pt-4 sm:px-8">
-            <Verdict isRight={isRight} className="mb-3">
-              {isRight ? '答對了' : '答錯了，等一下再問一次'}
-            </Verdict>
-            {!isRight && <SpokenRightAnswer term={word.headword} />}
-            {origin ? <RelatedOrigin term={word.headword} origin={origin} /> : <Explanation word={word} example={sentence ?? word.examples.at(0)} />}
-          </div>
-        )}
-      </div>
-      {chosen && (
-        <footer className="sticky bottom-0 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
-          <Button className="h-14 w-full text-lg" onClick={unlessDoubleTap(() => onAnswered(isRight))}>
-            下一個
-          </Button>
-        </footer>
-      )}
+            </h1>
+            {sentence && showsTranslation && <p className="mt-3 text-lg">{sentence.translation}</p>}
+            {sentence && !showsTranslation && !chosen && (
+              <RevealButton className="mt-1 self-start" onClick={() => setShowsTranslation(true)}>
+                看句子的中文
+              </RevealButton>
+            )}
+          </>
+        }
+        answers={
+          <OptionList terms={shown.map(({ term }) => term)}>
+            {(term, index) => {
+              const { meaning } = shown[index]
+              if (chosen) return <AnsweredOption term={term} meaning={sentence && term === word.headword ? allMeanings(word.senses) : meaning} isAnswer={term === word.headword} isChosen={term === chosen} />
+              return (
+                <OptionButton index={index} lang={asksTerm ? 'en' : undefined} onChosen={() => choose(term)}>
+                  {asksTerm ? term : withoutSpellings(meaning)}
+                </OptionButton>
+              )
+            }}
+          </OptionList>
+        }
+        explanation={
+          chosen ? (
+            <>
+              <Verdict isRight={isRight} className="mb-3">
+                {isRight ? '答對了' : '答錯了，等一下再問一次'}
+              </Verdict>
+              {!isRight && <SpokenRightAnswer term={word.headword} />}
+              {origin ? <RelatedOrigin term={word.headword} origin={origin} /> : <Explanation word={word} example={sentence ?? word.examples.at(0)} />}
+            </>
+          ) : undefined
+        }
+      />
+      {chosen && <NextFooter onNext={() => onAnswered(isRight)} />}
     </>
   )
 }
@@ -121,16 +114,18 @@ function Explanation({ word: { parts, headword, origin, listedAffix }, example }
   )
 }
 
-type AnsweredOptionProps = Option & { isAnswer: boolean; isChosen: boolean }
+type AnsweredOptionProps = { term?: string; meaning: string; isAnswer: boolean; isChosen: boolean }
 
 export function AnsweredOption({ term, meaning, isAnswer, isChosen }: AnsweredOptionProps) {
   return (
-    <div className={cn('flex min-h-14 items-center gap-3 rounded-md border px-5 py-3 text-lg', isAnswer && 'border-2 border-foreground font-bold', isChosen && !isAnswer && 'border-destructive')}>
+    <div className={cn('flex min-h-14 items-center gap-3 rounded-md border bg-background px-5 py-3 text-lg short:min-h-12 short:py-2', isAnswer && 'border-2 border-foreground font-bold', isChosen && !isAnswer && 'border-destructive')}>
       <span className="min-w-0 flex-1">
-        <span lang="en" className="mr-3 break-words">
-          {term}
-        </span>
-        <span className="text-base font-normal">{meaning}</span>
+        {term && (
+          <span lang="en" className="mr-3 break-words">
+            {term}
+          </span>
+        )}
+        <span className={cn(term && 'text-base font-normal')}>{meaning}</span>
       </span>
       {isAnswer && <Check aria-label="正確答案" className="size-6 shrink-0" />}
       {isChosen && !isAnswer && <X aria-label="你選的" className="size-6 shrink-0 text-destructive" />}
