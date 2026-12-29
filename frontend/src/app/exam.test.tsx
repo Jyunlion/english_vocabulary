@@ -134,6 +134,8 @@ test('an exam can be answered and moved on from the keyboard, but not skipped by
   replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords, readings: [] } }]
   open('/exam')
   await screen.findByRole('button', { name: '開始' })
+  await userEvent.keyboard(' ')
+  expect(screen.getByRole('button', { name: '開始' })).toBeInTheDocument()
   await userEvent.keyboard('{Enter} ')
   expect(screen.getByText('第 1 題，共 20 題')).toBeInTheDocument()
   await userEvent.keyboard('2 ')
@@ -145,6 +147,8 @@ test('an exam can be answered and moved on from the keyboard, but not skipped by
   await userEvent.keyboard('{Enter}')
   expect(screen.queryByRole('heading', { name: /^20 題答對/ })).not.toBeInTheDocument()
   await new Promise((resolve) => setTimeout(resolve, 850))
+  await userEvent.keyboard(' ')
+  expect(screen.getByRole('button', { name: '交卷' })).toBeInTheDocument()
   await userEvent.keyboard('{Enter}')
   expect(screen.getByRole('heading', { name: /^20 題答對/ })).toBeInTheDocument()
 })

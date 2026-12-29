@@ -1,9 +1,9 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
-import { fieldAtTop } from '@/lib/screen-top'
+import { fieldAtTop, followScreenTop } from '@/lib/screen-top'
 import { studyDay } from '@/lib/kept-today'
-import { followAnimations, noRelatedTerms, open, replies, section, summary, word } from './app-test-kit'
+import { followAnimations, noRelatedTerms, onWideScreen, open, replies, section, summary, word } from './app-test-kit'
 
 const listed = { ...section, wordCount: 1, learnedCount: 1, firmCount: 0 }
 
@@ -77,7 +77,8 @@ test('a round never starts with words kept on the device while newer ones are on
   expect(screen.queryByText('要怎麼練習？')).toBeNull()
 })
 
-test('the colour around the page follows the field at the top of the screen', () => {
+test('the colour around the page follows the field at the top of the screen, also after turning the phone', () => {
+  onWideScreen()
   let report: (entries: unknown[]) => void = () => undefined
   vi.stubGlobal(
     'IntersectionObserver',
@@ -90,12 +91,22 @@ test('the colour around the page follows the field at the top of the screen', ()
     },
   )
   const field = document.body.appendChild(document.createElement('div'))
+  const width = vi.spyOn(field, 'getBoundingClientRect').mockReturnValue({ width: 390 } as DOMRect)
+  followScreenTop()
   const stop = fieldAtTop(field)
   const root = document.documentElement
   report([{ target: field, isIntersecting: true, boundingClientRect: { width: 390 } }])
   expect(root).toHaveAttribute('data-field-top')
   report([{ target: field, isIntersecting: false, boundingClientRect: { width: 390 } }])
   expect(root).not.toHaveAttribute('data-field-top')
+  vi.spyOn(root, 'clientWidth', 'get').mockReturnValue(390)
+  report([{ target: field, isIntersecting: true, boundingClientRect: { width: 390 } }])
+  expect(root).toHaveAttribute('data-field-top')
+  vi.spyOn(root, 'clientWidth', 'get').mockReturnValue(844)
+  width.mockReturnValue({ width: 672 } as DOMRect)
+  window.dispatchEvent(new Event('resize'))
+  expect(root).not.toHaveAttribute('data-field-top')
+  vi.restoreAllMocks()
   stop?.()
   field.remove()
 })

@@ -105,7 +105,7 @@ function Offer({ words, onStart }: { words: StudiedWord[]; onStart: (questions: 
   const { data: summary } = useSummary()
   const hasLearnedEnough = learnedCount >= examSize
   const isReady = hasLearnedEnough && questions.length >= examSize
-  useProceedKey(() => isReady && onStart(questions, learnedCount))
+  useProceedKey(() => isReady && onStart(questions, learnedCount), { takesSpace: false })
   const hasJustLearned = summary !== undefined && summary.learnedCount > learnedIn(words)
   return (
     <>
@@ -248,7 +248,7 @@ function HandInScreen({ exam, onChanged, onHandedIn }: { exam: Exam; onChanged: 
   const unlessDoubleTap = useDoubleTapGuard(exam.id)
   const unanswered = unansweredIn(exam)
   const [shownAt] = useState(() => performance.now())
-  useProceedKey(() => unanswered.length === 0 && performance.now() - shownAt > settledMs && onHandedIn())
+  useProceedKey(() => unanswered.length === 0 && performance.now() - shownAt > settledMs && onHandedIn(), { takesSpace: false })
   return (
     <>
       <FilledField>

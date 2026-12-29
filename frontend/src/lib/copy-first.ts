@@ -1,4 +1,5 @@
-import type { QueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import type { QueryClient, UseQueryResult } from '@tanstack/react-query'
 import { copySavedOn, savedCopy } from '@/lib/copies'
 import { studyDay } from '@/lib/kept-today'
 
@@ -16,4 +17,11 @@ export function copyFirst<Body, Data>(queryKey: string[], path: string, read: (b
 
 export function isCopyBeingRenewed({ dataUpdatedAt, isFetching }: Moment) {
   return dataUpdatedAt === 0 && isFetching
+}
+
+export function useIsRenewed({ isSuccess, isFetching, isFetchedAfterMount, failureCount }: UseQueryResult) {
+  const isReady = isSuccess && (isFetchedAfterMount || !isFetching || failureCount > 0)
+  const [wasReady, setWasReady] = useState(isReady)
+  if (isReady && !wasReady) setWasReady(true)
+  return isReady || (wasReady && isSuccess)
 }

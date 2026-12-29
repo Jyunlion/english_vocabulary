@@ -15,6 +15,7 @@ const places: { to: NavPath; label: string; Icon: LucideIcon }[] = [
 export function MainNav() {
   const { pathname, state, key } = useLocation()
   const [tapped, setTapped] = useState<{ to: NavPath; from: string } | null>(null)
+  if (tapped && tapped.from !== key) setTapped(null)
   const here = tapped?.from === key ? tapped.to : navSection(pathname, state)
   const isDoubleTap = useDoubleTap(null)
   return (

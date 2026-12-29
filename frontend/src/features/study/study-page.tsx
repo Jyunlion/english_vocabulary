@@ -256,7 +256,8 @@ function Finished({ hasSound, learned, recalled, known, hasPassedDayStart, onNex
     if (waiting > 0) return
     void queryClient.invalidateQueries({ queryKey: ['summary'] })
     void queryClient.invalidateQueries({ queryKey: ['sections'] })
-    void queryClient.invalidateQueries({ queryKey: ['readings'], exact: true })
+    void queryClient.invalidateQueries({ queryKey: ['readings'] })
+    void queryClient.invalidateQueries({ queryKey: ['learned'] })
   }, [queryClient, waiting])
 
   useKeptTomorrow(summary)

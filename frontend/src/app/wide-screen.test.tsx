@@ -91,3 +91,16 @@ test('words found alone fill two columns, and a single one is already open', asy
   await screen.findByText('找到 1 個單字。')
   expect(screen.getByText('refillable', { selector: 'summary span' }).closest('details')).toHaveAttribute('open')
 })
+
+test('a word opened from the side column takes the focus along and gives it back', async () => {
+  onWideScreen()
+  offerStory()
+  replies['GET /api/readings/9/words'] = [{ status: 200, body: { words: [{ ...word, ...learned, forgottenLately: true }] } }]
+  open('/readings/9')
+  const forgotten = within(await screen.findByRole('region', { name: '這兩週忘過的' })).getByRole('button', { name: 'refillable' })
+  await userEvent.click(forgotten)
+  const lookup = await screen.findByRole('region', { name: '查「refillable」' })
+  expect(lookup).toHaveFocus()
+  await userEvent.keyboard('{Escape}')
+  expect(forgotten).toHaveFocus()
+})

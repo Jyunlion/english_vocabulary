@@ -4,7 +4,8 @@ const darkMode = '(prefers-color-scheme: dark)'
 let watcher: IntersectionObserver | undefined
 
 function isFieldAtTop() {
-  return [...fields].some(([field, isAtTop]) => isAtTop && field.isConnected)
+  const { clientWidth } = document.documentElement
+  return [...fields].some(([field, isAtTop]) => isAtTop && field.isConnected && field.getBoundingClientRect().width >= clientWidth)
 }
 
 function paint() {
@@ -17,9 +18,7 @@ function paint() {
 function watchTopLine() {
   return new IntersectionObserver(
     (entries) => {
-      for (const { target, isIntersecting, boundingClientRect } of entries) {
-        if (fields.has(target)) fields.set(target, isIntersecting && boundingClientRect.width >= document.documentElement.clientWidth)
-      }
+      for (const { target, isIntersecting } of entries) if (fields.has(target)) fields.set(target, isIntersecting)
       paint()
     },
     { rootMargin: '0px 0px -100% 0px' },
@@ -29,6 +28,7 @@ function watchTopLine() {
 export function followScreenTop() {
   requestAnimationFrame(paint)
   window.matchMedia(darkMode).addEventListener('change', paint)
+  window.addEventListener('resize', paint)
 }
 
 export function fieldAtTop(field: HTMLElement) {

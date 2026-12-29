@@ -27,10 +27,10 @@ export function useRoundShortcuts(leaveTo: string, onUndo: (() => void) | null) 
   })
 }
 
-export function useProceedKey(start: () => unknown) {
+export function useProceedKey(start: () => unknown, { takesSpace = true } = {}) {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.repeat || event.defaultPrevented || !isProceedKey(event)) return
+      if (event.repeat || event.defaultPrevented || !isProceedKey(event) || (event.key === ' ' && !takesSpace)) return
       event.preventDefault()
       start()
     }
