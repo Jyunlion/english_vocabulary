@@ -103,6 +103,43 @@ test('the book opens at the group being studied, one group at a time', async () 
   expect(screen.queryByRole('link', { name: /-able/ })).not.toBeInTheDocument()
 })
 
+test('the book map marks what is finished and where the study is, and opens a tile in place', async () => {
+  const group = (id: number, part: number, name: string, learnedCount: number) => ({ ...section, id, part, group: `表示「${name}」的字首`, affix: `x${id}-`, wordCount: 4, learnedCount, firmCount: 0 })
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [group(1, 1, '高', 4), group(2, 1, '低', 1), group(3, 3, '遠', 0)] } }]
+  open('/book')
+  const current = await screen.findByRole('button', { name: /^低 ?字首，學過 1，共 4 個，正在學$/ })
+  expect(current).toHaveAttribute('aria-expanded', 'true')
+  const far = screen.getByRole('button', { name: /^遠 ?字首，學過 0，共 4 個$/ })
+  expect(far).toHaveAttribute('aria-expanded', 'false')
+  await userEvent.click(far)
+  expect(far).toHaveAttribute('aria-expanded', 'true')
+  expect(current).toHaveAttribute('aria-expanded', 'false')
+  const opened = document.getElementById(far.getAttribute('aria-controls') as string) as HTMLElement
+  expect(within(opened).getByRole('link', { name: /x3-/ })).toHaveAttribute('href', '/book/3')
+  expect(far.closest('li')).toContainElement(opened)
+  await userEvent.click(far)
+  expect(screen.queryByRole('link', { name: /x3-/ })).not.toBeInTheDocument()
+})
+
+test('the places above the map lead to a part, to where the study is and to the stories', async () => {
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...section, wordCount: 4, learnedCount: 4, firmCount: 0 }, { ...section, id: 2, part: 2, group: '表示「低」的字根', wordCount: 4, learnedCount: 1, firmCount: 0 }] } }]
+  open('/book')
+  const places = within(await screen.findByRole('navigation', { name: '跳到' }))
+  await userEvent.click(places.getByRole('button', { name: /^Part 1.*學過 4，共 4 個/ }))
+  expect(screen.getByRole('heading', { name: 'Part 1' })).toHaveFocus()
+  await userEvent.click(places.getByRole('button', { name: '短文' }))
+  expect(screen.getByRole('heading', { name: '短文' })).toHaveFocus()
+  await userEvent.click(places.getByRole('button', { name: /^正在學 低 字根/ }))
+  expect(screen.getByRole('button', { name: /^低 ?字根.*正在學$/ })).toHaveFocus()
+})
+
+test('the stories are listed even when the book has no words', async () => {
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [] } }]
+  open('/book')
+  expect(await screen.findByRole('link', { name: '匯入單字檔和音檔' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '貼上自己找的英文文章' })).toBeInTheDocument()
+})
+
 test('the book explains how all of its words are learned', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', wordCount: 1898, learnedCount: 0, firmCount: 0 }] } }]
   replies['GET /api/related-terms'] = [{ status: 200, body: { ...noRelatedTerms, size: { headwords: 1704, derivatives: 876, synonyms: 601 }, remembered: 5 } }]

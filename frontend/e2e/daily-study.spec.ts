@@ -41,6 +41,18 @@ async function expectAccessible(page: Page) {
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([])
 }
 
+async function expectMapHoldsItsPlace(page: Page) {
+  await page.getByRole('button', { name: /^Part 1/ }).click()
+  const tile = page.getByRole('button', { name: /^測試字首/, expanded: true })
+  await tile.press('Enter')
+  const closed = page.getByRole('button', { name: /^測試字首/, expanded: false })
+  await expect(closed).toBeFocused()
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
+  await expect(closed).toBeInViewport()
+  await closed.press('Enter')
+  await expect(page.getByRole('link', { name: /^sample-/ })).toBeInViewport()
+}
+
 test('content is imported, learned for a day and read in a story', async ({ page, context }) => {
   await page.getByRole('link', { name: '匯入單字檔和音檔' }).click()
   await page.getByLabel('單字檔和音檔').setInputFiles(files)
@@ -72,6 +84,9 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expect(page.getByRole('link', { name: '讀第 1 集' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Five Samples/ })).toBeHidden()
   await page.getByRole('link', { name: '全書' }).click()
+  await expectMapHoldsItsPlace(page)
+  await expectAccessible(page)
+  await page.getByRole('button', { name: '短文' }).click()
   await page.getByText('延伸短文').click()
   await page.getByRole('link', { name: /Five Samples/ }).click()
   await expect(page.getByRole('button', { name: 'samplea' })).toBeVisible()
