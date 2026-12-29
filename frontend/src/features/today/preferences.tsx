@@ -41,7 +41,7 @@ export function Preferences({ onSignedOut }: { onSignedOut: () => void }) {
             匯入與備份
           </RowLink>
         </div>
-        <div className="mt-3 -ml-4 flex flex-wrap">
+        <div className="mt-3 -ml-3 flex flex-wrap">
           <Button variant="ghost" className="h-11 text-base" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
             <LogOut aria-hidden className="size-5" />
             登出

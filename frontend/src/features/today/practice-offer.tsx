@@ -28,7 +28,7 @@ export function PracticeOffer({ summary }: { summary: Summary }) {
         <ChevronRight aria-hidden className="size-5 shrink-0" />
       </Link>
       {offers.length > 1 && (
-        <div className="mt-2 -ml-4 flex flex-wrap">
+        <div className="mt-2 -ml-3 flex flex-wrap">
           <Button variant="ghost" className="h-12 text-base" onClick={() => pass(offer.name)}>
             <RefreshCw aria-hidden className="size-4.5" />
             推薦別的

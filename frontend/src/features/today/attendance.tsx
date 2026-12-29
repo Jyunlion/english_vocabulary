@@ -29,7 +29,7 @@ export function Attendance({ summary }: { summary: Summary }) {
         ))}
       </ol>
       {summary.activeDayCount > 0 && (
-        <div className="mt-1 -ml-4 flex flex-wrap">
+        <div className="mt-1 -ml-3 flex flex-wrap">
           <Button asChild variant="ghost" className="h-11 text-base text-muted-foreground">
             <Link to="/calendar">
               <CalendarDays aria-hidden className="size-5" />

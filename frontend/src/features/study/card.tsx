@@ -139,7 +139,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
               <WordDetail word={word} player={player} newSentence={newSentence} daysForgotten={daysForgotten} />
             )}
             {mode === 'learn' && onPostponed && (
-              <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" onClick={unlessDoubleTap(onPostponed)}>
+              <Button variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground" onClick={unlessDoubleTap(onPostponed)}>
                 <ArrowDownToLine aria-hidden className="size-5" />
                 放到最後再學
               </Button>

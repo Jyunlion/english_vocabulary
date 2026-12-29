@@ -87,10 +87,10 @@ test('importing again shows what is there now and since when', async () => {
   replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 1, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 2, patternCount: 3, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, mixUpCount: 0, originCount: 5, glossCount: 8 } }]
   open('/import')
   expect(await screen.findByText(/目前有/)).toHaveTextContent('1 個音檔')
-  expect(screen.queryByText(/日 匯入$/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/(天|）)匯入$/)).not.toBeInTheDocument()
   expect(screen.getByText(/上次傳到一半就停了/)).toBeInTheDocument()
   await userEvent.upload(screen.getByLabelText('單字檔和音檔'), new File(['{}'], 'glosses.json', { type: 'application/json' }))
-  expect(await screen.findByText(/3月10日\s*匯入$/)).toBeInTheDocument()
+  expect(await screen.findByText(/3 月 10 日（二）匯入$/)).toBeInTheDocument()
   expect(screen.queryByText(/上次傳到一半就停了/)).not.toBeInTheDocument()
   expect(requests.map(({ key }) => key)).toContain('POST /api/imports/finished')
   expect(screen.getByText(/目前有/)).toHaveTextContent('8 個常用字的意思')

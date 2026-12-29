@@ -5,6 +5,8 @@ import { IconLine } from '@/components/icon-line'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { readBackup, type BackupFile } from '@/lib/backup-file'
+import { studyDay } from '@/lib/kept-today'
+import { dayLabel } from '@/features/learned/day-label'
 import { useSavedBackup } from '@/lib/device-backup'
 
 export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
@@ -75,12 +77,12 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
         </Button>
       </div>
       {automatic && (
-        <div className="mt-6 flex flex-wrap items-center gap-x-4 border-y py-2">
+        <div className="mt-6 flex flex-wrap items-center gap-x-4 border-t pt-4">
           <p className="flex-1">
-            {automatic.createdAt.toLocaleDateString('zh-TW', { month: 'long', day: 'numeric' })} 自動備份
-            <span className="block text-muted-foreground">學過 {automatic.learnedCount} 個，存在這台裝置</span>
+            自動備份，{dayLabel(studyDay(automatic.createdAt), studyDay())}
+            <span className="block text-muted-foreground">學過 {automatic.learnedCount.toLocaleString('en-US')} 個，存在這台裝置</span>
           </p>
-          <Button variant="ghost" className="h-12 text-base" onClick={() => chooseAutomatic(automatic)}>
+          <Button variant="outline" className="h-12 text-base" onClick={() => chooseAutomatic(automatic)}>
             用這份還原
           </Button>
         </div>

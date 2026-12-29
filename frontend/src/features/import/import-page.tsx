@@ -10,10 +10,12 @@ import { ContentNews } from '@/components/content-news'
 import { ProblemReport } from '@/components/problem-report'
 import { Button } from '@/components/ui/button'
 import { renewOfflineCopy } from '@/features/book/offline-copy'
+import { dayLabel } from '@/features/learned/day-label'
 import { api } from '@/lib/api'
 import { useLastImport, type LastImport } from '@/lib/content-revision'
 import { forgetOldGlosses } from '@/lib/glosses'
 import { useSavedBackup } from '@/lib/device-backup'
+import { studyDay } from '@/lib/kept-today'
 import { useSummary } from '@/lib/summary'
 import { useScreenAwake } from '@/lib/use-screen-awake'
 import { openArchives } from './archives'
@@ -27,7 +29,6 @@ type Run = { ending: 'waiting' | 'recorded' | 'unrecorded'; isUpdate: boolean; t
 const maxListedFiles = 20
 const recordAttempts = 3
 const recordAgainAfterMs = 2000
-const importDay = new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric' })
 
 export function ImportPage() {
   const summary = useSummary()
@@ -73,7 +74,7 @@ function ContentImport({ wordCount, audio, last }: ContentImportProps) {
           {({ tracks }) => (
             <>
               <Figures isSmall spoken={`目前有${describeContent(wordCount, tracks.length, last?.glossCount ?? 0)}`} figures={contentFigures(wordCount, tracks.length, last?.glossCount ?? 0)} />
-              {last?.importedAt && !last.unfinished && <p className="mt-3 text-muted-foreground">{importDay.format(new Date(last.importedAt))} 匯入</p>}
+              {last?.importedAt && !last.unfinished && <p className="mt-3 text-muted-foreground">{dayLabel(studyDay(new Date(last.importedAt)), studyDay())}匯入</p>}
               <ul className="mt-6 mb-5 space-y-2">
                 <li>
                   <IconLine Icon={FileText}>單字檔：.json 或 .zip</IconLine>
