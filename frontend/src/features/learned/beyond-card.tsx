@@ -12,6 +12,7 @@ import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
 import { useChoiceCard } from './use-choice-card'
+import { Verdict } from './verdict'
 
 type Props = { word: StudiedWord; question: BeyondQuestion; chosen: string | null; onChosen: (meaning: string) => void; onAnswered: (isRight: boolean) => void }
 
@@ -67,9 +68,9 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
         </ul>
         {chosen && (
           <div className="col-span-full space-y-5 px-5 pb-7 sideways:pt-4 sm:px-8">
-            <p role="status" className="text-xl font-bold">
+            <Verdict isRight={isRight}>
               {isRight ? '猜對了' : '沒猜對，等一下再問一次'}
-            </p>
+            </Verdict>
             <div className="flex flex-wrap items-center gap-x-4">
               <p className="text-lg">
                 <span lang="en" className="mr-3 font-bold">
