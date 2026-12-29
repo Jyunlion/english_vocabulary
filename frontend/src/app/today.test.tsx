@@ -474,3 +474,14 @@ test('before an exam the page of learned words opens the questions about use, an
   expect(await screen.findByRole('link', { name: '上次答錯的，練習這 1 個' })).toBeVisible()
   expect(await screen.findByRole('link', { name: '選詞性，練習這 1 個' })).toBeVisible()
 })
+
+test('every main page leads to the import before there are any words', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, wordCount: 0, learnedCount: 0, notIntroduced: 0, reviewsDue: 0, reviewsInRound: 0, activeDayCount: 0 } }]
+  replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days: [] } }]
+  for (const path of ['/', '/book', '/learned', '/calendar']) {
+    open(path)
+    expect(await screen.findByText('還沒有單字')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '匯入單字檔和音檔' })).toHaveAttribute('href', '/import')
+    cleanup()
+  }
+})

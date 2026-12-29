@@ -87,8 +87,8 @@ function Gate() {
 
   if (!session.isSuccess) {
     return (
-      <main className="mx-auto max-w-2xl px-5 py-10">
-        <QueryState query={session}>{() => null}</QueryState>
+      <main className="mx-auto max-w-2xl px-5 pb-10">
+        <QueryState query={session} fieldClass="-mx-5 pt-[max(2.5rem,env(safe-area-inset-top))] sm:mx-0 sm:mt-6">{() => null}</QueryState>
       </main>
     )
   }

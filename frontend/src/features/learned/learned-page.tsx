@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ArrowLeftRight, ChevronRight, CircleX, ClipboardCheck, Compass, Dices, Ear, EqualApproximately, GitFork, Headphones, History, Languages, Link2, ListChecks, LockKeyhole, PenLine, Puzzle, RotateCcw } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
-import { EmptyState } from '@/components/empty-state'
+import { NothingLearned } from '@/components/empty-state'
 import { ProgressFigure } from '@/components/progress-figure'
 import { QueryState } from '@/components/query-state'
 import { RowLink } from '@/components/row-link'
@@ -64,9 +64,7 @@ export function LearnedPage() {
               return (
                 <>
                   <div className="mb-10">
-                    <EmptyState to="/study" action="開始學">
-                      還沒有學過的單字
-                    </EmptyState>
+                    <NothingLearned hasWords={summary?.wordCount !== 0}>還沒有學過的單字</NothingLearned>
                   </div>
                   {summary?.knownCount ? <RowLink to="/book" Icon={ListChecks} className="mb-10 border-t">早就會的 {summary.knownCount} 個在全書</RowLink> : null}
                   <TileGroup title="再練一次" tiles={again.filter(({ practice }) => practice === 'saved')} inRow={3} />
