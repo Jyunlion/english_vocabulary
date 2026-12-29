@@ -315,7 +315,7 @@ function Finished({ hasSound, learned, recalled, known, hasPassedDayStart, onNex
         {nextRound}
         {finishedBook && (
           <Button asChild variant="outline" className="h-auto min-h-14 w-full px-8 py-3 text-lg whitespace-normal sm:w-auto">
-            <Link to="/learned">看記得多少</Link>
+            <Link to="/calendar">看記得多少</Link>
           </Button>
         )}
         {upToDate && canLearnMore(upToDate) && <ExtraWordsButton summary={upToDate} onAdded={onNextRound} />}
