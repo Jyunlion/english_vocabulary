@@ -47,8 +47,9 @@
 | 713 | 修正第 88 輪試用發現的問題：學完日期、搜尋、小考的按鍵、用詞 | 完成，[PR 350](https://github.com/Jyunlion/english_vocabulary/pull/350) |
 | 714 | 「今天」和學習紀錄再看一次主次，合併重複的數字；導覽標出屬於哪一個 | 完成，[PR 351](https://github.com/Jyunlion/english_vocabulary/pull/351) |
 | 715 | 修正第 89 輪試用發現的問題：學完日期、書外的字、用詞 | 完成，[PR 352](https://github.com/Jyunlion/english_vocabulary/pull/352) |
-| 716 | 從「今天」就找得到用聽的 | 進行中，[PR 353](https://github.com/Jyunlion/english_vocabulary/pull/353) |
-| 717 | 每個練習和短文畫面，再看一次第一眼看得出下一步 | 待辦 |
+| 716 | 從「今天」就找得到用聽的 | 完成，[PR 353](https://github.com/Jyunlion/english_vocabulary/pull/353) |
+| 717 | 每個練習和短文畫面，再看一次第一眼看得出下一步：會展開的小按鈕加箭頭 | 進行中，[PR 354](https://github.com/Jyunlion/english_vocabulary/pull/354) |
+| 718 | 換沒用過網站的人只看截圖，說出每個畫面哪裡能按、按了會怎樣，找出看不出來的 | 待辦 |
 
 #1 到 #694 都已結案。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
