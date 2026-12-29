@@ -207,6 +207,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
       {(lastStep?.isPostponed || lastStep?.replacedBy !== undefined) && (
         <p role="status" className="px-5 pb-3 text-muted-foreground sm:px-8">
           <span lang="en">{lastStep.item.word.headword}</span> {lastStep.isPostponed ? '放到最後再學' : '記成早就會了'}
+          {lastStep.replacedBy !== undefined && '，補一個新單字'}
         </p>
       )}
       {lastStep?.rating === 'forgot' && (

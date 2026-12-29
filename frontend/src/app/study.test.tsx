@@ -29,7 +29,7 @@ test('a new word that is already known tells that another takes its place', asyn
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard('3')
   expect(await screen.findByRole('heading', { name: 'refit' })).toBeInTheDocument()
-  expect(screen.getByRole('status')).toHaveTextContent('refillable 記成早就會了')
+  expect(screen.getByRole('status')).toHaveTextContent('refillable 記成早就會了，補一個新單字')
 })
 
 test('a new word can be postponed to the end of the book and taken back', async () => {
@@ -40,7 +40,7 @@ test('a new word can be postponed to the end of the book and taken back', async 
   open('/study')
   await userEvent.click(await screen.findByRole('button', { name: '放到最後再學' }))
   expect(await screen.findByRole('heading', { name: 'refit' })).toBeInTheDocument()
-  expect(screen.getByRole('status')).toHaveTextContent('refillable 放到最後再學')
+  expect(screen.getByRole('status')).toHaveTextContent('refillable 放到最後再學，補一個新單字')
   expect(screen.queryByRole('button', { name: '放到最後再學' })).not.toBeInTheDocument()
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
@@ -84,6 +84,19 @@ test('a group whose last word was learned today can be opened when done', async 
   await userEvent.keyboard(' 2')
   expect(await screen.findByRole('link', { name: 're-' })).toHaveAttribute('href', `/book/${section.id}`)
   expect(screen.getByText('gone-')).toBeInTheDocument()
+})
+
+test('the first card says that words can be tapped, until one has been', async () => {
+  const items = [{ mode: 'learn', word, section, next: null, introduction: { translation: '再，重新', wordCount: 4 } }]
+  replies['GET /api/queue'] = [{ status: 200, body: { items, learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
+  const page = open('/study')
+  expect(await screen.findByText('點一個字，看它的意思')).toBeInTheDocument()
+  await userEvent.click(screen.getAllByText('pen')[0])
+  expect(screen.getByRole('region', { name: '查「pen」' })).toHaveTextContent('筆')
+  page.unmount()
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  expect(screen.queryByText('點一個字，看它的意思')).not.toBeInTheDocument()
 })
 
 test('the first new word of a prefix introduces the prefix', async () => {

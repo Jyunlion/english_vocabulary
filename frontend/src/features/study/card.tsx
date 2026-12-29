@@ -136,7 +136,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
             ) : word.isSaved ? (
               <SavedDetail word={word} />
             ) : (
-              <WordDetail word={word} player={player} newSentence={newSentence} daysForgotten={daysForgotten} />
+              <WordDetail word={word} player={player} newSentence={newSentence} daysForgotten={daysForgotten} hintsLookups={isIntroduced && isStarting} />
             )}
             {mode === 'learn' && onPostponed && (
               <Button variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground" onClick={unlessDoubleTap(onPostponed)}>
