@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { RefreshCw, X } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useReadings } from '@/features/book/api'
 import { forgetStarted, startedReading } from '@/features/book/reading-place'
@@ -58,11 +58,6 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
   useEffect(() => {
     if (keptId !== undefined) keep(suggestedKey, keptId)
   }, [keptId])
-  const pasteLink = (
-    <Button asChild variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground">
-      <Link to="/articles/new">貼上自己找的英文文章</Link>
-    </Button>
-  )
   const practices = <TodayPractices date={summary.date} />
   if (redo) {
     return (
@@ -80,9 +75,9 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
                 setPassedPassage(redo.id)
               }}
             >
+              <X aria-hidden className="size-5" />
               今天先不做
             </Button>
-            {pasteLink}
           </div>
         </section>
       </div>
@@ -93,7 +88,6 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
       <div className="space-y-2">
         {practices}
         <AwaitedEpisode readings={readings ?? []} learnedThroughPage={summary.learnedThroughPage} />
-        {pasteLink}
       </div>
     )
   }
@@ -119,11 +113,11 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
         <div className="mt-2 flex flex-wrap items-center gap-x-4">
           {(started || stories.length > 1) && (
             <Button variant="ghost" className="-ml-4 h-11 text-base text-muted-foreground" onClick={pass}>
+              {started ? <X aria-hidden className="size-5" /> : <RefreshCw aria-hidden className="size-4.5" />}
               {started ? '先不讀這篇' : '換一篇'}
             </Button>
           )}
-          {pasteLink}
-        </div>
+          </div>
         <AwaitedEpisode readings={readings ?? []} learnedThroughPage={summary.learnedThroughPage} className="mt-2" />
       </section>
     </div>

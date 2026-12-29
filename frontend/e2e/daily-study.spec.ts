@@ -42,7 +42,7 @@ async function expectAccessible(page: Page) {
 }
 
 test('content is imported, learned for a day and read in a story', async ({ page, context }) => {
-  await page.getByRole('link', { name: '匯入內容' }).click()
+  await page.getByRole('link', { name: '匯入單字檔和音檔' }).click()
   await page.getByLabel('單字檔和音檔').setInputFiles(files)
   await page.getByRole('link', { name: '看今天要學什麼' }).click()
   await page.getByText('調整每天的份').click()
@@ -191,8 +191,8 @@ test.describe('without a service worker', () => {
     await page.route('**/api/**', (route) => route.abort())
     await page.clock.setSystemTime(Date.now() + oneDayMs)
     await page.reload()
-    await expect(page.getByRole('heading', { name: '現在連不上網站，還是可以學' })).toBeVisible({ timeout: 20_000 })
-    await page.getByRole('link', { name: '接著學' }).click()
+    await expect(page.getByText('現在連不上網站，還是可以學')).toBeVisible({ timeout: 20_000 })
+    await page.getByRole('link', { name: '開始' }).click()
     await recall(page, 2)
     await expect(page.getByRole('button', { name: '下一個' })).toBeVisible()
   })

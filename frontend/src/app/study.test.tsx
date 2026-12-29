@@ -158,7 +158,7 @@ test('the last words can be learned at once, even with reviews waiting', async (
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 70, reviewsInRound: 40, reviewsPerRound: 40, roundFinished: true, newInRound: 0, toRecall: 0, reviewedToday: 40, notIntroduced: 26 } }]
   replies['POST /api/extra-words'] = [{ status: 204 }]
   open('/')
-  expect(await screen.findByText(/不用一次補完/)).toBeInTheDocument()
+  expect(await screen.findByText(/其他的之後幾天會輪到/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '把剩下的 26 個學完' }))
   expect(await screen.findByRole('button', { name: '看答案' })).toBeInTheDocument()
   expect(requests.find(({ key }) => key === 'POST /api/extra-words')?.body).toEqual({ count: 26 })

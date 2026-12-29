@@ -54,7 +54,8 @@ export function BookPage() {
 function Contents() {
   const sections = useSections()
   const terms = useRelatedTerms()
-  const loading = [sections, terms, useReadings(), useSummary(), useAffixes(), useGuides()]
+  const summary = useSummary()
+  const loading = [sections, terms, useReadings(), summary, useAffixes(), useGuides()]
   return (
     <Steady until={loading}>
       <ReadingLists />
@@ -69,7 +70,7 @@ function Contents() {
             </p>
           ) : (
             <>
-              {terms.data && <BookSize wordCount={data.reduce((sum, { wordCount }) => sum + wordCount, 0)} terms={terms.data} />}
+              {terms.data && <BookSize wordCount={data.reduce((sum, { wordCount }) => sum + wordCount, 0)} repeatsLeft={summary.data?.repeatsLeft ?? 0} terms={terms.data} />}
               <Groups groups={groupSections(data)} />
             </>
           )

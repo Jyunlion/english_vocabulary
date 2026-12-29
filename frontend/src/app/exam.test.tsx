@@ -108,7 +108,7 @@ test('a finished day offers an exam only when the last one is a week ago', async
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsInRound: 0, reviewsDue: 0, reviewedToday: 3, learnedCount: 20 } }]
   replies['GET /api/exam-results'] = [{ status: 200, body: { results: [{ id: 'before', date: '2026-03-03', correct: 12, total: 20 }] } }]
   open('/')
-  expect(await screen.findByRole('link', { name: '小考 20 題' })).toHaveAttribute('href', '/exam')
+  expect(await screen.findByRole('link', { name: /^小考 20 題/ })).toHaveAttribute('href', '/exam')
   cleanup()
   replies['GET /api/exam-results'] = [{ status: 200, body: { results: [{ id: 'before', date: '2026-03-04', correct: 12, total: 20 }] } }]
   requests.length = 0
@@ -116,7 +116,7 @@ test('a finished day offers an exam only when the last one is a week ago', async
   await screen.findByRole('heading', { name: '今天的份做完了' })
   await waitFor(() => expect(requests.map(({ key }) => key)).toContain('GET /api/exam-results'))
   await act(async () => {})
-  expect(screen.queryByRole('link', { name: '小考 20 題' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /^小考 20 題/ })).not.toBeInTheDocument()
 })
 
 test('an exam can be answered and moved on from the keyboard, but not skipped by accident', async () => {

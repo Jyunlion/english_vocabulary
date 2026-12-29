@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Bell } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { isApplePhone } from '@/lib/home-screen'
@@ -55,6 +56,7 @@ export function ReminderLink() {
   if (isSet) return null
   return (
     <Button variant="ghost" className="h-11 text-base text-muted-foreground" onClick={showReminder}>
+      <Bell aria-hidden className="size-5" />
       每天提醒我
     </Button>
   )

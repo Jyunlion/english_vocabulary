@@ -39,7 +39,7 @@ test('words kept while reading are offered once the day is done', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, introducedToday: 5, reviewedToday: 5 } }]
   replies['GET /api/saved-words'] = [{ status: 200, body: { words: [{ id: 1, term: 'pen', meaning: '筆', sentence: '', focus: 'pen', isWaiting: true }] } }]
   open('/')
-  expect(await screen.findByRole('link', { name: '練這 1 個' })).toHaveAttribute('href', '/practice/saved')
+  expect(await screen.findByRole('link', { name: /^練這 1 個/ })).toHaveAttribute('href', '/practice/saved')
 })
 
 test('an unfinished practice of a text is offered on the first page', async () => {
@@ -172,7 +172,7 @@ test('a finished day announces the next episode and keeps the other story it sug
   expect(await screen.findByRole('link', { name: /First Rain/ })).toBeInTheDocument()
   page.unmount()
   open('/')
-  expect(await screen.findByRole('link', { name: '讀第 1 集' })).toHaveAttribute('href', '/readings/3')
+  expect(await screen.findByRole('link', { name: /^讀第 1 集/ })).toHaveAttribute('href', '/readings/3')
   expect(screen.getByRole('link', { name: /First Rain/ })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /The Lamp 1/ })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '推薦別的' }))
@@ -195,7 +195,7 @@ test('an episode put off today is not offered in its place again, and one alread
   open('/')
   expect(await screen.findByRole('heading', { name: '上次還沒讀完的' })).toBeInTheDocument()
   expect(await screen.findByRole('link', { name: /The Lamp 1/ })).toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: '讀第 1 集' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /^讀第 1 集/ })).not.toBeInTheDocument()
 })
 
 test('the words left before an episode are counted again once the round is saved', async () => {
@@ -711,7 +711,7 @@ test('an article without words from the book offers no word practice', async () 
   replies['GET /api/readings/9/words'] = [{ status: 200, body: { words: [] } }]
   open('/readings/9')
   expect(await screen.findByText('讀過了')).toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: '練習這篇的單字' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /^練習這篇的單字/ })).not.toBeInTheDocument()
 })
 
 test('a story whose questions are half answered is listed once', async () => {
