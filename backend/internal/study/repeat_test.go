@@ -142,3 +142,56 @@ func TestAWordNeverSeenCannotBeReviewed(t *testing.T) {
 		t.Fatal("reviewed a word that was never shown")
 	}
 }
+
+func TestAWordLearnedOnAnotherPageSaysSoWhereverItIsFound(t *testing.T) {
+	f, first, second := newRepeatFixture(t)
+	results, err := f.service.Search(context.Background(), "測試")
+	if err != nil {
+		t.Fatal(err)
+	}
+	section, err := f.service.Section(context.Background(), second.Word.SectionID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	places := append(section.Words, f.standingAt(second.Word.ID))
+	for _, result := range results.Words {
+		if result.Part != 1 || result.LearnedElsewhere != (result.ID == second.Word.ID) {
+			t.Fatalf("got %+v", result)
+		}
+	}
+	for _, word := range places {
+		if !word.LearnedElsewhere || word.Status != "new" {
+			t.Fatalf("got %+v", word)
+		}
+	}
+	if f.standingAt(first.Word.ID).LearnedElsewhere {
+		t.Fatal("the page it was learned on is not elsewhere")
+	}
+	copied, err := f.service.OfflineCopy(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, word := range copied.ProgressOnly().Progress.Words {
+		if word.LearnedElsewhere != (word.ID == second.Word.ID) {
+			t.Fatalf("got %+v", word)
+		}
+	}
+	f.introduce(second.Word.ID)
+	if again, err := f.service.OfflineCopy(context.Background()); err != nil || again.Content != copied.Content {
+		t.Fatalf("got %v", err)
+	}
+	if f.standingAt(second.Word.ID).LearnedElsewhere {
+		t.Fatal("a word being learned here has its own standing")
+	}
+}
+
+func (f *fixture) standingAt(id int64) study.WordProgress {
+	f.t.Helper()
+	for _, word := range f.offlineWords() {
+		if word.ID == id {
+			return word.WordProgress
+		}
+	}
+	f.t.Fatalf("word %d is missing", id)
+	return study.WordProgress{}
+}

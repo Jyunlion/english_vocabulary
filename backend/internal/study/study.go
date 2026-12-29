@@ -160,10 +160,11 @@ type SectionProgress struct {
 
 type WordProgress struct {
 	book.Word
-	Status    string `json:"status"`
-	Known     bool   `json:"known"`
-	Postponed bool   `json:"postponed,omitempty"`
-	DueInDays *int   `json:"dueInDays"`
+	Status           string `json:"status"`
+	Known            bool   `json:"known"`
+	Postponed        bool   `json:"postponed,omitempty"`
+	DueInDays        *int   `json:"dueInDays"`
+	LearnedElsewhere bool   `json:"learnedElsewhere,omitempty"`
 }
 
 type SectionDetail struct {
@@ -179,6 +180,7 @@ type ReadingWord struct {
 type SearchResult struct {
 	WordProgress
 	Affix string        `json:"affix"`
+	Part  int           `json:"part"`
 	Via   *book.Related `json:"via"`
 }
 
@@ -846,15 +848,16 @@ func (s *Service) searchResults(ctx context.Context, text string, ids []int64) (
 	if err != nil {
 		return nil, err
 	}
-	affixes := make(map[int64]string, len(sections))
+	sectionOf := make(map[int64]book.Section, len(sections))
 	for _, section := range sections {
-		affixes[section.ID] = section.Affix
+		sectionOf[section.ID] = section
 	}
 	results := make([]SearchResult, 0, len(words))
 	for _, word := range words {
 		results = append(results, SearchResult{
 			WordProgress: standings.of(word),
-			Affix:        affixes[word.SectionID],
+			Affix:        sectionOf[word.SectionID].Affix,
+			Part:         sectionOf[word.SectionID].Part,
 			Via:          word.RelatedMatch(text),
 		})
 	}
@@ -865,6 +868,7 @@ type standings struct {
 	cards     map[int64]card
 	known     map[int64]bool
 	postponed map[int64]bool
+	elsewhere map[int64]learnedBefore
 	today     time.Time
 }
 
@@ -874,6 +878,7 @@ func (s *Service) standings(ctx context.Context) (standings, error) {
 		concurrent.Into(&found.cards, s.store.cards),
 		concurrent.Into(&found.known, s.store.knownWordIDs),
 		concurrent.Into(&found.postponed, s.store.postponedWordIDs),
+		concurrent.Into(&found.elsewhere, s.store.learnedBefore),
 	)
 	return found, err
 }
@@ -881,6 +886,7 @@ func (s *Service) standings(ctx context.Context) (standings, error) {
 func (s standings) of(word book.Word) WordProgress {
 	word.MixUps = mixUpsMet(word, s.cards)
 	progress := WordProgress{Word: word, Status: status(s.cards, word.ID), Known: s.known[word.ID], Postponed: s.postponed[word.ID]}
+	_, progress.LearnedElsewhere = s.elsewhere[word.ID]
 	if card, isIntroduced := s.cards[word.ID]; isIntroduced {
 		days := max(0, daysBetween(s.today, card.DueOn))
 		progress.DueInDays = &days

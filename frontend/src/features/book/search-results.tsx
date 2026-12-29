@@ -9,7 +9,7 @@ import { SaveWord } from '@/components/word/save-word'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { commonWordsMeaning } from '@/lib/common-words'
-import { dictionaryForm, meaningOf, useGlosses } from '@/lib/glosses'
+import { dictionaryForm, meaningOf, useGlosses, type Glosses } from '@/lib/glosses'
 import { chineseCharacters } from '@/lib/similar-meanings'
 import { useSummary } from '@/lib/summary'
 import { closestSpellings } from '@/lib/typos'
@@ -23,9 +23,9 @@ import { placeIn } from './place'
 import { exampleWith } from './offline-copy'
 import { translateURL } from '@/lib/translate'
 import { PlaceResults } from './place-results'
-import { groupKey, groupLink, matchingGroups, matchingSections } from './groups'
+import { FoundParts } from './found-parts'
+import { matchingGroups, matchingSections } from './groups'
 import { StoryRows } from './reading-list'
-import { SectionLinks } from './section-links'
 import { rankedPassages, storiesNamed } from './stories'
 import { WordColumns } from './word-columns'
 import { WordItem } from './word-item'
@@ -46,7 +46,7 @@ function Matches({ settled }: { settled: string }) {
   const { data: readings = [] } = useReadings()
   const stories = storiesNamed(readings, settled)
   const { data: keptSentences = [] } = useKeptSentences()
-  const kept = sentencesNamed(keptSentences, settled)
+  const kept = sentencesNamed(keptSentences, settled, readings)
   const learnedThroughPage = useSummary().data?.learnedThroughPage ?? 0
   const isWide = useIsWide()
   const player = useClipPlayer()
@@ -67,6 +67,7 @@ function Matches({ settled }: { settled: string }) {
         const isOnlyRelated = !similar && words.length > 0 && Object.hasOwn(glosses, typed) && words.every(({ headword, via }) => headword.toLowerCase() !== typed && via?.term.toLowerCase() !== typed)
         const isMisspelt = !isCommonWord && (similar || found.length === 0)
         const suggested = isMisspelt ? (asksInChinese ? sameMeaning : closest).filter((spelling) => !found.some(({ headword }) => headword.toLowerCase() === spelling)) : []
+        const everyday = asksInChinese && !similar && words.length > 0 ? sameMeaning.filter((spelling) => !words.some(({ headword }) => headword.toLowerCase() === spelling)) : []
         const isNotFound = !asksAboutParts && !isCommonWord && suggested.length === 0 && words.length === 0 && sections.length + groups.length + stories.length + kept.length === 0
         const isUnknownPhrase = isNotFound && wordsOfPhrase(settled).length > 1
         const namesStory = stories.length > 0 && wordsOfPhrase(settled).length > 1
@@ -76,38 +77,11 @@ function Matches({ settled }: { settled: string }) {
             <StoryRows readings={stories} />
           </section>
         )
-        const partList = groups.length + sections.length > 0 && (
-          <>
-            {groups.length > 0 && (
-              <ul className="mb-8 border-t">
-                {groups.map((group) => (
-                  <li key={groupKey(group)} className="border-b">
-                    <Link
-                      to={groupLink({ part: group.part, group: group.title })}
-                      className="flex min-h-14 items-center gap-3 py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                    >
-                      <span className="flex-1">
-                        <span className="block text-lg font-bold">{group.title}</span>
-                        Part {group.part}，{group.sections.length} 組，{group.wordCount} 個單字
-                      </span>
-                      <ChevronRight aria-hidden className="size-5 shrink-0" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {sections.length > 0 && (
-              <section className="mb-8">
-                <h2 className="mb-3 text-xl font-bold">字首、字根、字尾</h2>
-                <SectionLinks sections={sections} showsGroup />
-              </section>
-            )}
-          </>
-        )
+        const partList = groups.length + sections.length > 0 && <FoundParts groups={groups} sections={sections} />
         const keptList = kept.length > 0 && (
           <section className="mt-8">
             <h2 className="mb-2 text-xl font-bold">留下來的句子</h2>
-            <KeptSentenceList sentences={kept} />
+            <KeptSentenceList sentences={kept} namesSource />
           </section>
         )
         const passageList = passages.length > 0 && <Passages passages={passages} />
@@ -147,25 +121,17 @@ function Matches({ settled }: { settled: string }) {
             {isUnknownPhrase && passages.length === 0 && <WordsOfPhrase phrase={settled} />}
             {suggested.length > 0 && (
               <>
-                <ul className="mt-3 mb-6 border-t">
-                  {suggested.map((spelling) => (
-                    <li key={spelling} className="border-b">
-                      <Link to={`/book?q=${encodeURIComponent(spelling)}`} className="flex min-h-14 items-center gap-3 py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-                        <span className="flex-1">
-                          <span lang="en" className="block text-xl leading-snug font-bold">
-                            {spelling}
-                          </span>
-                          {glosses[spelling]}
-                        </span>
-                        <ChevronRight aria-hidden className="size-5 shrink-0" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                <EverydayWords spellings={suggested} glosses={glosses} className="mt-3 mb-6" />
                 {words.length > 0 && <p>這本書裡{asksInChinese ? '意思' : '拼法'}接近的單字：</p>}
               </>
             )}
             {words.length > 0 && <FoundWords key={settled} typed={settled} words={words} isSplit={!hasSide} player={player} />}
+            {everyday.length > 0 && (
+              <section className="mt-8">
+                <h2 className="mb-2 text-xl font-bold">書以外的常用字</h2>
+                <EverydayWords spellings={everyday} glosses={glosses} />
+              </section>
+            )}
           </>
         )
         const failure = player.failure && (
@@ -214,7 +180,7 @@ function FoundWords({ typed, words, isSplit, player }: { typed: string; words: S
   return (
     <>
       <WordColumns words={shown} isSplit={isSplit} className="mt-2">
-        {(word) => <WordItem word={word} affix={word.affix} note={isLearnedElsewhere(word, words) ? '別頁學過了' : undefined} showsPage={words.some(({ id, headword }) => id !== word.id && headword === word.headword)} via={word.via} example={exampleWith(word, typed)} player={player} />}
+        {(word) => <WordItem word={word} affix={isTyped(word.affix, typed) ? undefined : word.affix} part={word.part} showsPage={words.some(({ id, headword }) => id !== word.id && headword === word.headword)} via={word.via} example={exampleWith(word, typed)} player={player} />}
       </WordColumns>
       {shown.length < words.length && (
         <Button variant="outline" className="mt-4 h-12 text-base" onClick={() => setShowsAll(true)}>
@@ -284,8 +250,28 @@ function WordsOfPhrase({ phrase }: { phrase: string }) {
   )
 }
 
-function isLearnedElsewhere({ headword, status, dueInDays }: SearchResult, words: SearchResult[]) {
-  return status === 'new' && dueInDays === null && words.some((word) => word.headword === headword && word.status !== 'new')
+function EverydayWords({ spellings, glosses, className }: { spellings: string[]; glosses: Glosses; className?: string }) {
+  return (
+    <ul className={cn('max-w-[39.5rem] border-t', className)}>
+      {spellings.map((spelling) => (
+        <li key={spelling} className="border-b">
+          <Link to={`/book?q=${encodeURIComponent(spelling)}`} className="flex min-h-12 items-center gap-3 py-1.5 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <span className="flex flex-1 flex-wrap items-baseline gap-x-3">
+              <span lang="en" className="text-xl leading-snug font-bold">
+                {spelling}
+              </span>
+              <span className="text-muted-foreground">{glosses[spelling]}</span>
+            </span>
+            <ChevronRight aria-hidden className="size-5 shrink-0" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function isTyped(affix: string, typed: string) {
+  return affix.toLowerCase().replaceAll('-', '') === typed.trim().toLowerCase().replaceAll('-', '')
 }
 
 function useMatches(text: string) {

@@ -41,6 +41,14 @@ func (w Word) RelatedMatch(text string) *Related {
 			return &related
 		}
 	}
+	if slices.ContainsFunc(w.Senses, func(sense Sense) bool { return strings.Contains(sense.Meaning, typed) }) {
+		return nil
+	}
+	for _, related := range w.Related {
+		if strings.Contains(related.Meaning, typed) {
+			return &related
+		}
+	}
 	return nil
 }
 

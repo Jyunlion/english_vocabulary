@@ -953,7 +953,7 @@ test('a sentence of a story can be kept and found again', async () => {
   open('/sentences')
   expect(await screen.findByText('Your lamps will arrive on Friday.')).toBeInTheDocument()
   expect(screen.getByText('您的檯燈星期五會到。')).toBeInTheDocument()
-  expect(await screen.findByRole('link', { name: 'A Late Order' })).toHaveAttribute('href', '/readings/3')
+  expect(await screen.findByRole('link', { name: /^A Late Order/ })).toHaveAttribute('href', '/readings/3')
   replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: [] } }]
   await userEvent.click(screen.getByRole('button', { name: '不留這一句了' }))
   expect(await screen.findByText(/在例句或短文旁邊按書籤/)).toBeInTheDocument()

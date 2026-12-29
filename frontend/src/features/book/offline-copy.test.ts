@@ -38,6 +38,14 @@ test('words are found by a Chinese meaning', () => {
   expect(searchWords(words, '沒有')).toEqual([])
 })
 
+test('a Chinese meaning finds the closest first, and names the related word that has it', () => {
+  const meaning = (id: number, headword: string, text: string, more: Partial<SearchResult> = {}) => word(id, headword, { senses: [{ partOfSpeech: '動', meaning: text }], ...more })
+  const derived = meaning(1, 'aloof', '冷淡的', { related: [{ relation: 'synonym', term: 'far', partOfSpeech: '', meaning: '遠的' }, { relation: 'derivative', term: 'borrowing', partOfSpeech: '', meaning: '借用' }] })
+  const found = searchWords([derived, meaning(2, 'almost', '借用品'), meaning(3, 'exact', '租；借用')], '借用')
+  expect(found.map(({ headword }) => headword)).toEqual(['exact', 'almost', 'aloof'])
+  expect(found.map(({ via }) => via?.term)).toEqual([undefined, undefined, 'borrowing'])
+})
+
 test('a misspelled word finds the closest ones', () => {
   expect(similarWords(words, 'latnern').map(({ headword }) => headword)).toEqual(['lantern'])
   expect(similarWords(words, 'ketle').map(({ headword }) => headword)).toEqual(['kettle'])

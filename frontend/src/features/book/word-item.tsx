@@ -5,7 +5,7 @@ import { PlayButton } from '@/components/word/play-button'
 import { Meaning, WordDetail } from '@/components/word/word-detail'
 import { WordFrequency } from '@/components/word/word-frequency'
 import { WordParts } from '@/components/word/word-parts'
-import { allMeanings, relationLabel, type Related } from '@/lib/book'
+import { affixColor, allMeanings, relationLabel, type Related } from '@/lib/book'
 import { sensesOf } from '@/lib/sense-here'
 import type { useClipPlayer } from '@/lib/use-clip-player'
 import type { StudiedWord } from './api'
@@ -13,7 +13,7 @@ import { standingLabel } from './standing'
 import { trackName } from './place'
 import { WordStanding } from './word-standing'
 
-type WordItemProps = { word: StudiedWord; here?: string | null; affix?: string; note?: string; showsPage?: boolean; via?: Related | null; example?: string; isTitled?: boolean; player: ReturnType<typeof useClipPlayer> }
+type WordItemProps = { word: StudiedWord; here?: string | null; affix?: string; part?: number; note?: string; showsPage?: boolean; via?: Related | null; example?: string; isTitled?: boolean; player: ReturnType<typeof useClipPlayer> }
 
 function isLetter(affix: string) {
   return affix.length === 1
@@ -39,7 +39,7 @@ function StandingMark({ word }: { word: StudiedWord }) {
   )
 }
 
-export function WordItem({ word, here, affix, note, showsPage, via, example, isTitled = false, player }: WordItemProps) {
+export function WordItem({ word, here, affix, part, note, showsPage, via, example, isTitled = false, player }: WordItemProps) {
   return (
     <KeptDetails
       name={`word ${word.id}`}
@@ -48,8 +48,15 @@ export function WordItem({ word, here, affix, note, showsPage, via, example, isT
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-1.5 leading-snug outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
             <span className="max-w-full min-w-min flex-[1_1_8rem]">
-              <span lang="en" className={isTitled ? 'sr-only' : 'block text-xl leading-snug font-bold break-words'}>
-                {word.headword}
+              <span className="flex flex-wrap items-baseline gap-x-3">
+                <span lang="en" className={isTitled ? 'sr-only' : 'max-w-full text-xl leading-snug font-bold break-words'}>
+                  {word.headword}
+                </span>
+                {affix && !isLetter(affix) && (
+                  <span lang="en" className={part ? affixColor(part) : 'text-muted-foreground'}>
+                    {affix}
+                  </span>
+                )}
               </span>
               {via && (
                 <span className="block">
@@ -61,6 +68,7 @@ export function WordItem({ word, here, affix, note, showsPage, via, example, isT
                 </span>
               )}
               <span className="line-clamp-2 text-muted-foreground group-open:hidden">
+                {showsPage && <span className="mr-2.5 text-foreground">第 {word.page} 頁</span>}
                 {here && <strong className="text-foreground">{here}</strong>}
                 {here ? `，也有「${otherMeanings(word, here)}」的意思` : allMeanings(word.senses)}
               </span>
@@ -70,15 +78,7 @@ export function WordItem({ word, here, affix, note, showsPage, via, example, isT
                 </span>
               )}
             </span>
-            {affix && !isLetter(affix) && (
-              <span lang="en" className="shrink-0 text-muted-foreground">
-                {affix}
-              </span>
-            )}
-            <span className="flex max-w-full shrink-0 items-center gap-2">
-              {(showsPage || note) && <span>{[showsPage && `第 ${word.page} 頁`, note].filter(Boolean).join('，')}</span>}
-              {!note && <StandingMark word={word} />}
-            </span>
+            <span className="flex max-w-full shrink-0 items-center gap-2">{note ? <span>{note}</span> : <StandingMark word={word} />}</span>
           </span>
           <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
         </summary>

@@ -13,5 +13,8 @@ test('kept sentences are found by English, Chinese or where they came from', () 
   expect(sentencesNamed(kept, 'LAMP')).toHaveLength(1)
   expect(sentencesNamed(kept, '亮著')).toHaveLength(1)
   expect(sentencesNamed(kept, 'rain')).toHaveLength(0)
+  const readings = [{ title: 'Lamps', translation: '寄錯的檯燈' }]
+  expect(sentencesNamed(kept, '寄錯', readings)).toHaveLength(1)
+  expect(sentencesNamed(kept, '寄錯')).toHaveLength(0)
   expect(sentencesNamed(kept, 'l')).toHaveLength(0)
 })

@@ -84,6 +84,30 @@ test('a common word outside the book is found by its Chinese meaning', async () 
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('「fridge」不是這本書的單字，一般的意思是：冰箱'))
 })
 
+test('common words with the same Chinese meaning follow the words of the book', async () => {
+  const query = encodeURIComponent('承諾')
+  const via = { relation: 'derivative', term: 'promise', partOfSpeech: '', meaning: '承諾' }
+  replies['GET /api/glosses'] = [{ status: 200, body: { glosses: { commit: '犯罪；承諾', promise: '承諾', refillable: '承諾', lamp: '燈' } } }]
+  replies[`GET /api/words?q=${query}`] = [{ status: 200, body: { words: [{ ...word, status: 'learning', known: false, dueInDays: 7, affix: 're-', via }], similar: false } }]
+  open(`/book?q=${query}`)
+  const heading = await screen.findByRole('heading', { name: '書以外的常用字' })
+  expect(screen.getByText('promise', { selector: 'summary span' }).parentElement).toHaveTextContent('衍生 promise 承諾')
+  expect(screen.getByText('refillable', { selector: 'summary span' }).compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  expect(within(heading.parentElement!).getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['promise承諾', 'commit犯罪；承諾'])
+})
+
+test('a search is cleared with one press, and a root is named only when it was not typed', async () => {
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...section, wordCount: 1, learnedCount: 0, firmCount: 0 }] } }]
+  const found = { ...word, status: 'learning', known: false, dueInDays: 7, part: 1 }
+  replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...found, affix: 'refill-' }, { ...found, id: 8, headword: 'refilled', affix: 'ex-' }], similar: false } }]
+  open('/book?q=refill')
+  expect(await screen.findByText('ex-')).toHaveClass('text-prefix')
+  expect(screen.queryByText('refill-')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '清除搜尋' }))
+  expect(screen.getByRole('searchbox', { name: '搜尋單字' })).toHaveFocus()
+  expect(await screen.findByRole('heading', { name: 'Part 1' })).toBeInTheDocument()
+})
+
 test('coming back to the book keeps the search', async () => {
   replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', known: false, dueInDays: 7, affix: 're-' }] } }]
   open('/book?q=refill')
@@ -257,10 +281,16 @@ test('words known already are picked out a batch at a time', async () => {
 
 test('a word learned on another page is not shown as one still to learn', async () => {
   const found = { ...word, affix: 're-', known: false }
-  replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...found, status: 'learning', dueInDays: 7 }, { ...found, id: 8, page: 90, status: 'new', dueInDays: null }], similar: false } }]
+  replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...found, status: 'learning', dueInDays: 7 }, { ...found, id: 8, page: 90, status: 'new', dueInDays: null, learnedElsewhere: true }], similar: false } }]
+  replies['GET /api/words?q=reload'] = [{ status: 200, body: { words: [{ ...found, id: 8, page: 90, status: 'new', dueInDays: null, learnedElsewhere: true }], similar: false } }]
   open('/book?q=refill')
-  expect(await screen.findByText('第 90 頁，別頁學過了')).toBeInTheDocument()
+  expect(await screen.findByText('第 90 頁')).toBeInTheDocument()
+  expect(screen.getByText('別頁學過了')).toBeInTheDocument()
   expect(screen.queryByText(/還沒學/)).not.toBeInTheDocument()
+  cleanup()
+  open('/book?q=reload')
+  await userEvent.click(await screen.findByText('別頁學過了'))
+  expect(screen.queryByRole('button', { name: '今天就學' })).not.toBeInTheDocument()
 })
 
 test('a page number lists the words on that page, ready to practise', async () => {

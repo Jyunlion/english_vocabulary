@@ -201,7 +201,9 @@ func (s *Store) Search(ctx context.Context, text string, limit int) ([]int64, er
 		WITH candidates AS (
 			SELECT id, lower(headword) AS headword,
 			       ARRAY(SELECT lower(term #>> '{}') FROM jsonb_path_query(detail, '$.related[*].term') term) AS related,
-			       ARRAY(SELECT meaning #>> '{}' FROM jsonb_path_query((detail->'senses') || (detail->'related'), '$[*].meaning') meaning) AS meanings,
+			       ARRAY(SELECT meaning #>> '{}' FROM jsonb_path_query(detail, '$.senses[*].meaning') meaning) AS meanings,
+			       ARRAY(SELECT meaning #>> '{}' FROM jsonb_path_query(detail, '$.related[*].meaning') meaning) AS related_meanings,
+			       ARRAY(SELECT lower(term #>> '{}') FROM jsonb_path_query(detail, '$.related[*] ? (@.meaning == "").term') term) AS unexplained,
 			       lower(note.text) AS note
 			FROM words LEFT JOIN word_notes note ON note.word_id = id
 		), usages AS (
@@ -219,9 +221,12 @@ func (s *Store) Search(ctx context.Context, text string, limit int) ([]int64, er
 				WHEN starts_with(headword, $1) THEN 4
 				WHEN strpos(headword, $1) > 0 THEN 5
 				WHEN EXISTS (SELECT 1 FROM unnest(related) term WHERE strpos(' ' || term, ' ' || $1) > 0) THEN 6
-				WHEN EXISTS (SELECT 1 FROM unnest(meanings) meaning WHERE strpos(meaning, $3) > 0) THEN 7
-				WHEN strpos(note, $1) > 0 THEN 8
-				WHEN id IN (SELECT id FROM with_phrase) THEN 9
+				WHEN EXISTS (SELECT 1 FROM unnest(meanings) meaning WHERE $3 = ANY (regexp_split_to_array(meaning, '[；，、]'))) THEN 7
+				WHEN EXISTS (SELECT 1 FROM unnest(meanings) meaning WHERE strpos(meaning, $3) > 0) THEN 8
+				WHEN EXISTS (SELECT 1 FROM unnest(related_meanings) meaning WHERE strpos(meaning, $3) > 0) THEN 9
+				WHEN unexplained && ARRAY(SELECT word FROM glosses WHERE strpos(meaning, $3) > 0) THEN 9
+				WHEN strpos(note, $1) > 0 THEN 10
+				WHEN id IN (SELECT id FROM with_phrase) THEN 11
 			END AS rank
 			FROM candidates
 		) matches

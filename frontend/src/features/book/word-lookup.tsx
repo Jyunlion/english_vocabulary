@@ -32,7 +32,7 @@ export function WordLookup({ text, tapped, onClose }: { text: string; tapped?: T
               {found.map((word, index) => (
                 <li key={word.id} className="border-b last:border-b-0">
                   <StartsOpenContext value={isBeside && index === 0}>
-                    <WordItem word={word} isTitled={word.headword === title} here={tapped && senseHere(tapped.spelled, allMeanings(word.senses), tapped.passage)} affix={word.affix} via={word.via} player={player} />
+                    <WordItem word={word} isTitled={word.headword === title} here={tapped && senseHere(tapped.spelled, allMeanings(word.senses), tapped.passage)} affix={word.affix} part={word.part} via={word.via} player={player} />
                   </StartsOpenContext>
                 </li>
               ))}

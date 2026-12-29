@@ -38,7 +38,7 @@ export function PlaceResults({ text, place }: { text: string; place: Place }) {
             )}
             {words.length > 0 && (
               <WordColumns words={words} className="mt-4">
-                {(word) => <WordItem word={word} affix={word.affix} player={player} />}
+                {(word) => <WordItem word={word} affix={word.affix} part={word.part} player={player} />}
               </WordColumns>
             )}
             {place.kind === 'page' && (
