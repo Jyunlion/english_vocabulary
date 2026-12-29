@@ -33,7 +33,7 @@ export function WordDetail({ word, player, newSentence, daysForgotten = 0, hints
   }
 
   return (
-    <div className={isDense ? 'space-y-4' : 'space-y-5'}>
+    <div className={isDense ? 'space-y-3' : 'space-y-3.5'}>
       {note && <WordNote note={note} onSave={setNote} />}
       {needsAnotherWay && (
         <section aria-label="換個方法記" className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -44,9 +44,10 @@ export function WordDetail({ word, player, newSentence, daysForgotten = 0, hints
         </section>
       )}
       {showsHint && glosses !== noGlosses && <IconLine Icon={Pointer}>點一個字，看它的意思</IconLine>}
-      <WordSentences word={word} player={player} newSentence={newSentence} isDense={isDense} onLookup={lookUp} />
-      <WordUsage word={word} />
-      <WordComparisons word={word} />
+      <WordSentences word={word} player={player} newSentence={newSentence} isDense={isDense} onLookup={lookUp}>
+        <WordUsage word={word} />
+        <WordComparisons word={word} />
+      </WordSentences>
       <div>
         <RelatedTiles word={word} onLookup={(term, meaning) => setPlain({ word: term, passage: { text: '' }, meaning })} />
         <WordFamilies word={word} />
@@ -55,7 +56,7 @@ export function WordDetail({ word, player, newSentence, daysForgotten = 0, hints
           {children}
         </div>
       </div>
-      {plain && <WordGloss {...plain} meaning={plain.meaning || meaningOf(glosses, plain.word)} onClose={() => setPlain(null)} />}
+      {plain && <WordGloss {...plain} cardId={word.id} meaning={plain.meaning || meaningOf(glosses, plain.word)} onClose={() => setPlain(null)} />}
     </div>
   )
 }

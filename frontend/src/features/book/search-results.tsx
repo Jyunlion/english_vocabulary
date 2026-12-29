@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { SideColumn } from '@/components/side-column'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
+import { SentencesUsing } from '@/components/word/sentences-using'
 import { SaveWord } from '@/components/word/save-word'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordPartsGuide } from '@/components/word/word-parts-guide'
@@ -84,7 +85,7 @@ function Matches({ settled }: { settled: string }) {
             <KeptSentenceList sentences={kept} namesSource />
           </section>
         )
-        const passageList = passages.length > 0 && <Passages passages={passages} />
+        const passageList = !isCommonWord && passages.length > 0 && <Passages passages={passages} />
         const hasAnswer = isCommonWord || suggested.length > 0 || words.length > 0
         const hasSide = isWide && Boolean(storyList || keptList || passageList || (hasAnswer && partList))
         const answer = (
@@ -108,6 +109,7 @@ function Matches({ settled }: { settled: string }) {
                 <SaveWord key={`save-${settled}`} term={dictionaryForm(glosses, settled.trim())} focus="" meaning={plainMeaning} sentence="" />
               </div>
             )}
+            {isCommonWord && <SentencesUsing key={`using-${settled}`} word={settled} className="mt-5" />}
             {isNotFound && englishWord.test(typed) && (
               <div key={settled} className="mt-3 flex flex-wrap items-center gap-3">
                 <Button asChild variant="outline" className="h-12 text-base">

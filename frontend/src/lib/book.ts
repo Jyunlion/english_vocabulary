@@ -123,9 +123,15 @@ export function splitByFocus({ text, focus }: Marked) {
     .map((piece) => ({ text: piece, isFocus: focus.includes(piece) }))
 }
 
+const onlyArticle = /^\s*(?:an?|the)?\s*$/i
+
 export function splitByMarks({ text, focus, underlines = [] }: Marked) {
   const edges = [0, ...underlines.flatMap(({ start, end }) => [start, end]), text.length]
-  return edges.slice(1).flatMap((end, index) => splitByFocus({ text: text.slice(edges[index], end), focus }).map((piece) => ({ ...piece, isUnderlined: index % 2 === 1 })).filter(({ text }) => text !== ''))
+  return edges.slice(1).flatMap((end, index) => {
+    const pieces = splitByFocus({ text: text.slice(edges[index], end), focus }).filter(({ text }) => text !== '')
+    const isUnderlined = index % 2 === 1
+    return pieces.map((piece) => ({ ...piece, isUnderlined, isInPhrase: isUnderlined && pieces.some(({ isFocus }) => isFocus) && pieces.some(({ text, isFocus }) => !isFocus && !onlyArticle.test(text)) }))
+  })
 }
 
 export function articleBeforeBlank(text: string) {

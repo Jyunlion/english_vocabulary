@@ -25,6 +25,7 @@ import { translateURL } from '@/lib/translate'
 import { useIsWide } from '@/lib/use-is-wide'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
+import { wholeWord } from '@/lib/word-forms'
 import { DeleteArticle } from './delete-article'
 import { fromLearned, fromReading, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type Slip, type StudiedWord } from './api'
 import { useKeptSentences } from './kept-sentences'
@@ -94,7 +95,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
   const [place] = useState(() => savedPlace(id))
   const body = useRef<HTMLDivElement>(null)
   const { read, stop, reading: readingAloud, failed } = useReadAloud()
-  const focusedParagraph = focus ? paragraphs.findIndex((paragraph) => paragraph.focus?.includes(focus)) : -1
+  const focusedParagraph = focus ? paragraphs.findIndex((paragraph) => paragraph.focus?.includes(focus) || wholeWord([focus]).test(paragraph.text)) : -1
   const openedAt = resumes && place < paragraphs.length ? place : focusedParagraph
   const texts = paragraphs.map(({ text }) => text)
   const words = roundedWords(reading)

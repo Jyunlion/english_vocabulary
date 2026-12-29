@@ -6,13 +6,14 @@ import { dictionaryForm, useGlosses } from '@/lib/glosses'
 import { senseHere, sensesOf, sentenceWith, withoutLoneQuotes, type Passage } from '@/lib/sense-here'
 import { translateURL } from '@/lib/translate'
 import { LookupPanel } from './lookup-panel'
+import { SentencesUsing } from './sentences-using'
 import { SplitWord } from './split-word'
 
 const contraction = /[’']/
 
-type Props = { word: string; meaning: string | null; passage: Passage; onBookWord?: (headword: string) => void; onClose: () => void }
+type Props = { word: string; meaning: string | null; passage: Passage; cardId?: number; onBookWord?: (headword: string) => void; onClose: () => void }
 
-export function WordGloss({ word, meaning, passage, onBookWord, onClose }: Props) {
+export function WordGloss({ word, meaning, passage, cardId, onBookWord, onClose }: Props) {
   const glosses = useGlosses()
   const here = meaning && senseHere(word, meaning, passage)
   return (
@@ -38,6 +39,7 @@ export function WordGloss({ word, meaning, passage, onBookWord, onClose }: Props
       </div>
       {!contraction.test(word) && <KeepWord key={`save-${word}`} term={dictionaryForm(glosses, word)} focus={word} meaning={here ? `${here}；${otherSenses(meaning, here)}` : meaning} sentence={withoutLoneQuotes(sentenceWith(passage.text, word))} onBookWord={onBookWord} />}
       <SplitWord word={word} />
+      <SentencesUsing word={word} seen={passage.text} cardId={cardId} isDense className="mt-1 border-t pt-4 pb-2" />
     </LookupPanel>
   )
 }

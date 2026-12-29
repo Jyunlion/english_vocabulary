@@ -48,7 +48,7 @@ import {
   type Rating,
   type Session,
   type Step,
-  hasFinishedAWord,
+  placeAmongNew,
   wordsPending,
 } from './session'
 import { postponementPath } from '@/features/book/api'
@@ -196,7 +196,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
         label="這一輪的進度"
         done={progress(session)}
         total={1}
-        remaining={current && hasFinishedAWord(session) ? `還剩 ${wordsPending(session)} 個` : null}
+        remaining={current && (current.mode === 'learn' ? <NewWordPlace {...placeAmongNew(session)} /> : `還剩 ${wordsPending(session)} 個`)}
         undoLabel={lastStep?.reviewPath === null && !lastStep.isPostponed ? '上一個' : '復原'}
         onUndo={lastStep ? () => undo(lastStep) : null}
       />
@@ -241,6 +241,14 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
         <Finished learned={session.learned} recalled={session.recalled} known={session.known} hasPassedDayStart={(session.doneBefore ?? 0) > 0} onNextRound={onNextRound} />
       )}
     </main>
+  )
+}
+
+function NewWordPlace({ place, total }: ReturnType<typeof placeAmongNew>) {
+  return (
+    <span className="block bg-foreground px-2 py-0.5 font-bold text-background">
+      新單字 {place} <span className="font-normal">/ {total}</span>
+    </span>
   )
 }
 

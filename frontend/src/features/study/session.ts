@@ -158,8 +158,8 @@ export function wordsPending(session: Session) {
   return new Set(session.pending.map(({ word }) => word.id)).size
 }
 
-export function hasFinishedAWord({ recalled, learned, pending }: Session) {
-  return recalled > 0 || (learned === 0 && pending.some(({ mode }) => mode === 'review'))
+export function placeAmongNew({ learned, pending }: Session) {
+  return { place: learned + 1, total: learned + pending.filter(({ mode }) => mode === 'learn').length }
 }
 
 export function progress(session: Session) {

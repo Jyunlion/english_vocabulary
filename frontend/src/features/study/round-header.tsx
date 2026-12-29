@@ -11,7 +11,7 @@ type RoundHeaderProps = {
   label: string
   done: number
   total: number
-  remaining: string | null
+  remaining: ReactNode
   undoLabel?: '復原' | '上一個'
   onUndo: (() => void) | null
   holdsUndoPlace?: boolean
