@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Volume2 } from 'lucide-react'
 import { RevealButton } from '@/components/reveal-button'
 import { Button } from '@/components/ui/button'
-import { PlayButton } from '@/components/word/play-button'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
 import type { StudiedWord } from '@/features/book/api'
 import { useClipPlayer } from '@/lib/use-clip-player'
@@ -53,7 +52,10 @@ export function HeardSentenceCard({ word, sentence, pool, ...card }: Props) {
         </div>
       }
     >
-      <PlayButton player={player} track={track} clip={audio} label="再聽一次句子" className="-ml-3" />
+      <Button variant="ghost" className="mt-1 -ml-3 h-11 text-base" onClick={() => void play(track, audio)}>
+        <Volume2 aria-hidden className="size-5" />
+        再聽一次
+      </Button>
       {problem}
     </BlankCard>
   )

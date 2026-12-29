@@ -2,14 +2,15 @@ import type { ComponentProps } from 'react'
 import { Link } from 'react-router'
 import { Highlighted } from '@/components/word/highlighted'
 import { KeepSentenceButton } from '@/components/word/keep-sentence-button'
+import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { fromStudy } from '@/features/book/api'
 import { keepCardOpen } from '@/features/study/kept-session'
 import type { Word } from '@/lib/book'
 import { excerptWithTranslation } from '@/lib/matched-sentences'
 
-type Props = Pick<ComponentProps<typeof Highlighted>, 'glosses' | 'onLookup'> & { word: Word; story: NonNullable<Word['story']>; isStudying: boolean }
+type Props = Pick<ComponentProps<typeof Highlighted>, 'glosses' | 'onLookup'> & { word: Word; story: NonNullable<Word['story']>; onReadAloud: () => void; isStudying: boolean }
 
-export function StoryExample({ word, story, glosses, onLookup, isStudying }: Props) {
+export function StoryExample({ word, story, glosses, onLookup, onReadAloud, isStudying }: Props) {
   const { text, translation } = excerptWithTranslation(story.text, { text: story.paragraphText ?? story.text, translation: story.paragraphTranslation })
   return (
     <li className="flex items-start gap-1">
@@ -28,7 +29,10 @@ export function StoryExample({ word, story, glosses, onLookup, isStudying }: Pro
           <span lang="en">{story.title}</span>
         </Link>
       </div>
-      <KeepSentenceButton sentence={{ text, translation, source: story.title }} className="-mt-1.5 shrink-0" />
+      <div className="-mt-1.5 flex shrink-0 flex-col">
+        <ReadAloudButton text={text} isIconOnly onStart={onReadAloud} />
+        <KeepSentenceButton sentence={{ text, translation, source: story.title }} />
+      </div>
     </li>
   )
 }

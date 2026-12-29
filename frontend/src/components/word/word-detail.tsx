@@ -92,7 +92,7 @@ export function WordDetail({ word, player, newSentence, daysForgotten = 0 }: Pro
             </div>
           </li>
         ))}
-        {word.story && <StoryExample word={word} story={word.story} glosses={glosses} onLookup={lookUpIn({ text: word.story.text, translation: word.story.paragraphTranslation, senses: word.story.senses })} isStudying={isStudying} />}
+        {word.story && <StoryExample word={word} story={word.story} glosses={glosses} onLookup={lookUpIn({ text: word.story.text, translation: word.story.paragraphTranslation, senses: word.story.senses })} onReadAloud={player.stop} isStudying={isStudying} />}
         {!isStudying && word.storyIds && <OtherStories ids={word.storyIds.filter((id) => id !== word.story?.readingId && pathname !== `/readings/${id}`)} />}
         {ownSentences?.map((sentence) => (
           <li key={sentence.readingId}>

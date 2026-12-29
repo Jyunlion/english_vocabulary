@@ -459,6 +459,7 @@ test('a word is picked out of a sentence that is only heard', async () => {
   expect(screen.getByRole('status')).toHaveTextContent('答對了')
   expect(document.body).toHaveTextContent('She left the lamp on.')
   expect(screen.getByText('她沒關燈。')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '再聽一次' })).toHaveTextContent('再聽一次')
 })
 
 test('a sentence heard wrong is asked again the next day', async () => {
