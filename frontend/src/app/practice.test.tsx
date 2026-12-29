@@ -207,7 +207,7 @@ test('words that are not in the book are guessed from the parts that are known',
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
   expect(await screen.findByRole('heading', { name: '3 個一次就猜對 2 個' })).toBeInTheDocument()
-  expect(await screen.findByText('一共猜對過 9 個沒背過的字')).toBeInTheDocument()
+  expect(await screen.findByText('第一次就猜對的，累計 9 個')).toBeInTheDocument()
   await waitFor(() => expect(changesSent().toSorted()).toEqual([`DELETE /api/beyond-words/${missed}/remembered`, ...words.filter(({ headword }) => headword !== missed).map(({ headword }) => `PUT /api/beyond-words/${headword}/remembered`)].toSorted()))
   requests.length = 0
   await userEvent.click(screen.getByRole('button', { name: '再練這 1 個' }))

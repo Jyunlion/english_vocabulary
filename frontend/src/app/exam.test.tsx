@@ -104,6 +104,15 @@ test('an exam is not offered before twenty words are learned', async () => {
   expect(screen.queryByRole('button', { name: '開始' })).not.toBeInTheDocument()
 })
 
+test('the learned words tell how many more are needed for an exam', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 12 } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [examWords[0]] }], oftenForgotten: [], lookalikes: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
+  open('/learned')
+  expect(await screen.findByText('學滿 20 個，開放小考')).toBeInTheDocument()
+  expect(screen.getByText('12 / 20')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /^小考 20 題/ })).not.toBeInTheDocument()
+})
+
 test('a finished day offers an exam only when the last one is a week ago', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsInRound: 0, reviewsDue: 0, reviewedToday: 3, learnedCount: 20 } }]
   replies['GET /api/exam-results'] = [{ status: 200, body: { results: [{ id: 'before', date: '2026-03-03', correct: 12, total: 20 }] } }]

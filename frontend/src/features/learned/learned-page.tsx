@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
-import { ChevronDown, ChevronRight, ClipboardCheck, Headphones } from 'lucide-react'
+import { ChevronDown, ChevronRight, ClipboardCheck, Headphones, LockKeyhole } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { BarRow } from '@/components/bar-row'
 import { KeptDetails } from '@/components/kept-details'
+import { ProgressFigure } from '@/components/progress-figure'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { fromLearned, useAffixes } from '@/features/book/api'
@@ -28,6 +29,16 @@ import { canMixUses, mixedSize, mixedUsesKey } from './mixed-uses'
 import { useSyncedUses } from './synced-uses'
 import { UseStandings } from './use-standings'
 import { RecallShare, UpcomingReviews } from './recall-summary'
+
+function LockedExam({ learnedCount }: { learnedCount: number }) {
+  return (
+    <p className="flex min-h-14 flex-1 basis-60 items-center gap-3 border border-dashed px-4 py-2 text-muted-foreground">
+      <LockKeyhole aria-hidden className="size-5 shrink-0" />
+      <span className="flex-1">學滿 {examSize} 個，開放小考</span>
+      <ProgressFigure spoken={`學過 ${learnedCount} 個`} done={learnedCount} total={examSize} />
+    </p>
+  )
+}
 
 export function LearnedPage() {
   const player = useClipPlayer()
@@ -57,6 +68,7 @@ export function LearnedPage() {
                     </Link>
                   </Button>
                 )}
+                {summary && summary.learnedCount < examSize && <LockedExam learnedCount={summary.learnedCount} />}
                 {days.length > 1 && canListen(days.flatMap(({ words }) => words)) && (
                   <Button asChild variant="outline" className="h-auto min-h-14 flex-1 basis-40 px-4 py-2 text-base whitespace-normal">
                     <Link to={listeningPath('recent')}>

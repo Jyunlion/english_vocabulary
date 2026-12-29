@@ -26,7 +26,12 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGu
     <section className="mx-5 mt-6 mb-10 bg-field px-5 py-10 sm:mx-8 sm:px-8">
       {total > 0 ? <ScoreTitle right={total - missed.length} total={total} unit="個" verb={`一次就${verb}`} /> : <h1 className="text-3xl font-bold">{isGuessing ? '目前沒有猜得出來的字' : '沒有可以練習的單字'}</h1>}
       {missed.length > 0 && (
-        <ul className="mt-6 divide-y border-y border-foreground/20">
+        <h2 className="mt-7 mb-2 font-bold">
+          {asksUse ? '答錯的' : isGuessing ? '第一次沒猜對的' : '忘了的'} {missed.length} 個
+        </h2>
+      )}
+      {missed.length > 0 && (
+        <ul className="divide-y border-y border-foreground/20">
           {missed.map((word) => (
             <li key={word.id} className="py-2">
               <span lang="en" className="mr-3 text-lg font-bold break-words">
@@ -81,5 +86,5 @@ export function PracticeFinished({ total, missed, noteOf, leaveTo, asksUse, isGu
 
 function GuessedSoFar() {
   const { data, isFetching } = useBeyondWords()
-  return <p className="mt-5 min-h-7 text-lg">{!isFetching && data && data.guessed > 0 && `一共猜對過 ${data.guessed} 個沒背過的字`}</p>
+  return <p className="mt-5 min-h-7 text-lg">{!isFetching && data && data.guessed > 0 && `第一次就猜對的，累計 ${data.guessed} 個`}</p>
 }
