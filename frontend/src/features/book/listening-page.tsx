@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Square, Volume2 } from 'lucide-react'
+import { Play, Square, Volume2 } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { RevealButton } from '@/components/reveal-button'
 import { QueryState } from '@/components/query-state'
@@ -8,10 +8,12 @@ import { readingPath } from '@/features/learned/kept-practice'
 import { LeaveLink } from '@/features/study/leave-link'
 import { keep, kept } from '@/lib/kept-today'
 import { canReadAloud, readingRate, readsSlowly, setReadsSlowly, slowRate, useReadAloud } from '@/lib/use-read-aloud'
+import { cn } from '@/lib/utils'
 import { hasRecap } from './stories'
 import { fromListening, useReading, type Reading } from './api'
 
 const storageKey = 'heard-reading'
+const quietControl = 'h-12 px-3 text-base hover:bg-foreground/5'
 
 type Place = { readingId: number; paragraph: number }
 
@@ -74,50 +76,50 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
 
   return (
     <>
-      <div className="flex-1">
-        <section className="mt-3 bg-field px-5 py-8 sm:px-8">
-          <h1 lang="en" className="text-2xl font-bold text-balance wrap-anywhere">
-            {title}
-          </h1>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Button variant={hasHeard && questions.length > 0 ? 'outline' : 'default'} className="h-14 min-w-36 px-8 text-lg" disabled={!canReadAloud} onClick={() => (isPlaying ? pause() : play(canResume ? resumeAt : 0))}>
-              {isPlaying ? <Square className="size-5" fill="currentColor" /> : <Volume2 className="size-5" />}
-              {isPlaying ? '停止' : canResume ? `從${nameOf(resumeAt)}接著聽` : '從頭聽'}
+      <div className="flex flex-1 flex-col bg-field px-5 pt-6 sm:px-8">
+        <h1 lang="en" className="text-[clamp(2rem,10vw,3rem)] leading-[1.1] font-bold text-balance wrap-anywhere">
+          {title}
+        </h1>
+        {(failed || !canReadAloud) && (
+          <p role="alert" className="mt-4 text-destructive">
+            這台裝置現在念不出英文。可以到系統設定確認有沒有英文語音。
+          </p>
+        )}
+        <div className="mt-auto -ml-3 flex flex-wrap pt-6">
+          <Button variant="ghost" className={cn(quietControl, 'aria-pressed:bg-foreground/10')} aria-pressed={isSlow} onClick={changeSpeed}>
+            {isSlow ? '改回原來的速度' : '念慢一點'}
+          </Button>
+          {canResume && (
+            <Button variant="ghost" className={quietControl} disabled={!canReadAloud} onClick={() => play(0)}>
+              從頭聽
             </Button>
-            {canResume && (
-              <Button variant="outline" className="h-14 px-6 text-lg" disabled={!canReadAloud} onClick={() => play(0)}>
-                從頭聽
-              </Button>
-            )}
-            <Button variant="outline" className="h-14 px-6 text-lg" aria-pressed={isSlow} onClick={changeSpeed}>
-              {isSlow ? '改回原來的速度' : '念慢一點'}
-            </Button>
-          </div>
-          {(failed || !canReadAloud) && (
-            <p role="alert" className="mt-4 text-destructive">
-              這台裝置現在念不出英文。可以到系統設定確認有沒有英文語音。
-            </p>
           )}
-        </section>
-        <ol className="px-5 py-4 sm:px-8">
+        </div>
+        <ol className="pt-1 pb-4">
           {texts.map((text, index) => (
-            <li key={index} className="border-b py-3 last:border-b-0">
-              <div className="flex flex-wrap items-center gap-x-3">
-                <span className="mr-auto text-lg" aria-current={playing === index || undefined}>
-                  {nameOf(index)}{playing === index && <strong className="ml-2">正在念</strong>}
+            <li key={index} className="border-t border-foreground/15">
+              <div className={cn('flex flex-wrap items-center gap-x-2', playing === index && '-mx-3 bg-foreground px-3 text-background')}>
+                <span className={cn('mr-auto text-lg', playing === index && 'text-xl font-bold')} aria-current={playing === index || undefined}>
+                  {nameOf(index)}{playing === index && <strong className="ml-2 text-base font-normal">正在念</strong>}
                 </span>
-                <RevealButton isOpen={shown.includes(index)} className="ml-0 h-12 text-foreground" onClick={() => toggleShown(index)}>
+                <RevealButton isOpen={shown.includes(index)} className={cn('ml-0 h-12', playing === index && 'text-background hover:bg-background/15 hover:text-background')} onClick={() => toggleShown(index)}>
                   {shown.includes(index) ? '收起' : '看文字'}
                   <span className="sr-only">，{nameOf(index)}</span>
                 </RevealButton>
-                <Button variant="ghost" className="h-12 text-base" disabled={!canReadAloud} onClick={() => (playing === index ? pause() : play(index, index))}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={cn('size-12 rounded-full hover:bg-foreground/5', playing === index && 'hover:bg-background/15 hover:text-background')}
+                  disabled={!canReadAloud}
+                  aria-label={`${playing === index ? '停止' : '聽這段'}，${nameOf(index)}`}
+                  title={playing === index ? '停止' : '聽這段'}
+                  onClick={() => (playing === index ? pause() : play(index, index))}
+                >
                   {playing === index ? <Square className="size-5" fill="currentColor" /> : <Volume2 className="size-5" />}
-                  {playing === index ? '停止' : '聽這段'}
-                  <span className="sr-only">，{nameOf(index)}</span>
                 </Button>
               </div>
               {shown.includes(index) && (
-                <p lang="en" className="pb-3 text-lg leading-relaxed break-words">
+                <p lang="en" className="pt-2 pb-4 text-lg leading-relaxed break-words">
                   {text}
                 </p>
               )}
@@ -125,15 +127,19 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
           ))}
         </ol>
       </div>
-      {questions.length > 0 && (
-        <footer className="sticky bottom-0 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
-          <Button asChild variant={hasHeard ? 'default' : 'outline'} className="h-14 w-full text-lg">
+      <footer className="sticky bottom-0 bg-field px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 sideways:flex sideways:gap-3">
+        <Button variant={hasHeard && questions.length > 0 ? 'outline' : 'default'} className="h-16 w-full px-4 text-lg sideways:h-14 sideways:flex-1" disabled={!canReadAloud} onClick={() => (isPlaying ? pause() : play(canResume ? resumeAt : 0))}>
+          {isPlaying ? <Square className="size-6" fill="currentColor" /> : <Play className="size-6" fill="currentColor" />}
+          {isPlaying ? '停止' : canResume ? `從${nameOf(resumeAt)}接著聽` : '從頭聽'}
+        </Button>
+        {questions.length > 0 && (
+          <Button asChild variant={hasHeard ? 'default' : 'outline'} className="mt-3 h-14 w-full text-lg sideways:mt-0 sideways:flex-1">
             <Link to={`${readingPath(id)}/questions`} state={fromListening}>
               聽完了，做 {questions.length} 題
             </Link>
           </Button>
-        </footer>
-      )}
+        )}
+      </footer>
     </>
   )
 }
