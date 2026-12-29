@@ -159,7 +159,10 @@ test('content is imported, learned for a day and read in a story', async ({ page
 test('derivatives picked without a connection are remembered afterwards', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.getByRole('link', { name: `練這 ${derivatives.length} 個` }).click()
+  await expect(page.getByRole('heading', { name: '衍生、同義字' })).toBeInViewport()
+  await expectAccessible(page)
   await page.getByRole('button', { name: /選意思/ }).click()
+  await expectAccessible(page)
   await context.setOffline(true)
   for (let i = 0; i < derivatives.length; i++) {
     const heading = await page.getByRole('heading', { level: 1 }).textContent()
@@ -171,7 +174,9 @@ test('derivatives picked without a connection are remembered afterwards', async 
     await press(page, '下一個')
   }
   await expect(page.getByRole('heading', { name: `${derivatives.length} 個都一次就記得了` })).toBeVisible()
+  await expectAccessible(page)
   await context.setOffline(false)
+  await page.waitForTimeout(doubleTapMs)
   await page.getByRole('link', { name: '回到今天' }).click()
   await expect(page.getByRole('heading', { name: '全書進度' })).toBeVisible({ timeout: 40_000 })
   await expect(page.getByRole('link', { name: /練這/ })).toBeHidden()

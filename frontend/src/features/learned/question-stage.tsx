@@ -1,10 +1,26 @@
-import type { ReactNode, Ref } from 'react'
+import type { MouseEvent, ReactNode, Ref } from 'react'
+import { Link } from 'react-router'
 import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
-import { useDoubleTapGuard } from '@/lib/use-double-tap'
+import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
 
 export const roundFooter = 'sticky bottom-0 z-2 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8'
+
+export const footerButton = 'h-auto min-h-14 flex-1 basis-20 px-2 py-2 text-lg whitespace-normal'
+
+type FinishedLinkProps = { to: string; variant: 'default' | 'outline'; onClick?: (event: MouseEvent) => void; children: ReactNode }
+
+export function FinishedLink({ to, variant, onClick, children }: FinishedLinkProps) {
+  const isDoubleTap = useDoubleTap(null)
+  return (
+    <Button asChild variant={variant} className={footerButton}>
+      <Link to={to} onClick={(event) => (isDoubleTap(event) ? event.preventDefault() : onClick?.(event))}>
+        {children}
+      </Link>
+    </Button>
+  )
+}
 
 type QuestionStageProps = { ref?: Ref<HTMLDivElement>; question: ReactNode; answers: ReactNode; explanation?: ReactNode }
 
@@ -36,7 +52,7 @@ export function OptionList({ terms, areShort = false, children }: OptionListProp
   return (
     <ul className={cn('grid gap-[clamp(0.5rem,1.4dvh,0.75rem)] sideways:grid-cols-[minmax(0,1fr)]', areShort ? 'grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] sm:grid-cols-2' : 'grid-cols-[minmax(0,1fr)]')}>
       {terms.map((term, index) => (
-        <li key={term} data-opens={`option-${term}`}>
+        <li key={term} className="relative z-1" data-opens={`option-${term}`}>
           {children(term, index)}
         </li>
       ))}

@@ -149,7 +149,7 @@ export function ReadingPracticePage() {
   const isReady = !article.isPending && saved.isFetchedAfterMount
   return (
     <RoundPage query={words} isReady={isReady} leaveTo={reading}>
-      {(used) => <PracticeRound chosen={reading} words={[...learnedFirst(used), ...waitingWords(savedIn(article.data, saved.data))]} leaveTo={reading} />}
+      {(used) => <PracticeRound chosen={reading} name={article.data?.title} words={[...learnedFirst(used), ...waitingWords(savedIn(article.data, saved.data))]} leaveTo={reading} />}
     </RoundPage>
   )
 }

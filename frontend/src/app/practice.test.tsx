@@ -111,6 +111,7 @@ test('practicing forgotten words repeats the unsure ones and leaves the reviews 
   expect(await screen.findByRole('heading', { name: /一次就(記得|猜對)/ })).toBeInTheDocument()
   await waitFor(() => expect(answersCounted()).toBe(3))
   expect(changesSent()).toEqual([])
+  await pastDoubleTap()
   await userEvent.click(screen.getByRole('link', { name: '回到今天' }))
   await userEvent.click(await screen.findByRole('link', { name: '常忘記的這一輪做完了，其中還不熟的有 1 個' }))
   await userEvent.click(await screen.findByRole('button', { name: '明天複習這 1 個' }))
@@ -215,6 +216,7 @@ test('words that are not in the book are guessed from the parts that are known',
   expect(await screen.findByText('第一次就猜對的，累計 9 個')).toBeInTheDocument()
   await waitFor(() => expect(changesSent().toSorted()).toEqual([`DELETE /api/beyond-words/${missed}/remembered`, ...words.filter(({ headword }) => headword !== missed).map(({ headword }) => `PUT /api/beyond-words/${headword}/remembered`)].toSorted()))
   requests.length = 0
+  await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '再練這 1 個' }))
   await pastDoubleTap()
   await userEvent.click(await screen.findByRole('button', { name: new RegExp(answerOf()) }))
@@ -816,6 +818,7 @@ test('a preposition missed in practice waits until the next day', async () => {
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
   expect(missedNow()).toHaveLength(1)
+  await pastDoubleTap()
   await userEvent.click(screen.getByRole('link', { name: '回到今天' }))
   await screen.findByRole('heading', { name: '今天的練習' })
   expect(screen.queryByRole('link', { name: /^再考這 1 個/ })).not.toBeInTheDocument()
@@ -1091,4 +1094,34 @@ test('choosing shows the result at once for someone who prefers less motion', as
   await userEvent.keyboard('1')
   expect(await screen.findByRole('button', { name: '下一個' })).toBeInTheDocument()
   expect(animate).not.toHaveBeenCalled()
+})
+
+test('the way to practise is asked under what will be practised and how many', async () => {
+  replies['GET /api/learned'] = [{ status: 200, body: { ...learnedLately, days: [{ date: '2026-03-09', words: [{ ...learnedLately.days[0].words[0], pattern: wordPattern }, { ...word, id: 8, headword: 'lamp', status: 'learning', known: false, dueInDays: 7 }] }] } }]
+  open('/practice/recent')
+  expect(await screen.findByRole('heading', { level: 1, name: '最近學的' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 2, name: '要怎麼練習？' })).toBeInTheDocument()
+  expect(screen.getByText('2', { selector: 'span' }).parentElement).toHaveTextContent('2個')
+  const main = screen.getByRole('button', { name: '看英文，想意思' })
+  await userEvent.click(screen.getByRole('button', { name: /^其他 \d 種練法$/ }))
+  expect(screen.getByRole('button', { name: '看英文，想意思' })).toBe(main)
+  expect(screen.getByRole('button', { name: '看例句，想單字' })).toBeInTheDocument()
+})
+
+test('a second tap on the last answer does not start another round', async () => {
+  replies['GET /api/learned'] = [{ status: 200, body: { ...learnedLately, wordForms: [], patterns: [{ ...word, status: 'learning', known: false, dueInDays: 7, pattern: wordPattern }] } }]
+  open('/practice/patterns')
+  for (let asked = 0; asked < 2; asked += 1) {
+    await pastDoubleTap()
+    await userEvent.click(await screen.findByRole('button', { name: 'into' }))
+    await pastDoubleTap()
+    await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  }
+  await userEvent.click(await screen.findByRole('button', { name: '再練這 1 個' }))
+  expect(screen.getByRole('heading', { name: '1 個一次就記得 0 個' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: '回到今天' }))
+  expect(screen.getByRole('heading', { name: '1 個一次就記得 0 個' })).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '再練這 1 個' }))
+  expect(await screen.findByRole('button', { name: 'into' })).toBeInTheDocument()
 })

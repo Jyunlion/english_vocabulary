@@ -3,13 +3,11 @@ import { Link } from 'react-router'
 import { FoldSummary } from '@/components/fold-summary'
 import { KeptDetails } from '@/components/kept-details'
 import { fromToday, useReadings } from '@/features/book/api'
-import { dayLabel } from '@/features/learned/day-label'
 import { startedClozes } from '@/features/learned/cloze'
 import { startedGaps } from '@/features/learned/gaps'
 import { practicesToday, readingPath } from '@/features/learned/kept-practice'
 import { startedQuestions } from '@/features/learned/kept-questions'
-
-const listNames: Record<string, string> = { forgotten: '常忘記的', lookalikes: '容易搞混的', 'near-synonyms': '意思相近的', 'word-forms': '選詞性', patterns: '選介系詞', collocations: '選搭配', firm: '看中文想英文', recent: '最近學的', week: '7 天內忘過的', related: '衍生、同義字', beyond: '猜書外的字', saved: '自己收的', affixes: '字首字根', exam: '小考答錯的', 'missed-uses': '上次答錯的', listening: '聽句子', 'mixed-uses': '混著考' }
+import { listName } from '@/features/learned/list-names'
 
 const listed = 2
 
@@ -29,7 +27,7 @@ export function TodayPractices({ date }: { date: string }) {
     if (reading) return { path: `${chosen}/practice`, title: reading.title, lang: 'en', ...counts }
     if (title) return { path: `${chosen}/practice`, title, lang: chosen.endsWith('/related') ? undefined : 'en', ...counts }
     if (chosen.startsWith(readingPath(''))) return []
-    return { path: `/practice/${chosen}`, title: listNames[chosen] ?? `${dayLabel(chosen, date)}學的`, lang: undefined, ...counts }
+    return { path: `/practice/${chosen}`, title: listName(chosen, date), lang: undefined, ...counts }
   })
   if (practiced.length + started.length === 0) return null
   const latestFirst = [...started, ...practiced.toReversed()]

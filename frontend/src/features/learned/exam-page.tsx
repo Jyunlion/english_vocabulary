@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronDown, TrendingUp, X } from 'lucide-react'
-import { Link, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
 import { BarRow } from '@/components/bar-row'
-import { Figures } from '@/components/figures'
 import { IconLine } from '@/components/icon-line'
 import { QueryState } from '@/components/query-state'
 import { KeyHint } from '@/components/key-hint'
@@ -12,23 +11,22 @@ import { fittingHeadword } from '@/components/word/headword-size'
 import { Highlighted } from '@/components/word/highlighted'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
 import { fromToday, type StudiedWord } from '@/features/book/api'
-import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { studyDay } from '@/lib/kept-today'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { isProceedKey, useEnterToStart } from '@/lib/shortcuts'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
+import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { cn } from '@/lib/utils'
 import { TranslationOnDemand } from '@/components/word/translation-on-demand'
 import { dayLabel } from './day-label'
 import { choose, drawQuestions, examSize, gainOverLast, goTo, isFarBelow, keepExam, keptExam, learnedIn, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type Question } from './exam'
 import { useExamResults, useExamWords, useSubmitExam } from './exam-api'
+import { FilledField } from './filled-field'
 import { forgetPractice } from './kept-practice'
-import { QuestionLine, QuestionStage, roundFooter } from './question-stage'
+import { FinishedLink, footerButton, QuestionLine, QuestionStage, roundFooter } from './question-stage'
 import { ReviewTomorrow } from './review-tomorrow'
 
-const wideButton = 'h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal'
-const footerButton = 'h-auto min-h-14 flex-1 basis-20 px-2 py-2 text-lg whitespace-normal'
 
 export function ExamPage() {
   const state = useLocation().state as { from?: string } | null
@@ -78,60 +76,75 @@ export function ExamPage() {
   )
 }
 
-function useTopOfScreen() {
-  const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true })
-    window.scrollTo(0, 0)
-  }, [])
-  return heading
-}
-
 function StartScreen({ leaveTo, onStart }: { leaveTo: string; onStart: (questions: Question[], learnedCount: number) => void }) {
   const { data: summary = keptSummary(), isLoading, failureCount } = useSummary()
   const isCountKnown = Boolean(summary) || !isLoading || failureCount > 0
   const words = useExamWords(isCountKnown, summary?.learnedCount)
   return (
-    <div className="px-5 py-6">
-      <LeaveLink to={leaveTo} />
-      <section className="mt-6 bg-field px-5 py-8 sm:px-8">
-        <h1 className="text-3xl font-bold">小考</h1>
-        <QueryState query={words}>{(data) => <Offer words={data} onStart={onStart} />}</QueryState>
-      </section>
-      <PastResults />
-    </div>
+    <>
+      <RoundHeader leaveTo={leaveTo} label="小考進度" done={0} total={0} remaining={null} onUndo={null} />
+      {words.data ? (
+        <Offer words={words.data} onStart={onStart} />
+      ) : (
+        <FilledField>
+          <ExamTitle />
+          <QueryState query={words}>{() => null}</QueryState>
+        </FilledField>
+      )}
+    </>
   )
+}
+
+function ExamTitle() {
+  return <h1 className="text-3xl font-bold">小考</h1>
 }
 
 function Offer({ words, onStart }: { words: StudiedWord[]; onStart: (questions: Question[], learnedCount: number) => void }) {
   const [questions] = useState(() => drawQuestions(words, keptExam()?.questions.map(({ wordId }) => wordId)))
   const learnedCount = learnedOnce(words).length
   const { data: summary } = useSummary()
-  const isReady = learnedCount >= examSize && questions.length >= examSize
+  const hasLearnedEnough = learnedCount >= examSize
+  const isReady = hasLearnedEnough && questions.length >= examSize
   useEnterToStart(() => isReady && onStart(questions, learnedCount))
   const hasJustLearned = summary !== undefined && summary.learnedCount > learnedIn(words)
-  if (learnedCount < examSize) return <p className="mt-3 text-lg">學過 {examSize} 個單字後就可以考，現在學過 {learnedCount} 個。</p>
-  if (questions.length < examSize) return <p className="mt-3 text-lg">學過的單字意思太接近，還湊不出 {examSize} 題。再多學幾個就可以考。</p>
   return (
     <>
-      <div className="mt-5">
-        <Figures spoken={`從學過的 ${learnedCount} 個不同的單字裡隨機出 ${examSize} 題`} figures={[{ count: examSize, name: '題' }, { count: learnedCount, name: '個不同的單字裡隨機抽' }]} />
-      </div>
-      {hasJustLearned && <p className="mt-4 text-muted-foreground">今天剛學的先不考</p>}
-      <Button className="mt-7 h-14 w-full text-lg sm:w-56" onClick={() => onStart(questions, learnedCount)}>
-        開始
-      </Button>
+      <FilledField>
+        <ExamTitle />
+        {isReady ? (
+          <>
+            <p className="sr-only">{`從學過的 ${learnedCount} 個不同的單字裡隨機出 ${examSize} 題`}</p>
+            <p aria-hidden className="mt-2 text-2xl">
+              <span className="mr-2 text-[clamp(3.75rem,14dvh,7rem)] leading-none font-bold tabular-nums">{examSize}</span>題
+            </p>
+            <p aria-hidden className="mt-3 text-lg text-muted-foreground">
+              從 <span className="font-bold text-foreground tabular-nums">{learnedCount.toLocaleString('en-US')}</span> 個不同的單字裡隨機抽
+            </p>
+            {hasJustLearned && <p className="mt-2 text-muted-foreground">今天剛學的先不考</p>}
+          </>
+        ) : (
+          <p className="mt-3 text-lg">{hasLearnedEnough ? `學過的單字意思太接近，還湊不出 ${examSize} 題。再多學幾個就可以考。` : `學過 ${examSize} 個單字後就可以考，現在學過 ${learnedCount} 個。`}</p>
+        )}
+      </FilledField>
+      <PastResults />
+      {isReady && (
+        <footer className={roundFooter}>
+          <Button className="h-16 w-full text-lg sideways:h-12" onClick={() => onStart(questions, learnedCount)}>
+            開始
+          </Button>
+        </footer>
+      )}
     </>
   )
 }
 
 function PastResults() {
   const { data: results = [], isError } = useExamResults()
-  if (isError) return <p className="mt-8">之前的成績現在讀不到，連上後再打開就看得到。</p>
+  if (isError) return <p className="px-5 py-6 sm:px-8">之前的成績現在讀不到，連上後再打開就看得到。</p>
   if (results.length === 0) return null
   return (
-    <section className="mt-10">
-      <h2 className="text-xl font-bold">之前的成績</h2>
+    <section className="px-5 py-6 sm:px-8">
+      <h2 className="text-lg font-bold">之前的成績</h2>
       <ul className="mt-3 space-y-2">
         {results.map(({ id, date, correct, total }) => (
           <li key={id}>
@@ -234,12 +247,11 @@ function HandInScreen({ exam, onChanged, onHandedIn }: { exam: Exam; onChanged: 
   const unanswered = unansweredIn(exam)
   return (
     <>
-      <div className="flex-1">
-        <section className="bg-field px-5 py-8 sm:px-8">
+      <FilledField>
           <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
             {unanswered.length > 0 ? `還有 ${unanswered.length} 題沒答` : `${exam.questions.length} 題都答了`}
           </h1>
-          <ol className="mt-6 grid grid-cols-5 gap-2">
+          <ol className="mt-8 grid grid-cols-5 gap-2 short:mt-3 sideways:grid-cols-10">
             {exam.questions.map((_, position) => {
               const isEmpty = unanswered.includes(position)
               return (
@@ -256,8 +268,7 @@ function HandInScreen({ exam, onChanged, onHandedIn }: { exam: Exam; onChanged: 
               )
             })}
           </ol>
-        </section>
-      </div>
+      </FilledField>
       <Footer>
         {unanswered.length > 0 ? (
           <Button className={footerButton} onClick={unlessDoubleTap(() => onChanged(goTo(exam, unanswered[0])))}>
@@ -284,6 +295,8 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
   const answers = marked(exam)
   const right = answers.filter(({ isRight }) => isRight)
   const wrong = answers.filter(({ isRight }) => !isRight)
+  const hasWrong = wrong.length > 0
+  const unlessDoubleTap = useDoubleTapGuard(null)
   const remembered = rememberedBetween(right.length, exam)
   const { data: summary } = useSummary()
   const firmCount = summary?.firmCount ?? 0
@@ -293,8 +306,8 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
   return (
     <>
       <RoundHeader leaveTo={leaveTo} label="小考進度" done={1} total={1} remaining={null} onUndo={null} />
-      <section className="mx-5 mt-6 mb-10 bg-field px-5 py-10 sm:mx-8 sm:px-8">
-        <ScoreTitle ref={heading} right={right.length} total={answers.length} unit="題" />
+      <FilledField>
+        <ScoreTitle ref={heading} right={right.length} total={answers.length} unit="題" isLarge />
         {gain !== null && gain > 0 && (
           <IconLine Icon={TrendingUp} className="mt-4 text-lg">
             比上次多 {gain} 題
@@ -302,10 +315,12 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
         )}
         {remembered && exam.learnedCount && <RememberedRange {...remembered} learnedCount={exam.learnedCount} firmCount={expectsMore ? firmCount : null} />}
         {expectsMore && <p className="mt-3">沒把握時按「忘了」，記牢的個數會更準。</p>}
-        {wrong.length > 0 && (
+      </FilledField>
+      <div className="px-5 py-6 sm:px-8">
+        {hasWrong && (
           <>
-            <h2 className="mt-7 text-xl font-bold">答錯的 {wrong.length} 個</h2>
-            <ul className="mt-3 divide-y divide-foreground/20 border-y border-foreground/20">
+            <h2 className="mb-2 font-bold">答錯的 {wrong.length} 個</h2>
+            <ul className="divide-y border-y">
               {wrong.map(({ wordId, headword, meaning, sentence, chosen }) => (
                 <li key={wordId} className="py-3">
                   <WordMeaning headword={headword} meaning={meaning} />
@@ -336,12 +351,12 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
           </>
         )}
         {right.length > 0 && (
-          <details className="group/fold mt-3">
-            <summary className="flex min-h-[clamp(2.75rem,6.7dvh,3.5rem)] cursor-pointer list-none items-center gap-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <details className="group/fold mt-3 first:mt-0">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
               <h2 className="flex-1 text-lg group-open/fold:font-bold">答對的 {right.length} 個</h2>
               <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
             </summary>
-            <ul className="divide-y divide-foreground/20 border-y border-foreground/20">
+            <ul className="divide-y border-y">
               {right.map(({ wordId, headword, meaning }) => (
                 <li key={wordId} className="py-2">
                   <WordMeaning headword={headword} meaning={meaning} />
@@ -350,20 +365,27 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
             </ul>
           </details>
         )}
-        <div className="mt-7 flex flex-wrap gap-3">
-          {wrong.length > 0 && (
-            <Button asChild className={wideButton}>
-              <Link to="/practice/exam">練這 {wrong.length} 個</Link>
-            </Button>
-          )}
-          <Button asChild variant={wrong.length > 0 ? 'outline' : 'default'} className={wideButton}>
-            <Link to="/">回到今天</Link>
-          </Button>
-          <Button variant={wrong.length > 0 ? 'ghost' : 'outline'} className={cn(wideButton, wrong.length > 0 && 'px-4 underline underline-offset-4')} onClick={onLeft}>
+        {hasWrong && (
+          <Button variant="ghost" className="mt-3 -ml-4 h-12 px-4 text-lg underline underline-offset-4" onClick={unlessDoubleTap(onLeft)}>
             再考一次
           </Button>
-        </div>
-      </section>
+        )}
+      </div>
+      <Footer>
+        {!hasWrong && (
+          <Button variant="outline" className={footerButton} onClick={unlessDoubleTap(onLeft)}>
+            再考一次
+          </Button>
+        )}
+        <FinishedLink to="/" variant={hasWrong ? 'outline' : 'default'}>
+          回到今天
+        </FinishedLink>
+        {hasWrong && (
+          <FinishedLink to="/practice/exam" variant="default">
+            練這 {wrong.length} 個
+          </FinishedLink>
+        )}
+      </Footer>
     </>
   )
 }
