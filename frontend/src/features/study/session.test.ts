@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Section, Word } from '@/lib/book'
-import { addStep, afterKnown, afterLearning, afterPostponed, afterRating, continueFrom, progress, isLastTry, replacementFor, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Session, type Step } from './session'
+import { addStep, afterKnown, afterLearning, afterPostponed, afterRating, continueFrom, hasFinishedAWord, progress, isLastTry, replacementFor, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Session, type Step } from './session'
 
 const next = { recalled: 2, easy: 8 }
 
@@ -19,6 +19,14 @@ test('a learned word comes back for recall at the end of the round', () => {
     [1, 'review'],
   ])
   expect(progress(session)).toBe(0.25)
+})
+
+test('the number of words left waits until a first new word is recalled', () => {
+  const learned = afterLearning(start(item(1, 'learn')))
+  expect(hasFinishedAWord(start(item(1, 'learn')))).toBe(false)
+  expect(hasFinishedAWord(learned)).toBe(false)
+  expect(hasFinishedAWord(afterRating(learned, 'recalled', ''))).toBe(true)
+  expect(hasFinishedAWord(start(item(1, 'review'), item(2, 'learn')))).toBe(true)
 })
 
 test('five new words in a row are followed by a few recalls while there are more to learn', () => {

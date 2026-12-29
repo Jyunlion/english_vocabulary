@@ -158,6 +158,10 @@ export function wordsPending(session: Session) {
   return new Set(session.pending.map(({ word }) => word.id)).size
 }
 
+export function hasFinishedAWord({ recalled, learned, pending }: Session) {
+  return recalled > 0 || (learned === 0 && pending.some(({ mode }) => mode === 'review'))
+}
+
 export function progress(session: Session) {
   const done = doneIn(session)
   const total = done + stepsLeft(session)

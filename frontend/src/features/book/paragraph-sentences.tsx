@@ -5,12 +5,16 @@ import { translatedSentences } from '@/lib/matched-sentences'
 import type { Paragraph } from './api'
 import { useKeptSentences } from './kept-sentences'
 
+function bringIntoView(element: HTMLElement | null) {
+  element?.scrollIntoView({ block: 'nearest' })
+}
+
 export function ParagraphSentences({ paragraph, source }: { paragraph: Paragraph; source: string }) {
   const { data: kept = [] } = useKeptSentences()
   const sentences = translatedSentences(paragraph)
   const hasKept = sentences.some(({ text }) => kept.some((sentence) => text.includes(sentence.text)))
   return (
-    <div className="mt-2 mb-4 ml-4">
+    <div ref={bringIntoView} className="mt-2 mb-4 ml-4 scroll-my-4">
       <h3 className="py-2 font-bold">要留哪一句？</h3>
       <ul className="border-t">
         {sentences.map(({ text, translation }) => (

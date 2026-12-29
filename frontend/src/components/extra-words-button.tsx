@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import type { Summary } from '@/lib/summary'
@@ -34,6 +35,27 @@ export function ExtraWordsButton({ summary, onAdded }: Props) {
       {add.error && (
         <p role="alert" className="mt-3 text-destructive">
           {add.error.message}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export function DropExtraWordsButton() {
+  const queryClient = useQueryClient()
+  const drop = useMutation({
+    mutationFn: () => api('/extra-words', 'DELETE'),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['summary'] }),
+  })
+  return (
+    <div>
+      <Button variant="ghost" className="-ml-3 h-11 text-base" disabled={drop.isPending} onClick={() => drop.mutate()}>
+        <X aria-hidden className="size-5" />
+        今天不加了
+      </Button>
+      {drop.error && (
+        <p role="alert" className="mt-2 text-destructive">
+          {drop.error.message}
         </p>
       )}
     </div>

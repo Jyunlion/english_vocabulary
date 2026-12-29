@@ -7,7 +7,7 @@ export function DoneTitle({ ref, children }: { ref?: Ref<HTMLHeadingElement>; ch
       <span aria-hidden className="mt-1 grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background">
         <Check className="size-6" strokeWidth={3} />
       </span>
-      {children}
+      <span className="min-w-0 text-balance">{children}</span>
     </h1>
   )
 }

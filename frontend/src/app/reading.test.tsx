@@ -163,7 +163,7 @@ test('the book lists the serial only as far as the next episode, which waits for
   expect(screen.getByText('還有 1 集')).toBeInTheDocument()
 })
 
-test('a finished day announces the next episode and keeps the other story it suggested', async () => {
+test('a finished day suggests only the next episode, and it moves down once another practice is asked for', async () => {
   const story = (id: number, title: string, page: number, translation: string) => ({ id, title, translation, page, extra: true, own: false, finished: false })
   const done = { ...summary, reviewsInRound: 0, reviewsDue: 0, newInRound: 0, toRecall: 0, repeatsInRound: 0, introducedToday: 5 }
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 3 } }, { status: 200, body: { ...done, learnedThroughPage: 6, forgottenCount: 4 } }]
@@ -173,7 +173,7 @@ test('a finished day announces the next episode and keeps the other story it sug
   page.unmount()
   open('/')
   expect(await screen.findByRole('link', { name: /^讀第 1 集/ })).toHaveAttribute('href', '/readings/3')
-  expect(screen.getByRole('link', { name: /First Rain/ })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /First Rain/ })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /The Lamp 1/ })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '推薦別的' }))
   expect(screen.getByRole('heading', { name: '連載小說，第 1 集' })).toBeInTheDocument()

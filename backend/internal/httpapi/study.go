@@ -228,6 +228,14 @@ func (h studyHandler) addExtraWords(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (h studyHandler) dropExtraWords(w http.ResponseWriter, r *http.Request) {
+	if err := h.study.DropExtraWords(r.Context()); err != nil {
+		writeStudyError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (h studyHandler) reviewByTomorrow(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		WordIDs []int64 `json:"wordIds"`

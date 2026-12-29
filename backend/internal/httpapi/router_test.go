@@ -185,6 +185,7 @@ func TestSettingsAreValidated(t *testing.T) {
 	}
 	c.expect(http.StatusUnprocessableEntity, "POST", "/api/extra-words", `{"count":31}`)
 	c.expect(http.StatusNoContent, "POST", "/api/extra-words", `{"count":30}`)
+	c.expect(http.StatusNoContent, "DELETE", "/api/extra-words", "")
 	c.expect(http.StatusNoContent, "POST", "/api/reviews/tomorrow", `{"wordIds":[1]}`)
 }
 

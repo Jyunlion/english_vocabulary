@@ -675,6 +675,10 @@ func (s *Service) AddExtraWords(ctx context.Context, count int) error {
 	return s.store.addExtraWords(ctx, p.today, count, p.newGoal)
 }
 
+func (s *Service) DropExtraWords(ctx context.Context) error {
+	return s.AddExtraWords(ctx, 0)
+}
+
 func (s *Service) Sections(ctx context.Context) ([]SectionProgress, error) {
 	var sections []book.Section
 	var standings standings
