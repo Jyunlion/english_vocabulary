@@ -202,12 +202,12 @@ test('the words left before an episode are counted again once the round is saved
   const episode = { id: 2, title: 'The Lamp 2', translation: '燈 2：門（連載）', page: 5, extra: true, own: false, finished: false, wordsLeft: 14 }
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsInRound: 0, reviewsDue: 0, newInRound: 0, toRecall: 0, repeatsInRound: 0, introducedToday: 5, learnedThroughPage: 2 } }]
   const read = { ...episode, id: 1, title: 'The Lamp 1', page: 1, finished: true, wordsLeft: 0 }
-  replies['GET /api/readings'] = [{ status: 200, body: { readings: [read, episode] } }, { status: 200, body: { readings: [read, { ...episode, wordsLeft: 9 }] } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [read, episode] } }, { status: 200, body: { readings: [read, { ...episode, wordsLeft: 12 }] } }]
   replies['PUT /api/reviews'] = [{ status: 204 }]
   open('/')
   await screen.findByText(/再學 14 個/)
   act(() => saveLater('/reviews/1', 'PUT', {}))
-  expect(await screen.findByText(/再學 9 個/)).toBeInTheDocument()
+  expect(await screen.findByText(/再學 12 個/)).toBeInTheDocument()
 })
 
 test('without a summary the next episode stays closed', async () => {
@@ -744,6 +744,25 @@ test('a quiz answered wrong comes back before the day is done, and can wait unti
   open('/')
   expect(await screen.findByRole('link', { name: /First Rain/ })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /Old Bridge/ })).not.toBeInTheDocument()
+})
+
+test('the next episode is what someone sees on coming back, before a quiz answered wrong', async () => {
+  const before = new Date(Date.parse(summary.date) - 3 * 86_400_000).toISOString().slice(0, 10)
+  const episode = (number: number, rest = {}) => ({ id: number, title: `The Lamp ${number}`, translation: `燈 ${number}：門（連載）`, page: number, extra: true, own: false, finished: false, ...rest })
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 3 } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [episode(1, { finished: true, missedOn: before, questionsMissed: 1 }), episode(2)] } }]
+  open('/')
+  expect(await screen.findByRole('heading', { name: '連載小說，第 2 集' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: '之前錯的，再做一次' })).not.toBeInTheDocument()
+})
+
+test('a finished day looks ahead to the episode that tomorrow opens', async () => {
+  const episode = (number: number, rest = {}) => ({ id: number, title: `The Lamp ${number}`, translation: `燈 ${number}：門（連載）`, page: number * 4, extra: true, own: false, finished: false, ...rest })
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 4, newPerDay: 10, reviewsDue: 0, reviewsInRound: 0, newInRound: 0, reviewedToday: 4 } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [episode(1, { finished: true }), episode(2, { wordsLeft: 6 })] } }]
+  open('/')
+  expect(await screen.findByText('明天學完新單字，就能讀連載小說第 2 集')).toBeInTheDocument()
+  expect(screen.queryByText(/再學 6 個單字就能讀/)).not.toBeInTheDocument()
 })
 
 test('rereading the serial goes on with the next episode and folds the story so far', async () => {

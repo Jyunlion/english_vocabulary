@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
-import { Link, useLocation, useParams } from 'react-router'
+import { Link, useLocation, useNavigationType, useParams } from 'react-router'
 import { LoadingIcon } from '@/components/loading-icon'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
@@ -40,13 +40,14 @@ function describeSkipped(count: number) {
 
 export function ListenPage() {
   const { words: chosen = '' } = useParams()
-  const { state } = useLocation() as { state: Partial<typeof fromToday> | null }
+  const { state } = useLocation() as { state: (Partial<typeof fromToday> & { plays?: boolean }) | null }
+  const isOpened = useNavigationType() === 'PUSH'
   const learned = useLearned()
   const leaveTo = state?.from === fromToday.from ? '/' : '/learned'
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       {learned.isSuccess ? (
-        <Playlist chosen={chosen} words={chosenWords(learned.data, chosen)} leaveTo={leaveTo} />
+        <Playlist chosen={chosen} words={chosenWords(learned.data, chosen)} leaveTo={leaveTo} plays={isOpened && state?.plays === true} />
       ) : (
         <div className="px-5 py-6">
           <LeaveLink to={leaveTo} />
@@ -86,7 +87,7 @@ function LearnedPlaylist({ query, chosen, leaveTo }: { query: UseQueryResult<{ w
   )
 }
 
-function Playlist({ chosen, words, leaveTo }: { chosen: string; words: Word[]; leaveTo: string }) {
+function Playlist({ chosen, words, leaveTo, plays = false }: { chosen: string; words: Word[]; leaveTo: string; plays?: boolean }) {
   const audible = useMemo(() => words.filter(({ audio }) => audio), [words])
   const [position, setPosition] = useState(() => positionIn(kept<Place>(storageKey), chosen, audible))
   const [earlier, setEarlier] = useState(() => positionIn(keptBefore<Place>(storageKey), chosen, audible))
@@ -144,6 +145,13 @@ function Playlist({ chosen, words, leaveTo }: { chosen: string; words: Word[]; l
     },
     [playFrom],
   )
+
+  const hasPlayed = useRef(!plays || earlier > 0)
+  useEffect(() => {
+    if (hasPlayed.current) return
+    hasPlayed.current = true
+    playAnew(position)
+  }, [playAnew, position])
 
   const move = useCallback(
     (index: number) => {

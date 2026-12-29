@@ -92,7 +92,7 @@ export function BookProgress({ summary }: { summary: Summary }) {
         </RowLink>
       )}
       {(summary.weekLearned ?? 0) > 0 && (
-        <RowLink to={listeningPath('recent')} state={fromToday} Icon={Headphones}>
+        <RowLink to={listeningPath('recent')} state={{ ...fromToday, plays: true }} Icon={Headphones}>
           用聽的複習最近學的
         </RowLink>
       )}

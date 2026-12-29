@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { keep } from '@/lib/kept-today'
 
@@ -19,13 +19,14 @@ const { ListenPage } = await import('./listen-page')
 
 const wordNumbered = (id: number) => ({ id, headword: `word-${id}`, track: id, audio: { start: 0, end: 1 }, pronunciations: [], senses: [{ partOfSpeech: 'n.', meaning: `字${id}` }], examples: [] })
 
-function open(ids: number[]) {
+function open(ids: number[], entry: string | { pathname: string; state: object } = '/practice/recent/listen') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
   queryClient.setQueryData(['learned'], { today: '2026-03-10', days: [{ date: '2026-03-09', words: ids.map(wordNumbered) }], lookalikes: [], oftenForgotten: [], forgottenLately: [] })
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/practice/recent/listen']}>
+      <MemoryRouter initialEntries={[entry]}>
         <Routes>
+          <Route path="/today" element={<Link to="/practice/recent/listen" state={{ from: 'today', plays: true }}>聽</Link>} />
           <Route path="/practice/:words/listen" element={<ListenPage />} />
           <Route path="*" element={null} />
         </Routes>
@@ -47,6 +48,18 @@ test('a playlist that was only looked at starts with the words learned since', a
   cleanup()
   open([3, 1, 2])
   expect(await screen.findByRole('heading', { name: 'word-3' })).toBeInTheDocument()
+})
+
+test('a playlist chosen to be heard starts at once, but not when the page is loaded again', async () => {
+  open([1, 2], '/today')
+  await userEvent.click(screen.getByRole('link', { name: '聽' }))
+  expect(await screen.findByRole('heading', { name: 'word-1' })).toBeInTheDocument()
+  expect(played.map(({ track }) => track)).toEqual([1])
+  cleanup()
+  played.length = 0
+  open([1, 2], { pathname: '/practice/recent/listen', state: { plays: true } })
+  expect(await screen.findByRole('heading', { name: 'word-1' })).toBeInTheDocument()
+  expect(played).toEqual([])
 })
 
 test('on a later day the playlist starts over, but can go on from where it was', async () => {
