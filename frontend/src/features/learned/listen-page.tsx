@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigationType, useParams } from 'react-router'
 import { LoadingIcon } from '@/components/loading-icon'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
+import { widestRunEms } from '@/components/word/headword-width'
 import { fromToday, learnedWords, useSection, type StudiedWord } from '@/features/book/api'
 import { pageLink, pagePath, usePage } from '@/features/book/place'
 import { LeaveLink } from '@/features/study/leave-link'
@@ -177,33 +178,26 @@ function Playlist({ chosen, words, leaveTo, plays = false }: { chosen: string; w
       {current ? (
         <>
           <Shown key={current.id} word={current} />
-          <footer className="sticky bottom-0 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
+          <footer className="sticky bottom-0 bg-field px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sideways:pt-1 sideways:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             {(failure ?? notice) && (
               <p role={failure ? 'alert' : 'status'} className={cn('mb-3', failure && 'text-destructive')}>
                 {failure ?? notice}
               </p>
             )}
             {earlier > 0 && !playing && (
-              <Button variant="ghost" className="mb-2 h-auto min-h-11 max-w-full py-2 text-base whitespace-normal" onClick={() => playAnew(earlier)}>
+              <Button variant="ghost" className="mx-auto mb-2 flex h-auto min-h-11 max-w-full py-2 text-base whitespace-normal hover:bg-foreground/5" onClick={() => playAnew(earlier)}>
                 接著上次聽到的第 {earlier + 1} 個播放
               </Button>
             )}
-            <div className="flex gap-2 sm:gap-3">
-              <Button variant="outline" className="h-14 w-[56px]" aria-label="上一個" disabled={position === 0} onClick={() => move(position - 1)}>
-                <SkipBack className="size-6" />
+            <div className="flex items-center justify-center gap-8">
+              <Button variant="ghost" className="size-14 rounded-full hover:bg-foreground/5" aria-label="上一個" disabled={position === 0} onClick={() => move(position - 1)}>
+                <SkipBack className="size-7" fill="currentColor" />
               </Button>
-              <Button className="h-14 min-w-0 flex-1 px-2 text-lg" onClick={() => (playing ? stop() : playAnew(position))}>
-                {loading ? <LoadingIcon icon={Pause} className="size-6" /> : playing ? <Pause className="size-6" /> : <Play className="size-6" />}
-                {playing ? '暫停' : '播放'}
+              <Button className="size-20 rounded-full sideways:size-14" aria-label={playing ? '暫停' : '播放'} onClick={() => (playing ? stop() : playAnew(position))}>
+                {loading ? <LoadingIcon icon={Pause} className="size-9" /> : playing ? <Pause className="size-9" fill="currentColor" /> : <Play className="size-9 translate-x-0.5" fill="currentColor" />}
               </Button>
-              <Button
-                variant="outline"
-                className="h-14 w-[56px]"
-                aria-label="下一個"
-                disabled={position === audible.length - 1}
-                onClick={() => move(position + 1)}
-              >
-                <SkipForward className="size-6" />
+              <Button variant="ghost" className="size-14 rounded-full hover:bg-foreground/5" aria-label="下一個" disabled={position === audible.length - 1} onClick={() => move(position + 1)}>
+                <SkipForward className="size-7" fill="currentColor" />
               </Button>
             </div>
           </footer>
@@ -229,21 +223,25 @@ function Playlist({ chosen, words, leaveTo, plays = false }: { chosen: string; w
 
 function Shown({ word: { headword, pronunciations, senses, examples } }: { word: Word }) {
   return (
-    <div className="flex-1">
-      <section className="bg-field px-5 py-8 sm:px-8">
-        <h1 lang="en" className="text-[clamp(2.25rem,11vw,4rem)] leading-none font-bold hyphens-auto wrap-anywhere">
+    <div className="flex flex-1 flex-col bg-field sideways:flex-row sideways:items-center">
+      <section className="flex flex-1 flex-col justify-center px-5 py-8 sm:px-8 sideways:py-3">
+        <h1
+          lang="en"
+          className="font-bold leading-[1.1] hyphens-auto wrap-anywhere [--largest:6rem] sideways:[--largest:3rem]"
+          style={{ fontSize: `clamp(2rem, calc((min(100vw, 42rem) - 3.5rem) / ${widestRunEms(headword).toFixed(2)}), var(--largest))` }}
+        >
           {headword}
         </h1>
         <p className="mt-3 text-lg">{pronunciations.map((ipa) => `[${ipa}]`).join(' ')}</p>
-        <p className="mt-4 text-xl font-bold">{allMeanings(senses)}</p>
+        <p className="mt-4 text-2xl leading-snug font-bold">{allMeanings(senses)}</p>
       </section>
-      <ul className="space-y-5 px-5 py-7 sm:px-8">
+      <ul className="min-h-40 space-y-4 px-5 pb-4 sm:px-8 sideways:min-h-0 sideways:flex-1 sideways:py-3">
         {examples.map(({ text, translation }) => (
           <li key={text}>
             <p lang="en" className="text-lg leading-relaxed whitespace-pre-line">
               {text}
             </p>
-            <p className="mt-1 leading-relaxed whitespace-pre-line text-muted-foreground">{translation}</p>
+            <p className="leading-relaxed whitespace-pre-line text-muted-foreground">{translation}</p>
           </li>
         ))}
       </ul>
