@@ -45,14 +45,14 @@ export function WordItem({ word, here, affix, note, showsPage, via, example, isT
       name={`word ${word.id}`}
       className="reveals group"
       summary={
-        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-1.5 leading-snug outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
             <span className="max-w-full min-w-min flex-[1_1_8rem]">
-              <span lang="en" className={isTitled ? 'sr-only' : 'block text-xl font-bold break-words'}>
+              <span lang="en" className={isTitled ? 'sr-only' : 'block text-xl leading-snug font-bold break-words'}>
                 {word.headword}
               </span>
               {via && (
-                <span className="mt-1 block">
+                <span className="block">
                   {relationLabel[via.relation]}{' '}
                   <span lang="en" className="font-bold">
                     {via.term}
@@ -60,12 +60,12 @@ export function WordItem({ word, here, affix, note, showsPage, via, example, isT
                   {via.meaning}
                 </span>
               )}
-              <span className="mt-1 line-clamp-2 text-muted-foreground group-open:hidden">
+              <span className="line-clamp-2 text-muted-foreground group-open:hidden">
                 {here && <strong className="text-foreground">{here}</strong>}
                 {here ? `，也有「${otherMeanings(word, here)}」的意思` : allMeanings(word.senses)}
               </span>
               {example && (
-                <span lang="en" className="mt-1 block group-open:hidden">
+                <span lang="en" className="block group-open:hidden">
                   {example}
                 </span>
               )}
