@@ -258,10 +258,10 @@ test('the finish dates of other settings can be compared', async () => {
   expect(await screen.findByText('每天新單字 10 個，每輪複習 40 個')).toBeInTheDocument()
   expect(requests.some(({ key }) => key.includes('finish-options'))).toBe(false)
   await userEvent.click(await screen.findByText('調整每天的份、填考試日期'))
-  expect(await screen.findByRole('row', { name: '5 個 三年以上 13 分鐘' })).toBeInTheDocument()
-  expect(screen.getByRole('row', { name: /10 個 2026 年 4 月中旬/ })).toHaveAttribute('aria-current', 'true')
+  expect(await screen.findByRole('radio', { name: '每天新單字 5 個，三年以上學完，一輪最多 13 分鐘' })).toBeInTheDocument()
+  expect(screen.getByRole('radio', { name: /^每天新單字 10 個，2026 年 4 月中旬/ })).toBeChecked()
   await userEvent.selectOptions(screen.getByLabelText('我打算'), '一週來 3 天、都做完')
-  expect(await screen.findByRole('row', { name: /10 個 2026 年 6 月中旬/ })).toBeInTheDocument()
+  expect(await screen.findByRole('radio', { name: /^每天新單字 10 個，2026 年 6 月中旬/ })).toBeInTheDocument()
 })
 
 test('a day to aim for shows how many words are learned before it', async () => {
@@ -273,9 +273,8 @@ test('a day to aim for shows how many words are learned before it', async () => 
   open('/')
   await userEvent.click(await screen.findByText('調整每天的份、填考試日期'))
   fireEvent.change(await screen.findByLabelText('有考試或目標日期'), { target: { value: '2026-04-01' } })
-  expect(await screen.findByRole('row', { name: /^20 個 整本學完/ })).toBeInTheDocument()
-  expect(screen.getAllByRole('columnheader', { name: '4/1 前學過' })).toHaveLength(2)
-  expect(screen.getAllByRole('row', { name: /約 850 個/ })).toHaveLength(2)
+  expect(await screen.findByRole('radio', { name: /^每天新單字 20 個，整本學完/ })).toBeInTheDocument()
+  expect(screen.getAllByRole('radio', { name: /約 850 個/ })).toHaveLength(2)
   expect(screen.getByText(/^照現在的個數，4\/1 前大約學過 850 個，還差 .*每天新單字改成 20 個，就學得完整本。$/)).toBeInTheDocument()
   expect(screen.getByText('一輪最多約 20 分鐘，現在是 15 分鐘')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '每天新單字改成 20 個' }))
@@ -286,7 +285,7 @@ test('a day to aim for shows how many words are learned before it', async () => 
   await userEvent.click(await screen.findByText('調整每天的份，看 4/1 前學不學得完'))
   expect(await screen.findByLabelText('有考試或目標日期')).toHaveValue('2026-04-01')
   await userEvent.click(screen.getByRole('button', { name: '清除' }))
-  expect(await screen.findByRole('row', { name: /10 個 2026 年 4 月中旬/ })).toBeInTheDocument()
+  expect(await screen.findByRole('radio', { name: /^每天新單字 10 個，2026 年 4 月中旬/ })).toBeInTheDocument()
 })
 
 test('someone who studied before an update is told once what is new', async () => {
@@ -317,10 +316,10 @@ test('the comparison starts from how often someone really came', async () => {
   open('/')
   await userEvent.click(await screen.findByText('調整每天的份、填考試日期'))
   expect(await screen.findByRole('option', { name: '照最近這樣（56 天來 34 天）' })).toHaveProperty('selected', true)
-  expect(await screen.findAllByRole('columnheader', { name: '學完' })).toHaveLength(2)
+  expect(await screen.findAllByText('學完')).toHaveLength(2)
   await userEvent.selectOptions(screen.getByLabelText('我打算'), '一週來 6 天、都做完')
   expect(requests.find(({ key }) => key === 'PUT /api/settings')?.body).toEqual({ daysPerWeek: 6 })
-  expect(await screen.findAllByRole('columnheader', { name: '學完（一週來 6 天）' })).toHaveLength(2)
+  expect(await screen.findAllByText('學完（一週來 6 天）')).toHaveLength(2)
   expect(screen.getByRole('option', { name: '一週來 4 天、都做完（最近大約這樣）' })).toBeInTheDocument()
 })
 
@@ -378,7 +377,7 @@ test('a reminder can skip the days without time', async () => {
   await userEvent.click(screen.getByRole('checkbox', { name: '星期日' }))
   expect(screen.getByRole('link', { name: '加進行事曆' })).toHaveAttribute('href', '/api/reminder.ics?time=21:30&days=MO,TU,WE,TH,FR')
   await userEvent.click(screen.getByRole('link', { name: '加進行事曆' }))
-  expect(await screen.findByText(/每週一、二、三、四、五 21:30 手機會自己提醒/)).toBeInTheDocument()
+  expect(await screen.findByText(/每週一、二、三、四、五 21:30 就會提醒/)).toBeInTheDocument()
 })
 
 test('an import that stopped halfway is not taken for a finished one', async () => {

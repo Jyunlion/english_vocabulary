@@ -5,17 +5,13 @@ import { Link } from 'react-router'
 import { IconLine } from '@/components/icon-line'
 import { StackedBar } from '@/components/stacked-bar'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
 import { targetDateOf } from '@/lib/target-date'
 import { describeJourney, describeRecentGains, finishForecasts, hasFinishedBook, moreReviews, type Summary } from '@/lib/summary'
-import { FinishComparison } from './finish-comparison'
+import { DailyChoices } from './daily-choices'
 import { describeChange, describeTimeLeft, shortDate, smallerRound, type Change } from './finish-target'
 import { useShareTargetDate } from './use-exam-plan'
-
-const newPerDayChoices = [0, 5, 10, 15, 20, 30]
-const reviewsPerRoundChoices = [20, 30, 40, 50]
 
 export function BookProgress({ summary }: { summary: Summary }) {
   const { learnedCount, wordCount } = summary
@@ -90,31 +86,6 @@ export function BookProgress({ summary }: { summary: Summary }) {
   )
 }
 
-type CountSelectProps = { id: string; label: string; value: number; choices: number[]; onChange: (count: number) => void }
-
-function CountSelect({ id, label, value, choices, onChange }: CountSelectProps) {
-  const options = [...new Set([...choices, value])].sort((a, b) => a - b)
-  return (
-    <div className="flex items-center gap-3">
-      <Label htmlFor={id} className="text-base font-normal">
-        {label}
-      </Label>
-      <select
-        id={id}
-        className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
-      >
-        {options.map((count) => (
-          <option key={count} value={count}>
-            {count} 個
-          </option>
-        ))}
-      </select>
-    </div>
-  )
-}
-
 function DailyAmount({ summary }: { summary: Summary }) {
   const queryClient = useQueryClient()
   const save = useMutation({
@@ -128,7 +99,6 @@ function DailyAmount({ summary }: { summary: Summary }) {
   useShareTargetDate(summary)
   const { newPerDay, reviewsPerRound } = { ...summary, ...(save.isPending ? save.variables : {}) }
   const hasNewWords = summary.notIntroduced > 0
-  const newWords = Math.min(newPerDay, summary.notIntroduced)
   const target = targetDateOf(summary)
   const smaller = smallerRound(summary)
   const more = smaller ? null : moreReviews(summary)
@@ -156,19 +126,12 @@ function DailyAmount({ summary }: { summary: Summary }) {
             大約早 {more.saved}學完
           </Suggestion>
         )}
-        <div className="flex flex-wrap gap-x-8 gap-y-3">
-          {hasNewWords && (
-            <CountSelect id="new-per-day" label="每天新單字" value={newPerDay} choices={newPerDayChoices} onChange={(count) => save.mutate({ newPerDay: count })} />
-          )}
-          <CountSelect id="reviews-per-round" label="每輪複習" value={reviewsPerRound} choices={reviewsPerRoundChoices} onChange={(count) => save.mutate({ reviewsPerRound: count })} />
-        </div>
-        <p className="mt-3 text-muted-foreground">一輪最多約 {minutesFor(reviewsPerRound + newWords * 2)} 分鐘</p>
+        <DailyChoices summary={summary} newPerDay={newPerDay} reviewsPerRound={reviewsPerRound} isOpen={isOpen} onChange={save.mutate} />
         {save.error && (
           <p role="alert" className="mt-3 text-destructive">
             {save.error.message}
           </p>
         )}
-        {hasNewWords && isOpen && <FinishComparison summary={summary} onChange={save.mutate} />}
       </div>
     </details>
   )
