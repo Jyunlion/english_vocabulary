@@ -9,12 +9,12 @@ export function ScoreTitle({ ref, right, total, unit, verb = '答對' }: ScoreTi
     <>
       <h1 ref={ref} tabIndex={-1} className="font-bold outline-none">
         <span className="sr-only">{`${total} ${unit}${verb} ${right} ${unit}`}</span>
-        <span aria-hidden className="flex items-baseline gap-2 tabular-nums">
+        <span aria-hidden className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+          <span className="text-xl">{verb}</span>
           <span className="text-6xl leading-none">{right}</span>
           <span className="text-2xl font-normal">
             / {total} {unit}
           </span>
-          <span className="ml-auto text-xl">{verb}</span>
         </span>
       </h1>
       <progress aria-hidden className="book-progress mt-4" max={total} value={right} />
