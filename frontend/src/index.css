@@ -117,21 +117,19 @@
   }
 }
 
+@media (width < 40rem) {
+  html:has(nav[aria-label='主要']) {
+    scroll-padding-bottom: 5rem;
+  }
+}
+
 .word-part + .word-part {
   margin-left: 0.75rem;
   border-left-width: 2px;
   padding-left: 0.75rem;
 }
 
-.word-parts:has(> :nth-child(4)) > @media (hover: hover) {
-  .lookup:hover {
-    cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 0.3em;
-  }
-}
-
-.word-part + .word-part {
+.word-parts:has(> :nth-child(4)) > .word-part + .word-part {
   margin-left: 0.375rem;
   padding-left: 0.375rem;
 }
