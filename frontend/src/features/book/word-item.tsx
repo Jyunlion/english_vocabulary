@@ -2,7 +2,7 @@ import { ChevronDown } from 'lucide-react'
 import { DoneMark } from '@/components/done-mark'
 import { KeptDetails } from '@/components/kept-details'
 import { PlayButton } from '@/components/word/play-button'
-import { WordDetail } from '@/components/word/word-detail'
+import { Meaning, WordDetail } from '@/components/word/word-detail'
 import { WordFrequency } from '@/components/word/word-frequency'
 import { WordParts } from '@/components/word/word-parts'
 import { allMeanings, relationLabel, type Related } from '@/lib/book'
@@ -85,11 +85,10 @@ export function WordItem({ word, here, affix, note, showsPage, via, player }: Wo
           <PlayButton player={player} track={word.track} clip={word.audio} label={`播放 ${word.headword} 的發音`} />
           <WordFrequency word={word} />
         </div>
-        {word.parts && word.parts.length > 0 && (
-          <div className="bg-field px-5 py-5">
-            <WordParts parts={word.parts} headword={word.headword} />
-          </div>
-        )}
+        <div className="space-y-5 bg-field px-5 py-5">
+          <Meaning senses={word.senses} />
+          <WordParts parts={word.parts} headword={word.headword} />
+        </div>
         <WordDetail word={word} player={player} />
         <p className="text-muted-foreground">
           書本第 {word.page} 頁{word.track > 0 && `，${trackName(word.track)}`}

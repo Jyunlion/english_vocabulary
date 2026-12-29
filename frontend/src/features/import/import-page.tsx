@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import { ChevronLeft, FileText, Music, ShieldCheck } from 'lucide-react'
+import { ChevronLeft, CircleCheck, FileText, Music, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { Figures } from '@/components/figures'
 import { IconLine } from '@/components/icon-line'
@@ -199,10 +199,21 @@ function Uploader({ tracks, isFirstImport, isUnfinished, importedAt }: UploaderP
       </Button>
       {run && (
         <section ref={result} className="mt-8 scroll-my-6" aria-label="上傳結果">
-          <progress className="book-progress" aria-label="上傳進度" max={Math.max(run.total, 1)} value={run.finished} />
-          <p role="status" className="mt-3">
-            {uploading ? `已處理 ${run.finished} 個，共 ${run.total} 個。請先不要離開這個畫面。` : describe(run)}
-          </p>
+          {uploading && <progress className="book-progress mb-3" aria-label="上傳進度" max={Math.max(run.total, 1)} value={run.finished} />}
+          <div role="status">
+            {uploading ? (
+              <p className="flex flex-wrap justify-between gap-x-4">
+                <strong>先不要離開這個畫面</strong>
+                <span className="tabular-nums">
+                  {run.finished} / {run.total} 個
+                </span>
+              </p>
+            ) : (
+              <IconLine Icon={hasSaved(run) ? CircleCheck : TriangleAlert} className="text-lg">
+                {describe(run)}
+              </IconLine>
+            )}
+          </div>
           {run.ending === 'unrecorded' && <p role="alert" className="mt-3 text-lg font-bold">最後一步沒有連上網路。請再選一次同一個檔案。</p>}
           {!uploading && run.isUpdate && run.words > 0 && <p className="mt-3 text-lg font-bold">學習紀錄和設定都沒有變。</p>}
           {!uploading && isFirstImport && run.words === 0 && run.audio + run.unchanged > 0 && (
@@ -271,6 +282,10 @@ function contentFigures(words: number, tracks: number, glosses: number) {
 
 function describeContent(words: number, tracks: number, glosses: number) {
   return [`${words} 個單字`, `${tracks} 個音檔`, glosses > 0 && `${glosses} 個常用字的意思`].filter(Boolean).join('、')
+}
+
+function hasSaved(run: Run) {
+  return run.finished > run.failures.length
 }
 
 function describe(run: Run) {

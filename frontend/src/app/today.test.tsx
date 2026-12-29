@@ -109,7 +109,7 @@ test('an import counts as done only after the server has written it down', async
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
   open('/import')
   await user.upload(await screen.findByLabelText('單字檔和音檔'), new File(['{}'], 'words.json', { type: 'application/json' }))
-  expect(await screen.findByText(/已處理 1 個，共 1 個。請先不要離開/)).toBeInTheDocument()
+  expect(await screen.findByText('先不要離開這個畫面')).toBeInTheDocument()
   await vi.advanceTimersByTimeAsync(5000)
   expect(await screen.findByRole('alert')).toHaveTextContent('請再選一次同一個檔案')
   expect(requests.filter(({ key }) => key === 'POST /api/imports/finished')).toHaveLength(3)

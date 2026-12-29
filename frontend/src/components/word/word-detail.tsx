@@ -19,11 +19,11 @@ import type { Passage } from '@/lib/sense-here'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import { useWordNote } from '@/lib/use-word-note'
 
-type Props = { word: Word; player: ClipPlayer; showsMeaning?: boolean; newSentence?: Word['newSentence']; daysForgotten?: number }
+type Props = { word: Word; player: ClipPlayer; newSentence?: Word['newSentence']; daysForgotten?: number }
 
 const hardToKeepDays = 3
 
-export function WordDetail({ word, player, showsMeaning = true, newSentence, daysForgotten = 0 }: Props) {
+export function WordDetail({ word, player, newSentence, daysForgotten = 0 }: Props) {
   const [note, setNote] = useWordNote(word)
   const { pathname } = useLocation()
   const glosses = useGlosses()
@@ -36,12 +36,7 @@ export function WordDetail({ word, player, showsMeaning = true, newSentence, day
   const phrases = [word.pattern, word.collocation].filter((pattern) => pattern != null)
   return (
     <div className="space-y-7">
-      {(showsMeaning || word.origin) && (
-        <div className="space-y-2">
-          {showsMeaning && <Meaning senses={word.senses} />}
-          {word.origin && <p className="leading-relaxed">{word.origin}</p>}
-        </div>
-      )}
+      {word.origin && <p className="leading-relaxed">{word.origin}</p>}
       {phrases.length > 0 && (
         <ul className="space-y-1">
           {phrases.map(({ phrase, meaning }) => (
