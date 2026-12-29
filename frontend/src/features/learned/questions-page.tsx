@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { BookOpen } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
+import { EmptyState } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
 import { KeyHint } from '@/components/key-hint'
 import { ScoreTitle } from '@/components/score-title'
@@ -44,7 +45,7 @@ export function QuestionsPage() {
         <div className="px-5 py-6">
           <LeaveLink to={leaveTo} />
           <div className="mt-6">
-            <QueryState query={reading}>{() => <p className="text-lg">這篇沒有閱讀測驗。</p>}</QueryState>
+            <QueryState query={reading}>{() => <EmptyState to={leaveTo} action="回到短文">這篇沒有閱讀測驗</EmptyState>}</QueryState>
           </div>
         </div>
       )}

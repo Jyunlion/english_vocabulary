@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { Figures, type Figure } from '@/components/figures'
+import { EmptyState } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
 import { Button } from '@/components/ui/button'
@@ -41,7 +42,7 @@ export function CalendarPage() {
       <BackLink to="/" label="今天" />
       <h1 className="mb-6 text-3xl font-bold">學習紀錄</h1>
       <Steady until={loading}>
-        <QueryState query={history}>{(data) => (data.days.length === 0 ? <p>還沒有學習紀錄。</p> : <Calendar {...data} readings={readings.data ?? []} />)}</QueryState>
+        <QueryState query={history}>{(data) => (data.days.length === 0 ? <EmptyState to="/study" action="開始學">還沒有學習紀錄</EmptyState> : <Calendar {...data} readings={readings.data ?? []} />)}</QueryState>
         {learned.isSuccess && (
           <>
             <div className="mt-10 empty:hidden">

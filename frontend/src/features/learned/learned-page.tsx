@@ -1,11 +1,13 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { ChevronDown, ChevronRight, ClipboardCheck, Headphones, LockKeyhole } from 'lucide-react'
+import { ChevronDown, ChevronRight, ClipboardCheck, Headphones, ListChecks, LockKeyhole } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { BarRow } from '@/components/bar-row'
+import { EmptyState } from '@/components/empty-state'
 import { KeptDetails } from '@/components/kept-details'
 import { ProgressFigure } from '@/components/progress-figure'
 import { QueryState } from '@/components/query-state'
+import { RowLink } from '@/components/row-link'
 import { Button } from '@/components/ui/button'
 import { fromLearned, useAffixes } from '@/features/book/api'
 import { useSavedWords, useSaveWord } from '@/features/book/saved-words'
@@ -54,7 +56,12 @@ export function LearnedPage() {
         {({ today, days, oftenForgotten, forgottenLately = [], forgottenLatelyCount, lookalikes, nearSynonyms = [], patterns = [], collocations = [], wordForms = [], firmWords = [], recall, recallBefore, longRecall, firmCount, firstWeek, upcoming }) =>
           days.length === 0 ? (
             <>
-              <p className="mb-6">{summary?.knownCount ? `還沒有學新的單字。早就會的 ${summary.knownCount} 個可以在「全書」找。` : '還沒有學過的單字。'}</p>
+              <div className="mb-10">
+                <EmptyState to="/study" action="開始學">
+                  還沒有學過的單字
+                </EmptyState>
+              </div>
+              {summary?.knownCount ? <RowLink to="/book" Icon={ListChecks} className="mb-10 border-t">早就會的 {summary.knownCount} 個在全書</RowLink> : null}
               <SavedWords />
             </>
           ) : (
