@@ -1,21 +1,38 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Check, X } from 'lucide-react'
-import { Link } from 'react-router'
 import { RevealButton } from '@/components/reveal-button'
 import { KeyHint } from '@/components/key-hint'
 import { ScoreTitle } from '@/components/score-title'
 import { Button } from '@/components/ui/button'
+import { RoundHeader } from '@/features/study/round-header'
 import { hideArticle, splitTrailingMarks } from '@/lib/book'
 import { useCloseOnBack } from '@/lib/use-close-on-back'
 import { useCloseOnEscape } from '@/lib/use-close-on-escape'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
+import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { useWayBack } from '@/lib/use-way-back'
 import { cn } from '@/lib/utils'
 import { emptyPlaces } from './blanks'
+import { FilledField } from './filled-field'
+import { FinishedLink, footerButton as finishedButton, roundFooter } from './question-stage'
 
 const mostKeys = 4
 const footerButton = 'h-auto min-h-14 flex-1 basis-32 px-2 py-2 text-lg whitespace-normal'
-const resultButton = 'h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal'
+const linesAfterBlank = 72
+
+type FillingRoundProps = { leaveTo: string; answers: unknown[]; isChecked: boolean; children: ReactNode }
+
+export function FillingRound({ leaveTo, answers, isChecked, children }: FillingRoundProps) {
+  const left = isChecked ? 0 : emptyPlaces(answers).length
+  return (
+    <main className={cn('mx-auto flex min-h-dvh max-w-2xl flex-col', !isChecked && 'beside:max-w-6xl')}>
+      <div className={cn(!isChecked && 'sticky top-0 z-3 bg-background')}>
+        <RoundHeader leaveTo={leaveTo} label="填空進度" done={answers.length - left} total={answers.length} remaining={left > 0 ? `還剩 ${left} 格` : null} onUndo={null} />
+      </div>
+      {children}
+    </main>
+  )
+}
 
 export type Piece = { text: string; blank?: number; isMarked?: boolean }
 
@@ -24,7 +41,7 @@ type BlankedTextProps = { pieces: Piece[]; renderBlank: (blank: number) => React
 function BlankedText({ pieces, renderBlank, renderMarked = (text) => text }: BlankedTextProps) {
   const isPlain = ({ blank, isMarked }: Piece) => blank === undefined && !isMarked
   return (
-    <p lang="en" className="text-lg leading-[2.75rem] wrap-anywhere">
+    <p lang="en" className="text-lg leading-[3rem] wrap-anywhere lg:text-xl">
       {pieces.map((piece, position) => {
         const { text, blank } = piece
         if (isPlain(piece)) return <span key={position}>{position > 0 ? splitTrailingMarks(text).rest : text}</span>
@@ -40,14 +57,7 @@ function BlankedText({ pieces, renderBlank, renderMarked = (text) => text }: Bla
   )
 }
 
-function useTopOfScreen() {
-  const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true })
-    window.scrollTo(0, 0)
-  }, [])
-  return heading
-}
+const besideText = 'beside:top-17 beside:bottom-auto beside:self-start'
 
 type Value = string | number
 type Option<T> = { value: T; form: string }
@@ -82,7 +92,8 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
   useEffect(() => {
     const button = active === null ? null : buttons.current[active]
     if (!button || !panel.current) return
-    button.style.scrollMarginBlock = `1rem calc(${panel.current.offsetHeight}px + 1rem)`
+    const isBeside = panel.current.getBoundingClientRect().left > button.getBoundingClientRect().right
+    button.style.scrollMarginBottom = `${(isBeside ? 0 : panel.current.offsetHeight) + linesAfterBlank}px`
     button.scrollIntoView({ block: 'nearest' })
   }, [active])
 
@@ -114,8 +125,8 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
   }
 
   return (
-    <>
-      <div className={cn('flex-1 px-5 pt-3 pb-6 sm:px-8', active !== null && 'pb-[60dvh]')}>
+    <div className="flex flex-1 flex-col beside:grid beside:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <section className="min-w-0 flex-1 bg-field px-5 pt-4 pb-6 sm:px-8 lg:pb-10">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <h1 ref={heading} tabIndex={-1} className="text-xl font-bold outline-none">
             {title}
@@ -137,16 +148,15 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
                     aria-label={`第 ${blank + 1} 格，${form ? `填了 ${form}` : '還沒填'}`}
                     aria-expanded={active === blank}
                     className={cn(
-                      'ml-0.5 inline-flex min-h-10 max-w-full min-w-24 items-center gap-2 rounded-t-sm border-b-2 border-foreground px-2 text-left align-middle leading-tight whitespace-normal outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                      !form && 'bg-field',
-                      active === blank && 'bg-field ring-2 ring-foreground',
+                      'ml-0.5 inline-flex min-h-11 scroll-mt-24 max-w-full min-w-24 items-center gap-2 rounded-t-sm border-b-2 border-foreground px-2 text-left align-middle leading-tight whitespace-normal outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                      active === blank ? 'rounded-b-sm bg-foreground text-background' : cn('hover:bg-muted', !form && 'bg-background'),
                     )}
                     onClick={(event) => {
                       if (active !== blank) open(blank)
                       else if (!isDoubleTap(event)) close()
                     }}
                   >
-                    <span className="text-base text-muted-foreground tabular-nums">{blank + 1}</span>
+                    <span className="text-base tabular-nums opacity-80">{blank + 1}</span>
                     {form && <span className="min-w-0 font-bold">{form}</span>}
                   </button>
                 )
@@ -154,7 +164,7 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
             />
           </div>
         ))}
-      </div>
+      </section>
       <p role="status" className="sr-only">
         {message}
       </p>
@@ -169,7 +179,7 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
           onClose={close}
         />
       ) : (
-        <footer className="sticky bottom-0 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
+        <footer className={cn(roundFooter, besideText)}>
           {isAsking && (
             <p role="status" className="mb-3 text-lg font-bold">
               還有 {missing.length} 格沒填：第 {missing.map((blank) => blank + 1).join('、')} 格
@@ -187,7 +197,7 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
           </div>
         </footer>
       )}
-    </>
+    </div>
   )
 }
 
@@ -227,44 +237,42 @@ function OptionPanel<T extends Value>({ ref, options, placeOf, answers, blank, o
     <section
       ref={ref}
       aria-labelledby="word-bank"
-      className="fixed inset-x-0 bottom-0 z-10 max-h-[55dvh] overflow-y-auto border-t-4 border-foreground bg-background pb-[max(1rem,env(safe-area-inset-bottom))]"
+      className={cn('sticky bottom-0 z-2 max-h-[45dvh] overflow-y-auto overscroll-contain bg-background px-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 beside:max-h-[calc(100dvh-4.25rem)]', besideText)}
     >
-      <div className="mx-auto max-w-2xl px-5">
-        <div className="sticky top-0 flex items-center bg-background py-1">
-          <h2 id="word-bank" ref={heading} tabIndex={-1} className="flex-1 text-lg font-bold whitespace-nowrap outline-none">
-            第 {blank + 1} 格
-          </h2>
-          {answers[blank] !== null && (
-            <Button variant="ghost" className="h-11 px-2 text-base" onClick={unlessDoubleTap(() => onChosen(null))}>
-              清空
-            </Button>
-          )}
-          <Button variant="ghost" size="icon" className="-mr-3 size-11" aria-label="關閉" onClick={onClose}>
-            <X className="size-5" />
+      <div className="sticky top-0 z-1 flex items-center bg-background py-1">
+        <h2 id="word-bank" ref={heading} tabIndex={-1} className="flex-1 text-lg font-bold whitespace-nowrap outline-none">
+          第 {blank + 1} 格
+        </h2>
+        {answers[blank] !== null && (
+          <Button variant="ghost" className="h-11 px-2 text-base" onClick={unlessDoubleTap(() => onChosen(null))}>
+            清空
           </Button>
-        </div>
-        <ul className="flex flex-wrap gap-2 pt-1">
-          {options.map(({ value, form }, index) => {
-            const place = placeOf(value)
-            return (
-              <li key={value} className="max-w-full">
-                <Button
-                  variant="outline"
-                  className={cn('h-auto min-h-12 max-w-full flex-wrap gap-x-2 gap-y-0 px-3 py-1 text-lg whitespace-normal', place >= 0 && 'border-dashed bg-muted text-muted-foreground', place === blank && 'border-2 border-solid border-foreground font-bold text-foreground')}
-                  aria-pressed={place === blank}
-                  onClick={unlessDoubleTap(() => onChosen(place === blank ? null : value))}
-                >
-                  {hasKeys && <KeyHint>{index + 1}</KeyHint>}
-                  <span lang="en" className="min-w-0 wrap-anywhere">
-                    {form}
-                  </span>
-                  {place >= 0 && <span className="text-sm font-normal">第 {place + 1} 格</span>}
-                </Button>
-              </li>
-            )
-          })}
-        </ul>
+        )}
+        <Button variant="ghost" size="icon" className="-mr-3 size-11" aria-label="關閉" onClick={onClose}>
+          <X className="size-5" />
+        </Button>
       </div>
+      <ul className="flex flex-wrap gap-2 pt-1 beside:gap-3">
+        {options.map(({ value, form }, index) => {
+          const place = placeOf(value)
+          return (
+            <li key={value} className={cn('max-w-full', hasKeys && 'flex-[1_1_40%] beside:basis-full')}>
+              <Button
+                variant="outline"
+                className={cn('h-auto min-h-12 max-w-full flex-wrap gap-x-2 gap-y-0 px-3 py-1 text-lg whitespace-normal', hasKeys && 'w-full justify-start px-4 lg:min-h-14', place >= 0 && 'border-dashed bg-muted text-muted-foreground', place === blank && 'border-2 border-solid border-foreground font-bold text-foreground')}
+                aria-pressed={place === blank}
+                onClick={unlessDoubleTap(() => onChosen(place === blank ? null : value))}
+              >
+                {hasKeys && <KeyHint>{index + 1}</KeyHint>}
+                <span lang="en" className={hasKeys ? 'wrap-break-word' : 'min-w-0 wrap-anywhere'}>
+                  {form}
+                </span>
+                {place >= 0 && <span className="text-sm font-normal">第 {place + 1} 格</span>}
+              </Button>
+            </li>
+          )
+        })}
+      </ul>
     </section>
   )
 }
@@ -272,30 +280,37 @@ function OptionPanel<T extends Value>({ ref, options, placeOf, answers, blank, o
 type CheckedParagraph = { pieces: Piece[]; translation: string; notes?: ReactNode }
 
 type BlankResultProps = {
-  hint?: ReactNode
+  timeSpent?: ReactNode
+  whatNext?: ReactNode
   paragraphs: CheckedParagraph[]
   right: string[]
   chosen: (string | null)[]
   leaveTo: string
   onRepeat: () => void
   renderMarked?: (text: string) => ReactNode
-  children?: ReactNode
 }
 
-export function BlankResult({ hint, paragraphs, right, chosen, leaveTo, onRepeat, renderMarked, children }: BlankResultProps) {
+export function BlankResult({ timeSpent, whatNext, paragraphs, right, chosen, leaveTo, onRepeat, renderMarked }: BlankResultProps) {
   const goBack = useWayBack(leaveTo)
   const heading = useTopOfScreen()
   const unlessDoubleTap = useDoubleTapGuard(right.join())
   const total = right.length
   const rightCount = right.filter((form, blank) => form === chosen[blank]).length
+  const missedCount = total - rightCount
 
   return (
-    <div className="pb-10">
-      <section className="mt-3 bg-field px-5 py-8 sm:px-8">
-        <ScoreTitle ref={heading} right={rightCount} total={total} unit="格" />
-        {hint}
-      </section>
-      <div className="px-5 sm:px-8">
+    <>
+      <FilledField>
+        <ScoreTitle ref={heading} right={rightCount} total={total} unit="格" isLarge />
+        {timeSpent}
+      </FilledField>
+      <div className="px-5 pb-6 sm:px-8">
+        {missedCount > 0 && (
+          <section className="pt-6">
+            <h2 className="font-bold">填錯的 {missedCount} 格</h2>
+            {whatNext}
+          </section>
+        )}
         {paragraphs.map(({ pieces, translation, notes }, index) => (
           <ResultParagraph key={index} translation={translation}>
             <BlankedText
@@ -306,17 +321,16 @@ export function BlankResult({ hint, paragraphs, right, chosen, leaveTo, onRepeat
             {notes}
           </ResultParagraph>
         ))}
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Button asChild className={resultButton}>
-            <Link to={leaveTo} onClick={goBack}>回到短文</Link>
-          </Button>
-          <Button variant="outline" className={resultButton} onClick={unlessDoubleTap(onRepeat)}>
-            再做一次
-          </Button>
-          {children}
-        </div>
       </div>
-    </div>
+      <footer className={cn(roundFooter, 'flex flex-wrap gap-3')}>
+        <Button variant="outline" className={finishedButton} onClick={unlessDoubleTap(onRepeat)}>
+          再做一次
+        </Button>
+        <FinishedLink to={leaveTo} variant="default" onClick={goBack}>
+          回到短文
+        </FinishedLink>
+      </footer>
+    </>
   )
 }
 

@@ -20,9 +20,9 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole('button', { name: '登入' }).click()
 })
 
-async function press(page: Page, name: string | RegExp) {
+async function press(page: Page, name: string | RegExp, role: 'button' | 'link' = 'button') {
   await page.waitForTimeout(doubleTapMs)
-  await page.getByRole('button', { name }).click()
+  await page.getByRole(role, { name }).click()
 }
 
 async function learn(page: Page, count: number) {
@@ -163,7 +163,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expect(page.getByRole('paragraph').filter({ hasText: 'I found samplea on the table.' })).toBeVisible()
   await press(page, '看結果')
   await expect(page.getByRole('heading', { name: '1 題答對 0 題' })).toBeVisible()
-  await page.getByRole('link', { name: '回到短文' }).click()
+  await press(page, '回到短文', 'link')
   await page.getByRole('link', { name: '做段落填空' }).click()
   await page.getByRole('button', { name: /^第 1 格/ }).click()
   await expect(page.getByRole('heading', { name: '第 1 格' })).toBeVisible()
@@ -176,7 +176,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expect(page.getByRole('heading', { name: '2 格答對 1 格' })).toBeVisible()
   await expect(page.getByText('在桌面上用 on。')).toBeVisible()
   await expectAccessible(page)
-  await page.getByRole('link', { name: '回到短文' }).click()
+  await press(page, '回到短文', 'link')
   await context.setOffline(false)
   await page.getByRole('link', { name: '今天', exact: true }).first().click()
   await expect(page.getByRole('heading', { name: '今天的份做完了' })).toBeVisible()
@@ -247,13 +247,18 @@ test('an own article marks words from the book and can be deleted', async ({ pag
   await page.getByRole('link', { name: '做文意選填' }).click()
   await page.getByRole('button', { name: /^第 1 格/ }).click()
   await press(page, 'samplec')
+  await expect(page.getByRole('heading', { name: '第 2 格' })).toBeVisible()
+  await expect(page.getByText('還剩 2 格')).toBeInViewport({ ratio: 1 })
+  const [blank, choices] = await Promise.all([page.getByRole('button', { name: /^第 2 格/ }).boundingBox(), page.getByRole('region', { name: '第 2 格' }).boundingBox()])
+  expect(blank!.y).toBeGreaterThan(0)
+  expect(blank!.y + blank!.height).toBeLessThan(choices!.y)
   await press(page, 'sampleb')
   await press(page, 'sampled')
   await press(page, '對答案')
   await expect(page.getByRole('heading', { name: '3 格答對 1 格' })).toBeVisible()
   await page.getByRole('button', { name: '明天複習填錯的 2 個' }).click()
   await expect(page.getByText('明天會先複習這幾個')).toBeVisible()
-  await page.getByRole('link', { name: '回到短文' }).click()
+  await press(page, '回到短文', 'link')
   await expect(page.getByRole('link', { name: '看文意選填的結果' })).toBeInViewport()
   await page.goto('/book')
   await page.getByRole('searchbox').fill('sampleb')
