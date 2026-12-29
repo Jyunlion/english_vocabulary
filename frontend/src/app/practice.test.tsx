@@ -1,7 +1,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
-import { section, word, summary, noRelatedTerms, replies, requests, changesSent, answersCounted, open, pastDoubleTap } from './app-test-kit'
+import { expect, test, vi } from 'vitest'
+import { section, word, summary, noRelatedTerms, replies, requests, changesSent, answersCounted, open, pastDoubleTap, followAnimations } from './app-test-kit'
 import { listeningPath, markDone } from '@/features/learned/kept-practice'
 import { keep } from '@/lib/kept-today'
 
@@ -1069,4 +1069,26 @@ test('someone who has only picked out known words is told where they are', async
   open('/learned')
   expect(await screen.findByRole('link', { name: '開始學' })).toHaveAttribute('href', '/study')
   expect(screen.getByRole('link', { name: '早就會的 40 個在全書' })).toHaveAttribute('href', '/book')
+})
+
+test('after choosing, the options travel to their place and the explanation starts at its result', async () => {
+  const animate = followAnimations(false)
+  await openPrepositionPractice()
+  expect(await screen.findByRole('button', { name: 'into' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '下一個' })).not.toBeInTheDocument()
+  vi.mocked(window.scrollTo).mockClear()
+  await userEvent.keyboard('1')
+  expect(await screen.findByRole('button', { name: '下一個' })).toBeInTheDocument()
+  expect(window.scrollTo).toHaveBeenCalledOnce()
+  expect(animate.mock.contexts).toEqual(expect.arrayContaining(screen.getAllByRole('listitem')))
+  expect(Math.max(...animate.mock.calls.map(([, { duration }]) => Number(duration)))).toBeLessThanOrEqual(250)
+})
+
+test('choosing shows the result at once for someone who prefers less motion', async () => {
+  const animate = followAnimations(true)
+  await openPrepositionPractice()
+  await screen.findByRole('button', { name: 'into' })
+  await userEvent.keyboard('1')
+  expect(await screen.findByRole('button', { name: '下一個' })).toBeInTheDocument()
+  expect(animate).not.toHaveBeenCalled()
 })

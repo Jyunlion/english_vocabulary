@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
 import type { StudiedWord } from '@/features/book/api'
 import { useClipPlayer } from '@/lib/use-clip-player'
+import { cn } from '@/lib/utils'
 import { BlankCard, type BlankCardProps } from './blank-card'
 import { similarSoundingOptions, type HeardSentence } from './heard-sentence'
 
@@ -36,16 +37,15 @@ export function HeardSentenceCard({ word, sentence, pool, ...card }: Props) {
       options={options}
       answer={word.headword}
       prompt={
-        <div className="grid justify-items-start gap-3">
-          <Button variant="outline" className="h-14 px-6 text-lg" onClick={() => void play(track, audio)}>
-            <Volume2 className="size-6" />
-            再聽一次
+        <div className="grid justify-items-center gap-3 sideways:gap-1">
+          <Button variant="outline" aria-label="再聽一次" className={cn('rounded-full', showsSentence ? 'size-16 sideways:size-12' : 'size-[min(9rem,18dvh)]')} onClick={() => void play(track, audio)}>
+            <Volume2 className="size-1/2" />
           </Button>
           {problem}
           {showsSentence ? (
             <BlankedSentence example={sentence} />
           ) : (
-            <RevealButton onClick={() => setShowsSentence(true)}>
+            <RevealButton className="ml-0" onClick={() => setShowsSentence(true)}>
               聽不清楚，看句子
             </RevealButton>
           )}

@@ -1,5 +1,5 @@
 import { cleanup, render } from '@testing-library/react'
-import { afterEach, beforeEach, expect, vi } from 'vitest'
+import { afterEach, beforeEach, expect, vi, onTestFinished } from 'vitest'
 import type { Section, Word } from '@/lib/book'
 import type { Summary } from '@/lib/summary'
 import { App } from './app'
@@ -110,6 +110,17 @@ export const quizStory = {
     { question: 'What color is the pen?', answer: 'Blue', distractors: ['Red', 'Green', 'Black'], paragraph: 1, explanation: '第一段說筆是藍色的。' },
     { question: 'Where did it fall?', answer: 'Under the desk', distractors: ['On the bed', 'In a box', 'By the door'], paragraph: 2, explanation: '第二段說掉到書桌下。' },
   ],
+}
+
+export function followAnimations(prefersReducedMotion: boolean) {
+  const animate = vi.fn((_frames: unknown, options: KeyframeAnimationOptions) => options)
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: prefersReducedMotion && query.includes('reduced-motion'), addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  Object.assign(Element.prototype, { animate })
+  onTestFinished(() => {
+    Reflect.deleteProperty(Element.prototype, 'animate')
+    vi.unstubAllGlobals()
+  })
+  return animate
 }
 
 const noWords = [{ status: 200, body: { words: [] } }]

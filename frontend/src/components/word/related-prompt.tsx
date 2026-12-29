@@ -9,7 +9,7 @@ type Props = { term: string; origin: Origin; senses: Sense[] }
 export function RelatedPrompt({ term, origin, senses }: Props) {
   return (
     <div>
-      <Senses senses={senses} className="text-2xl leading-snug font-bold" />
+      <Senses senses={senses} className="text-[clamp(1.5rem,min(9vw,4.6dvh),3rem)] leading-snug font-bold text-balance sideways:text-xl" />
       <p className="mt-6 text-lg">
         <strong lang="en" className="text-xl">
           {origin.headword}

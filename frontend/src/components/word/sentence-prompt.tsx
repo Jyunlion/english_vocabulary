@@ -14,7 +14,7 @@ export function SentencePrompt({ example }: { example: Sentence }) {
   return (
     <div>
       <BlankedSentence example={example} showsFirstLetter />
-      <p className="mt-3 text-lg whitespace-pre-line">{example.translation}</p>
+      <p className="mt-4 text-lg whitespace-pre-line short:mt-2">{example.translation}</p>
     </div>
   )
 }
@@ -28,7 +28,7 @@ function withoutArticleHint({ text, focus }: Sentence) {
 export function BlankedSentence({ example, showsFirstLetter = false }: { example: Sentence; showsFirstLetter?: boolean }) {
   const pieces = splitByFocus(showsFirstLetter ? example : { ...example, text: withoutArticleHint(example) })
   return (
-    <p lang="en" className="text-2xl leading-relaxed whitespace-pre-line">
+    <p lang="en" className="text-[clamp(1.25rem,min(7.2vw,3.6dvh),2.25rem)] leading-relaxed whitespace-pre-line short:leading-normal">
       {pieces.map(({ text, isFocus }, index) => {
         if (!isFocus) return <Fragment key={index}>{pieces[index - 1]?.isFocus ? text.slice(leadingMarks(text).length) : text}</Fragment>
         const next = pieces[index + 1]

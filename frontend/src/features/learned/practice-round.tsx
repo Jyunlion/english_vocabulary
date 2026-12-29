@@ -180,7 +180,14 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
         total={total}
         remaining={current ? questionsLeft(pending.length - askedAgain, askedAgain) : null}
         onUndo={clue && (picked || steps.length > 0) ? undo : null}
-      />
+      >
+        {current && asked && !onlyClue && (
+          <Button variant="ghost" className="h-11 text-base hover:bg-foreground/10" onClick={changeClue}>
+            <RefreshCw aria-hidden />
+            換練法
+          </Button>
+        )}
+      </RoundHeader>
       {current && !clue && (
         <section className="mx-5 mt-6 bg-field px-5 py-10 sm:mx-8 sm:px-8">
           <ClueChoices
@@ -195,12 +202,6 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
       )}
       {current && asked && (
         <>
-          {!onlyClue && (
-            <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3" onClick={changeClue}>
-              <RefreshCw aria-hidden />
-              換練法
-            </Button>
-          )}
           {(asked === 'choice' || asked === 'fill-in') && current.options ? (
             <ChoiceCard key={turn} word={current} origin={current.relatedTo} sentence={asked === 'fill-in' ? fillIn(current) : null} options={current.options} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : current.beyond ? (
@@ -214,7 +215,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
           ) : asked === 'near-synonym' && current.nearSynonym ? (
             <NearSynonymCard key={turn} isLastTry={isMissed} headword={current.headword} nearSynonym={current.nearSynonym} isAskedAgain={isAskedAgain} chosen={picked} onChosen={setPicked} onAnswered={(isRight) => rate(current, !isRight)} />
           ) : heard && everyLearned.isLoading && everyLearned.failureCount === 0 ? (
-            <div role="status" className="delayed mx-5 h-40 bg-field sm:mx-8">
+            <div role="status" className="delayed flex-1 bg-field">
               <span className="sr-only">載入中</span>
             </div>
           ) : heard ? (
@@ -225,6 +226,7 @@ export function PracticeRound({ chosen, title, words: startingWords, others = []
               item={{ mode: 'review', word: current }}
               choices={choices}
               startRevealed={restored}
+              fillsScreen
               clue={cardClue(asked, isMissed)}
               onLearned={() => rate(current, false)}
               onRated={(rating) => rate(current, rating === 'forgot')}

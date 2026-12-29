@@ -1,8 +1,8 @@
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, onTestFinished, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { promptFor } from '@/lib/review-style'
-import { section, word, summary, reviewed, replies, requests, open, pastDoubleTap } from './app-test-kit'
+import { section, word, summary, reviewed, replies, requests, open, pastDoubleTap, followAnimations } from './app-test-kit'
 
 test('a word skipped as known is not counted as recalled', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, newInRound: 5, introducedToday: 3, knownToday: 1, reviewedToday: 1 } }]
@@ -134,17 +134,6 @@ test('the answer stays hidden until asked for', async () => {
   expect(screen.getByText('可重新裝填的')).toBeInTheDocument()
   expect(screen.getByRole('list', { name: '構詞' })).toHaveTextContent('reagainfillable')
 })
-
-function followAnimations(prefersReducedMotion: boolean) {
-  const animate = vi.fn((_frames: unknown, options: KeyframeAnimationOptions) => options)
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: prefersReducedMotion && query.includes('reduced-motion'), addEventListener: vi.fn(), removeEventListener: vi.fn() }))
-  Object.assign(Element.prototype, { animate })
-  onTestFinished(() => {
-    Reflect.deleteProperty(Element.prototype, 'animate')
-    vi.unstubAllGlobals()
-  })
-  return animate
-}
 
 test('the word travels to its answer in one short motion, seen from the top', async () => {
   const animate = followAnimations(false)
