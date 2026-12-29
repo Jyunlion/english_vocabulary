@@ -22,12 +22,12 @@ export function FinishedLink({ to, variant, onClick, children }: FinishedLinkPro
   )
 }
 
-type QuestionStageProps = { ref?: Ref<HTMLDivElement>; question: ReactNode; answers: ReactNode; explanation?: ReactNode }
+type QuestionStageProps = { ref?: Ref<HTMLDivElement>; question: ReactNode; answers: ReactNode; explanation?: ReactNode; isStacked?: boolean }
 
-export function QuestionStage({ ref, question, answers, explanation }: QuestionStageProps) {
+export function QuestionStage({ ref, question, answers, explanation, isStacked = false }: QuestionStageProps) {
   const isAnswered = explanation !== undefined
   return (
-    <div ref={ref} className={cn('relative isolate flex flex-1 flex-col overflow-x-clip sideways:grid sideways:grid-cols-2', isAnswered && 'sideways:grid-rows-[auto_1fr]')}>
+    <div ref={ref} className={cn('relative isolate flex flex-1 flex-col overflow-x-clip', !isStacked && 'sideways:grid sideways:grid-cols-2', !isStacked && isAnswered && 'sideways:grid-rows-[auto_1fr]')}>
       <section className={cn('@container relative min-w-0 bg-field px-5 py-[clamp(0.75rem,2.8dvh,1.5rem)] sm:px-8', !isAnswered && 'flex flex-1 flex-col before:flex-2 after:flex-3')}>
         <span data-cover aria-hidden className="absolute inset-0 -z-10 origin-top-left bg-field" />
         {question}
@@ -70,12 +70,12 @@ export function OptionButton({ index, lang, onChosen, children }: { index: numbe
   )
 }
 
-export function NextFooter({ onNext }: { onNext: () => void }) {
+export function NextFooter({ onNext, children = '下一個' }: { onNext: () => void; children?: string }) {
   const unlessDoubleTap = useDoubleTapGuard(null)
   return (
     <footer className={roundFooter}>
       <Button className="h-14 w-full text-lg" onClick={unlessDoubleTap(onNext)}>
-        下一個
+        {children}
       </Button>
     </footer>
   )

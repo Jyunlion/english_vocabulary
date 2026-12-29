@@ -41,6 +41,7 @@
 
 @custom-variant short (@media (max-height: 40rem));
 @custom-variant sideways (@media (orientation: landscape) and (max-height: 31rem));
+@custom-variant beside (@media (width >= 64rem) or ((orientation: landscape) and (max-height: 31rem)));
 
 @theme inline {
   --color-background: var(--background);

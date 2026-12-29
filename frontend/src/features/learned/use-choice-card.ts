@@ -8,7 +8,8 @@ type ChoiceCardState = { terms: string[]; chosen: string | null; onChosen: (term
 
 function scrollToVerdict() {
   const verdict = document.querySelector('[data-verdict]')
-  const verdictTop = verdict ? verdict.getBoundingClientRect().top + window.scrollY - spaceAboveVerdict : Infinity
+  const spaceAbove = verdict ? parseFloat(getComputedStyle(verdict).scrollMarginTop) || spaceAboveVerdict : 0
+  const verdictTop = verdict ? verdict.getBoundingClientRect().top + window.scrollY - spaceAbove : Infinity
   window.scrollTo(0, Math.min(document.documentElement.scrollHeight, Math.max(0, verdictTop)))
 }
 
