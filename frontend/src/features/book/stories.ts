@@ -126,7 +126,7 @@ export function splitByKind(stories: ReadingTitle[]) {
     { title: '簡單的短文', stories: stories.filter(isEasy) },
     { title: '對話', note: '可以先用聽的', stories: stories.filter(isDialogue) },
     { title: '自己要寫的信和報告', note: '道歉、催款、請假，改幾個字就能用', stories: stories.filter(isModel), isModel: true },
-    { title: '信件與公告', note: '英文考試常考', stories: stories.filter((story) => isFromWork(story) && !isDialogue(story) && !isModel(story)) },
+    { title: '信件與公告', note: '工作會用，考試常考', stories: stories.filter((story) => isFromWork(story) && !isDialogue(story) && !isModel(story)) },
     { title: '延伸短文', stories: stories.filter((story) => !isEasy(story) && !isFromWork(story) && !isEpisode(story)) },
   ]
 }
