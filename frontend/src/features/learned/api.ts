@@ -22,7 +22,6 @@ export type Learned = {
   wordForms?: StudiedWord[]
   firmWords?: StudiedWord[]
   forgottenLately: ForgottenWord[]
-  forgottenLatelyCount?: number
   sectionsLately: { id: number; affix: string; count: number }[]
   recall: { reviewed: number; remembered: number }
   recallBefore: { reviewed: number; remembered: number }
@@ -30,15 +29,6 @@ export type Learned = {
   firmCount: number
   firstWeek?: FirstWeek
   upcoming: { date: string; count: number }[]
-}
-
-export function forgottenLatelyTotal({ forgottenLately = [], forgottenLatelyCount = 0 }: Pick<Learned, 'forgottenLately' | 'forgottenLatelyCount'>) {
-  return Math.max(forgottenLatelyCount, forgottenLately.length)
-}
-
-export function practiceForgottenLately(learned: Pick<Learned, 'forgottenLately' | 'forgottenLatelyCount'>) {
-  const { length } = learned.forgottenLately
-  return forgottenLatelyTotal(learned) > length ? `練習最常忘的 ${length} 個` : `練習這 ${length} 個`
 }
 
 export function chosenWords({ days, oftenForgotten, forgottenLately, lookalikes, nearSynonyms, patterns, collocations, wordForms, firmWords }: Learned, chosen: string): StudiedWord[] {

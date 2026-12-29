@@ -19,7 +19,7 @@ import { finishedIn, readingSpeed, wordsIn } from '@/features/book/reading-recor
 import { dayLabel } from './day-label'
 import { useExamResults } from './exam-api'
 import { practiceLeft } from './kept-practice'
-import { forgottenLatelyTotal, practiceForgottenLately, useLearned, useRelatedTerms, type Learned } from './api'
+import { useLearned, useRelatedTerms, type Learned } from './api'
 import { useBeyondWords } from './beyond-words'
 import { RecallShare } from './recall-summary'
 import { useSyncedUses } from './synced-uses'
@@ -177,7 +177,7 @@ function LastSevenDays({ learned }: { learned: Learned }) {
       {forgottenLately.length > 0 && (
         <>
           <h3 className="mt-6 flex items-baseline justify-between text-muted-foreground">
-            忘過的單字 <span>{forgottenLatelyTotal(learned)} 個</span>
+            忘過的單字 <span>{forgottenLately.length} 個</span>
           </h3>
           <ul lang="en" className="mt-2 flex flex-wrap gap-x-4 leading-relaxed">
             {forgottenLately.map(({ id, headword }) => (
@@ -185,7 +185,7 @@ function LastSevenDays({ learned }: { learned: Learned }) {
             ))}
           </ul>
           <Button asChild variant="outline" className="mt-4 h-12 text-base">
-            <Link to="/practice/week">{left > 0 ? `接著練，還剩 ${left} 個` : practiceForgottenLately(learned)}</Link>
+            <Link to="/practice/week">{left > 0 ? `接著練，還剩 ${left} 個` : `練習這 ${forgottenLately.length} 個`}</Link>
           </Button>
         </>
       )}
