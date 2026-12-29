@@ -30,6 +30,12 @@ async function openPlace(page: Page, name: '今天' | '全書' | '練習' | '紀
   await page.getByRole('navigation', { name: '主要' }).getByRole('link', { name }).click()
 }
 
+async function backToToday(page: Page) {
+  await page.waitForTimeout(doubleTapMs)
+  await page.getByRole('link', { name: '回到今天' }).click()
+  await expect(page).toHaveURL('/')
+}
+
 async function placesOfOptions(page: Page) {
   return page.getByRole('main').getByRole('listitem').evaluateAll((options) => options.map((option) => JSON.stringify(option.getBoundingClientRect())))
 }
@@ -177,7 +183,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expect(page.getByRole('heading', { name: '今天的份做完了' })).toBeVisible()
   await expectAccessible(page)
 
-  await page.getByRole('link', { name: '回到今天' }).click()
+  await backToToday(page)
   await expect(page.getByRole('link', { name: '讀第 1 集' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Five Samples/ })).toBeHidden()
   await onWideScreen(page, async () => {
@@ -254,7 +260,7 @@ test('derivatives picked without a connection are remembered afterwards', async 
   await expectAccessible(page)
   await context.setOffline(false)
   await page.waitForTimeout(doubleTapMs)
-  await page.getByRole('link', { name: '回到今天' }).click()
+  await backToToday(page)
   await expect(page.getByRole('heading', { name: '全書進度' })).toBeVisible({ timeout: 40_000 })
   await expect(page.getByRole('link', { name: /練這/ })).toBeHidden()
   await openPlace(page, '練習')
@@ -367,7 +373,7 @@ test('a round goes on without a connection and is saved afterwards', async ({ pa
   await expect(page.getByRole('status')).toContainText('現在連不上網站')
   await expect(page.getByText('另外 1 個早就會了')).toBeVisible()
   await page.waitForTimeout(doubleTapMs)
-  await page.getByRole('link', { name: '回到今天' }).click()
+  await backToToday(page)
   await expect(page.getByRole('heading', { name: '這一輪做完了' })).toBeVisible()
   await context.setOffline(false)
   await expect(page.getByRole('heading', { name: '整本書學完了' })).toBeVisible({ timeout: 40_000 })
