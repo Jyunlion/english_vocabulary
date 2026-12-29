@@ -322,7 +322,8 @@ test('the comparison starts from how often someone really came', async () => {
   await userEvent.selectOptions(screen.getByLabelText('我打算'), '一週來 6 天、都做完')
   expect(requests.find(({ key }) => key === 'PUT /api/settings')?.body).toEqual({ daysPerWeek: 6 })
   expect(await screen.findAllByText('學完（一週來 6 天）')).toHaveLength(2)
-  expect(screen.getByRole('option', { name: '一週來 4 天、都做完（最近大約這樣）' })).toBeInTheDocument()
+  await userEvent.selectOptions(screen.getByLabelText('我打算'), '照最近這樣（56 天來 34 天）')
+  await waitFor(() => expect(requests.filter(({ key }) => key === 'PUT /api/settings').at(-1)?.body).toEqual({ daysPerWeek: 0 }))
 })
 
 test('an exam date kept on one device is shared with the others', async () => {

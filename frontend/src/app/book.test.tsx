@@ -126,7 +126,7 @@ test('a word in the book can be marked as known and questioned again', async () 
   open('/book')
   await userEvent.type(await screen.findByRole('searchbox', { name: '搜尋單字' }), 'refill')
   await userEvent.click(await screen.findByText('refillable'))
-  await userEvent.click(await screen.findByRole('button', { name: '早就會了，不用學' }))
+  await userEvent.click(await screen.findByRole('button', { name: '早就會了，約半個月後確認' }))
   expect(await screen.findByText('16 天後會再考你。')).toBeInTheDocument()
   expect(screen.getByText('早就會')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '其實不會，明天考我', hidden: true }))
@@ -151,7 +151,7 @@ test('a word that has not come up yet can be learned today', async () => {
   expect(await screen.findByText('今天會考你這個單字。')).toBeInTheDocument()
   expect(screen.getByText('還沒回想')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '今天就學' })).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: '早就會了，不用學' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '早就會了，約半個月後確認' })).toBeInTheDocument()
 })
 
 test('a word that has not come up yet can be left for the end, and put back', async () => {
@@ -249,6 +249,13 @@ test('a phrase found in an example shows that example, and a long list opens in 
   expect(screen.queryByText('kite31')).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '看其他 2 個' }))
   expect(screen.getByText('kite31')).toBeInTheDocument()
+})
+
+test('a word that is not in the book can still be looked up and kept', async () => {
+  replies['GET /api/words?q=blorptastic'] = [{ status: 200, body: { words: [], similar: false } }]
+  open('/book?q=blorptastic')
+  expect(await screen.findByRole('link', { name: '用 Google 翻譯' })).toHaveAttribute('target', '_blank')
+  expect(await screen.findByRole('button', { name: '自己寫意思，加入練習' })).toBeInTheDocument()
 })
 
 test('a phrase that is not in the book offers its words', async () => {

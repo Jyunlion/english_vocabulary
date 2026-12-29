@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown, ExternalLink, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ import { KeptSentenceList } from './kept-sentence-list'
 import { sentencesNamed, useKeptSentences } from './kept-sentences'
 import { placeIn } from './place'
 import { exampleWith } from './offline-copy'
+import { translateURL } from '@/lib/translate'
 import { PlaceResults } from './place-results'
 import { groupKey, groupLink, matchingGroups, matchingSections } from './groups'
 import { ReadingLink } from './reading-list'
@@ -28,6 +29,7 @@ import { WordItem } from './word-item'
 const typingPauseMs = 250
 const shownAtFirst = 30
 const mostFound = 100
+const englishWord = /^[a-z][a-z'’-]+$/
 
 export function SearchResults({ text }: { text: string }) {
   const settled = withoutHyphens(useSettled(text))
@@ -117,6 +119,16 @@ function Matches({ settled }: { settled: string }) {
                 <ReadAloudButton key={settled} text={settled.trim()} label="聽這個字" />
                 <SaveWord key={`save-${settled}`} term={dictionaryForm(glosses, settled.trim())} focus="" meaning={plainMeaning} sentence="" />
               </>
+            )}
+            {isNotFound && englishWord.test(typed) && (
+              <div key={settled} className="mt-3 flex flex-wrap items-center gap-3">
+                <Button asChild variant="outline" className="h-12 text-base">
+                  <a href={translateURL(typed)} target="_blank" rel="noreferrer">
+                    <ExternalLink aria-hidden className="size-5" />用 Google 翻譯
+                  </a>
+                </Button>
+                <SaveWord term={typed} focus="" meaning={null} sentence="" />
+              </div>
             )}
             {isUnknownPhrase && passages.length === 0 && <WordsOfPhrase phrase={settled} />}
             {suggested.length > 0 && (

@@ -26,7 +26,7 @@ import { isAnswerOption, keepAttempt, keptAttempt, missedQuestions, moveOn, opti
 import { RedoNotice } from './redo-notice'
 import { saveReadingAnswer } from './reading-answers'
 import { TimeSpent } from './time-spent'
-import { RightAnswer, SpokenRightAnswer } from './right-answer'
+import { RightAnswer, SpokenRightAnswer, WrongAnswer } from './right-answer'
 
 export function QuestionsPage() {
   const { readingId = '' } = useParams()
@@ -283,7 +283,7 @@ function Evidence({ text }: { text?: string }) {
   )
 }
 
-type ResultProps = { total: number; isForPleasure: boolean; seconds?: number; missed: Question[]; texts: string[]; isListening: boolean; leaveTo: string; onRepeat: () => void }
+type ResultProps = { total: number; isForPleasure: boolean; seconds?: number; missed: ReturnType<typeof missedQuestions>; texts: string[]; isListening: boolean; leaveTo: string; onRepeat: () => void }
 
 function Result({ total, isForPleasure, seconds, missed, texts, isListening, leaveTo, onRepeat }: ResultProps) {
   const goBack = useWayBack(leaveTo)
@@ -302,12 +302,13 @@ function Result({ total, isForPleasure, seconds, missed, texts, isListening, lea
       {missed.length > 0 && (
         <>
           <ul className="mt-6 divide-y border-y border-foreground/20">
-            {missed.map((missedQuestion) => (
+            {missed.map(({ question: missedQuestion, chosen }) => (
               <li key={missedQuestion.question} className="py-3">
                 <p lang="en" className="text-lg break-words">
                   {missedQuestion.question}
                 </p>
                 <div className="mt-1">
+                  {chosen && <WrongAnswer term={chosen} />}
                   <RightAnswer term={missedQuestion.answer} />
                 </div>
                 {isListening && <HeardParagraph texts={texts} question={missedQuestion} />}

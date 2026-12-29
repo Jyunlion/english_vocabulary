@@ -12,7 +12,7 @@ const changedQueries = ['sections', 'summary', 'learned', 'affixes']
 type Choice = { label: string; save: (wordId: number) => Promise<unknown> }
 
 const learnToday: Choice = { label: '今天就學', save: (wordId) => api(`/words/${wordId}/card`, 'PUT') }
-const alreadyKnown: Choice = { label: '早就會了，不用學', save: (wordId) => api(`/words/${wordId}/known/${createUUID()}`, 'PUT') }
+const alreadyKnown: Choice = { label: '早就會了，約半個月後確認', save: (wordId) => api(`/words/${wordId}/known/${createUUID()}`, 'PUT') }
 const postpone: Choice = { label: '放到最後再學', save: (wordId) => api(postponementPath(wordId), 'PUT') }
 const stopPostponing: Choice = { label: '照原來的順序學', save: (wordId) => api(postponementPath(wordId), 'DELETE') }
 const askTomorrow: Choice = { label: '好，明天考我', save: (wordId) => api('/reviews/tomorrow', 'POST', { wordIds: [wordId] }) }

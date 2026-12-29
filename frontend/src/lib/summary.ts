@@ -223,6 +223,7 @@ export function finishForecasts(summary: Summary): Forecast[] {
   const planned = { finish: finishDate(date, daysToFinish), basis: `${describePlan(summary)}的話` }
   const recent = finishAtRecentPace(summary)
   const basis = '照最近的步調'
+  if (daysPerWeek === undefined && daysToFinishAtPace >= farthestProjectedDay && daysToFinish < farthestProjectedDay) return [{ finish: finishDate(date, daysToFinishAtPace), basis }, planned]
   if (!recent) return [daysPerWeek === undefined && isAlmostAsPlanned(summary) ? { finish: finishDate(date, daysToFinishAtPace), basis } : planned]
   const lately = { finish: recent, basis }
   return daysPerWeek === undefined ? [lately] : [planned, lately]

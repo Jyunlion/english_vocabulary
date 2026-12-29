@@ -350,8 +350,8 @@ func (h studyHandler) settingSaver(change settingsChange) (save func(context.Con
 		}
 		return func(ctx context.Context) error { return h.study.SetReviewsPerRound(ctx, *change.ReviewsPerRound) }, ""
 	case change.DaysPerWeek != nil:
-		if *change.DaysPerWeek < 1 || *change.DaysPerWeek > 7 {
-			return nil, "一週的天數要是 1 到 7。"
+		if *change.DaysPerWeek < 0 || *change.DaysPerWeek > 7 {
+			return nil, "一週的天數要是 0 到 7。"
 		}
 		return func(ctx context.Context) error { return h.study.SetDaysPerWeek(ctx, *change.DaysPerWeek) }, ""
 	case *change.TargetDate == "":

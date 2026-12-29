@@ -119,7 +119,7 @@ test('the answer stays hidden until asked for', async () => {
   expect(screen.queryByRole('button', { name: /忘了/ })).not.toBeInTheDocument()
   await userEvent.keyboard(' ')
   expect(screen.getByText('可重新裝填的')).toBeInTheDocument()
-  expect(screen.getByRole('list', { name: '構詞' })).toHaveTextContent('reagainfillfillableable')
+  expect(screen.getByRole('list', { name: '構詞' })).toHaveTextContent('reagainfillable')
 })
 
 test('the last forgotten word is hidden again and its next rating is a new one', async () => {

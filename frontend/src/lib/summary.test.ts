@@ -24,7 +24,10 @@ test('the recent pace replaces the plan when the two differ, unless days a week 
   expect(atPace(619)).toEqual(['2028 年底'])
   expect(atPace(45, { daysToFinish: 42 })).toEqual(['2027 年 2 月上旬'])
   expect(finishForecasts({ ...base, daysToFinish: 63, daysToFinishAtPace: 69 })).toEqual([{ finish: '2027 年 3 月上旬', basis: '照最近的步調' }])
-  expect(atPace(1095)).toEqual(['2026 年 12 月下旬'])
+  expect(finishForecasts({ ...base, daysToFinishAtPace: 1095 })).toEqual([
+    { finish: '三年以上', basis: '照最近的步調' },
+    { finish: '2026 年 12 月下旬', basis: '每天都做完的話' },
+  ])
   expect(finishForecasts({ ...base, daysToFinishAtPace: 480, daysToFinish: 900, daysPerWeek: 3 })).toEqual([
     { finish: '2029 年 6 月上旬', basis: '一週來 3 天、都做完的話' },
     { finish: '2028 年初', basis: '照最近的步調' },
