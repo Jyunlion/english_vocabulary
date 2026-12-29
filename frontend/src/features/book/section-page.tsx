@@ -21,7 +21,7 @@ import { WordItem } from './word-item'
 
 const secondary = 'h-auto min-h-12 flex-auto px-3 py-2 text-base whitespace-normal'
 
-const columns = 'lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-x-10 xl:grid-cols-[22rem_minmax(0,1fr)] xl:gap-x-14'
+const columns = 'lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-x-10 xl:grid-cols-[22rem_minmax(0,1fr)] xl:gap-x-14'
 
 export function SectionPage() {
   const { sectionId } = useParams()

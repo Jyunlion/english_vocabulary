@@ -36,7 +36,8 @@ import { Preferences } from './preferences'
 import { SiteUpdate } from './site-update'
 import { TileLink, Tiles } from './tiles'
 import type { RoundNow } from './round-hero'
-import { roundIn, WaitingRound, OfflineRound } from './waiting-round'
+import { roundIn } from './round-in'
+import { WaitingRound, OfflineRound } from './waiting-round'
 
 export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const summary = useSummary()
