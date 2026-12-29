@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { BookOpen, CloudOff, ListChecks } from 'lucide-react'
+import { IconLine } from '@/components/icon-line'
+import { RowLink } from '@/components/row-link'
 import { progress, stepsLeft, type Session } from '@/features/study/session'
 import { studyDay } from '@/lib/kept-today'
 import { useOutbox, waitingText } from '@/lib/outbox'
@@ -35,11 +37,11 @@ export function OfflineRound(props: OfflineRoundProps) {
 
 function OfflineRoundState({ session, isExtra }: OfflineRoundProps) {
   const outbox = useOutbox()
-  const saved = outbox.waiting > 0 || outbox.isStorageFull ? waitingText(outbox) : '現在連不上網站，紀錄會存在這台裝置，連上後自動儲存。'
+  const saved = outbox.waiting > 0 || outbox.isStorageFull ? waitingText(outbox) : '現在連不上網站，紀錄先存在這台裝置，連上後自動儲存。'
   if (session.pending.length === 0) {
     return (
       <FinishedRound title="這一輪做完了">
-        <p>{saved}</p>
+        <IconLine Icon={CloudOff}>{saved}</IconLine>
         <OfflineReading />
       </FinishedRound>
     )
@@ -48,7 +50,7 @@ function OfflineRoundState({ session, isExtra }: OfflineRoundProps) {
     const isStarted = progress(session) > 0
     return (
       <FinishedRound title="今天的一輪做完了">
-        <p>{saved}</p>
+        <IconLine Icon={CloudOff}>{saved}</IconLine>
         <div className="pt-4">
           <ToStudy>{isStarted ? `接著做剩下的 ${stepsLeft(session)} 步` : '再做一輪'}</ToStudy>
         </div>
@@ -57,22 +59,21 @@ function OfflineRoundState({ session, isExtra }: OfflineRoundProps) {
     )
   }
   return (
-    <SessionHero session={session} title="現在連不上網站，還是可以學">
-      <p>{saved}</p>
+    <SessionHero session={session} title="離線也可以學">
+      <IconLine Icon={CloudOff}>{saved}</IconLine>
     </SessionHero>
   )
 }
 
 function OfflineReading() {
   return (
-    <p className="mt-5">
-      <Link to="/book" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+    <div className="pt-4">
+      <RowLink to="/book" Icon={BookOpen} className="border-t border-foreground/20">
         讀短文或查單字
-      </Link>
-      <br />
-      <Link to="/learned" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      </RowLink>
+      <RowLink to="/learned" Icon={ListChecks} className="border-foreground/20">
         看學過的單字
-      </Link>
-    </p>
+      </RowLink>
+    </div>
   )
 }
