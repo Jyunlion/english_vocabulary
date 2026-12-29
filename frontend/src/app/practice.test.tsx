@@ -150,7 +150,7 @@ test('the related terms of learned words can be practised from the word they com
     { status: 200, body: { id: 1, part: 1, group: '表示「再」的字首', affix: 're-', variants: [], meaning: 'again', words: [{ ...word, related, origin: '能再裝滿一次，就是可補充的。', status: 'learning', known: false, dueInDays: 7 }] } },
   ]
   open('/book/1')
-  await userEvent.click(await screen.findByRole('link', { name: '練習衍生字和同義字 1 個' }))
+  await userEvent.click(await screen.findByRole('link', { name: '練衍生字和同義字 1 個' }))
   expect(await screen.findByRole('heading', { name: '要怎麼練習？' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '看例句，想單字' })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '看中文和相關的單字，想這個字' }))
