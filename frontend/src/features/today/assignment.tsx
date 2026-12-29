@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
-import { BookOpen, Check } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
+import { DoneTitle } from '@/components/done-title'
 import { ExtraWordsButton } from '@/components/extra-words-button'
+import { IconLine } from '@/components/icon-line'
 import { Button } from '@/components/ui/button'
 import { describeDayStart } from '@/lib/kept-today'
 import { describePages } from '@/lib/pages'
@@ -86,12 +88,7 @@ export function Assignment({ summary }: { summary: Summary }) {
 export function FinishedRound({ title, pages, children }: { title: string; pages?: number[]; children: ReactNode }) {
   return (
     <section className="bg-field px-5 py-7 sm:px-8 sm:py-9">
-      <h1 className="flex items-start gap-3 text-3xl leading-snug font-bold">
-        <span aria-hidden className="mt-1 grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background">
-          <Check className="size-6" strokeWidth={3} />
-        </span>
-        {title}
-      </h1>
+      <DoneTitle>{title}</DoneTitle>
       <div className="mt-3 space-y-2 text-lg">
         <PagesInBook pages={pages} />
         {children}
@@ -100,13 +97,10 @@ export function FinishedRound({ title, pages, children }: { title: string; pages
   )
 }
 
-function PagesInBook({ pages = [] }: { pages?: number[] }) {
+export function PagesInBook({ pages = [] }: { pages?: number[] }) {
   if (pages.length === 0) return null
   return (
-    <p className="flex items-start gap-2">
-      <BookOpen aria-hidden className="mt-1 size-5 shrink-0" />
-      <span>新單字在書本{describePages(pages)}</span>
-    </p>
+    <IconLine Icon={BookOpen}>新單字在書本{describePages(pages)}</IconLine>
   )
 }
 

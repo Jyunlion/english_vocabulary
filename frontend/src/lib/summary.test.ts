@@ -75,22 +75,22 @@ test('words that used to be forgotten are named, the rest are counted', () => {
 })
 
 test('the end of a round tells how many words missed last time came back', () => {
-  expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 3 } })).toBe('今天問到上次複習時忘了的 5 個，想起 3 個。')
-  expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 5 } })).toBe('今天問到上次複習時忘了的 5 個，都想起來了。')
+  expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 3 } })).toBe('上次忘了的 5 個，這次想起 3 個')
+  expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 5 } })).toBe('上次忘了的 5 個，這次都想起來了')
   expect(describeRecalledAgain({ ...base, recalledAgain: { asked: 5, recalled: 0 } })).toBeNull()
   expect(describeRecalledAgain(base)).toBeNull()
 })
 
 test('words missed today are told apart by whether they came back', () => {
-  expect(describeMissed({ ...base, recoveredToday: 3 })).toBe('今天有 3 個先忘了，再問一次才想起來。')
-  expect(describeMissed({ ...base, recoveredToday: 3, stillOutToday: 2 })).toBe('今天有 3 個先忘了，再問一次才想起來；另外 2 個一直沒想起來，明天會先問。')
-  expect(describeMissed({ ...base, stillOutToday: 2 })).toBe('今天有 2 個一直沒想起來，明天會先問。')
+  expect(describeMissed({ ...base, recoveredToday: 3 })).toBe('忘了又想起 3 個')
+  expect(describeMissed({ ...base, recoveredToday: 3, stillOutToday: 2 })).toBe('忘了又想起 3 個，2 個明天先問')
+  expect(describeMissed({ ...base, stillOutToday: 2 })).toBe('2 個明天先問')
   expect(describeMissed(base)).toBeNull()
 })
 
 test('the first week is mentioned only when at least half of it is still known', () => {
-  expect(describeFirstWeek({ learned: 70, reviewed: 58, remembered: 51 })).toBe('第一週學的 70 個單字，再問過的 58 個裡，最近一次有 51 個還想得起來。')
-  expect(describeFirstWeek({ learned: 58, reviewed: 58, remembered: 51 })).toBe('第一週學的 58 個單字裡，最近一次有 51 個還想得起來。')
+  expect(describeFirstWeek({ learned: 70, reviewed: 58, remembered: 51 })).toBe('第一週學的 58 個，還記得 51 個')
+  expect(describeFirstWeek({ learned: 58, reviewed: 58, remembered: 51 })).toBe('第一週學的 58 個，還記得 51 個')
   expect(describeFirstWeek({ learned: 70, reviewed: 58, remembered: 20 })).toBeNull()
   expect(describeFirstWeek(undefined)).toBeNull()
 })

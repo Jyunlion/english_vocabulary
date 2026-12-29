@@ -9,7 +9,7 @@ export function GlossedText({ text, glosses, onLookup }: Props) {
   if (glosses === noGlosses) return text
   return text.split(plainWords).map((piece, index) =>
     index % 2 === 1 ? (
-      <span key={index} onClick={() => onLookup(piece)}>
+      <span key={index} className="lookup" onClick={() => onLookup(piece)}>
         {piece}
       </span>
     ) : (

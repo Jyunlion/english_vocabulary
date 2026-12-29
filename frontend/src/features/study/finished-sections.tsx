@@ -1,18 +1,20 @@
+import { CircleCheckBig } from 'lucide-react'
 import { Link } from 'react-router'
+import { IconLine } from '@/components/icon-line'
 import { useSections, type SectionProgress } from '@/features/book/api'
 
 export function FinishedSections({ affixes }: { affixes: string[] }) {
   const { data: sections = [] } = useSections()
   return (
-    <p className="mt-3 text-lg">
+    <IconLine Icon={CircleCheckBig}>
       {affixes.map((affix, index) => (
         <span key={affix}>
           {index > 0 && ', '}
           <SectionLink affix={affix} section={mostLearned(sections.filter((section) => section.affix === affix))} />
         </span>
       ))}{' '}
-      的單字都學過了。
-    </p>
+      都學過了
+    </IconLine>
   )
 }
 
