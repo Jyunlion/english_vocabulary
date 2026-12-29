@@ -14,7 +14,7 @@ import { fromToday, type StudiedWord } from '@/features/book/api'
 import { RoundHeader } from '@/features/study/round-header'
 import { studyDay } from '@/lib/kept-today'
 import { keptSummary, useSummary } from '@/lib/summary'
-import { isProceedKey, useEnterToStart } from '@/lib/shortcuts'
+import { isProceedKey, useProceedKey } from '@/lib/shortcuts'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { cn } from '@/lib/utils'
@@ -105,7 +105,7 @@ function Offer({ words, onStart }: { words: StudiedWord[]; onStart: (questions: 
   const { data: summary } = useSummary()
   const hasLearnedEnough = learnedCount >= examSize
   const isReady = hasLearnedEnough && questions.length >= examSize
-  useEnterToStart(() => isReady && onStart(questions, learnedCount))
+  useProceedKey(() => isReady && onStart(questions, learnedCount))
   const hasJustLearned = summary !== undefined && summary.learnedCount > learnedIn(words)
   return (
     <>
@@ -241,10 +241,14 @@ function Footer({ children }: { children: ReactNode }) {
   return <footer className={cn(roundFooter, 'flex flex-wrap gap-3')}>{children}</footer>
 }
 
+const settledMs = 800
+
 function HandInScreen({ exam, onChanged, onHandedIn }: { exam: Exam; onChanged: (exam: Exam) => void; onHandedIn: () => void }) {
   const heading = useTopOfScreen()
   const unlessDoubleTap = useDoubleTapGuard(exam.id)
   const unanswered = unansweredIn(exam)
+  const [shownAt] = useState(() => performance.now())
+  useProceedKey(() => unanswered.length === 0 && performance.now() - shownAt > settledMs && onHandedIn())
   return (
     <>
       <FilledField>

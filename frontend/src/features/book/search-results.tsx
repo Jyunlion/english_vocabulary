@@ -111,7 +111,7 @@ function Matches({ settled }: { settled: string }) {
               {isNotFound && passages.length > 0 && `沒有意思是「${settled}」的單字，不過下面的短文用到了。`}
               {isNotFound && passages.length === 0 && `這本書裡找不到「${settled}」。${isUnknownPhrase ? '可以只找其中一個字：' : '可以檢查拼法，或換個意思找。'}`}
               {similar && !isCommonWord && suggested.length === 0 && `找不到「${settled}」，${asksInChinese ? '意思' : '拼法'}接近的有：`}
-              {!similar && words.length > 0 && `找到 ${words.length} 個${words.length >= mostFound ? '以上' : ''}單字。`}
+              {!similar && words.length > 0 && `找到 ${new Set(words.map(({ headword }) => headword.toLowerCase())).size} 個${words.length >= mostFound ? '以上' : ''}單字。`}
             </p>
             {isCommonWord && (
               <div className="flex flex-wrap items-center gap-x-6 bg-field px-5 pt-2 pb-4">

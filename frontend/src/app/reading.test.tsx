@@ -313,6 +313,7 @@ test('a plain word in a pasted article can be kept and practised', async () => {
 })
 
 test('a story left halfway is offered again where it was left', async () => {
+  await pastDoubleTap()
   const titles = [2, 3].map((id) => ({ id, title: `Story ${id}`, translation: '', page: id, extra: true, own: false, finished: false }))
   const paragraphs = ['One.', 'Two.', 'Three.'].map((text) => ({ text, translation: '', focus: [] }))
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 8 } }]

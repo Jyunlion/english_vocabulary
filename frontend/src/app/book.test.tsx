@@ -9,7 +9,9 @@ test('searching replaces the section list and waits for typing to pause', async 
   replies['GET /api/words?q=refill'] = [{ status: 200, body: { words: [{ ...word, status: 'learning', known: false, dueInDays: 7, affix: 're-' }], similar: false } }]
   open('/book')
   expect(await screen.findByRole('heading', { name: 'Part 1' })).toBeInTheDocument()
-  await userEvent.type(screen.getByRole('searchbox', { name: '搜尋單字' }), 'refill')
+  await userEvent.keyboard('/')
+  expect(screen.getByRole('searchbox', { name: '搜尋單字' })).toHaveFocus()
+  await userEvent.keyboard('refill')
   expect(await screen.findByText('找到 1 個單字。')).toBeInTheDocument()
   expect(screen.getByText('refillable', { selector: 'summary span' })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Part 1' })).not.toBeInTheDocument()

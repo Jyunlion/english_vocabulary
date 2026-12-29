@@ -18,6 +18,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await page.getByLabel('密碼').fill(process.env.OWNER_PASSWORD ?? '')
   await page.getByRole('button', { name: '登入' }).click()
+  await page.waitForTimeout(doubleTapMs)
 })
 
 async function press(page: Page, name: string | RegExp, role: 'button' | 'link' = 'button') {
@@ -178,6 +179,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await expectAccessible(page)
   await press(page, '回到短文', 'link')
   await context.setOffline(false)
+  await page.waitForTimeout(doubleTapMs)
   await page.getByRole('link', { name: '今天', exact: true }).first().click()
   await expect(page.getByRole('heading', { name: '今天的份做完了' })).toBeVisible()
 
@@ -210,6 +212,7 @@ test('derivatives picked without a connection are remembered afterwards', async 
   await page.getByRole('link', { name: '回到今天' }).click()
   await expect(page.getByRole('heading', { name: '全書進度' })).toBeVisible({ timeout: 40_000 })
   await expect(page.getByRole('link', { name: /練這/ })).toBeHidden()
+  await page.waitForTimeout(doubleTapMs)
   await page.getByRole('link', { name: '練習', exact: true }).click()
   await expect(page.getByRole('heading', { name: '練習', exact: true })).toBeVisible()
   await expectAccessible(page)

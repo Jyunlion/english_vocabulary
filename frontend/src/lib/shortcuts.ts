@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type RefObject } from 'react'
 import { useNavigate } from 'react-router'
 
 const usesKeysItself = 'button, a, summary, select, textarea, input:not([type=radio])'
@@ -27,16 +27,29 @@ export function useRoundShortcuts(leaveTo: string, onUndo: (() => void) | null) 
   })
 }
 
-export function useEnterToStart(start: () => unknown) {
+export function useProceedKey(start: () => unknown) {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Enter' || event.repeat || event.defaultPrevented || !isProceedKey(event)) return
+      if (event.repeat || event.defaultPrevented || !isProceedKey(event)) return
       event.preventDefault()
       start()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   })
+}
+
+export function useSlashToSearch(field: RefObject<HTMLInputElement | null>) {
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== '/' || event.defaultPrevented || isInside(event.target, 'textarea, input, select')) return
+      event.preventDefault()
+      field.current?.focus()
+      field.current?.select()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [field])
 }
 
 export function useEnterToOpen(path: string) {

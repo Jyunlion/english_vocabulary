@@ -2,7 +2,7 @@ import { fireEvent, cleanup, screen, waitFor, within } from '@testing-library/re
 import userEvent from '@testing-library/user-event'
 import { expect, onTestFinished, test, vi } from 'vitest'
 import { answer, keepPractice, startPractice } from '@/features/learned/kept-practice'
-import { section, word, summary, replies, requests, open } from './app-test-kit'
+import { section, word, summary, replies, requests, open, pastDoubleTap } from './app-test-kit'
 
 test('signing in shows why a password was refused, then opens today', async () => {
   replies['GET /api/session'] = [{ status: 401, body: { detail: '請先登入。' } }]
@@ -177,6 +177,7 @@ test('the records also tell how the exam-like questions went', async () => {
 })
 
 test('the calendar tells what was learned on a day', async () => {
+  await pastDoubleTap()
   const days = [
     { date: '2026-02-27', learned: 4, known: 3, reviewed: 0 },
     { date: '2026-03-08', learned: 0, reviewed: 0, practiced: 34, read: 1 },
@@ -373,7 +374,7 @@ test('the daily reminder is offered until one is set', async () => {
   await userEvent.click(screen.getByRole('link', { name: '加進行事曆' }))
   unmount()
   open('/')
-  await screen.findByRole('heading', { name: '提醒、備份與設定' })
+  await screen.findByRole('heading', { name: '字的大小與設定' })
   expect(screen.queryByRole('button', { name: '每天提醒我' })).not.toBeInTheDocument()
 })
 
@@ -465,6 +466,7 @@ test('someone starting out can pick out the words known already', async () => {
 })
 
 test('before an exam the page of learned words opens the questions about use, and always lists the missed ones', async () => {
+  await pastDoubleTap()
   localStorage.setItem('missed-uses', JSON.stringify([{ wordId: 7, clue: 'preposition', on: '2026-03-01' }]))
   const noReviews = { reviewed: 0, remembered: 0 }
   const forms = [{ ...word, status: 'learning', known: false, dueInDays: 7, wordForm: { text: 'A slow *change*.', translation: '緩慢的改變。', forms: [], explanation: '' } }]

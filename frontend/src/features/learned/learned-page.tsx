@@ -156,10 +156,10 @@ function AllKinds({ isLoaded, children }: { isLoaded: boolean; children: ReactNo
   const state = useLocation().state as { opensKinds?: boolean } | null
   const place = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (state?.opensKinds && isLoaded) place.current?.scrollIntoView?.({ block: 'start' })
+    if (state?.opensKinds && isLoaded) place.current?.firstElementChild?.scrollIntoView?.({ block: 'start' })
   }, [state?.opensKinds, isLoaded])
   return (
-    <div ref={place} className="scroll-mt-4 lg:contents">
+    <div ref={place} className="lg:contents *:first:scroll-mt-4">
       {children}
     </div>
   )

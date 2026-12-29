@@ -44,7 +44,7 @@ export function Assignment({ summary }: { summary: Summary }) {
         <p>{describeBacklog(summary)}</p>
         <EpisodeAhead summary={summary} />
         {dayStart && <p>{dayStart}</p>}
-        <div className="flex flex-col gap-3 pt-4 sm:flex-row">
+        <div className="flex flex-col gap-3 pt-4 sm:flex-row sm:flex-wrap">
           <ToStudy>再複習 {summary.reviewsInRound} 個</ToStudy>
           {canLearnMore(summary) && <ExtraWordsButton summary={summary} onAdded={() => void navigate('/study')} />}
         </div>
