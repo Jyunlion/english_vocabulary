@@ -82,7 +82,7 @@ export function LearnedPage() {
                   </Fold>
                 )}
                 {forgottenLately.length > 0 && (
-                  <Fold title="最近 7 天忘過的" count={forgottenLatelyTotal({ forgottenLately, forgottenLatelyCount })} practice="week" hasSound={canListen(forgottenLately)} practiceLabel={practiceForgottenLately({ forgottenLately, forgottenLatelyCount })} extra={<SharedStory words={forgottenLately} label="在短文裡再遇到" origin={fromLearned} className="ml-4" />}>
+                  <Fold title="最近 7 天忘過的" count={forgottenLatelyTotal({ forgottenLately, forgottenLatelyCount })} practice="week" hasSound={canListen(forgottenLately)} practiceLabel={practiceForgottenLately({ forgottenLately, forgottenLatelyCount })} extra={<SharedStory words={forgottenLately} label="一篇用到這裡的" origin={fromLearned} className="ml-4" />}>
                     {forgottenLately.map((word) => (
                       <WordItem key={word.id} word={word} player={player} />
                     ))}

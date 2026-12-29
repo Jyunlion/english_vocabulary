@@ -140,13 +140,13 @@ test('the serial goes on with the next episode, then tells how many words are le
   expect(await screen.findByRole('heading', { name: '連載小說，第 1 集' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('link', { name: /The Lamp 1/ }))
   await userEvent.click(await screen.findByRole('button', { name: '讀完了' }))
-  await userEvent.click(await screen.findByRole('link', { name: 'The Lamp 2' }))
+  await userEvent.click(await screen.findByRole('link', { name: /The Lamp 2/ }))
   expect(screen.queryByText(/再學/)).not.toBeInTheDocument()
   await screen.findByRole('heading', { name: 'The Lamp 2' })
   await pastDoubleTap()
   await userEvent.click(await screen.findByRole('button', { name: '讀完了' }))
-  expect(await screen.findByText('連載小說第 3 集：再學 7 個單字就能讀。')).toBeInTheDocument()
-  expect(await screen.findByRole('link', { name: '忘了前面的事，再看第 1 集' })).toHaveAttribute('href', '/readings/10')
+  expect(await screen.findByText('連載小說第 3 集：再學 7 個單字就能讀')).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: '再看第 1 集' })).toHaveAttribute('href', '/readings/10')
 })
 
 test('the book lists the serial only as far as the next episode, which waits for its words', async () => {
@@ -160,7 +160,7 @@ test('the book lists the serial only as far as the next episode, which waits for
   expect(screen.getByText('再學 14 個單字就能讀')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /The Lamp 2/ })).not.toBeInTheDocument()
   expect(screen.queryByText(/The Lamp 3/)).not.toBeInTheDocument()
-  expect(screen.getByText('後面還有 1 集，讀完一集才列出下一集。')).toBeInTheDocument()
+  expect(screen.getByText('還有 1 集')).toBeInTheDocument()
 })
 
 test('a finished day announces the next episode and keeps the other story it suggested', async () => {
@@ -240,7 +240,7 @@ test('practice after a pasted article asks the learned and the kept words, not t
   const kept = (id: number, term: string, sentence: string) => ({ id, term, meaning: '自己寫的意思', sentence, focus: term, isWaiting: true })
   replies['GET /api/saved-words'] = [{ status: 200, body: { words: [kept(1, 'pens', 'My pens are refillable.'), kept(2, 'elsewhere', 'It is elsewhere.')] } }]
   open('/readings/9')
-  expect(await screen.findByText('這篇有 1 個你學過的單字，虛線的還沒學到。')).toBeInTheDocument()
+  expect(await screen.findByText(/^這篇有 1 個你學過的單字，\d+ 個還沒學/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'replayable' })).toHaveClass('decoration-dashed')
   expect(screen.getByRole('button', { name: 'refillable' })).not.toHaveClass('decoration-dashed')
   await userEvent.click(screen.getByRole('link', { name: '練習這篇的單字' }))
@@ -294,7 +294,7 @@ test('a plain word in a pasted article can be kept and practised', async () => {
   const saved = { id: 1, term: 'pen', meaning: '筆', sentence: 'My pen is refillable.', focus: 'pen', isWaiting: true }
   replies['GET /api/saved-words'] = [{ status: 200, body: { words: [] } }, { status: 200, body: { words: [saved] } }]
   open('/readings/9')
-  expect(await screen.findByText('這篇有 1 個你學過的單字。')).toBeInTheDocument()
+  expect(await screen.findByText('這篇有 1 個你學過的單字')).toBeInTheDocument()
   await userEvent.click(await screen.findByText('pen'))
   await userEvent.click(await screen.findByRole('button', { name: '加入練習' }))
   expect(screen.getByText(/已加入/)).toBeInTheDocument()
@@ -632,7 +632,7 @@ test('a finished story leads to the next one and can be searched for', async () 
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [] } }]
   replies[`GET /api/words?q=${encodeURIComponent('散步')}`] = [{ status: 200, body: { words: [], similar: false } }]
   open('/readings/3')
-  expect(await screen.findByRole('link', { name: 'A Long Walk' })).toHaveAttribute('href', '/readings/4')
+  expect(await screen.findByRole('link', { name: /A Long Walk/ })).toHaveAttribute('href', '/readings/4')
   cleanup()
   open('/book')
   await userEvent.type(await screen.findByRole('searchbox', { name: '搜尋單字' }), '散步')
@@ -755,7 +755,7 @@ test('rereading the serial goes on with the next episode and folds the story so 
   await screen.findByRole('heading', { name: 'The Lamp 1' })
   expect(screen.getAllByRole('button', { name: '看翻譯' })).toHaveLength(2)
   expect(screen.queryByText(/The Lamp 4/)).not.toBeInTheDocument()
-  await userEvent.click(await screen.findByRole('link', { name: 'The Lamp 2' }))
+  await userEvent.click(await screen.findByRole('link', { name: /The Lamp 2/ }))
   await screen.findByRole('heading', { name: 'The Lamp 2' })
   expect(screen.getAllByRole('button', { name: '看翻譯' })).toHaveLength(1)
   await userEvent.click(screen.getByRole('button', { name: '看前情提要' }))
@@ -772,7 +772,6 @@ test('a story that was liked is kept in a list of its own', async () => {
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '喜歡這篇', pressed: false }))
   expect(await screen.findByRole('button', { name: '喜歡這篇', pressed: true })).toBeInTheDocument()
-  expect(screen.getByText('放在全書的「喜歡的短文」裡。')).toBeInTheDocument()
   expect(changesSent()).toContain('PUT /api/readings/3/liked')
   page.unmount()
   open('/book')
@@ -801,7 +800,7 @@ test('an own article points out a wrong preposition and can be corrected', async
   replies['GET /api/readings/3'] = [{ status: 200, body: wrong }, { status: 200, body: { ...own, paragraphs: [{ text: 'We collaborated with the team.', translation: '', focus: [] }] } }]
   replies['PUT /api/readings/3'] = [{ status: 204 }]
   open('/readings/3')
-  expect(await screen.findByText('有 1 處介系詞可能接錯，寫在那一段下面。')).toBeInTheDocument()
+  expect(await screen.findByText('有 1 處介系詞可能接錯')).toBeInTheDocument()
   expect(screen.getByText('collaborated to').closest('p')).toHaveTextContent('「collaborated to」可能接錯了：collaborate 後面通常接 with，不接 to。')
   await userEvent.click(screen.getByRole('link', { name: '修改這篇' }))
   const text = await screen.findByLabelText('內文')
@@ -843,5 +842,5 @@ test('a sentence of a story can be kept and found again', async () => {
   expect(await screen.findByRole('link', { name: 'A Late Order' })).toHaveAttribute('href', '/readings/3')
   replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: [] } }]
   await userEvent.click(screen.getByRole('button', { name: '不留這一句了' }))
-  expect(await screen.findByText(/還沒有留下句子/)).toBeInTheDocument()
+  expect(await screen.findByText(/在例句或短文旁邊按書籤/)).toBeInTheDocument()
 })

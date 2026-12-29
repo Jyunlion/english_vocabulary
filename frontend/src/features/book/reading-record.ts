@@ -50,3 +50,12 @@ export function readingSpeed(readings: ReadingTitle[]) {
   const before = speeds.slice(comparedStories, 2 * comparedStories)
   return { now: middleOf(speeds.slice(0, comparedStories)), ...(before.length >= fewestTimed && { before: middleOf(before) }) }
 }
+
+export function readingFigures({ wordCount = 0, readSeconds }: Pick<ReadingTitle, 'wordCount' | 'readSeconds'>) {
+  if (!readSeconds) return []
+  return [
+    { count: about(wordCount), name: '字' },
+    { count: Math.max(1, Math.round(readSeconds / 60)), name: '分鐘' },
+    { count: wordsPerMinute(wordCount, readSeconds), name: '字／分鐘' },
+  ]
+}

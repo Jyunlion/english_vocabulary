@@ -31,7 +31,7 @@ export function WordStanding({ word }: { word: StudiedWord }) {
   const choices = isNew ? [...(isAwaited ? [learnToday] : []), alreadyKnown, ...(isAwaited ? [word.postponed ? stopPostponing : postpone] : [])] : canAskTomorrow && isUnsure ? [askTomorrow] : []
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-      <p role="status">{isAwaited ? word.postponed ? '這個單字放到最後，其他單字學完才會出現。' : '這個單字還沒輪到。' : canAskTomorrow && isUnsure ? '要重新記這個單字嗎？明天考你，之後也會比較常問。' : nextReviewText(word)}</p>
+      <p role="status">{isAwaited ? word.postponed ? '放到最後' : '還沒輪到' : canAskTomorrow && isUnsure ? '要重新記這個單字嗎？明天考你，之後也會比較常問。' : nextReviewText(word)}</p>
       {choices.map((choice) => (
         <Button key={choice.label} variant="outline" className="h-auto min-h-12 max-w-full px-5 py-2 text-base whitespace-normal" disabled={change.isPending} onClick={() => change.mutate(choice)}>
           {choice.label}
