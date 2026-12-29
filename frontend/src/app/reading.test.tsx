@@ -406,12 +406,31 @@ test('the questions about a story can be answered, left for the text and continu
   expect(screen.getByRole('listitem')).toHaveTextContent('What color is the pen?你選的：Red正確答案：Blue')
   await waitFor(() => expect(answersCounted()).toBe(2))
   expect(changesSent()).toEqual(['PUT /api/readings/3/finished'])
+  await pastDoubleTap()
   await userEvent.click(screen.getByRole('link', { name: '回到短文' }))
   await userEvent.click(await screen.findByRole('link', { name: '看閱讀測驗的結果' }))
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '再做一次' }))
   expect(screen.getByRole('heading', { name: 'What color is the pen?' })).toBeInTheDocument()
   expect(screen.getByText('還剩 2 題')).toBeInTheDocument()
+})
+
+test('the paragraph with the answer is marked in the open text once the question is answered', async () => {
+  replies['GET /api/readings/3'] = [{ status: 200, body: quizStory }]
+  replies['PUT /api/readings/3/finished'] = [{ status: 204 }]
+  open('/readings/3/questions')
+  await userEvent.click(await screen.findByRole('button', { name: '看短文' }))
+  const text = within(screen.getByRole('region', { name: '短文' }))
+  const marked = () => text.getAllByRole('paragraph').filter((paragraph) => paragraph.hasAttribute('aria-current'))
+  expect(marked()).toHaveLength(0)
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'Red' }))
+  expect(marked().map(({ textContent }) => textContent)).toEqual(['My pen is blue.'])
+  expect(screen.queryByRole('button', { name: '看原文這一段' })).not.toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一題' }))
+  expect(marked()).toHaveLength(0)
+  expect(screen.getByRole('button', { name: '收起短文' })).toBeInTheDocument()
 })
 
 test('questions can be answered from the keyboard and a slip can be undone', async () => {
@@ -487,6 +506,7 @@ test('the blanks of a story are filled from a word bank, left, checked once and 
   await userEvent.click(screen.getByRole('button', { name: '明天複習填錯的 2 個' }))
   expect(await screen.findByText('明天會先複習這幾個')).toBeInTheDocument()
   expect(requests.find(({ key }) => key === 'POST /api/reviews/tomorrow')?.body).toEqual({ wordIds: [30, 34] })
+  await pastDoubleTap()
   await userEvent.click(screen.getByRole('link', { name: '回到短文' }))
   await userEvent.click(await screen.findByRole('link', { name: '看文意選填的結果' }))
   expect(await screen.findByRole('heading', { name: '5 格答對 3 格' })).toBeInTheDocument()
@@ -578,6 +598,7 @@ test('a passage is offered before reading, filled blank by blank, left, and expl
     { readingId: 3, kind: 'passage-gap', place: 2, isRight: true },
   ])
   expect(changesSent()).toEqual(['PUT /api/readings/3/finished'])
+  await pastDoubleTap()
   await userEvent.click(screen.getByRole('link', { name: '回到短文' }))
   await userEvent.click(await screen.findByRole('link', { name: '看段落填空的結果' }))
   await pastDoubleTap()
