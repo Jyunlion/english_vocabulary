@@ -25,7 +25,7 @@
 
 | 文件 | 什麼時候看 |
 |------|-----------|
-| [autopilot.md](autopilot.md) | 目前進度、需要你處理的事、產品決策、評估後不做的需求 |
+| [autopilot.md](autopilot.md) | 目前進度、開發速度的規則、需要你處理的事、產品決策、評估後不做的需求 |
 | [user-feedback.md](user-feedback.md) | 模擬使用者的回饋，以及不採納的理由 |
 | [research-updates.md](research-updates.md) | 每週上網研究後的產品建議 |
 | [plans/](plans/README.md) | 較大變更當時的實作計畫 |
