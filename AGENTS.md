@@ -60,7 +60,7 @@ Everything else needs no approval. When rules conflict with a need, prefer a com
 
 ## Workflow
 
-Default loop for any non-trivial change: **Explore → Tidy docs → Plan → Implement → Verify → Review → Sync docs → Explain → Ship**. A typo-sized fix skips Tidy docs, Plan, Review and Explain, but never the Sync docs assessment. Run each step's skill (`.agents/skills/<name>/SKILL.md`) without being asked.
+Default loop for any non-trivial change: **Explore → Tidy docs → Plan → Implement → Verify → Review → Sync docs → Explain → Ship**. A typo-sized fix skips Tidy docs, Plan, Review and Explain, but never the Sync docs assessment. Run each step's skill without being asked; if your tool does not load it, read `.agents/skills/<name>/SKILL.md`.
 
 1. **Explore** — read the relevant code, tests and docs first. Do not guess at APIs; open the file.
 2. **Tidy docs** — `wf-docs` mode A: verify and condense the docs the task relies on.
