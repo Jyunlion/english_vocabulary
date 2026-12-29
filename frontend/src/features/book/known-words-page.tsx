@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BackLink } from '@/components/back-link'
+import { EmptyState } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { allMeanings } from '@/lib/book'
@@ -12,7 +13,7 @@ export function KnownWordsPage() {
     <>
       <BackLink to="/book" label="全書" />
       <h1 className="text-3xl font-bold">挑出早就會的</h1>
-      <QueryState query={words}>{(data) => (data.length === 0 ? <p className="mt-3 text-lg">書裡的單字都排進來了，沒有要挑的。</p> : <Picker words={data} />)}</QueryState>
+      <QueryState query={words}>{(data) => (data.length === 0 ? <div className="mt-6"><EmptyState to="/" action="回到今天">書裡的單字都排進來了</EmptyState></div> : <Picker words={data} />)}</QueryState>
     </>
   )
 }

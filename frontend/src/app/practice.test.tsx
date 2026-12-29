@@ -1022,5 +1022,6 @@ test('someone who has only picked out known words is told where they are', async
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 40, knownCount: 40 } }]
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], forgottenLately: [], sectionsLately: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
   open('/learned')
-  expect(await screen.findByText('還沒有學新的單字。早就會的 40 個可以在「全書」找。')).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: '開始學' })).toHaveAttribute('href', '/study')
+  expect(screen.getByRole('link', { name: '早就會的 40 個在全書' })).toHaveAttribute('href', '/book')
 })

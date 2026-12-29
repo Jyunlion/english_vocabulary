@@ -191,7 +191,7 @@ test('texts, their practice and the search work offline without being opened bef
   expect(await screen.findByText('學過 20 個單字後就可以考，現在學過 1 個。')).toBeInTheDocument()
   cleanup()
   open('/learned')
-  expect(await screen.findByText('還沒有學過的單字。')).toBeInTheDocument()
+  expect(await screen.findByText('還沒有學過的單字')).toBeInTheDocument()
   cleanup()
   open('/book/1')
   expect(await screen.findByRole('heading', { name: 're-' })).toBeInTheDocument()

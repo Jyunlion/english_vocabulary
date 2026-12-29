@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
+import { EmptyState } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
 import { useMarkFinished, useReading, type Gap, type Paragraph } from '@/features/book/api'
 import { LeaveLink } from '@/features/study/leave-link'
@@ -28,7 +29,7 @@ export function GapsPage() {
         <div className="px-5 py-6">
           <LeaveLink to={leaveTo} />
           <div className="mt-6">
-            <QueryState query={reading}>{() => <p className="text-lg">這篇沒有段落填空。</p>}</QueryState>
+            <QueryState query={reading}>{() => <EmptyState to={leaveTo} action="回到短文">這篇沒有段落填空</EmptyState>}</QueryState>
           </div>
         </div>
       )}

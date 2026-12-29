@@ -1,4 +1,5 @@
 import { BackLink } from '@/components/back-link'
+import { EmptyState } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { usePostponedWords } from './api'
@@ -14,7 +15,7 @@ export function PostponedWordsPage() {
       <QueryState query={words}>
         {(data) => (
           <>
-            {data.length === 0 && <p>現在沒有放到最後的單字。</p>}
+            {data.length === 0 && <EmptyState to="/book" action="回到全書">沒有放到最後的單字</EmptyState>}
             {data.length > 0 && (
               <ul className="border-t">
                 {data.map((word) => (

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router'
+import { useLocation, useNavigationType, useSearchParams } from 'react-router'
+import { EmptyState } from '@/components/empty-state'
 import { ProgressFigure } from '@/components/progress-figure'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
@@ -66,12 +67,9 @@ function Contents() {
       <QueryState query={sections}>
         {(data) =>
           data.length === 0 ? (
-            <p>
-              還沒有單字。
-              <Link to="/import" className="inline-flex min-h-11 items-center underline underline-offset-4">
-                匯入內容
-              </Link>
-            </p>
+            <EmptyState to="/import" action="匯入單字檔和音檔">
+              還沒有單字
+            </EmptyState>
           ) : (
             <>
               <Groups groups={groupSections(data)} />

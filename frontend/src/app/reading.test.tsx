@@ -439,7 +439,8 @@ test('a text without questions offers none', async () => {
   expect(screen.queryByRole('link', { name: /測驗/ })).not.toBeInTheDocument()
   cleanup()
   open('/readings/3/questions')
-  expect(await screen.findByText('這篇沒有閱讀測驗。')).toBeInTheDocument()
+  expect(await screen.findByText('這篇沒有閱讀測驗')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '回到短文' })).toBeInTheDocument()
 })
 
 test('the blanks of a story are filled from a word bank, left, checked once and done again', async () => {
