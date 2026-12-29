@@ -4,14 +4,14 @@ export type MatchedSentences = { texts: string[]; translation: string }
 
 const quotes = /[“”]/g
 const chineseSentence = /[^。！？]+(?:[。！？]+[」』）]*|$)/g
-const speechTag = /^[^，。「」]{0,8}[問說喊叫答]/
+const speechTag = /^[^，。「」]{0,8}(?:[問說喊叫答]|寫道)/
 const groupings = [
   { originals: 1, translated: 1, cost: 0 },
   { originals: 2, translated: 1, cost: 2 },
   { originals: 1, translated: 2, cost: 2 },
   { originals: 3, translated: 1, cost: 4 },
   { originals: 1, translated: 3, cost: 4 },
-  { originals: 2, translated: 2, cost: 4 },
+  { originals: 2, translated: 2, cost: 8 },
 ]
 const signs = [
   [/[“”]/, /[「」]/],

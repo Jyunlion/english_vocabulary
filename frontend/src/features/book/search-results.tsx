@@ -28,7 +28,7 @@ const typingPauseMs = 250
 const maxResults = 30
 
 export function SearchResults({ text }: { text: string }) {
-  const settled = useSettled(text)
+  const settled = withoutHyphens(useSettled(text))
   const place = placeIn(settled)
   return place ? <PlaceResults text={settled} place={place} /> : <Matches settled={settled} />
 }
@@ -229,6 +229,10 @@ function useMatches(text: string) {
   const { data: affixes = [] } = useAffixes()
   const translations = Object.fromEntries(affixes.map(({ affix, translation }) => [affix, translation]))
   return { sections: matchingSections(sections, text, translations), groups: matchingGroups(sections, text) }
+}
+
+function withoutHyphens(text: string) {
+  return text.trim().replace(/^-+|-+$/g, '') || text
 }
 
 function useSettled(text: string) {

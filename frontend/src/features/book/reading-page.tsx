@@ -152,7 +152,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
           className="mt-5 mr-3 h-12 align-top text-base"
           onClick={() => (readingAloud === null ? read(texts, 0, texts.length - 1) : stop())}
         >
-          {readingAloud === null ? <Volume2 className="size-5" /> : <Square className="size-5" />}
+          {readingAloud === null ? <Volume2 className="size-5" /> : <Square className="size-5" fill="currentColor" />}
           {readingAloud === null ? '聽整篇' : '停止'}
         </Button>
       )}
@@ -474,7 +474,7 @@ function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, gloss
     )
   }
   return (
-    <section className="reveals scroll-mt-4 pt-8" data-revealed={translated || isReadAloud || isKeeping}>
+    <section className="reveals scroll-mt-4 pt-8" data-revealed={isReadAloud || isKeeping}>
       <p lang="en" className="text-lg leading-loose wrap-anywhere">
         <LookupText paragraph={paragraph} glosses={glosses} notLearned={notLearned} onLookup={onLookup} onPlainLookup={onPlainLookup} />
       </p>
@@ -482,30 +482,32 @@ function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, gloss
         <SlipNote key={slip.start} slip={slip} written={paragraph.text.slice(slip.start, slip.end)} />
       ))}
       {translated && <p className="mt-2 leading-relaxed">{paragraph.translation}</p>}
-      <div className="relative">
-        <Ellipsis aria-hidden className="reveal-cue pointer-events-none absolute top-3 left-0 size-5 text-muted-foreground" />
-        <div className="revealed -ml-4 flex flex-wrap items-center text-muted-foreground">
-          {paragraph.translation && (
-            <Button variant="ghost" className="h-11 text-base" aria-expanded={translated} onClick={() => setTranslated(!translated)}>
-              {translated ? '收起翻譯' : '看翻譯'}
-            </Button>
-          )}
-          {own && paragraph.text.length <= maxTranslatedLength && (
-            <Button asChild variant="ghost" className="h-11 text-base">
-              <a href={translateURL(paragraph.text)} target="_blank" rel="noreferrer">
-                用 Google 翻譯
-                <ExternalLink aria-hidden className="size-4" />
-              </a>
-            </Button>
-          )}
+      <div className="-ml-4 flex flex-wrap items-center text-muted-foreground">
+        {paragraph.translation && (
+          <Button variant="ghost" className="h-11 text-base" aria-expanded={translated} onClick={() => setTranslated(!translated)}>
+            {translated ? '收起翻譯' : '看翻譯'}
+          </Button>
+        )}
+        {own && paragraph.text.length <= maxTranslatedLength && (
+          <Button asChild variant="ghost" className="h-11 text-base">
+            <a href={translateURL(paragraph.text)} target="_blank" rel="noreferrer">
+              用 Google 翻譯
+              <ExternalLink aria-hidden className="size-4" />
+            </a>
+          </Button>
+        )}
+        <div className="relative flex">
+          <Ellipsis aria-hidden className="reveal-cue pointer-events-none absolute top-3 left-3 size-5" />
+          <div className="revealed flex">
           {canReadAloud && (
             <Button variant="ghost" size="icon" className="size-11 rounded-full" aria-label={isReadAloud ? '停止' : '聽這段'} title={isReadAloud ? '停止' : '聽這段'} onClick={onReadAloud}>
-              {isReadAloud ? <Square className="size-5" /> : <Volume2 className="size-5" />}
+              {isReadAloud ? <Square className="size-5" fill="currentColor" /> : <Volume2 className="size-5" />}
             </Button>
           )}
           <Button variant="ghost" size="icon" className="size-11 rounded-full" aria-label="留下句子" title="留下句子" aria-expanded={isKeeping} onClick={() => setIsKeeping(!isKeeping)}>
             <Bookmark className="size-5" fill={isKeeping ? 'currentColor' : 'none'} />
           </Button>
+          </div>
         </div>
       </div>
       {isKeeping && <ParagraphSentences paragraph={paragraph} source={title} />}

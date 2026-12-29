@@ -33,3 +33,9 @@ test('a sentence cut out of a longer speech gets its quotation marks back', () =
 test('a sentence without a translation of its own shows none', () => {
   expect(translatedSentences({ text: 'One. Two.' })).toEqual([{ text: 'One.', translation: '' }, { text: 'Two.', translation: '' }])
 })
+
+test('a short sentence after a long one keeps its own translation', () => {
+  const text = 'The office was in a terrible state. Rain came through the ceiling, and the old chairs by the window were certainly not fit to sit on. Yet nobody was angry.'
+  const translation = '辦公室的狀況很糟。雨水從天花板漏下來，窗邊的舊椅子當然也不能坐。可是沒有人對這件事生氣。'
+  expect(matchedSentences(text, translation).map((matched) => matched.translation)).toEqual(['辦公室的狀況很糟。', '雨水從天花板漏下來，窗邊的舊椅子當然也不能坐。', '可是沒有人對這件事生氣。'])
+})

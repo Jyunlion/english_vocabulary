@@ -25,7 +25,7 @@ export function Preferences({ onSignedOut }: { onSignedOut: () => void }) {
   return (
     <details id={preferencesId} className="group border-y">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <h2 className="flex-1 text-lg group-open:font-bold">每天提醒、字的大小與設定</h2>
+        <h2 className="flex-1 text-lg group-open:font-bold">提醒、字的大小、備份與設定</h2>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
       </summary>
       <div className="pt-2 pb-6">

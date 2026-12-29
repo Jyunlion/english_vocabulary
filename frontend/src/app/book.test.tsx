@@ -18,6 +18,14 @@ test('searching replaces the section list and waits for typing to pause', async 
   expect(await screen.findByRole('heading', { name: 'Part 1' })).toBeInTheDocument()
 })
 
+test('a prefix typed with its hyphen finds the words spelled with it', async () => {
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [{ ...section, wordCount: 1, learnedCount: 0, firmCount: 0 }] } }]
+  replies['GET /api/words?q=re'] = [{ status: 200, body: { words: [{ ...word, status: 'new', known: false, dueInDays: null, affix: 're-' }], similar: false } }]
+  open('/book?q=re-')
+  expect(await screen.findByText('找到 1 個單字。')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '字首、字根、字尾' })).toBeInTheDocument()
+})
+
 test('a misspelled search offers words with a similar spelling', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [] } }]
   replies['GET /api/words?q=refilable'] = [{ status: 200, body: { words: [{ ...word, status: 'new', known: false, dueInDays: null, affix: 're-' }], similar: true } }]

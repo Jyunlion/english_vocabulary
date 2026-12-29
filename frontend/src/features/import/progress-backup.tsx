@@ -103,11 +103,11 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
             </p>
           )}
           <div className="mt-5 flex flex-wrap gap-3">
-            <Button className="h-12 px-6 text-base" disabled={restore.isPending} onClick={() => restore.mutate(backup)}>
-              {restore.isPending ? '還原中' : '還原'}
-            </Button>
-            <Button variant="outline" className="h-12 px-6 text-base" disabled={restore.isPending} onClick={cancel}>
+            <Button className="h-12 px-6 text-base" disabled={restore.isPending} onClick={cancel}>
               取消
+            </Button>
+            <Button variant="outline" className="h-12 px-6 text-base" disabled={restore.isPending} onClick={() => restore.mutate(backup)}>
+              {restore.isPending ? '還原中' : '還原'}
             </Button>
           </div>
         </div>

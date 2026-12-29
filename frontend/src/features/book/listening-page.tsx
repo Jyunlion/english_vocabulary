@@ -74,7 +74,7 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
           </h1>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Button className="h-14 min-w-36 px-8 text-lg" disabled={!canReadAloud} onClick={() => (isPlaying ? pause() : play(canResume ? resumeAt : 0))}>
-              {isPlaying ? <Square className="size-5" /> : <Volume2 className="size-5" />}
+              {isPlaying ? <Square className="size-5" fill="currentColor" /> : <Volume2 className="size-5" />}
               {isPlaying ? '停止' : canResume ? `從第 ${resumeAt + 1} 段接著聽` : '從頭聽'}
             </Button>
             {canResume && (
@@ -104,7 +104,7 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
                   <span className="sr-only">，第 {index + 1} 段</span>
                 </Button>
                 <Button variant="ghost" className="h-12 text-base" disabled={!canReadAloud} onClick={() => (playing === index ? pause() : play(index, index))}>
-                  {playing === index ? <Square className="size-5" /> : <Volume2 className="size-5" />}
+                  {playing === index ? <Square className="size-5" fill="currentColor" /> : <Volume2 className="size-5" />}
                   {playing === index ? '停止' : '聽這段'}
                   <span className="sr-only">，第 {index + 1} 段</span>
                 </Button>
