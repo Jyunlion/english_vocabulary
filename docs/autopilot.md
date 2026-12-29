@@ -63,8 +63,9 @@
 | 729 | 「調整每天的份」不用「一輪」也看得懂；設定、匯入、提醒再看一次 | 完成，[PR 365](https://github.com/Jyunlion/english_vocabulary/pull/365) |
 | 730 | 平板和橫放的畫面，按鈕主次和手機一致 | 完成，看過截圖，不用改 |
 | 731 | 單字卡從第一張到做完，再看一次每一步第一眼看得出下一步 | 完成，看過，不用改 |
-| 732 | 電腦上，單字卡例句的書籤改成移過去才出現 | 進行中，[PR 366](https://github.com/Jyunlion/english_vocabulary/pull/366) |
-| 733 | 答題中、答錯、登入和貼文章的畫面，再看一次按鈕主次和說明 | 待辦 |
+| 732 | 電腦上，單字卡例句的書籤改成移過去才出現 | 完成，[PR 366](https://github.com/Jyunlion/english_vocabulary/pull/366) |
+| 733 | 答題中、答錯、登入和貼文章的畫面，再看一次按鈕主次和說明 | 進行中，[PR 367](https://github.com/Jyunlion/english_vocabulary/pull/367) |
+| 734 | 第 93 輪試用（把紙本書攤在旁邊學的人，學了半年）和修正 | 待辦 |
 
 #1 到 #694 都已結案。完成的功能與規則寫在[設計](design.md)、[API](api.md) 和[架構](architecture.md)；逐項內容、驗收條件與 PR 看當時的清單：
 
