@@ -4,7 +4,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import type { Figure } from '@/components/figures'
 import { BarRow } from '@/components/bar-row'
-import { EmptyState } from '@/components/empty-state'
+import { NothingLearned } from '@/components/empty-state'
 import { KeptDetails } from '@/components/kept-details'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
@@ -13,6 +13,7 @@ import { api } from '@/lib/api'
 import { withCopy } from '@/lib/copies'
 import { savedFirst } from '@/lib/outbox'
 import { studyDay } from '@/lib/kept-today'
+import { keptSummary, useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { useReadings, type ReadingTitle } from '@/features/book/api'
 import { finishedIn, readingSpeed, wordsIn } from '@/features/book/reading-record'
@@ -40,6 +41,7 @@ export function CalendarPage() {
   })
   const learned = useLearned()
   const readings = useReadings()
+  const { data: summary = keptSummary() } = useSummary()
   const loading = [history, learned, readings]
   return (
     <>
@@ -47,7 +49,7 @@ export function CalendarPage() {
       <Steady until={loading}>
         <div className={cn(history.data?.days.length !== 0 && 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 xl:gap-x-14')}>
           {learned.isSuccess && <RecallShare {...learned.data} />}
-          <QueryState query={history}>{(data) => (data.days.length === 0 ? <EmptyState to="/study" action="開始學">還沒有學習紀錄</EmptyState> : <Calendar {...data} readings={readings.data ?? []} />)}</QueryState>
+          <QueryState query={history}>{(data) => (data.days.length === 0 ? <NothingLearned hasWords={summary?.wordCount !== 0}>還沒有學習紀錄</NothingLearned> : <Calendar {...data} readings={readings.data ?? []} />)}</QueryState>
           {learned.isSuccess && (
             <>
               <div className="mt-6 border-t empty:hidden lg:mt-4">

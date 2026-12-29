@@ -1,16 +1,29 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { StateField, stateButton } from './state-field'
 
 type Props = { to: string; action: string; children: ReactNode }
 
 export function EmptyState({ to, action, children }: Props) {
   return (
-    <div className="bg-field px-5 py-8 sm:px-8">
-      <p className="text-xl font-bold">{children}</p>
-      <Button asChild className="mt-6 h-14 w-full text-lg sm:w-56">
+    <StateField title={children}>
+      <Button asChild className={stateButton}>
         <Link to={to}>{action}</Link>
       </Button>
-    </div>
+    </StateField>
+  )
+}
+
+export function NothingLearned({ hasWords, children }: { hasWords: boolean; children: string }) {
+  if (hasWords) return <EmptyState to="/study" action="開始學">{children}</EmptyState>
+  return <NoWords />
+}
+
+export function NoWords() {
+  return (
+    <EmptyState to="/import" action="匯入單字檔和音檔">
+      還沒有單字
+    </EmptyState>
   )
 }
