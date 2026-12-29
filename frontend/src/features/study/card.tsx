@@ -162,6 +162,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
         {!revealed && (
           <Button className="h-14 w-full text-lg" onClick={unlessDoubleTap(() => setRevealed(true))}>
             看答案
+            <KeyHint>空白鍵</KeyHint>
           </Button>
         )}
         {revealed && mode === 'learn' && (
