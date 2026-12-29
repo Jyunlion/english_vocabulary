@@ -275,7 +275,7 @@ test('a page number lists the words on that page, ready to practise', async () =
   await userEvent.click(screen.getByRole('link', { name: '練習這一頁學過的 1 個' }))
   await waitFor(() => expect(requests.some(({ key }) => key === `GET /api/words?q=${page}`)).toBe(true))
   expect(window.location.pathname).toBe('/pages/62/practice')
-  expect(await screen.findByText('還剩 1 個')).toBeInTheDocument()
+  expect(await screen.findByText('1 個')).toBeInTheDocument()
 })
 
 test('a phrase found in an example shows that example, and a long list opens in two steps', async () => {

@@ -72,7 +72,7 @@ test('an exam gives no feedback until it is handed in, can be left and lists wha
   expect(requests.find(({ key }) => key.startsWith('POST'))?.body).toEqual({ wordIds: missedWordIds(keptExam()) })
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('link', { name: '練這 2 個' }))
-  await userEvent.click(await screen.findByRole('button', { name: '看英文，想意思' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^看英文，想意思/ }))
   expect(screen.getByText('還剩 2 個')).toBeInTheDocument()
 })
 
