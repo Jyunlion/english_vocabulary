@@ -20,7 +20,7 @@ test('a large backlog is drawn beside the reviews and explained when pressed', a
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 180, reviewsInRound: 30 } }]
   open('/')
   const reviews = await screen.findByRole('button', { name: '複習 30 個的原因' })
-  expect(reviews).toHaveTextContent('30複習之後')
+  expect(reviews).toHaveTextContent('30複習之後 150')
   expect(screen.queryByText(/先複習最容易忘的/)).not.toBeInTheDocument()
   await userEvent.click(reviews)
   expect(screen.getByText('先複習最容易忘的。其他的之後幾天會輪到。')).toBeInTheDocument()

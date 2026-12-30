@@ -123,7 +123,7 @@ function ShareNow({ now, later }: { now: number; later: number }) {
         <span className="min-w-1 bg-foreground" style={{ flexGrow: now, flexBasis: 0 }} />
         <span className="min-w-1 bg-foreground/25" style={{ flexGrow: later, flexBasis: 0 }} />
       </span>
-      之後
+      之後 {later}
     </span>
   )
 }
