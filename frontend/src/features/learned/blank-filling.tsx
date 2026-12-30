@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Check, Eraser, X } from 'lucide-react'
 import { RevealButton } from '@/components/reveal-button'
 import { KeyHint } from '@/components/key-hint'
 import { ScoreTitle } from '@/components/score-title'
 import { Button } from '@/components/ui/button'
+import { withoutOnEnvelope, type Range, type Sheet } from '@/features/book/genre'
+import { GenrePassage } from '@/features/book/genre-passage'
 import { RoundHeader } from '@/features/study/round-header'
 import { hideArticle, splitTrailingMarks } from '@/lib/book'
 import { useCloseOnBack } from '@/lib/use-close-on-back'
@@ -12,6 +14,7 @@ import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { useWayBack } from '@/lib/use-way-back'
 import { cn } from '@/lib/utils'
+import { wholeWord } from '@/lib/word-forms'
 import { emptyPlaces } from './blanks'
 import { FilledField } from './filled-field'
 import { FinishedLink, footerButton as finishedButton, roundFooter } from './question-stage'
@@ -40,23 +43,39 @@ type BlankedTextProps = { pieces: Piece[]; renderBlank: (blank: number) => React
 
 function BlankedText({ pieces, renderBlank, renderMarked = (text) => text }: BlankedTextProps) {
   const isPlain = ({ blank, isMarked }: Piece) => blank === undefined && !isMarked
-  return (
-    <p lang="en" className="text-lg leading-[3rem] wrap-anywhere lg:text-xl">
-      {pieces.map((piece, position) => {
-        const { text, blank } = piece
-        if (isPlain(piece)) return <span key={position}>{position > 0 ? splitTrailingMarks(text).rest : text}</span>
-        const next = pieces.at(position + 1)
-        return (
-          <span key={position} className="whitespace-nowrap">
-            {blank === undefined ? renderMarked(text) : renderBlank(blank)}
-            {next && isPlain(next) && splitTrailingMarks(next.text).marks}
-          </span>
-        )
-      })}
-    </p>
-  )
+  return pieces.map((piece, position) => {
+    const { text, blank } = piece
+    if (isPlain(piece)) return <span key={position}>{position > 0 ? splitTrailingMarks(text).rest : text}</span>
+    const next = pieces.at(position + 1)
+    return (
+      <span key={position} className="whitespace-nowrap">
+        {blank === undefined ? renderMarked(text) : renderBlank(blank)}
+        {next && isPlain(next) && splitTrailingMarks(next.text).marks}
+      </span>
+    )
+  })
 }
 
+function piecesWithin(pieces: Piece[], { start, end }: Range): Piece[] {
+  let next = 0
+  return pieces.flatMap((piece) => {
+    const from = next
+    next += piece.text.length
+    if (piece.blank !== undefined) return from >= start && from < end ? [piece] : []
+    const text = piece.text.slice(Math.max(0, start - from), Math.max(0, end - from))
+    return text ? [{ ...piece, text }] : []
+  })
+}
+
+function textOf(pieces: Piece[]) {
+  return pieces.map(({ text }) => text).join('')
+}
+
+function lineSpaceOf(pieces: Piece[]) {
+  return cn('lg:text-xl', pieces.some(({ blank }) => blank !== undefined) ? 'leading-[3rem]' : 'leading-[1.85]')
+}
+
+const edgeOnPaper = 'border-t border-foreground/40 beside:border-t-0'
 const besideText = 'beside:top-17 beside:bottom-auto beside:self-start'
 
 type Value = string | number
@@ -65,6 +84,7 @@ type Option<T> = { value: T; form: string }
 type BlankFillingProps<T extends Value> = {
   title: string
   hint?: string
+  sheets: Sheet[]
   paragraphs: Piece[][]
   answers: (T | null)[]
   optionsOf: (blank: number) => Option<T>[]
@@ -77,7 +97,7 @@ function withoutArticleHints(pieces: Piece[]): Piece[] {
   return pieces.map((piece, position) => (pieces[position + 1]?.blank === undefined ? piece : { ...piece, text: hideArticle(piece.text) }))
 }
 
-export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers, optionsOf, isShared = false, onChanged, onChecked }: BlankFillingProps<T>) {
+export function BlankFilling<T extends Value>({ title, hint, sheets, paragraphs, answers, optionsOf, isShared = false, onChanged, onChecked }: BlankFillingProps<T>) {
   const [active, setActive] = useState<number | null>(null)
   const [isAsking, setIsAsking] = useState(false)
   const [message, setMessage] = useState('')
@@ -87,6 +107,8 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
   const isDoubleTap = useDoubleTap(active)
   const unlessDoubleTap = useDoubleTapGuard(`${active} ${isAsking}`)
   const missing = emptyPlaces(answers)
+  const blanked = paragraphs.flat().flatMap(({ text, blank }) => (blank === undefined ? [] : [text]))
+  const isOnField = sheets.every(({ genre }) => genre === 'plain')
   const formOf = (blank: number, value: T | null) => (value === null ? null : (optionsOf(blank).find((option) => option.value === value)?.form ?? null))
 
   useEffect(() => {
@@ -126,17 +148,20 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
 
   return (
     <div className="flex flex-1 flex-col beside:grid beside:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <section className="min-w-0 flex-1 bg-field px-5 pt-4 pb-6 sm:px-8 lg:pb-10">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+      <section className={cn('min-w-0 flex-1 px-5 pb-6 sm:px-8 lg:pb-10', isOnField ? 'bg-field [--blank:var(--background)]' : '[--blank:var(--field)]')}>
+        <div className="-mx-5 flex flex-wrap items-baseline justify-between gap-x-4 bg-field px-5 pt-4 pb-1 sm:-mx-8 sm:px-8">
           <h1 ref={heading} tabIndex={-1} className="text-xl font-bold outline-none">
             {title}
           </h1>
           {hint && <p className="text-muted-foreground">{hint}</p>}
         </div>
-        {paragraphs.map((pieces, index) => (
-          <div key={index} className="pt-4">
+        <GenrePassage
+          sheets={withoutOnEnvelope(sheets, (value) => wholeWord(blanked).test(value))}
+          texts={paragraphs.map(textOf)}
+          textClass={(paragraph) => lineSpaceOf(paragraphs[paragraph])}
+          renderText={(paragraph, range) => (
             <BlankedText
-              pieces={withoutArticleHints(pieces)}
+              pieces={withoutArticleHints(piecesWithin(paragraphs[paragraph], range))}
               renderBlank={(blank) => {
                 const form = formOf(blank, answers[blank])
                 return (
@@ -149,7 +174,7 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
                     aria-expanded={active === blank}
                     className={cn(
                       'ml-0.5 inline-flex min-h-11 scroll-mt-24 max-w-full min-w-24 items-center gap-2 rounded-t-sm border-b-2 border-foreground px-2 text-left align-middle leading-tight whitespace-normal outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                      active === blank ? 'rounded-b-sm bg-foreground text-background' : cn('hover:bg-muted', !form && 'bg-background'),
+                      active === blank ? 'rounded-b-sm bg-foreground text-background' : cn('hover:bg-muted', !form && 'bg-(--blank)'),
                     )}
                     onClick={(event) => {
                       if (active !== blank) open(blank)
@@ -162,8 +187,8 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
                 )
               }}
             />
-          </div>
-        ))}
+          )}
+        />
       </section>
       <p role="status" className="sr-only">
         {message}
@@ -175,11 +200,12 @@ export function BlankFilling<T extends Value>({ title, hint, paragraphs, answers
           placeOf={(value) => (isShared ? answers.indexOf(value) : answers[active] === value ? active : -1)}
           answers={answers}
           blank={active}
+          isOnField={isOnField}
           onChosen={(value) => choose(active, value)}
           onClose={close}
         />
       ) : (
-        <footer className={cn(roundFooter, besideText)}>
+        <footer className={cn(roundFooter, besideText, !isOnField && edgeOnPaper)}>
           {isAsking && (
             <p role="status" className="mb-3 text-lg font-bold">
               還有 {missing.length} 格沒填：第 {missing.map((blank) => blank + 1).join('、')} 格
@@ -207,11 +233,12 @@ type OptionPanelProps<T extends Value> = {
   placeOf: (value: T) => number
   answers: (T | null)[]
   blank: number
+  isOnField: boolean
   onChosen: (value: T | null) => void
   onClose: () => void
 }
 
-function OptionPanel<T extends Value>({ ref, options, placeOf, answers, blank, onChosen, onClose }: OptionPanelProps<T>) {
+function OptionPanel<T extends Value>({ ref, options, placeOf, answers, blank, isOnField, onChosen, onClose }: OptionPanelProps<T>) {
   const heading = useRef<HTMLHeadingElement>(null)
   const unlessDoubleTap = useDoubleTapGuard(`${blank} ${answers.join()}`)
   useCloseOnBack(onClose)
@@ -237,7 +264,7 @@ function OptionPanel<T extends Value>({ ref, options, placeOf, answers, blank, o
     <section
       ref={ref}
       aria-labelledby="word-bank"
-      className={cn('sticky bottom-0 z-2 max-h-[45dvh] overflow-y-auto overscroll-contain bg-background px-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 beside:max-h-[calc(100dvh-4.25rem)]', besideText)}
+      className={cn('sticky bottom-0 z-2 max-h-[45dvh] overflow-y-auto overscroll-contain bg-background px-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 beside:max-h-[calc(100dvh-4.25rem)]', besideText, !isOnField && edgeOnPaper)}
     >
       <div className="sticky top-0 z-1 flex items-center bg-background py-1">
         <h2 id="word-bank" ref={heading} tabIndex={-1} className="flex-1 text-lg font-bold whitespace-nowrap outline-none">
@@ -283,6 +310,7 @@ type CheckedParagraph = { pieces: Piece[]; translation: string; notes?: ReactNod
 type BlankResultProps = {
   timeSpent?: ReactNode
   whatNext?: ReactNode
+  sheets: Sheet[]
   paragraphs: CheckedParagraph[]
   right: string[]
   chosen: (string | null)[]
@@ -291,7 +319,7 @@ type BlankResultProps = {
   renderMarked?: (text: string) => ReactNode
 }
 
-export function BlankResult({ timeSpent, whatNext, paragraphs, right, chosen, leaveTo, onRepeat, renderMarked }: BlankResultProps) {
+export function BlankResult({ timeSpent, whatNext, sheets, paragraphs, right, chosen, leaveTo, onRepeat, renderMarked }: BlankResultProps) {
   const goBack = useWayBack(leaveTo)
   const heading = useTopOfScreen()
   const unlessDoubleTap = useDoubleTapGuard(right.join())
@@ -312,16 +340,28 @@ export function BlankResult({ timeSpent, whatNext, paragraphs, right, chosen, le
             {whatNext}
           </section>
         )}
-        {paragraphs.map(({ pieces, translation, notes }, index) => (
-          <ResultParagraph key={index} translation={translation}>
-            <BlankedText
-              pieces={pieces}
-              renderMarked={renderMarked}
-              renderBlank={(blank) => <CheckedBlank number={blank + 1} right={right[blank]} chosen={chosen[blank]} render={renderMarked} />}
-            />
-            {notes}
-          </ResultParagraph>
-        ))}
+        <div className="pt-2">
+          <GenrePassage
+            sheets={sheets}
+            texts={paragraphs.map(({ pieces }) => textOf(pieces))}
+            textClass={(paragraph) => lineSpaceOf(paragraphs[paragraph].pieces)}
+            renderText={(paragraph, range) => (
+              <BlankedText
+                pieces={piecesWithin(paragraphs[paragraph].pieces, range)}
+                renderMarked={renderMarked}
+                renderBlank={(blank) => <CheckedBlank number={blank + 1} right={right[blank]} chosen={chosen[blank]} render={renderMarked} />}
+              />
+            )}
+            renderAfter={(places) => (
+              <>
+                {places.map((place) => (
+                  <Fragment key={place}>{paragraphs[place].notes}</Fragment>
+                ))}
+                <Translations texts={places.flatMap((place) => paragraphs[place].translation || [])} />
+              </>
+            )}
+          />
+        </div>
       </div>
       <footer className={cn(roundFooter, 'flex flex-wrap gap-3')}>
         <Button variant="outline" className={finishedButton} onClick={unlessDoubleTap(onRepeat)}>
@@ -363,17 +403,20 @@ function CheckedBlank({ number, right, chosen, render = (text) => <span classNam
   )
 }
 
-function ResultParagraph({ translation, children }: { translation: string; children: ReactNode }) {
+function Translations({ texts }: { texts: string[] }) {
   const [translated, setTranslated] = useState(false)
+  if (texts.length === 0) return null
   return (
-    <section className="pt-6">
-      {children}
-      {translated && <p className="mt-2 leading-relaxed">{translation}</p>}
-      {translation && (
-        <RevealButton isOpen={translated} onClick={() => setTranslated(!translated)}>
-          {translated ? '收起翻譯' : '看翻譯'}
-        </RevealButton>
-      )}
-    </section>
+    <>
+      {translated &&
+        texts.map((text, index) => (
+          <p key={index} className="mt-2 leading-relaxed">
+            {text}
+          </p>
+        ))}
+      <RevealButton isOpen={translated} onClick={() => setTranslated(!translated)}>
+        {translated ? '收起翻譯' : '看翻譯'}
+      </RevealButton>
+    </>
   )
 }

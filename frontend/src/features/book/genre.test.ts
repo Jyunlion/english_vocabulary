@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { blocksOf, kindOf, sheetsOf } from './genre'
+import { blocksOf, kindOf, sheetsOf, placesIn } from './genre'
 
 function sheets(kind: string, texts: string[], own = false) {
   return sheetsOf({ translation: kind && `標題（${kind}）`, own, paragraphs: texts.map((text) => ({ text })) })
@@ -118,4 +118,13 @@ test('header lines of an own letter share one block, and other kinds keep every 
     { first: 2, size: 2, isOnEnvelope: false },
   ])
   expect(blocks('公告', ['The pond is closed.', 'Come back soon.'])).toHaveLength(2)
+})
+
+test('each part of a paragraph is found at its own place, even when words repeat', () => {
+  const text = 'Text 2: A note. From: Dear Lamps. To: Lamps. Dear Lamps, Lamps are late.'
+  const [{ shapes }] = sheetsOf({ translation: '燈（信）', own: false, paragraphs: [{ text }] })
+  const { heading, fields, greeting, body } = placesIn(text, shapes[0])
+  const read = ({ start, end }: { start: number; end: number }) => text.slice(start, end)
+  expect([heading, ...fields, greeting, body].map(read)).toEqual(['Text 2: A note.', 'Dear Lamps', 'Lamps', 'Dear Lamps,', 'Lamps are late.'])
+  expect(body.end).toBe(text.length)
 })

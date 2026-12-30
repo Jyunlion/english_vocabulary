@@ -4,7 +4,8 @@ import type { Reading } from './api'
 export type Genre = 'plain' | 'dialogue' | 'letter' | 'notice'
 export type Kind = 'story' | 'dialogue' | 'letter' | 'notice' | 'document' | 'several'
 export type Field = { label: string; value: string }
-export type Shape = { heading: string; fields: Field[]; speaker?: { name: string; time: string; isOnRight: boolean }; greeting: string; body: string; closing?: { phrase: string; name: string } }
+export type Speaker = { name: string; time: string; isOnRight: boolean }
+export type Shape = { heading: string; fields: Field[]; speaker?: Speaker; greeting: string; body: string; closing?: { phrase: string; name: string } }
 export type Sheet = { genre: Genre; first: number; shapes: Shape[]; envelope: Field[] }
 
 type Source = Pick<Reading, 'translation' | 'own'> & { paragraphs: { text: string }[] }
@@ -146,4 +147,32 @@ export function sheetsOf({ translation, own, paragraphs }: Source): Sheet[] {
   const starts = numbered[0] === 0 ? numbered : [0]
   const kinds = kind.split('與')
   return starts.map((start, index) => sheetOf(texts.slice(start, starts[index + 1]), start, kinds.length === starts.length ? kinds[index] : kind, own))
+}
+
+export type Range = { start: number; end: number }
+export type Places = { heading: Range; speaker: Range; fields: Range[]; greeting: Range; body: Range; phrase: Range; signature: Range }
+
+export function placesIn(text: string, { heading, speaker, fields, greeting, body, closing }: Shape): Places {
+  let from = 0
+  function next(words = '') {
+    const start = text.indexOf(words, from)
+    from = start + words.length
+    return { start, end: from }
+  }
+  return {
+    heading: next(heading),
+    speaker: next(speaker?.name),
+    fields: fields.map(({ label, value }) => {
+      next(label)
+      return next(value)
+    }),
+    greeting: next(greeting),
+    body: next(body),
+    phrase: next(closing?.phrase),
+    signature: next(closing?.name),
+  }
+}
+
+export function withoutOnEnvelope(sheets: Sheet[], isHidden: (value: string) => boolean): Sheet[] {
+  return sheets.map((sheet) => ({ ...sheet, envelope: sheet.envelope.filter(({ value }) => !isHidden(value)) }))
 }

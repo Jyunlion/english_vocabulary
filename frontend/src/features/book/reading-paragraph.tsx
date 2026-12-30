@@ -8,10 +8,11 @@ import { canReadAloud } from '@/lib/use-read-aloud'
 import { cn } from '@/lib/utils'
 import type { Paragraph, Slip } from './api'
 import type { Shape } from './genre'
-import { FieldRow } from './genre-sheet'
+import { FieldRows, SheetHeading, SpeakerName } from './genre-sheet'
 import { useKeptSentences } from './kept-sentences'
 import { LookupText } from './lookup-text'
 import { ParagraphSentences } from './paragraph-sentences'
+import { speechClass } from './speech-class'
 
 const maxTranslatedLength = 4000
 const cueClass = 'relative -my-2 ml-0 h-9 gap-0.5 px-0 has-[>svg]:px-0 align-middle text-sm text-muted-foreground after:absolute after:-inset-x-2 after:-inset-y-1'
@@ -109,20 +110,10 @@ export function ReadingParagraph({ title, parts, own, notLearned, forgotten, glo
 
   return (
     <section data-paragraph className={cn('reveals relative scroll-mt-4 pt-4', speaker && 'flex flex-col pt-3')} data-revealed={showsTools || isReadAloud || isKeeping}>
-      {heading && (
-        <p lang="en" className="pb-3 text-lg leading-snug font-bold wrap-anywhere">
-          {withLookups(heading, paragraphs[0])}
-        </p>
-      )}
-      {speaker && (
-        <p lang="en" className={cn('px-1 pb-1 text-sm font-bold', speaker.isOnRight && 'self-end')}>
-          {withLookups(speaker.name, paragraphs[0])}
-          {speaker.time && <span className="ml-2 font-normal text-muted-foreground">{speaker.time}</span>}
-          <span className="sr-only">: </span>
-        </p>
-      )}
+      {heading && <SheetHeading>{withLookups(heading, paragraphs[0])}</SheetHeading>}
+      {speaker && <SpeakerName speaker={speaker}>{withLookups(speaker.name, paragraphs[0])}</SpeakerName>}
       <div
-        className={cn(speaker && 'max-w-[88%] rounded-2xl px-4 py-2.5', speaker && (speaker.isOnRight ? 'self-end rounded-tr-none border border-foreground/40' : 'self-start rounded-tl-none border border-transparent bg-field'))}
+        className={speaker && speechClass(speaker)}
         onPointerDown={() => {
           closesLookup.current = isLookingUp
         }}
@@ -131,15 +122,7 @@ export function ReadingParagraph({ title, parts, own, notLearned, forgotten, glo
         {isOnEnvelope && <div className="absolute -top-11.5 right-0 flex h-9 items-center">{controls}</div>}
         {parts.map(({ paragraph, shape: { fields, greeting, body, closing }, slips }, index) => (
           <div key={index} data-paragraph={index > 0 || undefined} className={cn(index > 0 && !isOnEnvelope && 'scroll-mt-4 pt-3')}>
-            {fields.length > 0 && (
-              <div className={cn(index === parts.length - 1 && 'pb-3', !heading && '-mx-4 bg-field px-4 sm:-mx-7 sm:px-7', !heading && index === 0 && '-mt-4', !heading && !isOnEnvelope && 'mb-3')}>
-                {fields.map((field) => (
-                  <FieldRow key={field.label} field={field}>
-                    {withLookups(field.value, paragraph)}
-                  </FieldRow>
-                ))}
-              </div>
-            )}
+            <FieldRows fields={fields} hasHeading={heading !== ''} isOnEnvelope={isOnEnvelope} isFirst={index === 0} isLast={index === parts.length - 1} renderValue={(field) => withLookups(fields[field].value, paragraph)} />
             {!isOnEnvelope && (
               <p lang="en" className={cn('text-lg wrap-anywhere', speaker ? 'leading-[1.7]' : 'leading-[1.85]')}>
                 {greeting && withLookups(greeting, paragraph)}
