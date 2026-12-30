@@ -923,6 +923,18 @@ test('the record of a day lists the stories read then', async () => {
   expect(within(list).queryByRole('link', { name: /Late Snow/ })).not.toBeInTheDocument()
 })
 
+test.each([
+  { now: 60, before: 120, spoken: '每分鐘約 100 字，之前約 50 字', bars: ['100/100', '50/100'] },
+  { now: 120, before: 60, spoken: '每分鐘約 50 字', bars: [] },
+])('the reading speed is drawn next to the earlier one only when it did not drop', async ({ now, before, spoken, bars }) => {
+  const stories = Array.from({ length: 20 }, (_, index) => ({ id: index + 1, title: `Story ${index + 1}`, translation: '故事', page: 1, extra: true, own: false, finished: true, wordCount: 100, readSeconds: index < 10 ? before : now, finishedAt: `2026-03-${String(index + 1).padStart(2, '0')}T02:00:00Z` }))
+  replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-21', days: [{ date: '2026-03-20', learned: 0, reviewed: 0, read: 1 }] } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: stories } }]
+  open('/calendar')
+  const total = (await screen.findByText(`讀完 20 篇短文，約 2,000 字，${spoken}`)).closest('section')!
+  expect([...total.querySelectorAll('progress')].map(({ value, max }) => `${value}/${max}`)).toEqual(bars)
+})
+
 test('an own article points out a wrong preposition and can be corrected', async () => {
   const own = { id: 3, title: 'Report', translation: '', page: 1, extra: false, own: true, finished: false }
   const slip = { paragraph: 2, start: 3, end: 18, word: 'collaborate', used: 'to', instead: 'with' }

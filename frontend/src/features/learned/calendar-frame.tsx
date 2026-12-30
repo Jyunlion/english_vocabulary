@@ -9,7 +9,7 @@ export function RecallFrame() {
       <div className="mt-3 h-3 bg-field" />
       <div className="mt-1 h-[1.8125rem]" />
       <p className="mt-6 font-bold">放久了還記得</p>
-      <div className="mt-3 h-14" />
+      <div className="mt-3 h-23" />
     </div>
   )
 }

@@ -240,6 +240,27 @@ test('the calendar opens at the last month with records, so the first of a month
   expect(screen.getByRole('status')).toHaveTextContent('這個月還沒有紀錄。')
 })
 
+test('busy days are darker in the calendar, and the first week and the last exam are drawn as bars', async () => {
+  const days = [
+    { date: '2026-03-07', learned: 2, reviewed: 3 },
+    { date: '2026-03-08', learned: 10, reviewed: 20 },
+    { date: '2026-03-09', learned: 10, reviewed: 30, practiced: 5 },
+  ]
+  replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days } }]
+  replies['GET /api/learned'] = [
+    { status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], sectionsLately: [], forgottenLately: [], recall: { reviewed: 40, remembered: 34 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 12, firstWeek: { reviewed: 60, remembered: 51 }, upcoming: [] } },
+  ]
+  replies['GET /api/exam-results'] = [{ status: 200, body: { results: [{ id: 'latest', date: '2026-03-09', correct: 18, total: 20 }] } }]
+  open('/calendar')
+  expect(await screen.findByRole('button', { name: /^7 日，學了 2 個新單字，複習 3 個/ })).toHaveClass('bg-amount-1')
+  expect(screen.getByRole('button', { name: /^8 日/ })).toHaveClass('bg-amount-2')
+  expect(screen.getByRole('button', { name: /^9 日/ })).toHaveClass('bg-amount-4')
+  expect(screen.getByText('來了 3 天')).toBeInTheDocument()
+  expect(screen.getByText('最早一週學的 60 個裡的 51 個')).toBeInTheDocument()
+  const filled = [...document.querySelectorAll('progress')].map(({ value, max }) => `${value}/${max}`)
+  expect(filled).toEqual(['85/100', '51/60', '18/20'])
+})
+
 function onPhone() {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)', addEventListener: vi.fn(), removeEventListener: vi.fn() }))
 }

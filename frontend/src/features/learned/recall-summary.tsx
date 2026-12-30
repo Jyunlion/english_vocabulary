@@ -14,6 +14,7 @@ export function RecallShare({ recall, recallBefore, ...kept }: RecallShareProps)
   if (now === null) return null
   const before = rememberedShare(recallBefore)
   const figures = keptFigures(kept)
+  const firstWeek = describeFirstWeek(kept.firstWeek) ? kept.firstWeek : undefined
   return (
     <section className="mb-8">
       <h2>
@@ -35,26 +36,29 @@ export function RecallShare({ recall, recallBefore, ...kept }: RecallShareProps)
           </p>
         </div>
       )}
-      {figures.length > 0 && (
+      {(figures.length > 0 || firstWeek) && (
         <div className="mt-6">
           <h3 className="mb-3 font-bold">放久了還記得</h3>
-          <StatRow spoken={figures.map(spokenFigure).join('，')} figures={figures} />
+          {figures.length > 0 && <StatRow fillsRows spoken={figures.map(({ name, count }) => `${name} ${count} 個`).join('，')} figures={figures} />}
+          {firstWeek && (
+            <div className="mt-4 first:mt-0">
+              <p className="sr-only">{`最早一週學的 ${firstWeek.reviewed} 個裡的 ${firstWeek.remembered} 個`}</p>
+              <div aria-hidden>
+                <BarRow name="最早一週學的" value={firstWeek.remembered} max={firstWeek.reviewed} figure={`${firstWeek.remembered} / ${firstWeek.reviewed}`} />
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>
   )
 }
 
-function keptFigures({ firmCount, longRecall, firstWeek }: Pick<RecallShareProps, 'firmCount' | 'longRecall' | 'firstWeek'>): Figure[] {
+function keptFigures({ firmCount, longRecall }: Pick<RecallShareProps, 'firmCount' | 'longRecall'>): Figure[] {
   return [
     ...(firmCount > 0 ? [{ count: firmCount, name: '記牢了' }] : []),
     ...(longRecall && longRecall.words > 0 ? [{ count: longRecall.words, name: '一個月沒看' }] : []),
-    ...(firstWeek && describeFirstWeek(firstWeek) ? [{ count: firstWeek.remembered, of: firstWeek.reviewed, name: '最早一週學的' }] : []),
   ]
-}
-
-function spokenFigure({ name, count, of }: Figure) {
-  return of === undefined ? `${name} ${count} 個` : `${name} ${of} 個裡的 ${count} 個`
 }
 
 export function UpcomingReviews({ upcoming, today }: Pick<Learned, 'upcoming' | 'today'>) {

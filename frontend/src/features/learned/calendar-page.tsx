@@ -18,6 +18,7 @@ import { CalendarFrame, RecallFrame } from './calendar-frame'
 import { useReadings, type ReadingTitle } from '@/features/book/api'
 import { finishedIn, readingSpeed, wordsIn } from '@/features/book/reading-record'
 import { dayLabel } from './day-label'
+import { busyAmount, shadeOf, shades } from './day-shade'
 import { useExamResults } from './exam-api'
 import { practiceLeft } from './kept-practice'
 import { useHistory, useLearned, useRelatedTerms, type ForgottenWord, type History, type Learned, type StudiedDay } from './api'
@@ -77,12 +78,21 @@ function ReadingTotal({ readings }: { readings: ReadingTitle[] }) {
   if (finished.length === 0) return null
   const words = wordsIn(finished)
   const speed = readingSpeed(finished)
-  const figures = [{ count: finished.length, name: '短文' }, { count: words, name: '字數' }, ...(speed ? [{ count: speed.now, name: speed.before ? `每分鐘字數，之前 ${speed.before}` : '每分鐘字數' }] : [])]
-  const spoken = `讀完 ${finished.length} 篇短文，約 ${words.toLocaleString()} 字${speed ? `，每分鐘約 ${speed.now} 字` : ''}`
+  const before = speed?.before !== undefined && speed.now >= speed.before ? speed.before : null
+  const figures = [{ count: finished.length, name: '短文' }, { count: words, name: '字數' }, ...(speed && before === null ? [{ count: speed.now, name: '每分鐘字數' }] : [])]
+  const spoken = `讀完 ${finished.length} 篇短文，約 ${words.toLocaleString()} 字${speed ? `，每分鐘約 ${speed.now} 字` : ''}${before === null ? '' : `，之前約 ${before} 字`}`
   return (
     <section className="border-b py-4">
       <h2 className="mb-3 font-bold">一共讀完</h2>
-      <StatRow spoken={spoken} figures={figures} />
+      <StatRow fillsRows spoken={spoken} figures={figures} />
+      {speed && before !== null && (
+        <div aria-hidden className="mt-4 space-y-1">
+          <BarRow name="每分鐘字數" value={speed.now} max={speed.now} figure={speed.now} />
+          <div className="text-muted-foreground">
+            <BarRow name="之前" value={before} max={speed.now} figure={before} />
+          </div>
+        </div>
+      )}
     </section>
   )
 }
@@ -101,7 +111,8 @@ function LastExam() {
           {last.correct}
           <span className="text-[0.6em] font-normal"> / {last.total}</span>
         </span>
-        <span aria-hidden className="mt-1 block leading-snug text-muted-foreground">
+        <progress aria-hidden className="book-progress my-2" max={last.total} value={last.correct} />
+        <span aria-hidden className="block leading-snug text-muted-foreground">
           小考成績，{taken}
         </span>
       </span>
@@ -218,6 +229,7 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
   const [chosen, setChosen] = useState<StudiedDay | null>(null)
   const [pointed, setPointed] = useState<StudiedDay | null>(null)
   const shown = pointed ?? chosen
+  const busy = busyAmount(days)
   const studied = new Map(days.map((day) => [day.date, day]))
   const inMonth = days.filter(({ date }) => monthOf(date) === month)
   const { blanks, dates } = daysOf(month)
@@ -261,9 +273,9 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
                   aria-pressed={chosen?.date === date}
                   aria-label={`${number} 日，${describe(day)}`}
                   className={cn(
-                    'h-11 w-full bg-field font-bold tabular-nums outline-none hover:ring-2 hover:ring-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                    'h-11 w-full font-bold tabular-nums outline-none hover:ring-2 hover:ring-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
                     date === today ? 'border-2 border-foreground' : 'max-[22rem]:border-2 max-[22rem]:border-background',
-                    chosen?.date === date && 'bg-primary text-primary-foreground',
+                    chosen?.date === date ? 'bg-primary text-primary-foreground' : shades[shadeOf(day, busy) - 1],
                   )}
                   onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setPointed(day)}
                   onPointerLeave={() => setPointed(null)}
@@ -280,11 +292,12 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
           )
         })}
       </ol>
-      <div role="status" className="mt-5 min-h-36">
-        <p aria-hidden className="font-bold">
+      <div role="status" className="mt-5 min-h-40">
+        <p aria-hidden className="flex flex-wrap justify-between gap-x-4 font-bold">
           {shown ? dayLabel(shown.date, today) : `${Number(month.slice(5))} 月`}
+          {!shown && inMonth.length > 0 && <span>來了 {inMonth.length} 天</span>}
         </p>
-        <StatRow className="mt-3" spoken={chosen ? `${dayLabel(chosen.date, today)}${describe(chosen)}。` : describeMonth(inMonth, readInMonth, monthName)} figures={shown ? figuresOf(shown) : monthFigures(inMonth, readInMonth)} />
+        <StatRow fillsRows className="mt-3" spoken={chosen ? `${dayLabel(chosen.date, today)}${describe(chosen)}。` : describeMonth(inMonth, readInMonth, monthName)} figures={shown ? figuresOf(shown) : monthFigures(inMonth, readInMonth)} />
         {inMonth.length === 0 && <p aria-hidden>沒有紀錄</p>}
       </div>
       {readThen.length > 0 && (
@@ -320,8 +333,7 @@ function totalOf(days: StudiedDay[], part: 'learned' | 'known' | 'reviewed') {
 }
 
 function monthFigures(days: StudiedDay[], read: ReadingTitle[]): Figure[] {
-  if (days.length === 0) return []
-  return [{ count: days.length, name: '學習日' }, ...figuresOf({ learned: totalOf(days, 'learned'), known: totalOf(days, 'known'), reviewed: totalOf(days, 'reviewed'), read: read.length })]
+  return figuresOf({ learned: totalOf(days, 'learned'), known: totalOf(days, 'known'), reviewed: totalOf(days, 'reviewed'), read: read.length })
 }
 
 function describe({ learned, known = 0, reviewed, practiced = 0, read = 0 }: StudiedDay) {
