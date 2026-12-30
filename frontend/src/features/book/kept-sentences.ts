@@ -73,6 +73,14 @@ export function useKeepSentence() {
   return { keep, drop }
 }
 
+export function useKeptToggle(sentence: Sentence) {
+  const { data: kept } = useKeptSentences()
+  const { keep, drop } = useKeepSentence()
+  const mine = kept?.find(({ text }) => text === sentence.text)
+  const canKeep = kept !== undefined && sentence.text.length <= longestKept && sentence.translation.length <= longestKept
+  return { isKept: mine !== undefined, toggle: canKeep ? () => (mine ? drop(mine.id) : keep(sentence)) : null }
+}
+
 export function sentencesNamed(sentences: KeptSentence[], text: string, readings: { title: string; translation: string }[] = []) {
   const typed = text.trim().toLowerCase()
   if (typed.length < 2) return []
