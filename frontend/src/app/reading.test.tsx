@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
+import { expect, onTestFinished, test, vi } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
 import { rememberStarted } from '@/features/book/reading-place'
 import { answer, keepPractice, readingPath, startPractice } from '@/features/learned/kept-practice'
@@ -1083,40 +1083,80 @@ async function tapWhenShown(name: string) {
   await userEvent.click(screen.getByRole('button', { name }))
 }
 
-test('an article is deleted with one tap, and nothing reaches the server while it can be brought back', async () => {
-  offerOwnArticle()
+async function deleteAndCheckBook() {
   open('/readings/3')
   await tapWhenShown('刪除這篇')
-  expect(screen.queryByRole('link', { name: '修改這篇' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: '復原' })).toHaveFocus()
+  await pastDoubleTap()
+  await userEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name: '全書' }))
+}
+
+function laterDay() {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 2 * 86_400_000 })
+  onTestFinished(() => void vi.useRealTimers())
+}
+
+const deletionsSent = () => changesSent().filter((key) => key === 'DELETE /api/readings/3')
+
+test('a deleted article, even the only one, can be brought back from the list, also after a reload', async () => {
+  offerOwnArticle()
+  await deleteAndCheckBook()
+  await screen.findByRole('button', { name: /^我的文章\s*已刪除 1 篇/ })
+  cleanup()
+  open('/book')
+  await userEvent.click(await screen.findByRole('button', { name: /^我的文章/ }))
+  expect(screen.queryByRole('link', { name: /My Umbrella/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /喜歡的短文/ })).not.toBeInTheDocument()
+  await tapWhenShown('復原')
+  expect(await screen.findByRole('link', { name: /My Umbrella/ })).toHaveAttribute('href', '/readings/3')
+  expect(changesSent()).toEqual([])
+})
+
+test('a deleted article opened again shows how to bring it back', async () => {
+  offerOwnArticle()
+  await deleteAndCheckBook()
   cleanup()
   open('/readings/3')
   await tapWhenShown('復原')
   expect(screen.getByRole('button', { name: '刪除這篇' })).toBeInTheDocument()
+  laterDay()
   await pastDoubleTap()
   await userEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name: '全書' }))
   await screen.findByRole('searchbox')
   expect(changesSent()).toEqual([])
 })
 
-test('leaving the page of a deleted article deletes it, also when the connection returns later', async () => {
+test('a deleted article reaches the server on a later day, once there is a connection', async () => {
   offerOwnArticle()
-  replies['DELETE /api/readings/3'] = [{ status: 503, body: { detail: '暫時沒有回應。' } }]
-  open('/readings/3')
-  await tapWhenShown('刪除這篇')
-  expect(changesSent()).toEqual([])
-  await pastDoubleTap()
-  await userEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name: '全書' }))
-  fireEvent(window, new Event('online'))
-  await waitFor(() => expect(changesSent()).toContain('DELETE /api/readings/3'))
-  expect(screen.queryByText('我的文章')).not.toBeInTheDocument()
+  await deleteAndCheckBook()
+  await screen.findByRole('button', { name: /^我的文章/ })
   cleanup()
-  open('/readings/3')
-  expect(await screen.findByText('這篇文章已經刪除')).toBeInTheDocument()
-  expect(waitingCount()).toBe(1)
-  replies['DELETE /api/readings/3'] = [{ status: 204 }]
+  laterDay()
+  const article = replies['GET /api/readings/3']
+  replies['GET /api/readings/3'] = [{ status: 503, body: { detail: '暫時沒有回應。' } }]
+  open('/book')
+  expect(await screen.findByRole('button', { name: /^我的文章\s*已刪除 1 篇/ })).toBeInTheDocument()
+  expect(deletionsSent()).toEqual([])
+  replies['GET /api/readings/3'] = article
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [] } }]
+  fireEvent(window, new Event('online'))
+  await waitFor(() => expect(deletionsSent()).toHaveLength(1))
+  await waitFor(() => expect(screen.queryByRole('button', { name: /^我的文章/ })).not.toBeInTheDocument())
   fireEvent(window, new Event('online'))
   await waitFor(() => expect(waitingCount()).toBe(0))
+  expect(deletionsSent()).toHaveLength(1)
+})
+
+test('an article changed on another device after it was deleted here is kept', async () => {
+  offerOwnArticle()
+  await deleteAndCheckBook()
+  cleanup()
+  laterDay()
+  replies['GET /api/readings/3'] = [{ status: 200, body: { ...ownArticle, paragraphs: [{ text: 'My umbrella is green and new.', translation: '', focus: [] }] } }]
+  open('/book?list=我的文章')
+  expect(await screen.findByRole('link', { name: /My Umbrella/ })).toBeInTheDocument()
+  expect(screen.queryByText(/已刪除/)).not.toBeInTheDocument()
+  expect(deletionsSent()).toEqual([])
 })
 
 test('an empty page of kept sentences leads to the story to read next', async () => {

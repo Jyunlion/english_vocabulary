@@ -10,7 +10,7 @@ import { BookPage } from '@/features/book/book-page'
 import { GuidePage } from '@/features/book/guide-page'
 import { KnownWordsPage } from '@/features/book/known-words-page'
 import { PostponedWordsPage } from '@/features/book/postponed-words-page'
-import { useDeletionOnLeaving } from '@/features/book/article-deletion'
+import { useDeletionOnLaterDay } from '@/features/book/article-deletion'
 import { EditArticlePage } from '@/features/book/edit-article-page'
 import { KeptSentencesPage } from '@/features/book/kept-sentences-page'
 import { NewArticlePage } from '@/features/book/new-article-page'
@@ -65,9 +65,9 @@ export function App() {
 
 function Gate() {
   useVisitedPages()
-  useDeletionOnLeaving()
   const queryClient = useQueryClient()
   const session = useQuery({ queryKey: ['session'], queryFn: isSignedIn, initialData: lastKnownSession, staleTime: Infinity, networkMode: 'always' })
+  useDeletionOnLaterDay(session.data === true)
 
   useEffect(() => {
     function signedOut() {

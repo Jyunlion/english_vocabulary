@@ -254,7 +254,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
             setPlain(null)
           }}
         />
-        {own && <OwnArticleTools id={id} title={title} />}
+        {own && <OwnArticleTools article={reading} />}
         {!lookup && !plain && <WayBack isPartWay={focusedParagraph > 0} />}
         {lookup && <WordLookup key={lookup.text} text={lookup.text} tapped={lookup.tapped} onClose={() => setLookup(null)} />}
         {plain && <WordGloss word={plain.word} meaning={meaningOf(glosses, plain.word)} passage={plain.passage} onBookWord={(headword) => lookUp(headword.toLowerCase(), { spelled: plain.word, passage: plain.passage })} onClose={() => setPlain(null)} />}

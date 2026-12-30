@@ -1,9 +1,10 @@
+import { useCallback } from 'react'
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '@/lib/api'
 import { withCopy, withFallback } from '@/lib/copies'
 import { copyFirst } from '@/lib/copy-first'
 import { isWaiting, savedFirst, saveLater, waitingBody, waitingMethod } from '@/lib/outbox'
-import { isDeletionWaiting } from './article-deletion'
+import { isDeletionWaiting, useDeletedArticles } from './article-deletion'
 import { offlineReading, offlineReadingWords, offlineSearch, offlineSection } from './offline-copy'
 import type { AffixDetail, Related, Section, Word } from '@/lib/book'
 
@@ -109,13 +110,25 @@ const readingsIn = ({ readings }: { readings: ReadingTitle[] }) => readings.filt
 
 export const readingsFirst = copyFirst(['readings'], '/readings', readingsIn)
 
-export function useReadings(isWanted = true) {
+function useListedReadings(isWanted: boolean, isListed: (reading: ReadingTitle) => boolean) {
   return useQuery({
     enabled: isWanted,
     queryKey: ['readings'],
     queryFn: async () => readingsIn(await withCopy<{ readings: ReadingTitle[] }>('/readings')),
+    select: useCallback((readings: ReadingTitle[]) => readings.filter(isListed), [isListed]),
     networkMode: 'always',
   })
+}
+
+export function useReadings(isWanted = true) {
+  const deleted = useDeletedArticles()
+  return useListedReadings(isWanted, useCallback(({ id }) => !deleted.has(id), [deleted]))
+}
+
+export function useDeletedReadings() {
+  const deleted = useDeletedArticles()
+  const { data = [] } = useListedReadings(true, useCallback(({ id }) => deleted.has(id), [deleted]))
+  return data
 }
 
 export function useReading(id: string) {

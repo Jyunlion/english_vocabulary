@@ -347,7 +347,9 @@ test('an own article marks words from the book and can be deleted', async ({ pag
   await expect(page.getByRole('button', { name: '復原' })).toBeInViewport({ ratio: 1 })
   await openPlace(page, '全書')
   await expect(page.getByRole('heading', { name: '全書' })).toBeVisible()
-  await expect(page.getByText('我的文章')).toBeHidden()
+  await page.getByRole('button', { name: /^我的文章/ }).click()
+  await press(page, '復原')
+  await expect(page.getByRole('link', { name: /^My Notes/ })).toBeVisible()
 })
 
 test.describe('without a service worker', () => {

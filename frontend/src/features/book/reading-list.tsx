@@ -1,5 +1,5 @@
 import { useId, useRef, type ReactNode } from 'react'
-import { ChevronDown, ChevronRight, Lock, Plus } from 'lucide-react'
+import { ChevronDown, ChevronRight, Lock, Plus, Trash2 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { DoneMark } from '@/components/done-mark'
 import { IconLine } from '@/components/icon-line'
@@ -13,7 +13,8 @@ import { savedPlace } from './reading-place'
 import { finishedDay, latestFirst, roundedWords } from './reading-record'
 import { isEpisode, serialTitle, shownEpisodes, splitByKind } from './stories'
 import { StoryToRead } from './story-to-read'
-import { useReadings, type ReadingTitle } from './api'
+import { useDeletedReadings, useReadings, type ReadingTitle } from './api'
+import { DeletedArticle } from './delete-article'
 import { openTile, tileCell, tilePanel } from './tiles'
 import { useHeldPlace } from './use-held-place'
 import { useHasStories } from './use-has-stories'
@@ -25,6 +26,7 @@ export function ReadingLists() {
   const holdPlace = useHeldPlace(tiles, open, shownOfList)
   const hasStories = useHasStories()
   const { data: readings = [] } = useReadings()
+  const deleted = useDeletedReadings()
   const { data: summary = keptSummary() } = useSummary()
   const extra = readings.filter((reading) => reading.extra)
   const own = readings.filter((reading) => reading.own)
@@ -64,7 +66,7 @@ export function ReadingLists() {
             learnedThroughPage={summary?.learnedThroughPage ?? (title === serialTitle ? 0 : undefined)}
           />
         ))}
-        <ReadingList {...shelf('我的文章')} readings={own} />
+        <ReadingList {...shelf('我的文章')} readings={own} deleted={deleted} />
       </ul>
       <Link
         to="/articles/new"
@@ -81,11 +83,11 @@ export function ReadingLists() {
 const longListSize = 10
 const shownOfList = 260
 
-type ReadingListProps = { title: string; isOpen: boolean; onToggle: (tile: HTMLElement) => void; note?: string; readings: ReadingTitle[]; total?: number; learnedThroughPage?: number; isChosen?: boolean; isModel?: boolean }
+type ReadingListProps = { title: string; isOpen: boolean; onToggle: (tile: HTMLElement) => void; note?: string; readings: ReadingTitle[]; total?: number; learnedThroughPage?: number; isChosen?: boolean; isModel?: boolean; deleted?: ReadingTitle[] }
 
-function ReadingList({ title, isOpen, onToggle, note, readings, total = readings.length, isChosen = false, isModel = false, learnedThroughPage = Infinity }: ReadingListProps) {
+function ReadingList({ title, isOpen, onToggle, note, readings, total = readings.length, isChosen = false, isModel = false, learnedThroughPage = Infinity, deleted = [] }: ReadingListProps) {
   const panelId = useId()
-  if (readings.length === 0) return null
+  if (readings.length + deleted.length === 0) return null
   const done = readings.filter((reading) => reading.finished)
   const finished = title === serialTitle ? done : latestFirst(done)
   const isLong = readings.length > longListSize
@@ -94,7 +96,7 @@ function ReadingList({ title, isOpen, onToggle, note, readings, total = readings
   const later = isLong ? unfolded.filter((reading) => !reading.finished && !isEpisode(reading) && reading.page > learnedThroughPage) : []
   const foldsLater = later.length > 0 && later.length < unfolded.length
   const listed = foldsLater ? unfolded.filter((reading) => !later.includes(reading)) : unfolded
-  const share = isChosen ? 0 : finished.length / total
+  const share = isChosen || total === 0 ? 0 : finished.length / total
   return (
     <li className="contents">
       <h3 className="contents">
@@ -110,17 +112,26 @@ function ReadingList({ title, isOpen, onToggle, note, readings, total = readings
           <span>
             <span className="block font-bold">{title}</span>
             {note && <span className="block text-sm text-muted-foreground">{note}</span>}
+            {deleted.length > 0 && (
+              <span className="flex items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
+                <Trash2 aria-hidden className="size-4 shrink-0" />
+                已刪除 {deleted.length} 篇
+              </span>
+            )}
           </span>
           <span className="mt-1 flex w-full items-center gap-2 text-sm text-muted-foreground tabular-nums">
-            {!isChosen && <span className="sr-only">讀過 {finished.length} / {total} 篇</span>}
-            <span aria-hidden={!isChosen} className="flex-1">{isChosen ? `${total} 篇` : finished.length < total ? `${finished.length} / ${total}` : total}</span>
-            {!isChosen && finished.length >= total && <DoneMark />}
+            {!isChosen && total > 0 && <span className="sr-only">讀過 {finished.length} / {total} 篇</span>}
+            <span aria-hidden={!isChosen} className="flex-1">{isChosen ? `${total} 篇` : finished.length < total ? `${finished.length} / ${total}` : total > 0 && total}</span>
+            {!isChosen && total > 0 && finished.length >= total && <DoneMark />}
             <ChevronDown aria-hidden className={cn('size-4 shrink-0', isOpen && 'rotate-180')} />
           </span>
         </button>
       </h3>
       {isOpen && (
         <div id={panelId} className={cn(tilePanel, 'border-b-0 pt-1 pl-2')}>
+          {deleted.map((article) => (
+            <DeletedArticle key={article.id} article={article} className="border-b py-1.5" />
+          ))}
           {foldsFinished && (
             <FoldedStories name={`${title} finished`} mark={<DoneMark />} label={`讀過的 ${finished.length} 篇`} readings={finished} />
           )}
