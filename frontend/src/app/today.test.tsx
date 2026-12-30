@@ -31,7 +31,7 @@ test('today shows what was gained in the last week', async () => {
 test('a growing backlog explains why there are fewer new words', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, newPerDay: 10, reviewsDue: 90, reviewsInRound: 30, newInRound: 5, newGoal: 5 } }]
   open('/')
-  expect(await screen.findByText('複習比較多，新單字從 10 個減為 5 個。')).toBeInTheDocument()
+  expect(await screen.findByText('複習比較多，今天的新單字少一點。')).toBeInTheDocument()
 })
 
 test('reviews beyond the finished round wait until the new words are done', async () => {
@@ -434,7 +434,7 @@ test('someone who mostly does part of a round is offered a smaller one', async (
 test('fewer new words than chosen are explained after some were learned', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, toRecall: 0, newInRound: 4, newGoal: 14, newPerDay: 15, introducedToday: 10, knownToday: 0, reviewedToday: 50, extraRound: false, roundFinished: false } }]
   open('/')
-  expect(await screen.findByText('複習比較多，新單字從 15 個減為 14 個。')).toBeInTheDocument()
+  expect(await screen.findByText('複習比較多，今天的新單字少一點。')).toBeInTheDocument()
 })
 
 test('every kind of work for the day gets its own column', async () => {
