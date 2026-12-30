@@ -86,7 +86,7 @@ test('a story can be heard without seeing it, slower, and with the screen kept o
 })
 
 test('hearing the story comes first, then the questions do', async () => {
-  const [hear, answer] = [() => screen.getByRole('button', { name: '從頭聽' }), () => screen.getByRole('link', { name: '聽完了，做 1 題' })]
+  const [hear, answer] = [() => screen.getByRole('button', { name: '從頭聽' }), () => screen.getByRole('link', { name: '做 1 題' })]
   expect(hear()).toHaveAttribute('data-variant', 'default')
   expect(answer()).toHaveAttribute('data-variant', 'outline')
   await userEvent.click(hear())
@@ -99,7 +99,7 @@ test('hearing the story comes first, then the questions do', async () => {
 
 test('the questions after listening lead back to listening, not to the text', async () => {
   await userEvent.click(screen.getByRole('button', { name: '從頭聽' }))
-  await userEvent.click(screen.getByRole('link', { name: '聽完了，做 1 題' }))
+  await userEvent.click(screen.getByRole('link', { name: '做 1 題' }))
   expect(cancel).toHaveBeenCalled()
   expect(screen.getByRole('heading', { name: 'What color is the pen?' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('link', { name: '再聽一次' }))
@@ -122,7 +122,7 @@ test('listening goes on from the paragraph where it stopped, even after leaving,
 })
 
 test('questions begun by ear stay by ear from today, and what was missed can be heard again', async () => {
-  await userEvent.click(screen.getByRole('link', { name: '聽完了，做 1 題' }))
+  await userEvent.click(screen.getByRole('link', { name: '做 1 題' }))
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: /Red/ }))
   await userEvent.click(screen.getByRole('button', { name: '再聽這一段' }))

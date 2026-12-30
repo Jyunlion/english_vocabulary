@@ -3,10 +3,11 @@ import { Play, Square, Volume2 } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { ChoiceCells, type Choice } from '@/components/choice-cells'
 import { RevealButton } from '@/components/reveal-button'
-import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { readingPath } from '@/features/learned/kept-practice'
-import { LeaveLink } from '@/features/study/leave-link'
+import { footerButton, roundFooter } from '@/features/learned/question-stage'
+import { RoundFrame } from '@/features/study/round-frame'
+import { RoundHeader } from '@/features/study/round-header'
 import { keep, kept } from '@/lib/kept-today'
 import { canReadAloud, readingRate, readsSlowly, setReadsSlowly, slowRate, useReadAloud } from '@/lib/use-read-aloud'
 import { cn } from '@/lib/utils'
@@ -31,12 +32,17 @@ function keptParagraph(readingId: number) {
 export function ListeningPage() {
   const { readingId = '' } = useParams()
   const reading = useReading(readingId)
+  const leaveTo = readingPath(readingId)
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      <div className="px-3 pt-3">
-        <LeaveLink to={readingPath(readingId)} />
-      </div>
-      <QueryState query={reading}>{(data) => <Listening key={data.id} reading={data} />}</QueryState>
+      {reading.data ? (
+        <>
+          <RoundHeader leaveTo={leaveTo} label="聽到哪裡" done={0} total={0} remaining={null} onUndo={null} />
+          <Listening key={reading.data.id} reading={reading.data} />
+        </>
+      ) : (
+        <RoundFrame query={reading} leaveTo={leaveTo} />
+      )}
     </main>
   )
 }
@@ -86,8 +92,8 @@ function Listening({ reading }: { reading: Reading }) {
 
   return (
     <>
-      <div className="flex flex-1 flex-col bg-field px-5 pt-6 sm:px-8">
-        <h1 lang="en" className="text-[clamp(2rem,10vw,3rem)] leading-[1.1] font-bold text-balance wrap-anywhere">
+      <div className="above-footer @container/listening flex flex-1 flex-col bg-field px-5 pt-[clamp(0.25rem,2.8dvh,1.5rem)] sm:px-8">
+        <h1 lang="en" className="text-[clamp(2rem,10vw,3rem)] leading-[1.1] font-bold text-balance wrap-anywhere @max-[16rem]/listening:text-2xl">
           {title}
         </h1>
         {(failed || !canReadAloud) && (
@@ -95,7 +101,7 @@ function Listening({ reading }: { reading: Reading }) {
             這台裝置現在念不出英文。可以到系統設定確認有沒有英文語音。
           </p>
         )}
-        <div className="mt-auto flex flex-wrap items-stretch gap-3 pt-6 pb-3">
+        <div className="mt-auto flex flex-wrap items-stretch gap-3 pt-6 pb-3 @max-[16rem]/listening:pt-3">
           <ChoiceCells label="速度" className="grid grid-cols-2 *:min-w-14" choices={speeds} chosen={isSlow ? 'slow' : 'usual'} onChoose={(speed) => changeSpeed(speed === 'slow')} />
           {canResume && (
             <Button variant="outline" className="h-auto min-h-11.5 px-4 text-base" disabled={!canReadAloud} onClick={() => play(0)}>
@@ -113,11 +119,11 @@ function Listening({ reading }: { reading: Reading }) {
                       {lines[index].speaker.name}
                     </span>
                   )}
-                  <span className={cn(lines[index].speaker ? 'text-sm' : 'text-lg', lines[index].speaker && playing !== index && 'text-muted-foreground', playing === index && 'font-bold')}>{nameOf(index)}</span>
+                  <span className={cn('whitespace-nowrap', lines[index].speaker ? 'text-sm' : 'text-lg @max-[16rem]/listening:text-base', lines[index].speaker && playing !== index && 'text-muted-foreground', playing === index && 'font-bold')}>{nameOf(index)}</span>
                   {playing === index && <strong className="font-normal">正在念</strong>}
                 </p>
                 <LengthWave length={lengths[index]} longest={longest} className={cn('row-start-2 mb-1 self-start @max-[19rem]:col-span-full', playing !== index && 'text-muted-foreground')} />
-                <RevealButton isOpen={shown.includes(index)} className={cn('row-span-2 ml-0 h-12 @max-[19rem]:row-span-1', playing === index && 'text-primary-foreground hover:bg-background/15 hover:text-primary-foreground')} onClick={() => toggleShown(index)}>
+                <RevealButton isOpen={shown.includes(index)} className={cn('row-span-2 ml-0 h-12 @max-[19rem]:row-span-1 @max-[16rem]/listening:px-1 @max-[16rem]/listening:has-[>svg]:px-1', playing === index && 'text-primary-foreground hover:bg-background/15 hover:text-primary-foreground')} onClick={() => toggleShown(index)}>
                   {shown.includes(index) ? '收起' : '看文字'}
                   <span className="sr-only">，{nameOf(index)}</span>
                 </RevealButton>
@@ -142,19 +148,28 @@ function Listening({ reading }: { reading: Reading }) {
           ))}
         </ol>
       </div>
-      <footer className="sticky bottom-0 bg-field px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 sideways:flex sideways:gap-3">
-        <Button variant={hasHeard && questions.length > 0 ? 'outline' : 'default'} className="h-16 w-full px-4 text-lg sideways:h-14 sideways:flex-1" disabled={!canReadAloud} onClick={() => (isPlaying ? pause() : play(canResume ? resumeAt : 0))}>
-          {isPlaying ? <Square className="size-6" fill="currentColor" /> : <Play className="size-6" fill="currentColor" />}
-          {isPlaying ? '停止' : canResume ? `從${nameOf(resumeAt)}接著聽` : '從頭聽'}
+      <footer className={cn(roundFooter, 'flex flex-wrap gap-3 bg-field')}>
+        <Button variant={hasHeard && questions.length > 0 ? 'outline' : 'default'} className={cn(footerButton, 'flex-[5_1_6rem] gap-1.5 leading-snug has-[>svg]:px-2')} disabled={!canReadAloud} onClick={() => (isPlaying ? pause() : play(canResume ? resumeAt : 0))}>
+          {isPlaying ? <Square className="size-5" fill="currentColor" /> : <Play className="size-5" fill="currentColor" />}
+          {isPlaying ? '停止' : canResume ? <ResumeFrom name={nameOf(resumeAt)} /> : '從頭聽'}
         </Button>
         {questions.length > 0 && (
-          <Button asChild variant={hasHeard ? 'default' : 'outline'} className="mt-3 h-14 w-full text-lg sideways:mt-0 sideways:flex-1">
+          <Button asChild variant={hasHeard ? 'default' : 'outline'} className={footerButton}>
             <Link to={`${readingPath(id)}/questions`} state={fromListening}>
-              聽完了，做 {questions.length} 題
+              做 {questions.length} 題
             </Link>
           </Button>
         )}
       </footer>
     </>
+  )
+}
+
+function ResumeFrom({ name }: { name: string }) {
+  return (
+    <span>
+      <span className="inline-block">從{name}</span>
+      <span className="inline-block">接著聽</span>
+    </span>
   )
 }
