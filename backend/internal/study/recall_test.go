@@ -142,6 +142,41 @@ func TestTodaysChangesMatchTheFiguresOfTheBook(t *testing.T) {
 	}
 }
 
+func TestWordsSetAsideForTomorrowCountInTodaysChange(t *testing.T) {
+	ctx := context.Background()
+	f, first, second := newRepeatFixture(t)
+	f.review(second.Word.ID, study.Recalled)
+	for f.summary().FirmCount < 2 {
+		f.now = f.now.AddDate(0, 0, 14)
+		f.review(first.Word.ID, study.Recalled)
+	}
+	expectChange := func(when string, firmInTheMorning, want int) {
+		t.Helper()
+		got := f.summary()
+		if got.FirmChange != want || got.FirmCount-firmInTheMorning != want || got.TaughtToday != 0 {
+			t.Fatalf("%s: firm words went from %d to %d, reported as %d", when, firmInTheMorning, got.FirmCount, got.FirmChange)
+		}
+	}
+	setAside := func() {
+		t.Helper()
+		if err := f.service.ReviewByTomorrow(ctx, []int64{first.Word.ID}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	setAside()
+	expectChange("without a review that day", 2, -2)
+	if err := f.service.Restore(ctx, f.backup()); err != nil {
+		t.Fatal(err)
+	}
+	expectChange("after a restore", 2, -2)
+	f.now = f.now.AddDate(0, 0, 1)
+	expectChange("the next morning", 0, 0)
+	f.review(first.Word.ID, study.Recalled)
+	setAside()
+	expectChange("when it was weak already", 0, 0)
+}
+
 func TestWhatTodayAddedMatchesTheBookWhenAWordIsRepeatedOnAnotherPage(t *testing.T) {
 	f, first, second := newRepeatFixture(t)
 	ids := []int64{second.Word.ID, first.Word.ID, first.Word.ID, first.Word.ID, first.Word.ID}

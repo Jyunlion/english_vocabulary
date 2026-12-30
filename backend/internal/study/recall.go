@@ -121,7 +121,37 @@ func (s *Store) growthOn(ctx context.Context, day time.Time) (growth, error) {
 	if err != nil {
 		return growth{}, fmt.Errorf("count what a day added to the book: %w", err)
 	}
-	return grown, nil
+	setAside, err := s.slippedWithoutReviewOn(ctx, day)
+	grown.slipped += setAside
+	return grown, err
+}
+
+func (s *Store) slippedWithoutReviewOn(ctx context.Context, day time.Time) (int, error) {
+	rows, err := s.pool.Query(ctx, `
+		WITH weakened AS (
+			SELECT word_id, lower(headword) AS spelling FROM cards JOIN words ON words.id = word_id
+			WHERE last_reviewed_on = $1 AND stability < $2
+		)
+		SELECT DISTINCT ON (weakened.word_id) coalesce(prior_stability, 0), coalesce(prior_difficulty, 0), prior_last_reviewed_on, rating, reviewed_on
+		FROM weakened JOIN words ON lower(headword) = spelling JOIN reviews ON reviews.word_id = words.id
+		ORDER BY weakened.word_id, reviewed_at DESC`, day, firmStability)
+	if err != nil {
+		return 0, fmt.Errorf("list words set aside for the next day: %w", err)
+	}
+	slipped := 0
+	var before card
+	var rating Rating
+	var reviewedOn time.Time
+	_, err = pgx.ForEachRow(rows, []any{&before.Stability, &before.Difficulty, &before.LastReviewedOn, &rating, &reviewedOn}, func() error {
+		if reviewedOn.Before(day) && before.after(rating, reviewedOn).Stability >= firmStability {
+			slipped++
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, fmt.Errorf("read words set aside for the next day: %w", err)
+	}
+	return slipped, nil
 }
 
 func (s *Store) lastFirstRecall(ctx context.Context) (time.Time, error) {
