@@ -137,8 +137,8 @@ function AllKinds({ isLoaded, again, others, learnedCount, recentCount, recommen
   return (
     <div ref={place} className="lg:contents *:first:scroll-mt-4">
       <TileGroup title="再練一次" tiles={again} recommended={recommended} Tiles={RepairTiles} widths={[3, 2]} className="lg:col-span-3" />
-      <TileGroup title="換個考法" tiles={others} recommended={recommended} Tiles={ChangeTiles} wideWidths={[5, 4, 3]} className="lg:col-span-full" />
       <Challenges learnedCount={recommended === 'exam' ? undefined : learnedCount} recentCount={recommended === recentPath ? 0 : recentCount} />
+      <TileGroup title="換個考法" tiles={others} recommended={recommended} Tiles={ChangeTiles} wideWidths={[5, 4, 3]} className="lg:col-span-full" />
     </div>
   )
 }

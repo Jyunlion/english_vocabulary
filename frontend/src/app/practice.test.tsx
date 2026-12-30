@@ -1288,6 +1288,7 @@ test('the practice page starts with what is recommended and goes on with a start
   expect(screen.getByRole('link', { name: '30 天記得 84%' })).toHaveAttribute('href', '/calendar')
   const exam = screen.getByRole('link', { name: '小考，20 題' })
   expect(exam).toHaveAttribute('href', '/exam')
+  expect(exam.compareDocumentPosition(screen.getByRole('heading', { name: '換個考法' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   await userEvent.click(screen.getByRole('link', { name: '7 天內忘過的，練習這 2 個' }))
   await userEvent.click(await screen.findByRole('button', { name: /^看英文，想意思/ }))
   await userEvent.keyboard(' ')
