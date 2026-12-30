@@ -13,7 +13,7 @@ import { canReadAloud, readingRate, readsSlowly, setReadsSlowly, slowRate, useRe
 import { cn } from '@/lib/utils'
 import { sheetsOf } from './genre'
 import { LengthWave } from './length-wave'
-import { hasRecap } from './stories'
+import { paragraphNames } from './shown-paragraphs'
 import { fromListening, useReading, type Reading } from './api'
 
 const storageKey = 'heard-reading'
@@ -55,8 +55,7 @@ function Listening({ reading }: { reading: Reading }) {
   const lastToRead = useRef(0)
   const [shown, setShown] = useState<number[]>([])
   const texts = paragraphs.map(({ text }) => text)
-  const startsWithRecap = paragraphs.length > 1 && hasRecap(paragraphs[0])
-  const nameOf = (index: number) => (startsWithRecap && index === 0 ? '前情提要' : `第 ${index + (startsWithRecap ? 0 : 1)} 段`)
+  const names = paragraphNames(reading)
   const lines = sheetsOf(reading).flatMap(({ shapes }) => shapes)
   const lengths = lines.map(({ speaker, body }, index) => (speaker ? body : texts[index]).length)
   const longest = Math.max(...lengths)
@@ -119,20 +118,20 @@ function Listening({ reading }: { reading: Reading }) {
                       {lines[index].speaker.name}
                     </span>
                   )}
-                  <span className={cn('whitespace-nowrap', lines[index].speaker ? 'text-sm' : 'text-lg @max-[16rem]/listening:text-base', lines[index].speaker && playing !== index && 'text-muted-foreground', playing === index && 'font-bold')}>{nameOf(index)}</span>
+                  <span className={cn('whitespace-nowrap', lines[index].speaker ? 'text-sm' : 'text-lg @max-[16rem]/listening:text-base', lines[index].speaker && playing !== index && 'text-muted-foreground', playing === index && 'font-bold')}>{names[index]}</span>
                   {playing === index && <strong className="font-normal">正在念</strong>}
                 </p>
                 <LengthWave length={lengths[index]} longest={longest} className={cn('row-start-2 mb-1 self-start @max-[19rem]:col-span-full', playing !== index && 'text-muted-foreground')} />
                 <RevealButton isOpen={shown.includes(index)} className={cn('row-span-2 ml-0 h-12 @max-[19rem]:row-span-1 @max-[16rem]/listening:px-1 @max-[16rem]/listening:has-[>svg]:px-1', playing === index && 'text-primary-foreground hover:bg-background/15 hover:text-primary-foreground')} onClick={() => toggleShown(index)}>
                   {shown.includes(index) ? '收起' : '看文字'}
-                  <span className="sr-only">，{nameOf(index)}</span>
+                  <span className="sr-only">，{names[index]}</span>
                 </RevealButton>
                 <Button
                   variant="ghost"
                   size="icon"
                   className={cn('row-span-2 size-12 rounded-full hover:bg-foreground/5 @max-[19rem]:row-span-1', playing === index && 'hover:bg-background/15 hover:text-primary-foreground')}
                   disabled={!canReadAloud}
-                  aria-label={`${playing === index ? '停止' : '聽這段'}，${nameOf(index)}`}
+                  aria-label={`${playing === index ? '停止' : '聽這段'}，${names[index]}`}
                   title={playing === index ? '停止' : '聽這段'}
                   onClick={() => (playing === index ? pause() : play(index, index))}
                 >
@@ -151,7 +150,7 @@ function Listening({ reading }: { reading: Reading }) {
       <footer className={cn(roundFooter, 'flex flex-wrap gap-3 bg-field')}>
         <Button variant={hasHeard && questions.length > 0 ? 'outline' : 'default'} className={cn(footerButton, 'flex-[5_1_6rem] gap-1.5 leading-snug has-[>svg]:px-2')} disabled={!canReadAloud} onClick={() => (isPlaying ? pause() : play(canResume ? resumeAt : 0))}>
           {isPlaying ? <Square className="size-5" fill="currentColor" /> : <Play className="size-5" fill="currentColor" />}
-          {isPlaying ? '停止' : canResume ? <ResumeFrom name={nameOf(resumeAt)} /> : '從頭聽'}
+          {isPlaying ? '停止' : canResume ? <ResumeFrom name={names[resumeAt]} /> : '從頭聽'}
         </Button>
         {questions.length > 0 && (
           <Button asChild variant={hasHeard ? 'default' : 'outline'} className={footerButton}>

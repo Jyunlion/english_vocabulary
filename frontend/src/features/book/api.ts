@@ -6,6 +6,7 @@ import { copyFirst } from '@/lib/copy-first'
 import { isWaiting, savedFirst, saveLater, waitingBody, waitingMethod } from '@/lib/outbox'
 import { isDeletionWaiting, useDeletedArticles } from './article-deletion'
 import { offlineReading, offlineReadingWords, offlineSearch, offlineSection } from './offline-copy'
+import { withShownParagraphs } from './shown-paragraphs'
 import type { AffixDetail, Related, Section, Word } from '@/lib/book'
 
 export type SectionProgress = Section & { wordCount: number; learnedCount: number; firmCount: number; laterCount?: number }
@@ -138,6 +139,7 @@ export function useReading(id: string) {
       if (isDeletionWaiting(Number(id))) throw new ApiError(404, '這篇文章已經刪除')
       return withWaitingChanges(await withCopy<Reading>(`/readings/${id}`, { otherwise: () => offlineReading(id) }))
     },
+    select: withShownParagraphs,
     networkMode: 'always',
   })
 }
