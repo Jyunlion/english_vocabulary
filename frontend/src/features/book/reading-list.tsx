@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, Lock, Plus } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { DoneMark } from '@/components/done-mark'
 import { IconLine } from '@/components/icon-line'
+import { PartlyMark } from '@/components/partly-mark'
 import { KeptDetails } from '@/components/kept-details'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
@@ -170,6 +171,7 @@ type StoryStatus = 'finished' | 'started' | 'ready' | 'later' | 'closed'
 
 function StoryMark({ status }: { status: StoryStatus }) {
   if (status === 'finished') return <DoneMark />
+  if (status === 'started') return <PartlyMark />
   if (status === 'closed') return <Lock aria-hidden className="size-5 shrink-0 p-0.5" />
   return (
     <span
@@ -177,7 +179,6 @@ function StoryMark({ status }: { status: StoryStatus }) {
       className={cn(
         'block size-5 shrink-0 rounded-full border-2',
         status === 'later' ? 'border-dashed border-muted-foreground' : 'border-foreground',
-        status === 'started' && 'bg-[linear-gradient(to_right,var(--foreground)_50%,transparent_50%)]',
       )}
     />
   )

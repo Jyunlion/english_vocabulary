@@ -57,7 +57,7 @@ export function WordGlance({ word, here, player }: { word: SearchResult; here?: 
           <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset" onClick={({ currentTarget }) => window.setTimeout(() => showOpened(currentTarget), openedAfterMs)}>
             <span className="flex-1 font-bold">例句和用法</span>
             <span className="flex shrink-0 items-center gap-2">
-              <StandingMark word={word} />
+              <StandingMark word={word} isNamed />
             </span>
             <ChevronDown aria-hidden className="size-5 shrink-0 group-open:rotate-180" />
           </summary>
