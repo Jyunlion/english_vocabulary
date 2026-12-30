@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { AnswerSpot } from '@/components/word/answer-spot'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordParts } from '@/components/word/word-parts'
 import { LetterSlots } from '@/components/word/letter-slots'
@@ -30,7 +31,9 @@ export function RelatedDetail({ term, origin, senses }: Props) {
   return (
     <div className="space-y-7">
       <div>
-        <Senses senses={senses} className="text-xl font-bold" />
+        <AnswerSpot>
+          <Senses senses={senses} className="text-xl font-bold" />
+        </AnswerSpot>
         <ReadAloudButton text={term} label="聽發音" />
       </div>
       <div>

@@ -136,6 +136,19 @@ test('the answer stays hidden until asked for', async () => {
   expect(screen.getByRole('list', { name: '構詞' })).toHaveTextContent('reagainfillable')
 })
 
+test('the answer takes the focus once it is shown, and the keys still rate it', async () => {
+  replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 } }]
+  replies['PUT /api/words/7/reviews'] = [reviewed]
+  open('/study')
+  expect(await screen.findByRole('heading', { name: 'refillable' })).toHaveFocus()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '看答案' }))
+  expect(screen.getByRole('group', { name: new RegExp(word.senses[0].meaning) })).toHaveFocus()
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  await userEvent.keyboard('2')
+  expect(await screen.findByRole('heading', { name: /做完了/ })).toHaveFocus()
+})
+
 test('the word travels to its answer in one short motion, seen from the top', async () => {
   const animate = followAnimations(false)
   open('/study')

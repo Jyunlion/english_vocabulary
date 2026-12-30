@@ -211,15 +211,10 @@ function QuestionCard({ question, order, evidence, heard, isPassageBeside, isPas
   const terms = options.map(({ text }) => text)
   const picked = options.find(({ option }) => option === chosen)
   const isAnswered = picked !== undefined
-  const status = useRef<HTMLParagraphElement>(null)
   const evidenceText = useRef<HTMLParagraphElement>(null)
   const [showsEvidence, setShowsEvidence] = useState(false)
   const choose = (term: string) => onChosen(options[terms.indexOf(term)].option)
   const heading = useChoiceCard({ terms, chosen: picked?.text ?? null, onChosen: choose, onNext })
-
-  useEffect(() => {
-    if (isAnswered) status.current?.focus({ preventScroll: true })
-  }, [isAnswered])
 
   useEffect(() => {
     evidenceText.current?.scrollIntoView({ block: 'nearest' })
@@ -245,7 +240,7 @@ function QuestionCard({ question, order, evidence, heard, isPassageBeside, isPas
       explanation={
         isAnswered ? (
           <>
-            <Verdict ref={status} isRight={picked.isAnswer} className={isPassageOpen ? 'scroll-mt-[calc(45dvh+1rem)] sideways:scroll-mt-4 lg:scroll-mt-4' : undefined}>
+            <Verdict isRight={picked.isAnswer} className={isPassageOpen ? 'scroll-mt-[calc(45dvh+1rem)] sideways:scroll-mt-4 lg:scroll-mt-4' : undefined}>
               {picked.isAnswer ? '答對了' : '答錯了'}
             </Verdict>
             {!picked.isAnswer && <SpokenRightAnswer term={question.answer} />}
