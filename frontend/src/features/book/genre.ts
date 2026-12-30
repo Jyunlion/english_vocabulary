@@ -28,7 +28,10 @@ const fieldOfPeople = headerField('From|To|Present', `${shortened}|\\p{Lu}${surn
 const letterField = /^(?:From|To|Subject): /
 const greetingLine = /^(?:Dear|Hi|Hello)(?: (?:(?:Mr|Mrs|Ms|Dr)\.|[^\s,.!?:]+)){0,5},(?:\s+|$)/
 const greetingWord = /^(?:Dear|Hi|Hello)\s*/
-const closingLine = /^([A-Z][a-z]+(?: [a-z]+){0,3},)\s+([A-Z][\w.’'-]*(?: (?:[A-Z&][\w.’'-]*|of|the|and|for)){0,7}(?:, [A-Z][\w.’'& -]*)?)$/
+const nameLetters = "[\\p{L}\\p{M}\\d.’'-]*"
+const closingLine = new RegExp(`^(\\p{Lu}\\p{Ll}+(?: \\p{Ll}+){0,3},)\\s+(\\p{Lu}${nameLetters}(?: (?:[\\p{Lu}&]${nameLetters}|of|the|and|for)){0,7}(?:, (\\p{L}[\\p{L}\\p{M}\\d.’'& -]*))?)$`, 'u')
+const usualClosing = /\b(?:regards|wishes|sincerely|faithfully|truly|thanks|best|cheers|love)\b/i
+const lowercaseTitle = /^(?!(?:for|to|and|but|so|if|as|at|in|on|the|please|see|call|let)\b)(?!.*\b(?:I|you|me|us|we|it|will|is|are)\b)\p{Ll}[^.]*$/u
 
 function kindNameOf({ translation }: Pick<Source, 'translation'>) {
   return kindEnding.exec(translation)?.[1] ?? ''
@@ -86,6 +89,13 @@ function genreOf(texts: string[], kind: string, isOwn: boolean): Genre {
   return noticeKind.test(kind) ? 'notice' : 'plain'
 }
 
+function signatureOf(text: string): Shape['closing'] {
+  const [, phrase, name, title = ''] = closingLine.exec(text) ?? []
+  if (!phrase) return undefined
+  const isTitle = !/^\p{Ll}/u.test(title) || (usualClosing.test(phrase) && lowercaseTitle.test(title))
+  return isTitle ? { phrase, name } : undefined
+}
+
 function shapesOf(genre: Genre, texts: string[]): Shape[] {
   const plain = texts.map((body): Shape => ({ heading: '', fields: [], greeting: '', body }))
   if (genre === 'dialogue') {
@@ -100,8 +110,8 @@ function shapesOf(genre: Genre, texts: string[]): Shape[] {
     const [fields, afterFields] = splitFields(shape.body)
     if (genre === 'notice') return { ...shape, fields, body: afterFields }
     const [greeting, body] = splitAt(afterFields, index < 2 || texts.slice(0, index).every((text) => letterField.test(text)) ? (greetingLine.exec(afterFields)?.[0].length ?? 0) : 0)
-    const signed = index > 0 && index === texts.length - 1 ? closingLine.exec(body) : null
-    return { ...shape, fields, greeting, body: signed ? '' : body, closing: signed ? { phrase: signed[1], name: signed[2] } : undefined }
+    const signed = index > 0 && index === texts.length - 1 ? signatureOf(body) : undefined
+    return { ...shape, fields, greeting, body: signed ? '' : body, closing: signed }
   })
 }
 
