@@ -49,3 +49,29 @@ func TestSearchFindsPagesTracksAndPhrases(t *testing.T) {
 		t.Errorf("got %v, %v for a page without words", similar, err)
 	}
 }
+
+func TestSearchFindsTextWithQuotesAndBackslashes(t *testing.T) {
+	ctx := context.Background()
+	store := book.NewStore(postgrestest.New(t))
+	file := booktest.File("lantern", "harbor", "bridge")
+	words := file.Sections[0].Words
+	words[0].Senses[0].Meaning = `燈籠，又叫"提燈"`
+	words[1].Related = []book.Related{{Relation: "derivative", Term: `Harbor\Dock`, PartOfSpeech: "名", Meaning: "碼頭"}}
+	words[2].Examples[0].Text = `The sign says "Old Bridge" in red.`
+	if err := store.Import(ctx, file); err != nil {
+		t.Fatal(err)
+	}
+	for typed, want := range map[string]string{`"提燈"`: "lantern", `harbor\dock`: "harbor", `says "old bridge"`: "bridge"} {
+		ids, err := store.Search(ctx, typed, 5)
+		if err != nil {
+			t.Fatalf("%q: %v", typed, err)
+		}
+		found, err := store.Words(ctx, ids)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(found) != 1 || found[0].Headword != want {
+			t.Errorf("%q: got %d words, want %q", typed, len(found), want)
+		}
+	}
+}

@@ -136,6 +136,7 @@ erDiagram
 
 ## 本專案的架構規則
 
+- 查詢的估計成本（`EXPLAIN` 的 `cost`）要遠低於 100,000，超過時 PostgreSQL 會先花約 40 到 70 毫秒做 JIT 編譯。拆 `detail` 時用 `jsonb_path_query_array`，不用會被高估筆數的 `jsonb_path_query`；找單字先用整段文字比對，剩下的字才拆開排名次。
 - repo 是公開的，任何書的內容都不可進 repo，測試資料要自己寫。
 - 學習日從凌晨 4 點換日（`TIME_ZONE`，預設 `Asia/Taipei`），所有「今天」的計算都用 `study.studyDay`。前端的 `studyDay` 用 `GET /api/summary` 給的 `timeZone` 算同一天，手機在別的時區時也一樣；還沒連上過時才用手機的時區。學到一半跨過 4 點時，之後的作答算新的一天，畫面上的個數也從那時重新算。
 
