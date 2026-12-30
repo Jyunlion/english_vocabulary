@@ -270,7 +270,7 @@ func (s *Store) forgottenSince(ctx context.Context, since time.Time, limit int) 
 	rows, err := s.pool.Query(ctx, `
 		SELECT min(word_id), count(DISTINCT reviewed_on)
 		FROM reviews JOIN words ON words.id = word_id
-		WHERE rating = 'forgot' AND reviewed_on >= $1 AND prior_last_reviewed_on < reviewed_on
+		WHERE rating = 'forgot' AND reviewed_on >= $1
 		GROUP BY lower(headword) ORDER BY max(reviewed_at) DESC
 		LIMIT $2`, since, limit)
 	if err != nil {
@@ -283,7 +283,7 @@ func (s *Store) headwordsForgottenSince(ctx context.Context, since time.Time) ([
 	rows, err := s.pool.Query(ctx, `
 		SELECT DISTINCT lower(headword)
 		FROM reviews JOIN words ON words.id = word_id
-		WHERE rating = 'forgot' AND reviewed_on >= $1 AND prior_last_reviewed_on < reviewed_on`, since)
+		WHERE rating = 'forgot' AND reviewed_on >= $1`, since)
 	if err != nil {
 		return nil, fmt.Errorf("list headwords forgotten lately: %w", err)
 	}
