@@ -1,15 +1,13 @@
 import { useState } from 'react'
 import { RevealButton } from '@/components/reveal-button'
-import { fittingHeadword } from '@/components/word/headword-size'
 import { Highlighted } from '@/components/word/highlighted'
-import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
 import { allMeanings, partsGist, type BeyondQuestion } from '@/lib/book'
-import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
 import { KeptTranslation } from './kept-translation'
-import { AnswerOption, NextFooter, OptionList, QuestionLine, QuestionStage, SpentWhenAnswered } from './question-stage'
+import { AnswerOption, NextFooter, OptionList, QuestionStage, SpentWhenAnswered } from './question-stage'
+import { SpokenQuestion } from './spoken-question'
 import { useChoiceCard } from './use-choice-card'
 import { KeyPiece, Verdict } from './verdict'
 
@@ -21,19 +19,15 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
   const [showsParts, setShowsParts] = useState(false)
   const isRight = chosen === answer
   const heading = useChoiceCard({ terms: shown, chosen, onChosen, onNext: () => onAnswered(isRight) })
-  const spelling = fittingHeadword(word.headword, 'front')
 
   return (
     <>
       <QuestionStage
         question={
           <>
-            <h1 ref={heading} tabIndex={-1} className="outline-none">
-              <span lang="en" style={spelling.style} className={cn('block', spelling.className)}>
-                {word.headword}
-              </span>
-              <QuestionLine>書裡沒有這個字，猜猜看是什麼意思？</QuestionLine>
-            </h1>
+            <SpokenQuestion ref={heading} word={word}>
+              書裡沒有這個字，猜猜看是什麼意思？
+            </SpokenQuestion>
             <p lang="en" className="mt-5 text-xl leading-relaxed sideways:mt-2 sideways:text-lg">
               <Highlighted example={sentence} />
             </p>
@@ -68,15 +62,12 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
                 {!showsParts && <WordParts parts={word.parts} headword={word.headword} />}
                 <p className="leading-relaxed">{word.origin}</p>
               </KeyPiece>
-              <div className="flex flex-wrap items-center gap-x-4">
-                <p className="text-lg">
-                  <span lang="en" className="mr-3 font-bold">
-                    {word.headword}
-                  </span>
-                  {allMeanings(word.senses)}
-                </p>
-                <ReadAloudButton text={word.headword} label="聽發音" />
-              </div>
+              <p className="text-lg">
+                <span lang="en" className="mr-3 font-bold">
+                  {word.headword}
+                </span>
+                {allMeanings(word.senses)}
+              </p>
               <KeptTranslation sentence={{ text: sentence.text, translation: sentence.translation, source: word.headword }} />
             </div>
           ) : null

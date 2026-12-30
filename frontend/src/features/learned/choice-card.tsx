@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { AffixExplanation } from '@/components/word/affix-detail'
-import { fittingHeadword } from '@/components/word/headword-size'
 import { Highlighted } from '@/components/word/highlighted'
+import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { RelatedOrigin } from '@/components/word/related-prompt'
 import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
 import { allMeanings, partsGist, withoutSpellings, type Option, type Word } from '@/lib/book'
-import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
 import { KeptTranslation } from './kept-translation'
 import { AnswerOption, NextFooter, OptionList, QuestionLine, QuestionStage, SentenceHint } from './question-stage'
+import { SpokenQuestion } from './spoken-question'
 import { useChoiceCard } from './use-choice-card'
 import { SpokenRightAnswer } from './right-answer'
 import { KeyPiece, Verdict } from './verdict'
@@ -27,7 +27,6 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
   const answerMeaning = shown.find(({ term }) => term === word.headword)?.meaning
   const terms = shown.map(({ term }) => term)
   const heading = useChoiceCard({ terms, chosen, onChosen, onNext: () => onAnswered(isRight) })
-  const spelling = fittingHeadword(word.headword, 'front')
 
   return (
     <>
@@ -40,22 +39,21 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
                 <Highlighted example={relation.example} />
               </p>
             )}
-            <h1 ref={heading} tabIndex={-1} className="outline-none">
-              {sentence ? (
-                <QuestionLine>空格裡是哪一個單字？</QuestionLine>
-              ) : relation ? (
-                <span className="block text-2xl leading-snug font-bold text-balance">
-                  和 <span lang="en">{relation.headword}</span> 意思最{relation.relation === 'synonym' ? '接近' : '相反'}的是哪一個？
-                </span>
-              ) : (
-                <>
-                  <span lang="en" style={spelling.style} className={cn('block compact:[--largest:9dvh]', spelling.className)}>
-                    {word.headword}
+            {asksTerm ? (
+              <h1 ref={heading} tabIndex={-1} className="outline-none">
+                {relation ? (
+                  <span className="block text-2xl leading-snug font-bold text-balance">
+                    和 <span lang="en">{relation.headword}</span> 意思最{relation.relation === 'synonym' ? '接近' : '相反'}的是哪一個？
                   </span>
-                  <QuestionLine>是什麼意思？</QuestionLine>
-                </>
-              )}
-            </h1>
+                ) : (
+                  <QuestionLine>空格裡是哪一個單字？</QuestionLine>
+                )}
+              </h1>
+            ) : (
+              <SpokenQuestion ref={heading} word={word}>
+                是什麼意思？
+              </SpokenQuestion>
+            )}
             {sentence && <SentenceHint sentence={{ text: sentence.text, translation: sentence.translation, source: word.headword }} isShown={showsTranslation} isAnswered={chosen !== null} onShown={() => setShowsTranslation(true)} />}
           </>
         }
@@ -79,7 +77,7 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
                 {isRight ? '答對了' : '答錯了，等一下再問一次'}
               </Verdict>
               {!isRight && <SpokenRightAnswer term={word.headword} />}
-              <KeyPiece>{origin ? <RelatedOrigin term={word.headword} origin={origin} /> : <Explanation word={word} />}</KeyPiece>
+              <KeyPiece>{origin ? <RelatedOrigin origin={origin}>{asksTerm && <ReadAloudButton text={word.headword} label="聽發音" />}</RelatedOrigin> : <Explanation word={word} />}</KeyPiece>
               {!sentence && !origin && <AnsweredExample word={word} />}
               {sentence && !showsTranslation && <p className="mt-3">{sentence.translation}</p>}
               {sentence && allMeanings(word.senses) !== answerMeaning && (

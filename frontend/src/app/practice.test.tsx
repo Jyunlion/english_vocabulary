@@ -458,6 +458,33 @@ test('often forgotten words can be picked out of four meanings', async () => {
   expect(screen.getByRole('list', { name: '構詞' })).toBeInTheDocument()
 })
 
+test('the word whose meaning is asked can be heard before and after answering, but not a blank', async () => {
+  const words = [['refillable', '可重新裝填的'], ['lamp', '燈'], ['river', '河流'], ['chair', '椅子']].map(([headword, meaning], index) => ({
+    ...word,
+    id: 7 + index,
+    headword,
+    senses: [{ partOfSpeech: '名', meaning }],
+    audio: { start: 0, end: 1 },
+    newSentence: { text: `Look at the ${headword}.`, translation: '看那個東西。', focus: [headword] },
+    status: 'learning',
+    known: false,
+    dueInDays: 7,
+  }))
+  replies['GET /api/audio/1'] = [{ status: 404 }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: words } }]
+  open('/practice/forgotten')
+  await pickClue(/^選意思/)
+  expect(screen.getByRole('button', { name: '播放發音' })).toBeInTheDocument()
+  await userEvent.keyboard('1')
+  expect(await screen.findByRole('status')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '播放發音' })).toBeInTheDocument()
+  cleanup()
+  open('/practice/forgotten')
+  await pickClue(/^填進沒讀過的句子/)
+  expect(screen.getByRole('heading', { name: '空格裡是哪一個單字？' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '播放發音' })).not.toBeInTheDocument()
+})
+
 test('practice continues where it stopped', async () => {
   const other = { ...word, id: 8, headword: 'reusable' }
   replies['GET /api/learned'] = [

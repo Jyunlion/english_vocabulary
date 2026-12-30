@@ -256,7 +256,8 @@ test('derivatives picked without a connection are remembered afterwards', async 
     await pickWithoutMoving(page, meaning)
     await expect(page.getByRole('status')).toHaveText('答對了')
     await expect(page.getByRole('button', { name: '下一個' })).toBeInViewport({ ratio: 1 })
-    await page.getByRole('button', { name: '聽發音' }).scrollIntoViewIfNeeded()
+    await expect(page.getByRole('button', { name: '播放發音' })).toBeInViewport({ ratio: 1 })
+    await page.getByRole('status').scrollIntoViewIfNeeded()
     await press(page, '下一個')
   }
   await expect(page.getByRole('heading', { name: `${derivatives.length} 個都一次就記得了` })).toBeVisible()

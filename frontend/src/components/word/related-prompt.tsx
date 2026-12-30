@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordParts } from '@/components/word/word-parts'
 import { LetterSlots } from '@/components/word/letter-slots'
@@ -44,7 +45,7 @@ export function RelatedDetail({ term, origin, senses }: Props) {
   )
 }
 
-export function RelatedOrigin({ term, origin }: Omit<Props, 'senses'>) {
+export function RelatedOrigin({ origin, children }: { origin: Origin; children: ReactNode }) {
   return (
     <div>
       <p className="text-lg">
@@ -55,7 +56,7 @@ export function RelatedOrigin({ term, origin }: Omit<Props, 'senses'>) {
         {shortMeaning(origin.senses)}
       </p>
       <OriginParts origin={origin} />
-      <ReadAloudButton text={term} label="聽發音" />
+      {children}
     </div>
   )
 }
