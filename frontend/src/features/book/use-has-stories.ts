@@ -1,8 +1,9 @@
 import { keptSummary, useSummary } from '@/lib/summary'
-import { useReadings } from './api'
+import { useDeletedReadings, useReadings } from './api'
 
 export function useHasStories() {
   const { data: readings = [] } = useReadings()
+  const deleted = useDeletedReadings()
   const { data: summary = keptSummary() } = useSummary()
-  return readings.length > 0 || (summary?.wordCount ?? 0) > 0
+  return readings.length + deleted.length > 0 || (summary?.wordCount ?? 0) > 0
 }
