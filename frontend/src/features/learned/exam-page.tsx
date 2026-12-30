@@ -254,10 +254,20 @@ function QuestionScreen({ exam, question: { headword, sentence, options }, onCha
           </Button>
         )}
         <Button variant={isSkipping ? 'outline' : 'default'} className={footerButton} onClick={unlessDoubleTap(() => onChanged(goTo(exam, next)))}>
-          {isReturning ? '回去交卷' : isSkipping ? '先跳過' : '下一題'}
+          {isReturning ? '回去交卷' : isSkipping ? '先跳過' : next === questions.length ? <CheckBeforeHandIn /> : '下一題'}
         </Button>
       </Footer>
     </>
+  )
+}
+
+function CheckBeforeHandIn() {
+  return (
+    <span className="break-keep">
+      交卷前
+      <wbr />
+      檢查
+    </span>
   )
 }
 
@@ -430,7 +440,7 @@ function RememberedRange({ fewest, most, learnedCount, firmCount }: RememberedRa
         </div>
         {firmCount > 0 && (
           <LabelAt from={firm} to={firm} className="pt-3">
-            記牢了 {firmCount.toLocaleString('en-US')} 個
+            記牢了 {firmCount.toLocaleString('en-US')} 個不同的單字
           </LabelAt>
         )}
         <span aria-hidden className="absolute top-0 right-0 -bottom-2 w-0.5 bg-foreground" />

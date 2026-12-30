@@ -50,7 +50,7 @@ test('an exam gives no feedback until it is handed in, can be left and lists wha
   expect(document.querySelector('main')!.textContent).toBe(third)
   for (let index = 2; index < 20; index += 1) {
     act(() => pickAnswer(true).click())
-    await press('下一題')
+    await press(index === 19 ? '交卷前檢查' : '下一題')
   }
   expect(screen.getByRole('heading', { name: '還有 1 題沒答' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: '第 2 題，還沒答' })).toBeInTheDocument()
@@ -208,7 +208,7 @@ test('the result marks the estimate, the firm words and all distinct words on on
   keepExam({ ...startExam(questions, 1000, 700), answers: questions.map(({ headword }, index) => (index < 10 ? headword : null)), submitted: true })
   open('/exam')
   expect(await screen.findByText('大約記得 390 到 610 個')).toBeInTheDocument()
-  expect(screen.getByText('記牢了 700 個')).toBeInTheDocument()
+  expect(screen.getByText('記牢了 700 個不同的單字')).toBeInTheDocument()
   expect(screen.getByText('學過 1,000 個不同的單字')).toBeInTheDocument()
   expect(screen.queryByText(/沒把握時/)).not.toBeInTheDocument()
   cleanup()
