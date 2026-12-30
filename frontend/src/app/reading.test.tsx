@@ -975,7 +975,7 @@ test('a sentence of a story can be kept and found again', async () => {
   expect(await screen.findByRole('link', { name: /^A Late Order/ })).toHaveAttribute('href', '/readings/3')
   replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: [] } }]
   await userEvent.click(screen.getByRole('button', { name: '不留這一句了' }))
-  expect(await screen.findByText(/在例句或短文旁邊按書籤/)).toBeInTheDocument()
+  expect(await screen.findByText(/按句子旁的書籤/)).toBeInTheDocument()
   replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: [kept] } }]
   await userEvent.click(screen.getByRole('button', { name: '復原' }))
   expect(await screen.findByRole('button', { name: '不留這一句了' })).toBeInTheDocument()
@@ -1073,4 +1073,30 @@ test('leaving the page of a deleted article deletes it, also when the connection
   replies['DELETE /api/readings/3'] = [{ status: 204 }]
   fireEvent(window, new Event('online'))
   await waitFor(() => expect(waitingCount()).toBe(0))
+})
+
+test('an empty page of kept sentences leads to the story to read next', async () => {
+  const story = (id: number, finished: boolean) => ({ id, title: `Story ${id}`, translation: '短文', page: id, extra: true, own: false, finished })
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 9 } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [story(3, false), story(4, false), story(5, true)] } }]
+  open('/sentences')
+  expect(await screen.findByRole('link', { name: '讀一篇短文' })).toHaveAttribute('href', '/readings/4')
+  cleanup()
+  rememberStarted(3)
+  open('/sentences')
+  expect(await screen.findByRole('link', { name: '接著讀短文' })).toHaveAttribute('href', '/readings/3')
+  cleanup()
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [story(5, true)] } }]
+  open('/sentences')
+  expect(await screen.findByRole('link', { name: '到全書看看' })).toHaveAttribute('href', '/book')
+})
+
+test('a story with too few learned words for the word bank leads to another story', async () => {
+  offerCloze()
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedThroughPage: 9 } }]
+  replies['GET /api/readings/3/words'] = [{ status: 200, body: { words: [] } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [{ ...clozeStory, finished: false }, { id: 4, title: 'Two Boats', translation: '兩艘船', page: 1, extra: true, own: false, finished: false }] } }]
+  rememberStarted(3)
+  open('/readings/3/cloze')
+  expect(await screen.findByRole('link', { name: '讀一篇短文' })).toHaveAttribute('href', '/readings/4')
 })
