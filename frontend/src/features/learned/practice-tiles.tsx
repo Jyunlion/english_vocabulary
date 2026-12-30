@@ -1,8 +1,9 @@
 import { useId, type CSSProperties, type ReactNode } from 'react'
-import { ChevronDown, ChevronRight, Headphones, List, LockKeyhole, type LucideIcon } from 'lucide-react'
+import { ChevronDown, ChevronRight, Headphones, List, LockKeyhole, Play, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { fromLearned } from '@/features/book/api'
+import { selected } from '@/features/book/selected'
 import { useKeptChoice } from '@/lib/use-kept-choice'
 import { cn } from '@/lib/utils'
 import { listeningPath, practiceLeft } from './kept-practice'
@@ -170,16 +171,7 @@ export function TileGroup<Tile extends PracticeSet>({ title, tiles, className, T
       <div className={groupHeading}>
         <h2 className="text-lg leading-snug font-bold">{title}</h2>
         {listed.length > 0 && ready.length > 0 && (
-          <button
-            type="button"
-            aria-pressed={showsLists}
-            aria-label={`${title}的清單`}
-            className={cn(focused, 'flex min-h-11 items-center gap-1.5 border border-transparent px-3 text-muted-foreground hover:text-foreground', showsLists ? 'border-foreground font-bold text-foreground outline-2 -outline-offset-2 outline-foreground' : '-mr-3')}
-            onClick={() => toggleLists('lists')}
-          >
-            <List aria-hidden className="size-5 shrink-0" />
-            清單
-          </button>
+          <ViewSwitch title={title} showsLists={showsLists} onSwitch={() => toggleLists('lists')} />
         )}
       </div>
       {showsLists ? <PracticeLists name={title} sets={listed} {...widths} /> : <Tiles tiles={ready} {...widths} />}
@@ -188,6 +180,32 @@ export function TileGroup<Tile extends PracticeSet>({ title, tiles, className, T
 }
 
 export const groupHeading = 'mb-1 flex min-h-11 items-center justify-between gap-x-4'
+
+type ViewSwitchProps = { title: string; showsLists: boolean; onSwitch: () => void }
+
+function ViewSwitch({ title, showsLists, onSwitch }: ViewSwitchProps) {
+  const views = [
+    { label: '練習', isShown: !showsLists, Icon: Play },
+    { label: '清單', isShown: showsLists, Icon: List },
+  ]
+  return (
+    <div role="group" aria-label={`${title}的顯示方式`} className="flex shrink-0">
+      {views.map(({ label, isShown, Icon }) => (
+        <button
+          key={label}
+          type="button"
+          aria-pressed={isShown}
+          aria-label={`${title}的${label}`}
+          className={cn(focused, 'relative -ml-px flex min-h-11 items-center gap-1.5 border px-3 first:ml-0', isShown ? selected : 'text-muted-foreground hover:bg-muted hover:text-foreground')}
+          onClick={isShown ? undefined : onSwitch}
+        >
+          <Icon aria-hidden className="size-4 shrink-0" />
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 function PracticeLists({ name, sets, ...widths }: RowWidths & { name: string; sets: PracticeSet[] }) {
   const [open, toggle] = useKeptChoice(`list ${name}`, sets.length === 1 ? sets[0].practice : null)
