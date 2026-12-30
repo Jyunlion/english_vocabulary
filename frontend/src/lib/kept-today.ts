@@ -54,10 +54,12 @@ export function studyDay(now = new Date()) {
   return wall.toISOString().slice(0, 10)
 }
 
-export function timeInStudyDay(at: Date) {
-  const timeZone = localStorage.getItem(zoneKey) ?? undefined
-  const time = at.toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' })
-  return wallClock(at, timeZone).getUTCHours() < dayStartHour ? `半夜 ${time}` : ` ${time}`
+export function calendarDay(at: Date) {
+  return wallClock(at, localStorage.getItem(zoneKey) ?? undefined).toISOString().slice(0, 10)
+}
+
+export function clockTime(at: Date) {
+  return at.toLocaleTimeString('en-GB', { timeZone: localStorage.getItem(zoneKey) ?? undefined, hour: '2-digit', minute: '2-digit' })
 }
 
 const earlyHours = 2

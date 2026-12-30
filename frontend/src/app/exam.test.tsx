@@ -229,3 +229,19 @@ test('an exam after midnight still belongs to the day before and says so', async
   expect(screen.getByText('昨天 12:03')).toBeInTheDocument()
   vi.useRealTimers()
 })
+
+test('an exam after midnight on an earlier day is written with the date it really was', async () => {
+  vi.useFakeTimers({ now: new Date('2026-03-08T04:00:00Z'), toFake: ['Date'] })
+  localStorage.setItem('time-zone', 'Asia/Taipei')
+  const taken = (id: string, date: string, submittedAt: string) => ({ id, date, submittedAt, correct: 18, total: 20 })
+  const results = [taken('d', '2026-03-06', '2026-03-06T16:24:00Z'), taken('c', '2026-03-02', '2026-03-02T04:03:00Z'), taken('b', '2026-03-01', '2026-03-01T16:24:00Z'), taken('a', '2026-03-01', '2026-03-01T04:03:00Z')]
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords, readings: [] } }]
+  replies['GET /api/exam-results'] = [{ status: 200, body: { results } }]
+  open('/exam')
+  expect(await screen.findByText('3 月 7 日（六）')).toBeInTheDocument()
+  expect(screen.getByText('3 月 2 日（一） 12:03')).toBeInTheDocument()
+  expect(screen.getByText('3 月 2 日（一） 00:24')).toBeInTheDocument()
+  expect(screen.getByText('3 月 1 日（日）')).toBeInTheDocument()
+  expect(screen.queryByText(/半夜/)).not.toBeInTheDocument()
+  vi.useRealTimers()
+})
