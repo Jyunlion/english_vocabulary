@@ -119,8 +119,11 @@ function lastClue() {
 }
 
 export function lastClueFirst<Choice extends { clue: Clue }>(choices: Choice[]): Choice[] {
-  const last = lastClue()
-  return [...choices.filter(({ clue }) => clue === last), ...choices.filter(({ clue }) => clue !== last)]
+  return clueFirst(lastClue(), choices)
+}
+
+export function clueFirst<Choice extends { clue: Clue }>(first: string | null, choices: Choice[]): Choice[] {
+  return [...choices.filter(({ clue }) => clue === first), ...choices.filter(({ clue }) => clue !== first)]
 }
 
 export function startPractice(words: StudiedWord[], clue: Clue | null = null): Practice {
