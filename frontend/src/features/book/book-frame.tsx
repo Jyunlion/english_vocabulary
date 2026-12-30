@@ -21,14 +21,24 @@ export function MapFrame() {
         </div>
         <div className="min-h-12 bg-primary lg:flex-[2]" />
       </div>
-      {[6, 24].map((count, index) => (
-        <div key={count} className="mb-8">
-          <p className="mb-3 text-xl font-bold">Part {index + 1}</p>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] pr-px pb-px">
-            <Cells count={count} className="min-h-13" />
-          </div>
+      <div className="mb-8">
+        <p className="mb-3 text-xl font-bold">Part 1</p>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] pr-px pb-px">
+          <Cells count={6} className="min-h-13" />
+          <div className="col-span-full min-h-60" />
+        </div>
+      </div>
+      {[2, 3, 4, 5].map((part) => (
+        <div key={part} className="mb-3 flex min-h-12 items-center border px-2.5 text-xl font-bold nth-last-2:mb-8 lg:hidden">
+          Part {part}
         </div>
       ))}
+      <div className="mb-8 hidden lg:block">
+        <p className="mb-3 text-xl font-bold">Part 2</p>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] pr-px pb-px">
+          <Cells count={24} className="min-h-13" />
+        </div>
+      </div>
     </div>
   )
 }

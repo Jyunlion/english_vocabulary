@@ -1,11 +1,12 @@
 import { useId, useRef, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { BookOpen, Check, ChevronDown, MapPin } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, CircleDashed, MapPin } from 'lucide-react'
 import { useSearchParams } from 'react-router'
+import { DoneMark } from '@/components/done-mark'
 import { ProgressFigure } from '@/components/progress-figure'
 import { useIsWide } from '@/lib/use-is-wide'
 import { cn } from '@/lib/utils'
-import { currentGroup, foldedPart, groupKey, groupParts, spokenProgress, tileLabel, type Group, type Part, type Progress } from './groups'
+import { currentGroup, foldsOf, groupKey, groupParts, spokenProgress, tileLabel, type Fold, type Group, type Part, type Progress } from './groups'
 import { SectionLinks } from './section-links'
 import { openTile, tileCell, tilePanel } from './tiles'
 import { useHeldPlace } from './use-held-place'
@@ -44,26 +45,43 @@ export function BookMap({ groups, hasStories }: { groups: Group[]; hasStories: b
 
   function toggle(key: string, tile: HTMLElement) {
     holdPlace(tile)
-    const folded = parts.find((part) => foldOf(part).groups.some((group) => groupKey(group) === key))
-    if (folded) unfold(partId(folded.part), true)
+    const fold = parts.flatMap(shownFolds).find((fold) => holds(fold, key))
+    if (fold) unfold(fold.name, true)
     openGroup(key === open ? allClosed : key)
   }
 
-  function foldOf(part: Part) {
-    const groups = isWide ? [] : foldedPart(part, studying)
-    const holdsChosen = groups.some((group) => groupKey(group) === chosen)
-    return { groups, isUnfolded: holdsChosen || unfolded.includes(partId(part.part)), holdsChosen }
+  function shownFolds(part: Part) {
+    return isWide ? [] : foldsOf(part, studying)
   }
 
-  function toggleFold(part: Part) {
-    const { isUnfolded, holdsChosen } = foldOf(part)
-    if (isUnfolded && holdsChosen) openGroup(null)
-    unfold(partId(part.part), !isUnfolded)
+  function isUnfolded(fold: Fold) {
+    return unfolded.includes(fold.name) || holds(fold, chosen)
+  }
+
+  function toggleFold(fold: Fold, row: HTMLElement) {
+    const wasUnfolded = isUnfolded(fold)
+    if (wasUnfolded && holds(fold, chosen)) {
+      holdPlace(row)
+      openGroup(null)
+    }
+    unfold(fold.name, !wasUnfolded)
   }
 
   function jumpToPart(part: Part) {
-    if (part !== partOfStudy && foldOf(part).groups.length > 0) flushSync(() => unfold(partId(part.part), true))
+    const whole = shownFolds(part).find(({ kind }) => kind === 'part')
+    if (whole) flushSync(() => unfold(whole.name, true))
     jumpTo(document.getElementById(partId(part.part)))
+  }
+
+  function tiles(groups: Group[]) {
+    return groups.map((group) => {
+      const key = groupKey(group)
+      return <Tile key={key} group={group} isOpen={key === open} isCurrent={group === studying} isChosen={key === chosen} onToggle={(tile) => toggle(key, tile)} />
+    })
+  }
+
+  function rowOf(fold?: Fold) {
+    return fold && { fold, isUnfolded: isUnfolded(fold), onToggle: (row: HTMLElement) => toggleFold(fold, row) }
   }
 
   return (
@@ -86,19 +104,21 @@ export function BookMap({ groups, hasStories }: { groups: Group[]; hasStories: b
         {studying && <CurrentPlace group={studying} onJump={() => jumpTo(map.current?.querySelector<HTMLElement>('[data-current]') ?? null)} />}
       </nav>
       {parts.map((part) => {
-        const { groups: folded, isUnfolded } = foldOf(part)
-        const isFinished = folded.length > 0 && part !== partOfStudy
-        const shown = isUnfolded ? part.groups : part.groups.filter((group) => !folded.includes(group))
+        const folds = shownFolds(part)
+        const whole = rowOf(folds.find(({ kind }) => kind === 'part'))
+        const finished = rowOf(folds.find(({ kind }) => kind === 'finished'))
+        const ahead = rowOf(folds.find(({ kind }) => kind === 'ahead'))
+        const isHidden = (group: Group) => finished?.isUnfolded === false && finished.fold.groups.includes(group)
+        const inSight = part.groups.filter((group) => !isHidden(group) && !ahead?.fold.groups.includes(group))
         return (
-          <section key={part.part} className={isFinished && !isUnfolded ? 'mb-3' : 'mb-8'}>
-            <PartTitle part={part} fold={isFinished ? { isUnfolded, onToggle: () => toggleFold(part) } : undefined} />
-            {(shown.length > 0 || !isFinished) && (
+          <section key={part.part} className={whole?.isUnfolded === false ? 'mb-3 last:mb-8' : 'mb-8'}>
+            {whole ? <PartRow part={part} {...whole} /> : <PartTitle part={part} />}
+            {whole?.isUnfolded !== false && (
               <ul className="grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] pr-px pb-px">
-                {folded.length > 0 && !isFinished && <FinishedRow count={folded.length} isUnfolded={isUnfolded} onToggle={() => toggleFold(part)} />}
-                {shown.map((group) => {
-                  const key = groupKey(group)
-                  return <Tile key={key} group={group} isOpen={key === open} isCurrent={group === studying} isChosen={key === chosen} onToggle={(tile) => toggle(key, tile)} />
-                })}
+                {finished && <FoldRow {...finished} />}
+                {tiles(inSight)}
+                {ahead && <FoldRow {...ahead} />}
+                {ahead?.isUnfolded && tiles(ahead.fold.groups)}
               </ul>
             )}
           </section>
@@ -108,37 +128,69 @@ export function BookMap({ groups, hasStories }: { groups: Group[]; hasStories: b
   )
 }
 
-type PartTitleProps = { part: Part; fold?: { isUnfolded: boolean; onToggle: () => void } }
+function holds({ groups }: Fold, key: string | null) {
+  return groups.some((group) => groupKey(group) === key)
+}
 
-function PartTitle({ part, fold }: PartTitleProps) {
+function PartHeading({ part: { part, kind } }: { part: Part }) {
   return (
-    <div className={cn('flex flex-wrap items-baseline gap-x-2', fold ? 'relative isolate min-h-12 items-center border bg-field px-2.5 hover:border-foreground' : 'mb-3', fold?.isUnfolded && '-mb-px')}>
-      <h2 id={partId(part.part)} tabIndex={-1} className="shrink-0 scroll-mt-4 text-xl font-bold outline-none">
-        Part {part.part}
+    <>
+      <h2 id={partId(part)} tabIndex={-1} className="shrink-0 scroll-mt-4 text-xl font-bold outline-none">
+        Part {part}
       </h2>
-      <span className="flex-1 whitespace-nowrap text-muted-foreground">{part.kind}</span>
+      <span className="flex-1 whitespace-nowrap text-muted-foreground">{kind}</span>
+    </>
+  )
+}
+
+function PartTitle({ part }: { part: Part }) {
+  return (
+    <div className="mb-3 flex flex-wrap items-baseline gap-x-2">
+      <PartHeading part={part} />
       <ProgressFigure spoken={spokenProgress(part)} done={part.learnedCount} total={part.wordCount} />
-      {fold && (
-        <button
-          type="button"
-          aria-expanded={fold.isUnfolded}
-          aria-label={`Part ${part.part} 的 ${part.groups.length} 類`}
-          onClick={fold.onToggle}
-          className="outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
-        >
-          <ChevronDown aria-hidden className={cn('size-5', fold.isUnfolded && 'rotate-180')} />
-        </button>
-      )}
     </div>
   )
 }
 
-function FinishedRow({ count, isUnfolded, onToggle }: { count: number; isUnfolded: boolean; onToggle: () => void }) {
+type FoldRowProps = { fold: Fold; isUnfolded: boolean; onToggle: (row: HTMLElement) => void }
+
+function PartRow({ part, isUnfolded, onToggle }: FoldRowProps & { part: Part }) {
+  return (
+    <div className={cn('relative isolate flex min-h-12 flex-wrap items-center gap-x-2 border px-2.5 hover:border-foreground', isUnfolded && '-mb-px')}>
+      <Learned {...part} />
+      <PartHeading part={part} />
+      <span className="flex items-center gap-2 text-muted-foreground">
+        <Figure {...part} />
+        {part.learnedCount >= part.wordCount && <DoneMark />}
+      </span>
+      <button
+        type="button"
+        aria-expanded={isUnfolded}
+        aria-label={`Part ${part.part} 的 ${part.groups.length} 類`}
+        onClick={(event) => onToggle(event.currentTarget)}
+        className="outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+      >
+        <ChevronDown aria-hidden className={cn('size-5', isUnfolded && 'rotate-180')} />
+      </button>
+    </div>
+  )
+}
+
+function FoldRow({ fold: { kind, groups }, isUnfolded, onToggle }: FoldRowProps) {
+  const isFinished = kind === 'finished'
+  const Icon = isFinished ? Check : CircleDashed
   return (
     <li className="col-span-full grid">
-      <button type="button" aria-expanded={isUnfolded} onClick={onToggle} className={cn(tileCell, 'flex min-h-12 items-center gap-2 bg-field px-2 text-left hover:z-10 hover:border-foreground')}>
-        <Check aria-hidden strokeWidth={3} className="size-4" />
-        <span className="flex-1">學完的 {count} 類</span>
+      <button
+        type="button"
+        aria-expanded={isUnfolded}
+        onClick={(event) => onToggle(event.currentTarget)}
+        className={cn(tileCell, 'flex min-h-12 items-center gap-2 px-2 text-left hover:z-10 hover:border-foreground', isFinished && 'bg-field')}
+      >
+        <Icon aria-hidden strokeWidth={isFinished ? 3 : 2} className="size-4" />
+        <span className="flex-1">
+          {isFinished ? '學完的' : '還沒開始的'} {groups.length} 類
+        </span>
         <ChevronDown aria-hidden className={cn('size-5', isUnfolded && 'rotate-180')} />
       </button>
     </li>
