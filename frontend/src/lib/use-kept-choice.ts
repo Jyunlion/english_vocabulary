@@ -3,6 +3,8 @@ import { useLocation } from 'react-router'
 
 const choices = new Map<string, string | null>()
 
+export const forgetKeptChoices = () => choices.clear()
+
 export function useKeptChoice(name: string, startsWith: string | null = null) {
   const { key } = useLocation()
   const place = `${key} ${name}`
