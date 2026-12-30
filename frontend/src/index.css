@@ -130,7 +130,21 @@
   }
 }
 
+@media (hover: none) {
+  .reveals:not([data-revealed='true']) .tap-revealed:not(:focus-within) {
+    @apply sr-only;
+  }
+
+  .reveals:is([data-revealed='true'], :has(.tap-revealed:focus-within)) .tap-cue {
+    display: none;
+  }
+}
+
 @media (hover: hover) {
+  .tap-cue {
+    position: absolute;
+  }
+
   .lookup:hover {
     cursor: pointer;
     text-decoration: underline;

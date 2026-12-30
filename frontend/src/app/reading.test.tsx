@@ -995,3 +995,32 @@ test('a kept sentence is copied with one tap', async () => {
   await user.click(screen.getByRole('button', { name: '看其他 1 句' }))
   expect(screen.getAllByRole('button', { name: '複製' })).toHaveLength(30)
 })
+
+test('a dialogue keeps its words, translations and tools in speech bubbles', async () => {
+  const talk = { ...quizStory, questions: [], translation: '借筆（對話）', paragraphs: [
+    { text: 'Ann: A refillable pen, please.', translation: '安：請給我可補充的筆。', focus: ['refillable'] },
+    { text: 'Clerk: Pen or pencil?', translation: '店員：原子筆還是鉛筆？', focus: [] },
+    { text: 'Ann: Pen.', translation: '安：原子筆。', focus: [] },
+  ] }
+  replies['GET /api/readings/3'] = [{ status: 200, body: talk }]
+  replies['GET /api/words?q=refillable'] = [{ status: 200, body: { words: [], similar: false } }]
+  open('/readings/3')
+  const [first, second] = (await screen.findAllByRole('button', { name: '看翻譯' })).map((cue) => cue.closest('section')!)
+  expect(second).toHaveTextContent('Clerk: Pen or pencil?')
+  expect(first).toHaveAttribute('data-revealed', 'false')
+  await userEvent.click(within(first).getByRole('button', { name: 'refillable' }))
+  expect(await screen.findByRole('region', { name: '查「refillable」' })).toBeInTheDocument()
+  expect(first).toHaveAttribute('data-revealed', 'false')
+  const blank = within(first).getByRole('button', { name: '看翻譯' }).closest('p')!
+  await userEvent.click(blank)
+  expect(screen.queryByRole('region', { name: '查「refillable」' })).not.toBeInTheDocument()
+  expect(first).toHaveAttribute('data-revealed', 'false')
+  await userEvent.click(blank)
+  expect(first).toHaveAttribute('data-revealed', 'true')
+  expect(second).toHaveAttribute('data-revealed', 'false')
+  await userEvent.click(within(second).getByRole('button', { name: '看翻譯' }))
+  expect(second).toHaveAttribute('data-revealed', 'true')
+  expect(within(second).getByText('店員：原子筆還是鉛筆？')).toBeInTheDocument()
+  await userEvent.click(within(second).getByRole('button', { name: '收起翻譯' }))
+  expect(second).toHaveAttribute('data-revealed', 'false')
+})
