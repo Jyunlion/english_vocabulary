@@ -43,6 +43,10 @@ export function groupParts(groups: Group[]): Part[] {
 
 export type Fold = { name: string; kind: 'part' | 'finished' | 'ahead'; groups: Group[] }
 
+export function holds({ groups }: Fold, key: string | null) {
+  return groups.some((group) => groupKey(group) === key)
+}
+
 const fewestToFold = 4
 const nextInSight = 2
 

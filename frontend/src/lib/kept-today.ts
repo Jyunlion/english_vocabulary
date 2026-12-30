@@ -44,7 +44,7 @@ export function forgetKept() {
 }
 
 export function forgetRounds() {
-  for (const key of ['summary', 'study-round', 'tomorrow-round', 'undo-steps', 'open-card', 'listening', 'heard-reading', 'exam']) localStorage.removeItem(key)
+  for (const key of ['summary', 'study-round', 'tomorrow-round', 'undo-steps', 'open-card', 'listening', 'heard-reading', 'exam', 'practice-tiles']) localStorage.removeItem(key)
   void forgetCopies()
 }
 

@@ -6,7 +6,7 @@ import { DoneMark } from '@/components/done-mark'
 import { ProgressFigure } from '@/components/progress-figure'
 import { useIsWide } from '@/lib/use-is-wide'
 import { cn } from '@/lib/utils'
-import { currentGroup, foldsOf, groupKey, groupParts, spokenProgress, tileLabel, type Fold, type Group, type Part, type Progress } from './groups'
+import { currentGroup, foldsOf, groupKey, groupParts, holds, spokenProgress, tileLabel, type Fold, type Group, type Part, type Progress } from './groups'
 import { SectionLinks } from './section-links'
 import { openTile, tileCell, tilePanel } from './tiles'
 import { useHeldPlace } from './use-held-place'
@@ -126,10 +126,6 @@ export function BookMap({ groups, hasStories }: { groups: Group[]; hasStories: b
       })}
     </div>
   )
-}
-
-function holds({ groups }: Fold, key: string | null) {
-  return groups.some((group) => groupKey(group) === key)
 }
 
 function PartHeading({ part: { part, kind } }: { part: Part }) {

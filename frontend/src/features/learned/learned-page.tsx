@@ -27,6 +27,7 @@ import { canMixUses, mixedSize, mixedUsesKey } from './mixed-uses'
 import { LockedPractice, PracticeDays, PracticeLink, RepairTiles, ChangeTiles, TileGrid, TileGroup, type ChangeTile, type PracticeDay, type PracticeSet, type RepairTile } from './practice-tiles'
 import { RecommendedPractice } from './recommended-practice'
 import { useSyncedUses } from './synced-uses'
+import { keepTileCounts } from './kept-tiles'
 import { LearnedFrame } from './learned-frame'
 import { UpcomingReviews } from './recall-summary'
 import { rememberedShare } from './remembered-share'
@@ -42,6 +43,11 @@ export function LearnedPage() {
   const hasLearned = summary?.learnedCount !== 0
   const loading = [learned, useSavedWords(), useRelatedTerms(), useAffixes(), useBeyondWords()]
   const { again, others } = usePracticeTiles(learned.data ?? nothingLearned, player)
+  const isLoaded = !loading.some(({ isPending }) => isPending)
+  const [againCount, otherCount] = [again, others].map((tiles) => tiles.filter(({ count, practiceCount = count }) => practiceCount > 0).length)
+  useEffect(() => {
+    if (isLoaded) keepTileCounts({ again: againCount, others: otherCount })
+  }, [isLoaded, againCount, otherCount])
   const share = learned.data && learned.data.days.length > 0 ? rememberedShare(learned.data.recall) : null
   return (
     <>
@@ -76,7 +82,7 @@ export function LearnedPage() {
             return (
               <div className="lg:grid lg:grid-cols-5 lg:items-start lg:gap-x-10 xl:gap-x-14">
                 {summary && <div className={again.length > 0 ? 'lg:sticky lg:top-8 lg:col-span-2' : 'lg:col-span-full'}><RecommendedPractice summary={summary} titles={titles} fallback={{ name: latest.practice, lead: titles[latest.practice], action: `練習 ${latest.count} 個`, to: `/practice/${latest.practice}` }} /></div>}
-                <AllKinds isLoaded={!loading.some(({ isPending }) => isPending)}>
+                <AllKinds isLoaded={isLoaded}>
                   <TileGroup title="再練一次" tiles={again} Tiles={RepairTiles} widths={[3, 2]} className="lg:col-span-3" />
                   <TileGroup title="換個考法" tiles={others} Tiles={ChangeTiles} wideWidths={[5, 4, 3]} className="lg:col-span-full" />
                 </AllKinds>
