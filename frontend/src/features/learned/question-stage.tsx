@@ -38,8 +38,13 @@ export function QuestionStage({ question, answers }: QuestionStageProps) {
   )
 }
 
-export function QuestionLine({ className, children }: { className?: string; children: string }) {
-  return <span className={cn('mt-4 block text-lg text-muted-foreground compact:mt-2', className)}>{children}</span>
+export function QuestionLine({ tag, className, children }: { tag?: string; className?: string; children: string }) {
+  return (
+    <span className={cn('mt-4 block text-lg text-muted-foreground compact:mt-2', className)}>
+      {tag && <span className="mr-2 inline-block rounded-sm border border-current px-1.5 text-base leading-snug">{tag}</span>}
+      {children}
+    </span>
+  )
 }
 
 type SentenceHintProps = { sentence: Sentence; isShown: boolean; isAnswered: boolean; onShown: () => void }

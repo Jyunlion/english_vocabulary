@@ -12,14 +12,18 @@ import { SpokenQuestion } from './spoken-question'
 import { useChoiceCard } from './use-choice-card'
 import { KeyPiece, Verdict } from './verdict'
 
-type Props = { word: StudiedWord; question: BeyondQuestion; chosen: string | null; onChosen: (meaning: string, isRight: boolean) => void; onAnswered: (isRight: boolean) => void }
+type Props = { word: StudiedWord; question: BeyondQuestion; chosen: string | null; onChosen: (meaning: string, isRight: boolean) => void; onPartsShown: () => void; onAnswered: (isRight: boolean) => void }
 
-export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChosen, onAnswered }: Props) {
+export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChosen, onPartsShown, onAnswered }: Props) {
   const answer = word.senses[0].meaning.split('；')[0]
   const [shown] = useState(() => shuffled([answer, ...wrong]))
   const [showsParts, setShowsParts] = useState(false)
   const isRight = chosen === answer
   const choose = (meaning: string) => onChosen(meaning, meaning === answer)
+  const showParts = () => {
+    setShowsParts(true)
+    onPartsShown()
+  }
   const next = () => onAnswered(isRight)
   const heading = useChoiceCard({ terms: shown, chosen, onChosen: choose, onNext: next })
 
@@ -27,8 +31,8 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
     <ChoiceStage
       question={
         <>
-          <SpokenQuestion ref={heading} word={word}>
-            書裡沒有這個字，猜猜看是什麼意思？
+          <SpokenQuestion ref={heading} word={word} tag="書外">
+            是什麼意思？
           </SpokenQuestion>
           <div className="relative mt-5 sideways:mt-2">
             <p lang="en" className="pr-9 text-xl leading-relaxed sideways:text-lg">
@@ -38,7 +42,7 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
           </div>
           {!showsParts && (
             <SpentWhenAnswered isAnswered={chosen !== null}>
-              <RevealButton className="mt-1 self-start" onClick={() => setShowsParts(true)}>
+              <RevealButton className="mt-1 self-start" onClick={showParts}>
                 猜不出來，看拆開的部分
               </RevealButton>
             </SpentWhenAnswered>

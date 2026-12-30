@@ -19,7 +19,7 @@ import { ChoiceCard } from './choice-card'
 import { useExamWords } from './exam-api'
 import { ClueChoices, type ClueChoice } from './clue-choices'
 import { clueExamples } from './clue-examples'
-import { answer, answerPath, clueFirst, dropGoneWords, keepClue, keepPractice, lastClueFirst, markDone, markNotDone, markScheduled, onlyThoseWith, resumePractice, startPractice, undoAnswer, withSkippedWords, type Clue, type Practice, type SingleClue, type Step } from './kept-practice'
+import { answer, answerPath, clueFirst, dropGoneWords, keepClue, keepPractice, lastClueFirst, markDone, markNotDone, markScheduled, onlyThoseWith, resumePractice, startPractice, undoAnswer, guessedWithHelp, withHelp, withSkippedWords, type Clue, type Practice, type SingleClue, type Step } from './kept-practice'
 import { listName } from './list-names'
 import { fillIn, withMeaningOptions, withOtherOptions } from './meaning-options'
 import { forgetMissedUse, isUseClue, markMissedUse, missedUseOf, restoreMissedUse, settleMissedUse, type UseClue } from './missed-uses'
@@ -206,7 +206,8 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
     const step = steps.at(-1)
     takeBackRemembered(step)
     takeBack(step, practice)
-    show(undoAnswer(practice, words), true)
+    const restored = undoAnswer(practice, words)
+    show(isGuessing && step ? withHelp(restored, step.wordId) : restored, true)
   }
 
   function undoPicked({ next }: Picked) {
@@ -214,7 +215,7 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
     if (!drop()) takeBackRemembered(step)
     takeBack(step, next)
     setPicked(null)
-    keepPractice(chosen, practice)
+    update(isGuessing && step ? withHelp(practice, step.wordId) : practice)
   }
 
   function takeBackRemembered(step?: Step) {
@@ -269,7 +270,7 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
           {(asked === 'choice' || asked === 'fill-in') && current.options ? (
             <ChoiceCard key={turn} word={current} origin={current.relatedTo} sentence={asked === 'fill-in' ? fillIn(current) : null} options={current.options} {...answering(current)} />
           ) : current.beyond ? (
-            <BeyondCard key={turn} word={current} question={current.beyond} {...answering(current)} />
+            <BeyondCard key={turn} word={current} question={current.beyond} onPartsShown={() => update(withHelp(practice, current.id))} {...answering(current)} />
           ) : asked === 'preposition' && current.pattern ? (
             <PatternCard key={turn} headword={current.headword} isLastTry={isMissed} pattern={current.pattern} question="空格裡是哪一個介系詞？" isAskedAgain={isAskedAgain} {...answering(current)} />
           ) : asked === 'collocation' && current.collocation ? (
@@ -307,6 +308,7 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
           leaveTo={leaveTo}
           asksUse={asksOnlyUse}
           isGuessing={isGuessing}
+          helpedCount={practice.isRepeat ? 0 : guessedWithHelp(practice)}
           clue={clue}
           canSchedule={words.length === 0 || (!areRelatedTerms && !areSaved && !areAffixes && !asksOnlyUse && !isGuessing)}
           isRepeat={practice.isRepeat ?? false}
