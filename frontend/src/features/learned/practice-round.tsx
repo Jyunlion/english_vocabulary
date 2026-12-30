@@ -19,7 +19,7 @@ import { ChoiceCard } from './choice-card'
 import { useExamWords } from './exam-api'
 import { ClueChoices, type ClueChoice } from './clue-choices'
 import { clueExamples } from './clue-examples'
-import { answer, answerPath, clueFirst, dropGoneWords, keepClue, keepPractice, lastClueFirst, markDone, markScheduled, onlyThoseWith, resumePractice, startPractice, undoAnswer, withSkippedWords, type Clue, type Practice, type SingleClue, type Step } from './kept-practice'
+import { answer, answerPath, clueFirst, dropGoneWords, keepClue, keepPractice, lastClueFirst, markDone, markNotDone, markScheduled, onlyThoseWith, resumePractice, startPractice, undoAnswer, withSkippedWords, type Clue, type Practice, type SingleClue, type Step } from './kept-practice'
 import { listName } from './list-names'
 import { fillIn, withMeaningOptions, withOtherOptions } from './meaning-options'
 import { forgetMissedUse, isUseClue, markMissedUse, missedUseOf, restoreMissedUse, settleMissedUse, type UseClue } from './missed-uses'
@@ -205,14 +205,14 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
     if (picked) return undoPicked(picked)
     const step = steps.at(-1)
     takeBackRemembered(step)
-    takeBack(step)
+    takeBack(step, practice)
     show(undoAnswer(practice, words), true)
   }
 
   function undoPicked({ next }: Picked) {
     const step = next.steps.at(-1)
     if (!drop()) takeBackRemembered(step)
-    takeBack(step)
+    takeBack(step, next)
     setPicked(null)
     keepPractice(chosen, practice)
   }
@@ -223,7 +223,8 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
     if (remembered && !practice.isRepeat && !step?.forgot && !step?.wasMissed) saveLater(remembered, 'DELETE')
   }
 
-  function takeBack(step?: Step) {
+  function takeBack(step: Step | undefined, { pending, isRepeat }: Practice) {
+    if (pending.length === 0 && !isRepeat) markNotDone(chosen)
     if (step?.answerId) saveLater(answerPath(step.answerId), 'DELETE')
     if (step?.use) takeBackSentence(step.use, step.wordId)
     if (step?.use && !step.wasMissed) uncountUseAnswer(step.use)
