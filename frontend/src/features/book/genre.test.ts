@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { sheetsOf } from './genre'
+import { kindOf, sheetsOf } from './genre'
 
 function sheets(kind: string, texts: string[], own = false) {
   return sheetsOf({ translation: kind && `標題（${kind}）`, own, paragraphs: texts.map((text) => ({ text })) })
@@ -91,4 +91,10 @@ test('a last line without a full stop is not taken for a signature', () => {
   const [{ shapes, envelope }] = sheets('', ['Hi Ben,', 'The kites are here.', 'If possible, I will call you on Monday'], true)
   expect(shapes.at(-1)?.closing).toBeUndefined()
   expect(envelope).toEqual([{ label: 'To', value: 'Ben' }])
+})
+
+test('the kind in a list is told from the ending of the title, like the look of the page', () => {
+  const kinds = { 對話: 'dialogue', 訊息對話: 'dialogue', 道歉信: 'letter', 電子郵件: 'letter', 進度報告: 'letter', 公告: 'notice', 會議紀錄: 'notice', 提案: 'document', 顧客評論: 'document', 公告與電子郵件: 'several', 簡單: 'story', 連載: 'story' }
+  for (const [name, kind] of Object.entries(kinds)) expect(kindOf({ translation: `標題（${name}）` })).toBe(kind)
+  expect(kindOf({ translation: '標題' })).toBe('story')
 })

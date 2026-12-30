@@ -2,6 +2,7 @@ import { sentences } from '@/lib/use-read-aloud'
 import type { Reading } from './api'
 
 export type Genre = 'plain' | 'dialogue' | 'letter' | 'notice'
+export type Kind = 'story' | 'dialogue' | 'letter' | 'notice' | 'document' | 'several'
 export type Field = { label: string; value: string }
 export type Shape = { heading: string; fields: Field[]; speaker?: { name: string; time: string; isOnRight: boolean }; greeting: string; body: string; closing?: { phrase: string; name: string } }
 export type Sheet = { genre: Genre; first: number; shapes: Shape[]; envelope: Field[] }
@@ -11,6 +12,7 @@ type Source = Pick<Reading, 'translation' | 'own'> & { paragraphs: { text: strin
 const kindEnding = /（([^）]+)）$/
 const storyKinds = ['簡單', '連載']
 const noticeKind = /公告|通知|廣告|邀請|說明|電子報|時刻表|估價單|會議紀錄/
+const letterKind = /信$|郵件$|^通知$|^進度報告$|^交接清單$/
 const textNumber = /^Text \d+: /
 const minutesHeading = /^Meeting notes\b/
 const longestHeading = 90
@@ -21,6 +23,19 @@ const letterField = /^(?:From|To|Subject): /
 const greetingLine = /^(?:Dear|Hi|Hello)(?: (?:(?:Mr|Mrs|Ms|Dr)\.|[^\s,.!?:]+)){0,5},(?:\s+|$)/
 const greetingWord = /^(?:Dear|Hi|Hello)\s*/
 const closingLine = /^([A-Z][a-z]+(?: [a-z]+){0,3},)\s+([A-Z][\w.’'-]*(?: (?:[A-Z&][\w.’'-]*|of|the|and|for)){0,7}(?:, [A-Z][\w.’'& -]*)?)$/
+
+function kindNameOf({ translation }: Pick<Source, 'translation'>) {
+  return kindEnding.exec(translation)?.[1] ?? ''
+}
+
+export function kindOf(source: Pick<Source, 'translation'>): Kind {
+  const name = kindNameOf(source)
+  if (!name || storyKinds.includes(name)) return 'story'
+  if (name.includes('與')) return 'several'
+  if (name.endsWith('對話')) return 'dialogue'
+  if (letterKind.test(name)) return 'letter'
+  return noticeKind.test(name) ? 'notice' : 'document'
+}
 
 function splitAt(text: string, length: number): [string, string] {
   return [text.slice(0, length).trimEnd(), text.slice(length).trimStart()]
@@ -101,7 +116,7 @@ function sheetOf(texts: string[], first: number, kind: string, isOwn: boolean): 
 export function sheetsOf({ translation, own, paragraphs }: Source): Sheet[] {
   const texts = paragraphs.map(({ text }) => text)
   if (texts.length === 0) return []
-  const kind = kindEnding.exec(translation)?.[1] ?? ''
+  const kind = kindNameOf({ translation })
   const numbered = kind ? texts.flatMap((text, index) => (textNumber.test(text) ? [index] : [])) : []
   const starts = numbered[0] === 0 ? numbered : [0]
   const kinds = kind.split('與')

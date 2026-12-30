@@ -30,6 +30,12 @@ export function roundedWords({ wordCount = 0 }: Pick<ReadingTitle, 'wordCount'>)
   return wordCount > 0 ? Math.max(roundedTo, about(wordCount)) : 0
 }
 
+const longestOfSteps = [120, 200]
+
+export function lengthStep(words: number) {
+  return 1 + longestOfSteps.filter((longest) => words > longest).length
+}
+
 function lengthOf(reading: Pick<ReadingTitle, 'wordCount'>) {
   const words = roundedWords(reading)
   return words > 0 ? `約 ${words} 字` : ''
