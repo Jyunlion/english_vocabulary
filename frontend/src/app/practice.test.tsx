@@ -251,6 +251,7 @@ test('words that are not in the book are guessed from the parts that are known',
   await userEvent.click(screen.getByRole('button', { name: /搬走/ }))
   expect(screen.getByRole('status')).toHaveTextContent('沒猜對')
   expect(screen.getByText(`${missed} 的說明`)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '留下這一句' }).previousElementSibling).toHaveTextContent(`They ${missed} the box.`)
   replies['GET /api/beyond-words'] = [{ status: 200, body: { remembered: 9, waiting: 1, words: [] } }]
   for (let left = 3; left > 0; left -= 1) {
     await pastDoubleTap()

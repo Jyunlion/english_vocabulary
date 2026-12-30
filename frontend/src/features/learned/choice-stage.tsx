@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { canMove } from '@/lib/motion'
@@ -31,6 +31,7 @@ export function ChoiceStage({ question, answers, explanation, isRight, gist = 'ç
   const isTight = useRoomForReason(options, isAnswered && place === 'above')
   const readingEnd = place === 'above' ? options : footer
   const view = useKeyPieceView(readingEnd, isAnswered, isTight)
+  const coveredBelow = useCoveredBelow(readingEnd, isAnswered, isTight)
   const cue = isAnswered && view.shows !== 'whole' && <ReadingCue view={view} readingEnd={readingEnd} isRight={isRight} gist={gist} />
   const isBelow = place === 'below'
   const optionsBelowScreen = useOptionsBelowScreen(options, !isAnswered && isBelow)
@@ -39,9 +40,10 @@ export function ChoiceStage({ question, answers, explanation, isRight, gist = 'ç
     <>
       <div
         ref={stage}
+        style={{ '--covered': `${coveredBelow}px` } as CSSProperties}
         data-reason={place}
         data-tight={isTight}
-        className={cn('group/stage flex flex-1 flex-col overflow-x-clip bg-field', !isStacked && 'sideways:grid sideways:grid-cols-2 sideways:grid-rows-[auto_1fr]')}
+        className={cn('above-footer group/stage flex flex-1 flex-col overflow-x-clip bg-field', !isStacked && 'sideways:grid sideways:grid-cols-2 sideways:grid-rows-[auto_1fr]')}
       >
         <section ref={asked} className={cn('@container flex min-w-0 flex-col px-5 pt-[clamp(0.75rem,2.8dvh,1.5rem)] pb-3 compact:pt-2 compact:pb-1 sm:px-8 sm:pt-[max(1.5rem,(100dvh-46rem)/3)] sideways:pt-1', !isStacked && 'sideways:self-start')}>
           {question}
@@ -131,6 +133,7 @@ function ReadingCue({ view, readingEnd, isRight, gist }: ReadingCueProps) {
 const enoughToReadOn = 48
 const verdictAtTop = 40
 const pillHeight = 56
+const cueHeight = 44
 const slideMs = 220
 
 function verdictShown() {
@@ -234,6 +237,16 @@ function viewUpTo(end: number): KeyPieceView {
   if (!keyPiece || keyPiece.bottom <= end + 1) return { shows: 'whole' }
   if (end - keyPiece.top >= enoughToReadOn) return { shows: 'cut' }
   return { shows: 'hidden', height: Math.max(0, end - topOf(verdictShown())) }
+}
+
+function useCoveredBelow(readingEnd: Part, isAnswered: boolean, isTight: boolean) {
+  const [covered, setCovered] = useState(0)
+
+  useLayoutEffect(() => {
+    if (isAnswered && readingEnd.current) setCovered(Math.round(window.innerHeight - topOf(readingEnd.current)) + cueHeight)
+  }, [readingEnd, isAnswered, isTight])
+
+  return covered
 }
 
 function useKeyPieceView(readingEnd: Part, isAnswered: boolean, isTight: boolean) {

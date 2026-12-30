@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { RevealButton } from '@/components/reveal-button'
 import { Highlighted } from '@/components/word/highlighted'
+import { KeepSentenceButton } from '@/components/word/keep-sentence-button'
 import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
 import { allMeanings, partsGist, type BeyondQuestion } from '@/lib/book'
 import { ChoiceStage } from './choice-stage'
 import { shuffled } from './kept-practice'
-import { KeptTranslation } from './kept-translation'
 import { AnswerOption, OptionList, SpentWhenAnswered } from './question-stage'
 import { SpokenQuestion } from './spoken-question'
 import { useChoiceCard } from './use-choice-card'
@@ -30,9 +30,12 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
           <SpokenQuestion ref={heading} word={word}>
             書裡沒有這個字，猜猜看是什麼意思？
           </SpokenQuestion>
-          <p lang="en" className="mt-5 text-xl leading-relaxed sideways:mt-2 sideways:text-lg">
-            <Highlighted example={sentence} />
-          </p>
+          <div className="relative mt-5 sideways:mt-2">
+            <p lang="en" className="pr-9 text-xl leading-relaxed sideways:text-lg">
+              <Highlighted example={sentence} />
+            </p>
+            {chosen !== null && <KeepSentenceButton sentence={{ text: sentence.text, translation: sentence.translation, source: word.headword }} className="absolute -top-1.5 -right-3" />}
+          </div>
           {!showsParts && (
             <SpentWhenAnswered isAnswered={chosen !== null}>
               <RevealButton className="mt-1 self-start" onClick={() => setShowsParts(true)}>
@@ -70,7 +73,7 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
               </span>
               {allMeanings(word.senses)}
             </p>
-            <KeptTranslation sentence={{ text: sentence.text, translation: sentence.translation, source: word.headword }} />
+            <p className="leading-relaxed text-muted-foreground">{sentence.translation}</p>
           </div>
         ) : null
       }

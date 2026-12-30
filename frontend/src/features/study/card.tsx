@@ -125,7 +125,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
 
   return (
     <>
-      <div className={cn('flex-1', fillsScreen && 'flex flex-col', revealed && 'sideways:grid sideways:grid-cols-2 sideways:content-start')}>
+      <div className={cn('above-footer flex-1', fillsScreen && 'flex flex-col', revealed && 'sideways:grid sideways:grid-cols-2 sideways:content-start')}>
         {isIntroduced && section && introduction ? (
           <div className="col-span-full">
             <AffixIntroduction section={section} introduction={introduction} />
