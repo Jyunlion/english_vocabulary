@@ -68,8 +68,7 @@ function OriginParts({ origin: { headword, parts, origin } }: { origin: Origin }
   if (!parts?.length) return null
   return (
     <div className="mt-3">
-      <WordParts parts={parts} headword={headword} />
-      {origin && <p className="mt-4 leading-relaxed">{origin}</p>}
+      <WordParts parts={parts} headword={headword} origin={origin} />
     </div>
   )
 }

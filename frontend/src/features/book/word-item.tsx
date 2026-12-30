@@ -76,8 +76,7 @@ export function WordItem({ word, here, affix, part, note, showsPage, via, exampl
             <WordFrequency word={word} />
           </div>
           <Meaning senses={word.senses} />
-          <WordParts parts={word.parts} headword={word.headword} />
-          {word.origin && <p className="leading-relaxed">{word.origin}</p>}
+          <WordParts parts={word.parts} headword={word.headword} origin={word.origin} />
         </div>
         <WordRest word={word} player={player} />
       </div>
