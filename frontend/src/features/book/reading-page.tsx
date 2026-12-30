@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Bookmark, Check, CircleHelp, CloudOff, Ellipsis, ExternalLink, Headphones, Layers, ListTodo, Pencil, Pointer, Square, TextCursorInput, TriangleAlert, Undo2, Volume2, type LucideIcon } from 'lucide-react'
+import { Check, CircleHelp, CloudOff, Headphones, Layers, ListTodo, Pencil, Pointer, Square, TextCursorInput, TriangleAlert, Undo2, Volume2, type LucideIcon } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
-import { RevealButton } from '@/components/reveal-button'
 import { BackLink } from '@/components/back-link'
 import { Figures } from '@/components/figures'
 import { IconLine } from '@/components/icon-line'
@@ -16,20 +15,20 @@ import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
 import { emptyPlaces } from '@/features/learned/blanks'
 import { keptGaps } from '@/features/learned/gaps'
 import { keptAttempt } from '@/features/learned/kept-questions'
-import { meaningOf, noGlosses, useGlosses, useGlossList, type Glosses } from '@/lib/glosses'
+import { meaningOf, noGlosses, useGlosses, useGlossList } from '@/lib/glosses'
 import { canMove } from '@/lib/motion'
 import { useOutbox } from '@/lib/outbox'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
-import { translateURL } from '@/lib/translate'
 import { useIsWide } from '@/lib/use-is-wide'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { wholeWord } from '@/lib/word-forms'
 import { DeleteArticle } from './delete-article'
-import { fromLearned, fromReading, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type Slip, type StudiedWord } from './api'
-import { useKeptSentences } from './kept-sentences'
-import { ParagraphSentences } from './paragraph-sentences'
+import { fromLearned, fromReading, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type StudiedWord } from './api'
+import { sheetsOf } from './genre'
+import { GenreSheet } from './genre-sheet'
+import { ReadingParagraph } from './reading-paragraph'
 import { rememberStarted, savedPlace, savePlace } from './reading-place'
 import { ForgottenWords } from './forgotten-words'
 import { AwaitedEpisode } from './awaited-episode'
@@ -38,7 +37,7 @@ import { isPlausible, startReadingClock, type ReadingClock } from './reading-clo
 import { describeReadingTime, readingFigures, roundedWords } from './reading-record'
 import { episodeAfter, episodeBefore, episodeOf, episodesToday, hasRecap, isEpisode, rememberEpisode, nextStory, passedStories, storiesLike, suggestedStories } from './stories'
 import { savedIn, useSavedWords, waitingWords } from './saved-words'
-import { bookWordLine, LookupText, notLearnedLine } from './lookup-text'
+import { bookWordLine, notLearnedLine } from './lookup-text'
 import { WordLookup, type Tapped } from './word-lookup'
 
 const origins: Record<string, { to: string; label: string } | undefined> = {
@@ -51,11 +50,14 @@ const toolRowClass = 'flex min-h-14 w-full items-center gap-3 border-b px-1 py-2
 const topMargin = 80
 const spaceAbovePanel = 16
 const scrollSettledMs = 200
-const maxTranslatedLength = 4000
 
 function originOf(from = '') {
   if (from.startsWith('/book/')) return { to: from, label: '這一組單字' }
   return origins[from] ?? { to: '/book', label: '全書' }
+}
+
+function paragraphsIn(body: HTMLElement | null) {
+  return [...(body?.querySelectorAll('[data-paragraph]') ?? [])]
 }
 
 function isLaterEpisode(reading: Reading) {
@@ -98,16 +100,17 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
   const focusedParagraph = focus ? paragraphs.findIndex((paragraph) => paragraph.focus?.includes(focus) || wholeWord([focus]).test(paragraph.text)) : -1
   const openedAt = resumes && place < paragraphs.length ? place : focusedParagraph
   const texts = paragraphs.map(({ text }) => text)
+  const sheets = useMemo(() => sheetsOf(reading), [reading])
   const words = roundedWords(reading)
 
   useEffect(() => {
-    if (openedAt > 0) body.current?.children[openedAt].scrollIntoView({ block: 'start' })
+    if (openedAt > 0) paragraphsIn(body.current)[openedAt].scrollIntoView({ block: 'start' })
   }, [openedAt])
 
   useEffect(() => {
     if (focusedParagraph > 0) return
     function rememberPlace() {
-      const current = [...(body.current?.children ?? [])].findIndex((paragraph) => paragraph.getBoundingClientRect().bottom > topMargin)
+      const current = paragraphsIn(body.current).findIndex((paragraph) => paragraph.getBoundingClientRect().bottom > topMargin)
       if (current >= 0) savePlace(id, current)
       if (!finished) rememberStarted(id)
     }
@@ -182,7 +185,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
         {place > 0 && place < paragraphs.length && !resumes && (
           <Button
             className="mt-5 h-auto min-h-12 max-w-full px-5 py-2 text-base whitespace-normal"
-            onClick={() => body.current?.children[place].scrollIntoView({ block: 'start' })}
+            onClick={() => paragraphsIn(body.current)[place].scrollIntoView({ block: 'start' })}
           >
             從上次讀到的地方繼續
           </Button>
@@ -210,26 +213,36 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
           </p>
         )}
         <div ref={body} className="max-w-[36rem] pt-3">
-          {paragraphs.map((paragraph, index) => (
-            <ReadingParagraph
-              key={index}
-              title={title}
-              paragraph={paragraph}
-              own={own}
-              slips={reading.slips?.filter((slip) => slip.paragraph === index + 1)}
-              notLearned={notLearned}
-              forgotten={forgottenLately}
-              glosses={glosses}
-              isReadAloud={readingAloud === index}
-              isFolded={knowsStorySoFar && focusedParagraph !== index && hasRecap(paragraph)}
-              onReadAloud={() => (readingAloud === index ? stop() : read(texts, index))}
-              onLookup={(text, spelled) => lookUp(text, { spelled, passage: paragraph })}
-              onPlainLookup={(word) => {
-                stop()
-                setLookup(null)
-                setPlain({ word, passage: paragraph })
-              }}
-            />
+          {sheets.map((sheet) => (
+            <GenreSheet key={sheet.first} sheet={sheet}>
+              {sheet.shapes.map((shape, offset) => {
+                const index = sheet.first + offset
+                const paragraph = paragraphs[index]
+                return (
+                  <ReadingParagraph
+                    key={index}
+                    title={title}
+                    paragraph={paragraph}
+                    shape={shape}
+                    own={own}
+                    slips={slips.filter((slip) => slip.paragraph === index + 1)}
+                    notLearned={notLearned}
+                    forgotten={forgottenLately}
+                    glosses={glosses}
+                    isReadAloud={readingAloud === index}
+                    isFolded={knowsStorySoFar && focusedParagraph !== index && hasRecap(paragraph)}
+                    isLookingUp={lookup !== null || plain !== null}
+                    onReadAloud={() => (readingAloud === index ? stop() : read(texts, index))}
+                    onLookup={(text, spelled) => lookUp(text, { spelled, passage: paragraph })}
+                    onPlainLookup={(word) => {
+                      stop()
+                      setLookup(null)
+                      setPlain({ word, passage: paragraph })
+                    }}
+                  />
+                )
+              })}
+            </GenreSheet>
           ))}
         </div>
         <FinishReading
@@ -522,85 +535,5 @@ function NextStory({ after }: { after: Reading }) {
         </div>
       )}
     </>
-  )
-}
-
-function SlipNote({ slip: { word, used, instead }, written }: { slip: Slip; written: string }) {
-  return (
-    <p className="mt-2 border-l-4 border-foreground pl-4">
-      「<span lang="en">{written}</span>」可能接錯了：<b lang="en">{word}</b> 後面{instead ? <>通常接 <b lang="en">{instead}</b></> : '直接接名詞'}，不接 <span lang="en">{used}</span>。
-    </p>
-  )
-}
-
-type ReadingParagraphProps = {
-  title: string
-  paragraph: Paragraph
-  own: boolean
-  slips?: Slip[]
-  notLearned: Set<string>
-  forgotten: Set<string>
-  isReadAloud: boolean
-  isFolded: boolean
-  onReadAloud: () => void
-  glosses: Glosses
-  onLookup: (text: string, spelled: string) => void
-  onPlainLookup: (word: string) => void
-}
-
-function ReadingParagraph({ title, paragraph, own, slips = [], notLearned, forgotten, glosses, isReadAloud, isFolded, onReadAloud, onLookup, onPlainLookup }: ReadingParagraphProps) {
-  const [translated, setTranslated] = useState(false)
-  const [isKeeping, setIsKeeping] = useState(false)
-  const [isOpen, setIsOpen] = useState(!isFolded)
-  const { data: kept = [] } = useKeptSentences()
-  const hasKept = kept.some(({ text }) => paragraph.text.includes(text))
-  if (!isOpen) {
-    return (
-      <section className="scroll-mt-4 pt-4">
-        <RevealButton onClick={() => setIsOpen(true)}>
-          看前情提要
-        </RevealButton>
-      </section>
-    )
-  }
-  return (
-    <section className="reveals scroll-mt-4 pt-4" data-revealed={isReadAloud || isKeeping}>
-      <p lang="en" className="text-lg leading-[1.85] wrap-anywhere">
-        <LookupText paragraph={paragraph} glosses={glosses} notLearned={notLearned} forgotten={forgotten} onLookup={onLookup} onPlainLookup={onPlainLookup} />
-      </p>
-      {slips.map((slip) => (
-        <SlipNote key={slip.start} slip={slip} written={paragraph.text.slice(slip.start, slip.end)} />
-      ))}
-      {translated && <p className="mt-2 leading-relaxed">{paragraph.translation}</p>}
-      <div className="-ml-3 flex flex-wrap items-center text-muted-foreground">
-        {paragraph.translation && (
-          <RevealButton isOpen={translated} className="ml-0 text-sm" onClick={() => setTranslated(!translated)}>
-            {translated ? '收起翻譯' : '看翻譯'}
-          </RevealButton>
-        )}
-        {own && paragraph.text.length <= maxTranslatedLength && (
-          <Button asChild variant="ghost" className="h-11 text-sm">
-            <a href={translateURL(paragraph.text)} target="_blank" rel="noreferrer">
-              用 Google 翻譯
-              <ExternalLink aria-hidden className="size-4" />
-            </a>
-          </Button>
-        )}
-        <div className="relative flex">
-          <Ellipsis aria-hidden className="reveal-cue pointer-events-none absolute top-3 left-3 size-5" />
-          <div className="revealed flex">
-          {canReadAloud && (
-            <Button variant="ghost" size="icon" className="size-11 rounded-full" aria-label={isReadAloud ? '停止' : '聽這段'} title={isReadAloud ? '停止' : '聽這段'} onClick={onReadAloud}>
-              {isReadAloud ? <Square className="size-4.5" fill="currentColor" /> : <Volume2 className="size-4.5" />}
-            </Button>
-          )}
-          <Button variant={isKeeping ? 'secondary' : 'ghost'} size="icon" className="size-11 rounded-full" aria-label="留下句子" title="留下句子" aria-expanded={isKeeping} onClick={() => setIsKeeping(!isKeeping)}>
-            <Bookmark className="size-4.5" fill={hasKept ? 'currentColor' : 'none'} />
-          </Button>
-          </div>
-        </div>
-      </div>
-      {isKeeping && <ParagraphSentences paragraph={paragraph} source={title} />}
-    </section>
   )
 }
