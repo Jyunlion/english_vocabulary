@@ -147,6 +147,10 @@
 }
 
 @media (hover: none) {
+  .tap-cue[data-tap] {
+    display: block;
+  }
+
   .reveals:not([data-revealed='true']) .tap-revealed:not(:focus-within) {
     @apply sr-only;
   }

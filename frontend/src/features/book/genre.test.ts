@@ -75,3 +75,20 @@ test('an own article looks like a letter when it is written as one', () => {
   expect(genres('', ['Hello, world of kites.'], true)).toEqual(['plain'])
   expect(genres('', ['The kite is here.'], true)).toEqual(['plain'])
 })
+
+test('a header line of an own article is kept whole', () => {
+  const [{ shapes }] = sheets('', ['From: Ada J. Moor', 'To: Ben', 'Subject: Meeting at 3 p.m. on Friday', 'Hi Ben,', 'See you there.'], true)
+  expect(shapes.slice(0, 3).map(({ fields, body }) => [fields[0].value, body])).toEqual([['Ada J. Moor', ''], ['Ben', ''], ['Meeting at 3 p.m. on Friday', '']])
+})
+
+test('an own article with its header in one paragraph is split at the labels', () => {
+  const [{ shapes }] = sheets('', ['From: Ada J. Moor To: Ben. Subject: The kites. They are here.', 'Ada'], true)
+  expect(shapes[0].fields.map(({ label }) => label)[0]).toBe('From')
+  expect(shapes[0].body).toBe('They are here.')
+})
+
+test('a last line without a full stop is not taken for a signature', () => {
+  const [{ shapes, envelope }] = sheets('', ['Hi Ben,', 'The kites are here.', 'If possible, I will call you on Monday'], true)
+  expect(shapes.at(-1)?.closing).toBeUndefined()
+  expect(envelope).toEqual([{ label: 'To', value: 'Ben' }])
+})

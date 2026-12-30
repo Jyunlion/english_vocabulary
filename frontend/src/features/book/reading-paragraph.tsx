@@ -148,7 +148,7 @@ export function ReadingParagraph({ title, paragraph, shape, own, slips, notLearn
 function Tools({ hasCue, children }: { hasCue: boolean; children: ReactNode }) {
   return (
     <span className="relative ml-1 inline-flex items-center align-middle text-muted-foreground">
-      <Ellipsis aria-hidden className={cn('reveal-cue tap-cue pointer-events-none left-3 size-5', hasCue && 'block')} />
+      <Ellipsis aria-hidden data-tap={hasCue || undefined} className="reveal-cue tap-cue pointer-events-none left-3 size-5" />
       <span className="revealed tap-revealed inline-flex">{children}</span>
     </span>
   )
