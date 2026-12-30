@@ -36,18 +36,41 @@ async function backToToday(page: Page) {
   await expect(page).toHaveURL('/')
 }
 
-async function placesOfOptions(page: Page) {
-  return page.getByRole('main').getByRole('listitem').evaluateAll((options) => options.map((option) => JSON.stringify(option.getBoundingClientRect())))
+type Place = { left: number; top: number; bottom: number; width: number }
+
+async function placesOfOptions(page: Page): Promise<Place[]> {
+  return page.locator('[data-reason] li').evaluateAll(async (options) => {
+    await Promise.all(options.flatMap((option) => option.getAnimations().map(({ finished }) => finished)))
+    return options.map((option) => {
+      const { left, top, bottom, width } = option.getBoundingClientRect()
+      return { left, top, bottom, width }
+    })
+  })
 }
 
-async function pickWithoutMoving(page: Page, name: string) {
+async function pickUnderThumb(page: Page, name: string) {
   await page.waitForTimeout(doubleTapMs)
   const option = page.getByRole('button', { name, exact: true })
   await option.scrollIntoViewIfNeeded()
   const before = await placesOfOptions(page)
+  const pressed = (await option.boundingBox())!
+  const finger = { x: pressed.x + pressed.width / 2, y: pressed.y + pressed.height / 2 }
   await option.click()
-  await expect(page.getByRole('status')).toBeAttached()
-  expect((await placesOfOptions(page)).slice(0, before.length)).toEqual(before)
+  await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 })
+  const after = (await placesOfOptions(page)).slice(0, before.length)
+
+  expect(after.map(({ left, width }) => ({ left, width }))).toEqual(before.map(({ left, width }) => ({ left, width })))
+  expect(after.at(-1)!.bottom).toBeCloseTo(before.at(-1)!.bottom, 0)
+  const slides = after.map(({ top }, index) => top - before[index].top)
+  const keptPlace = slides.every((slide) => Math.abs(slide) < 1)
+  if (!keptPlace) {
+    expect(Math.min(...slides)).toBeGreaterThanOrEqual(-1)
+    const reason = (await page.locator('[data-key-piece]').boundingBox())!
+    expect(reason.y + reason.height).toBeGreaterThan(before[0].top)
+  }
+  const underFinger = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('button, a')?.textContent ?? null, finger)
+  expect(underFinger).toBeNull()
+  return Math.round(before.at(-1)!.bottom)
 }
 
 async function learn(page: Page, count: number) {
@@ -212,7 +235,7 @@ test('a story is found in the book, read and answered without a connection', asy
   await expect(page.getByRole('link', { name: '練習這篇的單字' })).toBeInViewport({ ratio: 1 })
   await page.getByRole('link', { name: '做 1 題閱讀測驗' }).click()
   await expect(page.getByRole('heading', { name: 'Where was the sample?' })).toBeVisible()
-  await pickWithoutMoving(page, 'In a bag')
+  await pickUnderThumb(page, 'In a bag')
   await expect(page.getByRole('status')).toHaveText('答錯了')
   await expect(page.getByRole('status')).toBeInViewport()
   await page.getByRole('button', { name: '看原文這一段' }).click()
@@ -250,16 +273,17 @@ test('derivatives picked without a connection are remembered afterwards', async 
   await page.getByRole('button', { name: /選意思/ }).click()
   await expectAccessible(page)
   await context.setOffline(true)
+  const placesOfLastOption = new Set<number>()
   for (let i = 0; i < derivatives.length; i++) {
     const heading = await page.getByRole('heading', { level: 1 }).textContent()
     const { meaning } = derivatives.find(({ term }) => heading?.includes(term))!
-    await pickWithoutMoving(page, meaning)
+    placesOfLastOption.add(await pickUnderThumb(page, meaning))
     await expect(page.getByRole('status')).toHaveText('答對了')
     await expect(page.getByRole('button', { name: '下一個' })).toBeInViewport({ ratio: 1 })
     await expect(page.getByRole('button', { name: '播放發音' })).toBeInViewport({ ratio: 1 })
-    await page.getByRole('status').scrollIntoViewIfNeeded()
     await press(page, '下一個')
   }
+  expect(placesOfLastOption.size).toBe(1)
   await expect(page.getByRole('heading', { name: `${derivatives.length} 個都一次就記得了` })).toBeVisible()
   await expectAccessible(page)
   await context.setOffline(false)

@@ -7,16 +7,17 @@ import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
 import { allMeanings, partsGist, withoutSpellings, type Option, type Word } from '@/lib/book'
+import { ChoiceStage } from './choice-stage'
 import { shuffled } from './kept-practice'
 import { KeptTranslation } from './kept-translation'
-import { AnswerOption, NextFooter, OptionList, QuestionLine, QuestionStage, SentenceHint } from './question-stage'
+import { AnswerOption, OptionList, QuestionLine, SentenceHint } from './question-stage'
 import { SpokenQuestion } from './spoken-question'
 import { useChoiceCard } from './use-choice-card'
 import { SpokenRightAnswer } from './right-answer'
 import { KeyPiece, Verdict } from './verdict'
 
 type Origin = NonNullable<Word['relatedTo']>
-type ChoiceCardProps = { word: StudiedWord; origin?: Origin; sentence?: Word['newSentence']; options: Option[]; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
+type ChoiceCardProps = { word: StudiedWord; origin?: Origin; sentence?: Word['newSentence']; options: Option[]; chosen: string | null; onChosen: (term: string, isRight: boolean) => void; onAnswered: (isRight: boolean) => void }
 
 export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, onAnswered }: ChoiceCardProps) {
   const [shown] = useState(() => shuffled(options))
@@ -26,74 +27,76 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
   const isRight = chosen === word.headword
   const answerMeaning = shown.find(({ term }) => term === word.headword)?.meaning
   const terms = shown.map(({ term }) => term)
-  const heading = useChoiceCard({ terms, chosen, onChosen, onNext: () => onAnswered(isRight) })
+  const choose = (term: string) => onChosen(term, term === word.headword)
+  const next = () => onAnswered(isRight)
+  const heading = useChoiceCard({ terms, chosen, onChosen: choose, onNext: next })
 
   return (
-    <>
-      <QuestionStage
-        question={
+    <ChoiceStage
+      question={
+        <>
+          {sentence && <BlankedSentence example={sentence} candidates={terms} isFilled={chosen !== null} />}
+          {relation?.example && (
+            <p lang="en" className="mb-6 text-xl leading-relaxed sideways:mb-3">
+              <Highlighted example={relation.example} />
+            </p>
+          )}
+          {asksTerm ? (
+            <h1 ref={heading} tabIndex={-1} className="outline-none">
+              {relation ? (
+                <span className="block text-2xl leading-snug font-bold text-balance">
+                  和 <span lang="en">{relation.headword}</span> 意思最{relation.relation === 'synonym' ? '接近' : '相反'}的是哪一個？
+                </span>
+              ) : (
+                <QuestionLine>空格裡是哪一個單字？</QuestionLine>
+              )}
+            </h1>
+          ) : (
+            <SpokenQuestion ref={heading} word={word}>
+              是什麼意思？
+            </SpokenQuestion>
+          )}
+          {sentence && <SentenceHint sentence={{ text: sentence.text, translation: sentence.translation, source: word.headword }} isShown={showsTranslation} isAnswered={chosen !== null} onShown={() => setShowsTranslation(true)} />}
+        </>
+      }
+      answers={
+        <OptionList terms={terms}>
+          {(term, index) => {
+            const { meaning } = shown[index]
+            const result = chosen === null ? null : { isAnswer: term === word.headword, isChosen: term === chosen }
+            return (
+              <AnswerOption index={index} lang={asksTerm ? 'en' : undefined} note={asksTerm ? meaning : term} noteLang={asksTerm ? undefined : 'en'} result={result} onChosen={() => choose(term)}>
+                {asksTerm ? term : withoutSpellings(meaning)}
+              </AnswerOption>
+            )
+          }}
+        </OptionList>
+      }
+      explanation={
+        chosen ? (
           <>
-            {sentence && <BlankedSentence example={sentence} candidates={terms} isFilled={chosen !== null} />}
-            {relation?.example && (
-              <p lang="en" className="mb-6 text-xl leading-relaxed sideways:mb-3">
-                <Highlighted example={relation.example} />
+            <Verdict isRight={isRight} className="mb-2">
+              {isRight ? '答對了' : '答錯了，等一下再問一次'}
+            </Verdict>
+            {!isRight && <SpokenRightAnswer term={word.headword} />}
+            <KeyPiece>{origin ? <RelatedOrigin origin={origin}>{asksTerm && <ReadAloudButton text={word.headword} label="聽發音" />}</RelatedOrigin> : <Explanation word={word} />}</KeyPiece>
+            {!sentence && !origin && <AnsweredExample word={word} />}
+            {sentence && !showsTranslation && <p className="mt-3">{sentence.translation}</p>}
+            {sentence && allMeanings(word.senses) !== answerMeaning && (
+              <p className="mt-3 text-lg">
+                <strong lang="en" className="mr-3">
+                  {word.headword}
+                </strong>
+                {allMeanings(word.senses)}
               </p>
             )}
-            {asksTerm ? (
-              <h1 ref={heading} tabIndex={-1} className="outline-none">
-                {relation ? (
-                  <span className="block text-2xl leading-snug font-bold text-balance">
-                    和 <span lang="en">{relation.headword}</span> 意思最{relation.relation === 'synonym' ? '接近' : '相反'}的是哪一個？
-                  </span>
-                ) : (
-                  <QuestionLine>空格裡是哪一個單字？</QuestionLine>
-                )}
-              </h1>
-            ) : (
-              <SpokenQuestion ref={heading} word={word}>
-                是什麼意思？
-              </SpokenQuestion>
-            )}
-            {sentence && <SentenceHint sentence={{ text: sentence.text, translation: sentence.translation, source: word.headword }} isShown={showsTranslation} isAnswered={chosen !== null} onShown={() => setShowsTranslation(true)} />}
           </>
-        }
-        answers={
-          <OptionList terms={terms}>
-            {(term, index) => {
-              const { meaning } = shown[index]
-              const result = chosen === null ? null : { isAnswer: term === word.headword, isChosen: term === chosen }
-              return (
-                <AnswerOption index={index} lang={asksTerm ? 'en' : undefined} note={asksTerm ? meaning : term} noteLang={asksTerm ? undefined : 'en'} result={result} onChosen={() => onChosen(term)}>
-                  {asksTerm ? term : withoutSpellings(meaning)}
-                </AnswerOption>
-              )
-            }}
-          </OptionList>
-        }
-        explanation={
-          chosen ? (
-            <>
-              <Verdict isRight={isRight} className="mb-2">
-                {isRight ? '答對了' : '答錯了，等一下再問一次'}
-              </Verdict>
-              {!isRight && <SpokenRightAnswer term={word.headword} />}
-              <KeyPiece>{origin ? <RelatedOrigin origin={origin}>{asksTerm && <ReadAloudButton text={word.headword} label="聽發音" />}</RelatedOrigin> : <Explanation word={word} />}</KeyPiece>
-              {!sentence && !origin && <AnsweredExample word={word} />}
-              {sentence && !showsTranslation && <p className="mt-3">{sentence.translation}</p>}
-              {sentence && allMeanings(word.senses) !== answerMeaning && (
-                <p className="mt-3 text-lg">
-                  <strong lang="en" className="mr-3">
-                    {word.headword}
-                  </strong>
-                  {allMeanings(word.senses)}
-                </p>
-              )}
-            </>
-          ) : null
-        }
-      />
-      {chosen && <NextFooter isRight={isRight} gist={gistOf(word)} onNext={() => onAnswered(isRight)} />}
-    </>
+        ) : null
+      }
+      isRight={chosen === null ? null : isRight}
+      gist={gistOf(word)}
+      onNext={next}
+    />
   )
 }
 

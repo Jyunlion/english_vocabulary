@@ -24,6 +24,13 @@
   --destructive: #a92b45;
   --ring: #1a5fb4;
   --today: #c75f00;
+  --next-footer: calc(4.25rem + max(1rem, env(safe-area-inset-bottom)));
+}
+
+@media (max-height: 44rem) {
+  :root {
+    --next-footer: calc(3.75rem + max(0.75rem, env(safe-area-inset-bottom)));
+  }
 }
 
 @media (prefers-color-scheme: dark) {

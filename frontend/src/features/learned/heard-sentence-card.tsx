@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils'
 import { BlankCard, type BlankCardProps } from './blank-card'
 import { SpentWhenAnswered } from './question-stage'
 import { similarSoundingOptions, type HeardSentence } from './heard-sentence'
-import { KeyPiece } from './verdict'
 
 type Props = BlankCardProps & { word: StudiedWord; sentence: HeardSentence; pool: StudiedWord[] }
 
@@ -47,24 +46,23 @@ export function HeardSentenceCard({ word, sentence, pool, ...card }: Props) {
             <Volume2 className="size-1/2" />
           </Button>
           {problem}
-          {showsSentence ? (
-            <BlankedSentence example={sentence} candidates={options.map(({ term }) => term)} isFilled={isAnswered} />
-          ) : (
-            <SpentWhenAnswered isAnswered={isAnswered}>
-              <RevealButton className="ml-0" onClick={() => setShowsSentence(true)}>
-                聽不清楚，看句子
-              </RevealButton>
-            </SpentWhenAnswered>
-          )}
+          {showsSentence && <BlankedSentence example={sentence} candidates={options.map(({ term }) => term)} isFilled={isAnswered} />}
         </div>
+      }
+      hint={
+        !showsSentence && (
+          <SpentWhenAnswered isAnswered={isAnswered}>
+            <RevealButton className="mt-1 ml-0 self-center" onClick={() => setShowsSentence(true)}>
+              聽不清楚，看句子
+            </RevealButton>
+          </SpentWhenAnswered>
+        )
       }
     >
       {!showsSentence && (
-        <KeyPiece>
-          <p lang="en" className="text-lg leading-normal">
-            <Highlighted example={sentence} />
-          </p>
-        </KeyPiece>
+        <p lang="en" className="text-lg leading-normal">
+          <Highlighted example={sentence} />
+        </p>
       )}
     </BlankCard>
   )
