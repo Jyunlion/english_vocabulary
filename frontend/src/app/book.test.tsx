@@ -209,7 +209,17 @@ test('a link to a finished group opens the part it is folded in', async () => {
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [group(1, 1, '前', 4), group(3, 3, '右', 0)] } }]
   open(`/book?open=${encodeURIComponent('1-表示「前」的字首')}`)
   expect(await screen.findByRole('link', { name: /x1-/ })).toBeInTheDocument()
+  const scrollBy = vi.fn()
+  vi.stubGlobal('scrollBy', scrollBy)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return { top: this.isConnected ? 400 : 0, bottom: 440 } as DOMRect
+  })
+  await userEvent.click(screen.getByRole('button', { name: /^前/ }))
+  expect(screen.queryByRole('link', { name: /x1-/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^前/ })).toHaveFocus()
+  await userEvent.click(screen.getByRole('button', { name: /^前/ }))
   await userEvent.click(screen.getByRole('button', { name: 'Part 1 的 1 類' }))
+  expect(scrollBy).not.toHaveBeenCalled()
   expect(screen.queryByRole('link', { name: /x1-/ })).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: /x3-/ })).toBeInTheDocument()
 })

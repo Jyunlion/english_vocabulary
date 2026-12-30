@@ -29,11 +29,11 @@ export function KeptSentencesPage() {
           const shown = showsAll ? found : found.slice(0, shownAtFirst)
           return (
             <>
-              {sentences.length >= fewestToSearch && (
+              {(sentences.length >= fewestToSearch || text !== '') && (
                 <SearchField label="搜尋留下來的句子" placeholder="英文、中文或出處" className="mb-4 lg:max-w-[39.5rem]" value={text} onChange={setText} />
               )}
               {isSearching && shown.length === 0 && <p role="status">沒有找到「{text.trim()}」。</p>}
-              <KeptSentenceList sentences={shown} isSplit namesSource={isSearching} />
+              <KeptSentenceList key={isSearching ? text.trim() : ''} sentences={shown} isSplit namesSource={isSearching} />
               {sentences.length === 0 && (
                 <div className="mt-6">
                   <EmptyToStory>

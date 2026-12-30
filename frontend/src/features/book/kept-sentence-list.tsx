@@ -15,7 +15,9 @@ const confirmedMs = 2500
 
 type Copied = { id: string; isDone: boolean }
 
-export function KeptSentenceList({ sentences, isSplit = false, namesSource = false }: { sentences: KeptSentence[]; isSplit?: boolean; namesSource?: boolean }) {
+type KeptSentenceListProps = { sentences: KeptSentence[]; isSplit?: boolean; namesSource?: boolean; onDropped?: () => void }
+
+export function KeptSentenceList({ sentences, isSplit = false, namesSource = false, onDropped }: KeptSentenceListProps) {
   const { keep, drop } = useKeepSentence()
   const [dropped, setDropped] = useState<KeptSentence[]>([])
   const [copied, setCopied] = useState<Copied | null>(null)
@@ -46,6 +48,7 @@ export function KeptSentenceList({ sentences, isSplit = false, namesSource = fal
               onDrop={() => {
                 setDropped([...dropped.filter(({ id }) => id !== sentence.id), sentence])
                 drop(sentence.id)
+                onDropped?.()
               }}
             />
           ) : (
@@ -53,7 +56,10 @@ export function KeptSentenceList({ sentences, isSplit = false, namesSource = fal
               <span lang="en" className="min-w-0 flex-1 truncate line-through">
                 {sentence.text}
               </span>
-              <Button variant="ghost" className="-mr-3 h-11 text-base text-foreground" onClick={() => keep(sentence, sentence)}>
+              <Button variant="ghost" className="-mr-3 h-11 text-base text-foreground" onClick={() => {
+                setDropped(dropped.filter(({ id }) => id !== sentence.id))
+                keep(sentence, sentence)
+              }}>
                 <Undo2 aria-hidden className="size-5" />
                 復原
               </Button>
