@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
 import { RevealButton } from '@/components/reveal-button'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
@@ -132,6 +132,7 @@ function Members({ words, onRemove }: { words: Member[]; onRemove?: (member: Mem
             </button>
             {onRemove && (
               <Button variant="ghost" className="h-11 shrink-0 px-3 text-base" aria-label={`拿掉 ${member.headword}`} onClick={() => onRemove(member)}>
+                <X aria-hidden />
                 拿掉
               </Button>
             )}

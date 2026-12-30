@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Play, Square, Volume2 } from 'lucide-react'
 import { Link, useParams } from 'react-router'
+import { ChoiceCells, type Choice } from '@/components/choice-cells'
 import { RevealButton } from '@/components/reveal-button'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
@@ -13,7 +14,10 @@ import { hasRecap } from './stories'
 import { fromListening, useReading, type Reading } from './api'
 
 const storageKey = 'heard-reading'
-const quietControl = 'h-12 px-3 text-base hover:bg-foreground/5'
+const speeds: Choice<'usual' | 'slow'>[] = [
+  { value: 'usual', label: '1x', spoken: '原來的速度', className: 'tabular-nums' },
+  { value: 'slow', label: '慢', spoken: '慢一點' },
+]
 
 type Place = { readingId: number; paragraph: number }
 
@@ -64,10 +68,10 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
     stop()
   }
 
-  function changeSpeed() {
-    setIsSlow(!isSlow)
-    setReadsSlowly(!isSlow)
-    if (playing !== null) play(playing, lastToRead.current, !isSlow)
+  function changeSpeed(slowly: boolean) {
+    setIsSlow(slowly)
+    setReadsSlowly(slowly)
+    if (playing !== null) play(playing, lastToRead.current, slowly)
   }
 
   function toggleShown(index: number) {
@@ -85,12 +89,10 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
             這台裝置現在念不出英文。可以到系統設定確認有沒有英文語音。
           </p>
         )}
-        <div className="mt-auto -ml-3 flex flex-wrap pt-6">
-          <Button variant="ghost" className={cn(quietControl, 'aria-pressed:bg-foreground/10')} aria-pressed={isSlow} onClick={changeSpeed}>
-            {isSlow ? '改回原來的速度' : '念慢一點'}
-          </Button>
+        <div className="mt-auto flex flex-wrap items-stretch gap-3 pt-6 pb-3">
+          <ChoiceCells label="速度" className="grid grid-cols-2 *:min-w-14" choices={speeds} chosen={isSlow ? 'slow' : 'usual'} onChoose={(speed) => changeSpeed(speed === 'slow')} />
           {canResume && (
-            <Button variant="ghost" className={quietControl} disabled={!canReadAloud} onClick={() => play(0)}>
+            <Button variant="outline" className="h-auto min-h-11.5 px-4 text-base" disabled={!canReadAloud} onClick={() => play(0)}>
               從頭聽
             </Button>
           )}

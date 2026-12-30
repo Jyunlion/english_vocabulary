@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
-import { Check, X } from 'lucide-react'
+import { Check, Eraser, X } from 'lucide-react'
 import { RevealButton } from '@/components/reveal-button'
 import { KeyHint } from '@/components/key-hint'
 import { ScoreTitle } from '@/components/score-title'
@@ -245,6 +245,7 @@ function OptionPanel<T extends Value>({ ref, options, placeOf, answers, blank, o
         </h2>
         {answers[blank] !== null && (
           <Button variant="ghost" className="h-11 px-2 text-base" onClick={unlessDoubleTap(() => onChosen(null))}>
+            <Eraser aria-hidden />
             清空
           </Button>
         )}

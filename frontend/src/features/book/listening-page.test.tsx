@@ -75,7 +75,7 @@ test('a story can be heard without seeing it, slower, and with the screen kept o
   act(() => spoken[2].onend?.())
   expect(screen.getByRole('button', { name: '從頭聽' })).toBeInTheDocument()
   expect(release).toHaveBeenCalledOnce()
-  await userEvent.click(screen.getByRole('button', { name: '念慢一點' }))
+  await userEvent.click(screen.getByRole('radio', { name: '慢一點' }))
   expect(spoken).toEqual([])
   await userEvent.click(screen.getByRole('button', { name: '聽這段，第 2 段' }))
   expect(spoken).toMatchObject([{ text: 'It fell under the desk.', rate: 0.7 }])
@@ -108,7 +108,7 @@ test('the questions after listening lead back to listening, not to the text', as
 test('listening goes on from the paragraph where it stopped, even after leaving, and stays slow', async () => {
   await userEvent.click(screen.getByRole('button', { name: '從頭聽' }))
   act(() => spoken[2].onstart?.())
-  await userEvent.click(screen.getByRole('button', { name: '念慢一點' }))
+  await userEvent.click(screen.getByRole('radio', { name: '慢一點' }))
   expect(spoken).toMatchObject([{ text: 'It fell under the desk.', rate: 0.7 }])
   await userEvent.click(screen.getByRole('button', { name: '停止' }))
   expect(screen.getByRole('button', { name: '從頭聽' })).toBeInTheDocument()

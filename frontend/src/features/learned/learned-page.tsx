@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { ArrowLeftRight, ChevronRight, CircleX, ClipboardCheck, Headphones, History, ListChecks, PenLine, RotateCcw } from 'lucide-react'
+import { ArrowLeftRight, ChevronRight, CircleX, ClipboardCheck, Headphones, History, ListChecks, PenLine, RotateCcw, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { NothingLearned } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
@@ -212,6 +212,7 @@ function SavedItem({ word: { term, meaning, sentence, isWaiting }, onRemove }: {
         )}
       </p>
       <Button variant="ghost" className="-mr-2 h-11 shrink-0 text-base text-muted-foreground" aria-label={`不收了，${term}`} onClick={onRemove}>
+        <X aria-hidden />
         不收了
       </Button>
     </div>
