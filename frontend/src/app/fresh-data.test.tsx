@@ -63,15 +63,15 @@ test('a playlist waits for the words as they are now and keeps them while it is 
     { status: 200, body: { ...section, words: [other] } },
   ]
   await userEvent.click(listen)
-  expect(screen.queryByText('第 1 個，共 1 個')).toBeNull()
+  expect(screen.queryByText('還剩 1 個')).toBeNull()
   release()
-  expect(await screen.findByText('第 1 個，共 2 個')).toBeInTheDocument()
+  expect(await screen.findByText('還剩 2 個')).toBeInTheDocument()
   const asked = timesAsked('/sections/1')
   act(() => void window.dispatchEvent(new Event('visibilitychange')))
   await waitFor(() => expect(timesAsked('/sections/1')).toBeGreaterThan(asked))
   await act(async () => undefined)
   expect(screen.getByRole('heading', { name: 'refillable' })).toBeInTheDocument()
-  expect(screen.getByText('第 1 個，共 2 個')).toBeInTheDocument()
+  expect(screen.getByText('還剩 2 個')).toBeInTheDocument()
 })
 
 test('a finished round asks again for the words of an opened reading', async () => {

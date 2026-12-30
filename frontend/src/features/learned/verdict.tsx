@@ -1,10 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Check, X } from 'lucide-react'
+import { Check, Repeat, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-type VerdictProps = { isRight: boolean; className?: string; children: string }
+type VerdictProps = { isRight: boolean; isAskedAgain?: boolean; className?: string; children: string }
 
-export function Verdict({ isRight, className, children }: VerdictProps) {
+export function Verdict({ isRight, isAskedAgain = false, className, children }: VerdictProps) {
   const verdict = useRef<HTMLParagraphElement>(null)
 
   useEffect(() => {
@@ -14,7 +14,11 @@ export function Verdict({ isRight, className, children }: VerdictProps) {
   return (
     <p ref={verdict} role="status" aria-live="off" data-verdict tabIndex={-1} className={cn('flex scroll-mt-4 items-start gap-2.5 text-xl font-bold outline-none', className)}>
       <VerdictMark isRight={isRight} />
-      {children}
+      <span>
+        {children}
+        {isAskedAgain && <span className="sr-only">，等一下再問一次</span>}
+      </span>
+      {isAskedAgain && <Repeat aria-hidden className="mt-1 size-5 shrink-0" strokeWidth={2.5} />}
     </p>
   )
 }

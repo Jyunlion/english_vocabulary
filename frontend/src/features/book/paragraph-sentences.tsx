@@ -42,10 +42,10 @@ function SentenceToKeep({ sentence }: { sentence: Sentence }) {
       className={cn('flex min-h-12 w-full items-start gap-3 px-3 py-3 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50', isKept ? 'bg-field' : 'enabled:hover:bg-muted')}
       onClick={toggle ?? undefined}
     >
-      <span className="sr-only">留下這一句：</span>
       <span lang="en" className="min-w-0 flex-1 text-lg leading-relaxed wrap-anywhere">
         {sentence.text}
       </span>
+      <span className="sr-only">，留下這一句</span>
       {toggle && <Bookmark aria-hidden className={cn('mt-1 size-5 shrink-0', isKept && 'fill-current')} />}
     </button>
   )

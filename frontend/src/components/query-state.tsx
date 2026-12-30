@@ -38,7 +38,7 @@ export function QueryState<T>({ query, fieldClass, frame, children }: Props<T>) 
       <StateField role="alert" Icon={unreachable ? CloudOff : isGone ? SearchX : TriangleAlert} className={fieldClass} title={problem}>
         {isGone ? (
           <Button asChild className={stateButton}>
-            <Link to="/">回今天</Link>
+            <Link to="/">回到今天</Link>
           </Button>
         ) : (
           <Button className={stateButton} onClick={retry}>

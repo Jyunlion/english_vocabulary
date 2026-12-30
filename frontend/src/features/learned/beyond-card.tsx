@@ -66,7 +66,9 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
       explanation={
         chosen ? (
           <div className="space-y-3">
-            <Verdict isRight={isRight}>{isRight ? '猜對了' : '沒猜對，等一下再問一次'}</Verdict>
+            <Verdict isRight={isRight} isAskedAgain={!isRight}>
+              {isRight ? '猜對了' : '沒猜對'}
+            </Verdict>
             <KeyPiece className="space-y-3">
               <WordParts parts={showsParts ? null : word.parts} headword={word.headword} origin={word.origin} />
             </KeyPiece>

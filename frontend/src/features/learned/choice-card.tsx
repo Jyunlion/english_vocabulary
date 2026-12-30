@@ -76,8 +76,8 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
       explanation={
         chosen ? (
           <>
-            <Verdict isRight={isRight} className="mb-2">
-              {isRight ? '答對了' : '答錯了，等一下再問一次'}
+            <Verdict isRight={isRight} isAskedAgain={!isRight} className="mb-2">
+              {isRight ? '答對了' : '答錯了'}
             </Verdict>
             {!isRight && <SpokenRightAnswer term={word.headword} />}
             <KeyPiece>{origin ? <RelatedOrigin origin={origin}>{asksTerm && <ReadAloudButton text={word.headword} label="聽發音" />}</RelatedOrigin> : <Explanation word={word} />}</KeyPiece>

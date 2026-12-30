@@ -68,7 +68,7 @@ test('a page gone after a new release opens the new version once, then offers an
   vi.resetModules()
   await openApp('/learned')
   expect(await screen.findByRole('button', { name: '再試一次' })).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: '回今天' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '回到今天' })).toBeInTheDocument()
   expect(reload).toHaveBeenCalledOnce()
 })
 

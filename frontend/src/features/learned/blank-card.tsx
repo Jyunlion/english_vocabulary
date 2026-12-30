@@ -58,8 +58,8 @@ export function BlankCard({ headword, sentence, question, options, answer, gist,
       explanation={
         chosen ? (
           <>
-            <Verdict isRight={isRight} className="mb-2">
-              {isRight ? '答對了' : isLastTry ? '答錯了，明天再問一次' : '答錯了，等一下再問一次'}
+            <Verdict isRight={isRight} isAskedAgain={!isRight && !isLastTry} className="mb-2">
+              {isRight ? '答對了' : isLastTry ? '答錯了，明天再問一次' : '答錯了'}
             </Verdict>
             {!isRight && <SpokenRightAnswer term={answer} />}
             {prompt ? (

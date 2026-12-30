@@ -32,7 +32,7 @@ test('a letter keeps its envelope, greeting and signature around the blanks', ()
   openPassage('借傘（信）', ['Dear Ms. Reed,', 'Please bring the umbrella back on Friday.', 'Best regards, Tom Hill'], [{ paragraph: 2, answer: 'back' }])
   expect(screen.getByText('From').parentElement).toHaveTextContent('Tom Hill')
   expect(screen.getByText('To').parentElement).toHaveTextContent('Ms. Reed')
-  expect(screen.getByRole('button', { name: '第 1 格，還沒填' }).closest('p')).toHaveTextContent('Please bring the umbrella 1 on Friday.')
+  expect(screen.getByRole('button', { name: '1，還沒填的格子' }).closest('p')).toHaveTextContent('Please bring the umbrella 1 on Friday.')
   expect(screen.getByText('Tom Hill', { selector: '.font-bold > span' })).toBeInTheDocument()
 })
 
@@ -41,12 +41,12 @@ test('the envelope leaves out a name that is a blank in the letter', () => {
   expect(screen.queryByText('From')).not.toBeInTheDocument()
   expect(screen.getByText('To')).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('Hill')
-  expect(screen.getByRole('button', { name: '第 1 格，還沒填' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '1，還沒填的格子' })).toBeInTheDocument()
 })
 
 test('a dialogue shows who says the line with the blank', () => {
   openPassage('櫃台對話（對話）', ['Mia (9:00): Is the lamp ready?', 'Ben (9:01): It will be ready at noon.', 'Mia (9:02): Thanks.'], [{ paragraph: 2, answer: 'at' }])
   const line = screen.getByText('Ben', { selector: 'span' }).closest('p')!.parentElement!
   expect(within(line).getByText('9:01')).toBeInTheDocument()
-  expect(within(line).getByRole('button', { name: '第 1 格，還沒填' }).closest('p')).toHaveTextContent(/^It will be ready 1 noon\.$/)
+  expect(within(line).getByRole('button', { name: '1，還沒填的格子' }).closest('p')).toHaveTextContent(/^It will be ready 1 noon\.$/)
 })

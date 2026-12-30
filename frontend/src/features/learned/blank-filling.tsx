@@ -171,7 +171,7 @@ export function BlankFilling<T extends Value>({ title, hint, sheets, paragraphs,
                       buttons.current[blank] = button
                     }}
                     type="button"
-                    aria-label={`第 ${blank + 1} 格，${form ? `填了 ${form}` : '還沒填'}`}
+                    aria-label={form ? `${blank + 1} ${form}，填好的格子` : `${blank + 1}，還沒填的格子`}
                     aria-expanded={active === blank}
                     className={cn(
                       'ml-0.5 inline-flex min-h-11 scroll-mt-24 max-w-full min-w-24 items-center gap-2 rounded-t-sm border-b-2 border-foreground px-2 text-left align-middle leading-tight whitespace-normal outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',

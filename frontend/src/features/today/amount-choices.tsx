@@ -29,7 +29,7 @@ export function AmountChoices({ name, title, heading, choices, chosen, startsOpe
               type="radio"
               name={name}
               className="peer absolute inset-0 cursor-pointer opacity-0"
-              aria-label={`${title} ${[`${count} 個`, outcome && `${spoken(outcome, heading)}`, difference?.text, backlog, `每天最多 ${minutes} 分鐘`].filter(Boolean).join('，')}`}
+              aria-label={[`${count} 個`, outcome && `${spoken(outcome, heading)}`, difference?.text, backlog, `每天最多 ${minutes} 分鐘`].filter(Boolean).join('，')}
               checked={count === chosen}
               onChange={() => onChange(count)}
             />
