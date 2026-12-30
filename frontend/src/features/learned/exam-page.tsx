@@ -20,7 +20,7 @@ import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { cn } from '@/lib/utils'
 import { TranslationOnDemand } from '@/components/word/translation-on-demand'
 import { dayLabel } from './day-label'
-import { choose, drawQuestions, examSize, gainOverLast, goTo, isFarBelow, keepExam, keptExam, learnedIn, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type ExamResult, type Question } from './exam'
+import { choose, drawQuestions, examSize, gainOverLast, goTo, keepExam, keptExam, learnedIn, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type ExamResult, type Question } from './exam'
 import { useExamResults, useExamWords, useSubmitExam } from './exam-api'
 import { FilledField } from './filled-field'
 import { forgetPractice } from './kept-practice'
@@ -41,9 +41,9 @@ export function ExamPage() {
     keepExam(next)
   }
 
-  function start(questions: Question[], learnedCount: number) {
+  function start(...drawn: Drawn) {
     forgetPractice('exam')
-    update(startExam(questions, learnedCount))
+    update(startExam(...drawn))
     if (state?.startsAnew) void navigate('.', { replace: true, state: { from: state.from } })
   }
 
@@ -79,7 +79,8 @@ export function ExamPage() {
   )
 }
 
-type StartScreenProps = { leaveTo: string; onStart: (questions: Question[], learnedCount: number) => void; onReopened: () => void }
+type Drawn = [questions: Question[], learnedCount: number, firmCount: number]
+type StartScreenProps = { leaveTo: string; onStart: (...drawn: Drawn) => void; onReopened: () => void }
 
 function StartScreen({ leaveTo, onStart, onReopened }: StartScreenProps) {
   const { data: summary = keptSummary(), isLoading, failureCount } = useSummary()
@@ -106,11 +107,13 @@ function ExamTitle() {
 
 function Offer({ words, onStart, onReopened }: Omit<StartScreenProps, 'leaveTo'> & { words: StudiedWord[] }) {
   const [questions] = useState(() => drawQuestions(words, keptExam()?.questions.map(({ wordId }) => wordId)))
-  const learnedCount = learnedOnce(words).length
+  const learned = learnedOnce(words)
+  const learnedCount = learned.length
+  const firmCount = learned.filter(({ status }) => status === 'firm').length
   const { data: summary } = useSummary()
   const hasLearnedEnough = learnedCount >= examSize
   const isReady = hasLearnedEnough && questions.length >= examSize
-  useProceedKey(() => isReady && onStart(questions, learnedCount), { takesSpace: false })
+  useProceedKey(() => isReady && onStart(questions, learnedCount, firmCount), { takesSpace: false })
   const hasJustLearned = summary !== undefined && summary.learnedCount > learnedIn(words)
   return (
     <>
@@ -140,7 +143,7 @@ function Offer({ words, onStart, onReopened }: Omit<StartScreenProps, 'leaveTo'>
       <PastResults />
       {isReady && (
         <footer className={roundFooter}>
-          <Button className="h-16 w-full text-lg sideways:h-12" onClick={() => onStart(questions, learnedCount)}>
+          <Button className="h-16 w-full text-lg sideways:h-12" onClick={() => onStart(questions, learnedCount, firmCount)}>
             開始
           </Button>
         </footer>
@@ -323,9 +326,6 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
   const hasWrong = wrong.length > 0
   const unlessDoubleTap = useDoubleTapGuard(null)
   const remembered = rememberedBetween(right.length, exam)
-  const { data: summary } = useSummary()
-  const firmCount = summary?.firmCount ?? 0
-  const expectsMore = summary !== undefined && remembered !== null && isFarBelow(remembered.most / (exam.learnedCount ?? 1), summary)
   const position = results.findIndex(({ id }) => id === exam.id)
   const gain = position < 0 ? null : gainOverLast(results.slice(position))
   return (
@@ -338,8 +338,7 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
             比上次多 {gain} 題
           </IconLine>
         )}
-        {remembered && exam.learnedCount && <RememberedRange {...remembered} learnedCount={exam.learnedCount} firmCount={expectsMore ? firmCount : null} />}
-        {expectsMore && <p className="mt-3">沒把握時按「忘了」，記牢的個數會更準。</p>}
+        {remembered && exam.learnedCount && <RememberedRange {...remembered} learnedCount={exam.learnedCount} firmCount={exam.firmCount ?? 0} />}
       </FilledField>
       <div className="px-5 py-6 sm:px-8">
         {hasWrong && (
@@ -415,22 +414,39 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
   )
 }
 
-function RememberedRange({ fewest, most, learnedCount, firmCount }: { fewest: number; most: number; learnedCount: number; firmCount: number | null }) {
-  const place = (count: number) => `${Math.min(100, (count / learnedCount) * 100)}%`
+type RememberedRangeProps = { fewest: number; most: number; learnedCount: number; firmCount: number }
+
+function RememberedRange({ fewest, most, learnedCount, firmCount }: RememberedRangeProps) {
+  const [from, to, firm] = [fewest, most, firmCount].map((count) => (count / learnedCount) * 100)
   return (
     <div className="mt-6">
-      <p className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <span className="font-bold">
-          大約記得 {fewest} 到 {most} 個
-        </span>
-        <span className="text-muted-foreground">學過 {learnedCount.toLocaleString('en-US')} 個不同的單字</span>
-      </p>
-      <div aria-hidden className="relative mt-2 h-4 bg-background">
-        <span className="absolute inset-y-0 bg-foreground/45" style={{ left: place(fewest), width: place(most - fewest) }} />
-        {firmCount !== null && <span className="absolute -inset-y-1 w-1 -translate-x-1/2 bg-foreground" style={{ left: place(firmCount) }} />}
+      <LabelAt from={from} to={to} className="font-bold">
+        大約記得 {fewest.toLocaleString('en-US')} 到 {most.toLocaleString('en-US')} 個
+      </LabelAt>
+      <div className="relative mt-1.5">
+        <div aria-hidden className="relative h-4 bg-(--track)">
+          <span className="absolute inset-y-0 bg-foreground" style={{ left: `${from}%`, width: `${to - from}%` }} />
+          {firmCount > 0 && <span className="absolute top-0 -bottom-2.5 w-1 -translate-x-1/2 bg-foreground ring-2 ring-field" style={{ left: `${firm}%` }} />}
+        </div>
+        {firmCount > 0 && (
+          <LabelAt from={firm} to={firm} className="pt-3">
+            記牢了 {firmCount.toLocaleString('en-US')} 個
+          </LabelAt>
+        )}
+        <span aria-hidden className="absolute top-0 right-0 -bottom-2 w-0.5 bg-foreground" />
       </div>
-      {firmCount !== null && <p className="mt-2 text-right">「記牢了」有 {firmCount.toLocaleString('en-US')} 個</p>}
+      <p className="mt-2.5 text-right">學過 {learnedCount.toLocaleString('en-US')} 個不同的單字</p>
     </div>
+  )
+}
+
+function LabelAt({ from, to, className, children }: { from: number; to: number; className?: string; children: ReactNode }) {
+  const isLate = from + to > 100
+  return (
+    <p className={cn('flex', isLate && 'flex-row-reverse', className)}>
+      <span aria-hidden className={cn(isLate && 'min-w-3')} style={{ flexBasis: `${isLate ? 100 - to : from}%` }} />
+      <span className={cn('max-w-[calc(100%-0.75rem)] shrink-0', !isLate && 'mr-3')}>{children}</span>
+    </p>
   )
 }
 
