@@ -113,18 +113,16 @@ func (s *Service) atRecentPace(ctx context.Context, p plan, projected projection
 	var recalls []dailyRecall
 	var known map[int64]bool
 	var studyDays []time.Time
-	var amountsChangedOn *time.Time
 	err := concurrent.Run(ctx,
 		concurrent.IntoWith(&recalls, s.store.dailyRecalls, p.today.AddDate(0, 0, -paceDays)),
 		concurrent.Into(&known, s.store.knownWordIDs),
 		concurrent.Into(&studyDays, s.store.studyDays),
-		concurrent.Into(&amountsChangedOn, s.store.amountsChangedOn),
 	)
 	if err != nil {
 		return projection{}, err
 	}
 	active, days := recentAttendance(studyDays, p.today)
-	recent := p.recentEffort(recalls, known, studyDays, amountsChangedOn)
+	recent := p.recentEffort(recalls, known, studyDays)
 	if days >= enoughPaceDays && active > 0 && (active < days || recent.unfinishedDays > 0) {
 		projected.attendance, projected.effort = float64(active)/float64(days), recent
 	}

@@ -61,9 +61,9 @@ func (s *Store) amountsChangedOn(ctx context.Context) (*time.Time, error) {
 	return day, nil
 }
 
-func (p plan) recentEffort(recalls []dailyRecall, known map[int64]bool, studyDays []time.Time, changedOn *time.Time) effort {
+func (p plan) recentEffort(recalls []dailyRecall, known map[int64]bool, studyDays []time.Time) effort {
 	first := p.today.AddDate(0, 0, -paceDays)
-	if changedOn != nil && !changedOn.Before(first) {
+	if changedOn := p.changedOn; changedOn != nil && !changedOn.Before(first) {
 		first = changedOn.AddDate(0, 0, 1)
 	}
 	studied, unfinished, short, steps := 0, 0, 0, 0

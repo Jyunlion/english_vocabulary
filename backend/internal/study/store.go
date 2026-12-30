@@ -219,9 +219,28 @@ func (s *Store) setDaysPerWeek(ctx context.Context, count int) error {
 	return nil
 }
 
-func (s *Store) setReviewsPerRound(ctx context.Context, count int, today time.Time) error {
-	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET reviews_per_round = $1, amounts_changed_on = $2 WHERE reviews_per_round <> $1`, count, today); err != nil {
+type amount string
+
+const (
+	newPerDay       amount = "new_per_day"
+	reviewsPerRound amount = "reviews_per_round"
+)
+
+func (s *Store) setAmount(ctx context.Context, name amount, count int, today time.Time) error {
+	column := string(name)
+	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET `+column+` = $1, amounts_changed_on = $2 WHERE `+column+` <> $1`, count, today); err != nil {
 		return fmt.Errorf("save settings: %w", err)
+	}
+	return nil
+}
+
+func (s *Store) setAmountFromTomorrow(ctx context.Context, name amount, count int, today time.Time, wordsToday int) error {
+	column := string(name)
+	_, err := s.pool.Exec(ctx, `
+		UPDATE study_settings SET `+column+` = $1, amounts_changed_on = $2::date + 1, extra_words_on = $2, extra_words = $3
+		WHERE `+column+` <> $1`, count, today, wordsToday)
+	if err != nil {
+		return fmt.Errorf("save settings from tomorrow: %w", err)
 	}
 	return nil
 }
@@ -271,13 +290,6 @@ func (s *Store) pages(ctx context.Context, query string, argument any) ([]int, e
 		return nil, fmt.Errorf("read pages: %w", err)
 	}
 	return pages, nil
-}
-
-func (s *Store) setNewPerDay(ctx context.Context, count int, today time.Time) error {
-	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET new_per_day = $1, amounts_changed_on = $2 WHERE new_per_day <> $1`, count, today); err != nil {
-		return fmt.Errorf("save settings: %w", err)
-	}
-	return nil
 }
 
 func (s *Store) extraWords(ctx context.Context, today time.Time) (int, error) {
