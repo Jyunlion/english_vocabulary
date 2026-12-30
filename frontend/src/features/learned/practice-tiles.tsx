@@ -6,6 +6,7 @@ import { fromLearned } from '@/features/book/api'
 import { useKeptChoice } from '@/lib/use-kept-choice'
 import { cn } from '@/lib/utils'
 import { listeningPath, practiceLeft } from './kept-practice'
+import { PracticeSketch, type SketchName } from './practice-sketch'
 
 export type PracticeSet = {
   practice: string
@@ -13,12 +14,12 @@ export type PracticeSet = {
   count: number
   practiceCount?: number
   practiceLabel?: string
-  sample?: string
   hasSound?: boolean
   extra?: ReactNode
   items?: ReactNode[]
 }
-export type PracticeTile = PracticeSet & { sign: LucideIcon | string }
+export type RepairTile = PracticeSet & { sign: LucideIcon }
+export type ChangeTile = PracticeSet & { sketch: SketchName }
 
 const cell = 'relative -mr-px -mb-px border'
 const tileRow = 'flex min-h-14 items-center gap-2 px-2.5 py-1.5 leading-snug text-balance @max-[20rem]:gap-1.5 @max-[20rem]:px-2'
@@ -40,11 +41,11 @@ function withoutLoneTile(count: number, widths: number[]) {
 
 export type RowWidths = { widths?: number[]; wideWidths?: number[] }
 
-export function TileGrid({ count, widths = [4, 3], wideWidths = widths, className, children }: RowWidths & { count: number; className?: string; children: ReactNode }) {
+export function TileGrid({ count, widths = [4, 3], wideWidths = widths, isApart = false, className, children }: RowWidths & { count: number; isApart?: boolean; className?: string; children: ReactNode }) {
   const inRow = { '--in-row': withoutLoneTile(count, widths), '--in-wide-row': withoutLoneTile(count, wideWidths) } as CSSProperties
   return (
     <div className={cn('@container', className)}>
-      <ul style={inRow} className="grid grid-flow-row-dense grid-cols-2 pr-px pb-px @max-[16rem]:grid-cols-1 @min-[36rem]:grid-cols-[repeat(var(--in-row),minmax(0,1fr))] @min-[58rem]:grid-cols-[repeat(var(--in-wide-row),minmax(0,1fr))]">
+      <ul style={inRow} className={cn('grid grid-flow-row-dense grid-cols-2 @max-[16rem]:grid-cols-1 @min-[36rem]:grid-cols-[repeat(var(--in-row),minmax(0,1fr))] @min-[58rem]:grid-cols-[repeat(var(--in-wide-row),minmax(0,1fr))]', isApart ? 'gap-2' : 'pr-px pb-px')}>
         {children}
       </ul>
     </div>
@@ -53,13 +54,13 @@ export function TileGrid({ count, widths = [4, 3], wideWidths = widths, classNam
 
 const lastAlone = 'last:odd:col-span-2 @max-[16rem]:last:odd:col-span-1 @min-[36rem]:last:odd:col-span-1'
 
-type PracticeLinkProps = { to: string; sign: LucideIcon | string; title: string; spoken: string; figure?: string | number; isStarted?: boolean; state?: object }
+type PracticeLinkProps = { to: string; sign: LucideIcon; title: string; spoken: string; figure?: string | number; isStarted?: boolean; state?: object }
 
-export function PracticeLink({ to, state, sign, title, spoken, figure, isStarted = false }: PracticeLinkProps) {
+export function PracticeLink({ to, state, sign: Sign, title, spoken, figure, isStarted = false }: PracticeLinkProps) {
   return (
     <li className={cn('grid', lastAlone)}>
       <Link to={to} state={{ ...fromLearned, ...state }} className={cn(cell, focused, tileRow, 'hover:z-10 hover:border-foreground', isStarted && 'bg-field')}>
-        <Sign sign={sign} />
+        <Sign aria-hidden className="size-5 shrink-0" />
         <span className="flex-1">
           {title}
           <span className="sr-only">，{spoken}</span>
@@ -80,7 +81,7 @@ export function LockedPractice({ title, done, total }: { title: string; done: nu
   return (
     <li className={cn('grid', lastAlone)}>
       <p className={cn(cell, tileRow, 'border-dashed text-muted-foreground')}>
-        <Sign sign={LockKeyhole} />
+        <LockKeyhole aria-hidden className="size-5 shrink-0" />
         <span className="flex-1">
           <span className="sr-only">學滿 {total} 個，開放</span>
           {title}
@@ -94,50 +95,108 @@ export function LockedPractice({ title, done, total }: { title: string; done: nu
   )
 }
 
-function Sign({ sign: Icon }: { sign: LucideIcon | string }) {
-  if (typeof Icon !== 'string') return <Icon aria-hidden className="size-5 shrink-0" />
-  return (
-    <span aria-hidden lang="en" className="w-5 shrink-0 text-center text-sm leading-[0.95] font-bold">
-      {Icon}
-    </span>
-  )
+export const repairTile = 'min-h-21 border-2'
+export const changeTile = '-mr-px -mb-px min-h-18 border'
+
+type PracticeStart = { to: string; spoken: string; figure: string | number; isStarted: boolean }
+
+function startOf(set: PracticeSet): PracticeStart {
+  const { practice, count, practiceCount = count } = set
+  const left = practiceLeft(practice)
+  return { to: `/practice/${practice}`, spoken: startLabel(set), figure: left > 0 ? `剩 ${left}` : practiceCount, isStarted: left > 0 }
 }
 
-export function PracticeTiles({ tiles, ...widths }: RowWidths & { tiles: PracticeTile[] }) {
+export function RepairTiles({ tiles, ...widths }: RowWidths & { tiles: RepairTile[] }) {
   return (
-    <TileGrid count={tiles.length} {...widths}>
+    <TileGrid count={tiles.length} isApart {...widths}>
       {tiles.map((tile) => {
-        const { practice, title, sign, count, practiceCount = count } = tile
-        const left = practiceLeft(practice)
-        return <PracticeLink key={practice} to={`/practice/${practice}`} sign={sign} title={title} spoken={startLabel(tile)} figure={left > 0 ? `剩 ${left}` : practiceCount} isStarted={left > 0} />
+        const { to, spoken, figure, isStarted } = startOf(tile)
+        const Sign = tile.sign
+        return (
+          <li key={tile.practice} className={cn('grid', lastAlone)}>
+            <Link to={to} state={fromLearned} className={cn(repairTile, focused, 'relative flex flex-col justify-between gap-1 border-foreground px-3 py-2 font-bold hover:bg-muted', isStarted && 'bg-field')}>
+              <span aria-hidden className="flex items-center justify-between text-3xl leading-none tabular-nums">
+                {figure}
+                <Sign className="size-5 shrink-0" />
+              </span>
+              <span className="leading-snug text-balance">
+                {tile.title}
+                <span className="sr-only">，{spoken}</span>
+              </span>
+            </Link>
+          </li>
+        )
       })}
     </TileGrid>
   )
 }
 
-export function PracticeLists({ sets }: { sets: PracticeTile[] }) {
-  const listed = sets.filter(({ items, extra }) => items?.length || extra)
-  const [shown, toggleLists] = useKeptChoice('lists')
-  const [open, toggle] = useKeptChoice('list', listed.length === 1 ? listed[0].practice : null)
-  if (listed.length === 0) return null
-  const isShown = shown !== null
+export function ChangeTiles({ tiles, ...widths }: RowWidths & { tiles: ChangeTile[] }) {
   return (
-    <section className="mb-7 border-y lg:col-span-full">
-      <h2>
-        <button type="button" aria-expanded={isShown} className={cn(focused, 'flex min-h-12 w-full items-center gap-3 text-left hover:bg-muted', isShown && 'font-bold')} onClick={() => toggleLists('lists')}>
-          <List aria-hidden className="size-5 shrink-0" />
-          <span className="flex-1">看清單</span>
-          <ChevronDown aria-hidden className={cn('size-5 shrink-0', isShown && 'rotate-180')} />
-        </button>
-      </h2>
-      {isShown && (
-        <TileGrid count={listed.length} wideWidths={[5, 4, 3]} className="mt-1 mb-4">
-          {listed.map((set) => (
-            <ListTile key={set.practice} set={set} isOpen={open === set.practice} onToggle={() => toggle(set.practice)} />
-          ))}
-        </TileGrid>
-      )}
+    <TileGrid count={tiles.length} {...widths}>
+      {tiles.map((tile) => {
+        const { to, spoken, figure, isStarted } = startOf(tile)
+        return (
+          <li key={tile.practice} className={cn('grid', lastAlone)}>
+            <Link to={to} state={fromLearned} className={cn(changeTile, focused, 'relative flex min-w-0 flex-col justify-between gap-1 px-2.5 py-2 @max-[20rem]:px-2 hover:z-10 hover:border-foreground', isStarted && 'bg-field')}>
+              <PracticeSketch of={tile.sketch} />
+              <span className="flex items-baseline gap-1 leading-snug">
+                <span className="flex-1 text-balance">
+                  {tile.title}
+                  <span className="sr-only">，{spoken}</span>
+                </span>
+                <span aria-hidden className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                  {figure}
+                </span>
+              </span>
+            </Link>
+          </li>
+        )
+      })}
+    </TileGrid>
+  )
+}
+
+type TileGroupProps<Tile> = RowWidths & { title: string; tiles: Tile[]; className?: string; Tiles: (props: RowWidths & { tiles: Tile[] }) => ReactNode }
+
+export function TileGroup<Tile extends PracticeSet>({ title, tiles, className, Tiles, ...widths }: TileGroupProps<Tile>) {
+  const ready = tiles.filter(({ count, practiceCount = count }) => practiceCount > 0)
+  const listed = tiles.filter(({ items, extra }) => items?.length || extra)
+  const [choice, toggleLists] = useKeptChoice(`lists ${title}`)
+  if (ready.length + listed.length === 0) return null
+  const showsLists = listed.length > 0 && (choice !== null || ready.length === 0)
+  return (
+    <section className={cn('mb-5', className)}>
+      <div className={groupHeading}>
+        <h2 className="text-lg leading-snug font-bold">{title}</h2>
+        {listed.length > 0 && ready.length > 0 && (
+          <button
+            type="button"
+            aria-pressed={showsLists}
+            aria-label={`${title}的清單`}
+            className={cn(focused, 'flex min-h-11 items-center gap-1.5 border border-transparent px-3 text-muted-foreground hover:text-foreground', showsLists ? 'border-foreground font-bold text-foreground outline-2 -outline-offset-2 outline-foreground' : '-mr-3')}
+            onClick={() => toggleLists('lists')}
+          >
+            <List aria-hidden className="size-5 shrink-0" />
+            清單
+          </button>
+        )}
+      </div>
+      {showsLists ? <PracticeLists name={title} sets={listed} {...widths} /> : <Tiles tiles={ready} {...widths} />}
     </section>
+  )
+}
+
+export const groupHeading = 'mb-1 flex min-h-11 items-center justify-between gap-x-4'
+
+function PracticeLists({ name, sets, ...widths }: RowWidths & { name: string; sets: PracticeSet[] }) {
+  const [open, toggle] = useKeptChoice(`list ${name}`, sets.length === 1 ? sets[0].practice : null)
+  return (
+    <TileGrid count={sets.length} {...widths}>
+      {sets.map((set) => (
+        <ListTile key={set.practice} set={set} isOpen={open === set.practice} onToggle={() => toggle(set.practice)} />
+      ))}
+    </TileGrid>
   )
 }
 
@@ -165,14 +224,9 @@ function ListTile({ set, isOpen, onToggle }: { set: PracticeSet; isOpen: boolean
 }
 
 function PracticePanel({ id, set }: { id: string; set: PracticeSet }) {
-  const { practice, count, practiceCount = count, sample, hasSound = false, extra, items = [] } = set
+  const { practice, count, practiceCount = count, hasSound = false, extra, items = [] } = set
   return (
     <div id={id} className="col-span-full mt-px mb-4 border-t-2 border-b border-t-foreground pt-4 pl-3">
-      {sample && (
-        <p lang="en" className="mb-3 text-muted-foreground">
-          {sample}
-        </p>
-      )}
       <div className="mb-3 flex flex-wrap gap-2 empty:hidden">
         {practiceCount > 0 && (
           <Button asChild variant="outline" className="h-11 text-base">

@@ -2,6 +2,7 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, vi, onTestFinished } from 'vitest'
 import type { Section, Word } from '@/lib/book'
 import type { Summary } from '@/lib/summary'
+import { forgetKeptChoices } from '@/lib/use-kept-choice'
 import { App } from './app'
 
 type Reply = { status: number; body?: unknown }
@@ -131,6 +132,7 @@ export function onWideScreen() {
 const noWords = [{ status: 200, body: { words: [] } }]
 
 beforeEach(() => {
+  forgetKeptChoices()
   requests = []
   replies = {
     'GET /api/session': [{ status: 204 }],
