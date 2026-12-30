@@ -79,7 +79,7 @@ function SentenceRow({ sentence: { text, translation, source, keptAt }, copied, 
   const day = studyDay(keptAt ? new Date(keptAt) : undefined)
   return (
     <li className="reveals flex flex-col border-b pt-4 pb-1">
-      <p lang="en" className="text-xl leading-snug whitespace-pre-line wrap-anywhere">
+      <p lang="en" className="text-xl leading-snug whitespace-pre-line wrap-anywhere [&_strong]:no-underline">
         <Highlighted example={{ text, focus: reading ? [] : keptWordIn(text, source) }} />
       </p>
       {translation && <p className="mt-1 text-muted-foreground whitespace-pre-line">{translation}</p>}

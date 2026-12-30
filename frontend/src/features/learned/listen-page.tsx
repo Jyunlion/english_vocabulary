@@ -176,7 +176,7 @@ function Playlist({ chosen, words, leaveTo, plays = false }: { chosen: string; w
               </p>
             )}
             {earlier > 0 && !playing && (
-              <Button variant="ghost" className="mx-auto mb-2 flex h-auto min-h-11 max-w-full py-2 text-base whitespace-normal hover:bg-foreground/5" onClick={() => playAnew(earlier)}>
+              <Button variant="outline" className="mx-auto mb-3 flex h-auto min-h-11 max-w-full px-4 py-2 text-base whitespace-normal" onClick={() => playAnew(earlier)}>
                 接著上次聽到的第 {earlier + 1} 個播放
               </Button>
             )}

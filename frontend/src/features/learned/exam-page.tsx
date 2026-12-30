@@ -135,7 +135,7 @@ function Offer({ words, onStart, onReopened }: Omit<StartScreenProps, 'leaveTo'>
         )}
       </FilledField>
       {keptExam()?.submitted && (
-        <Button variant="ghost" className="mx-1 mt-3 h-12 self-start px-4 text-lg sm:mx-4" onClick={onReopened}>
+        <Button variant="outline" className="mx-5 mt-5 h-12 self-start px-5 text-lg sm:mx-8" onClick={onReopened}>
           <ClipboardList aria-hidden className="size-5" />
           看今天考的成績
         </Button>
@@ -390,7 +390,7 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
           </details>
         )}
         {hasWrong && (
-          <Button variant="ghost" className="mt-3 -ml-4 h-12 px-4 text-lg underline underline-offset-4" onClick={unlessDoubleTap(onLeft)}>
+          <Button variant="outline" className="mt-5 h-12 px-5 text-lg" onClick={unlessDoubleTap(onLeft)}>
             再考一次
           </Button>
         )}

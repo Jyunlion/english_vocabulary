@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { Link } from 'react-router'
 import { ContentNews } from '@/components/content-news'
 import { FoldSummary } from '@/components/fold-summary'
@@ -29,6 +30,7 @@ export function ContentUpdate({ onDismiss }: { onDismiss: () => void }) {
           <Link to="/import" state={{ isImporting: true }}>去匯入</Link>
         </Button>
         <Button variant="ghost" className="h-12 text-base" onClick={onDismiss}>
+          <X aria-hidden />
           先不用
         </Button>
       </div>

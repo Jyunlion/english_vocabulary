@@ -98,7 +98,7 @@ export function PracticeFinished({ chosen, total, missed, noteOf, leaveTo, asksU
               </Button>
             )}
             {hasMissed && goesElsewhere && (
-              <Button asChild variant="ghost" className="h-auto min-h-12 max-w-full px-4 first:-ml-4 py-2 text-lg whitespace-normal underline underline-offset-4">
+              <Button asChild variant="outline" className="h-auto min-h-12 max-w-full px-5 py-2 text-lg whitespace-normal">
                 <Link to={leaveTo} onClick={goBack}>{leaveName}</Link>
               </Button>
             )}

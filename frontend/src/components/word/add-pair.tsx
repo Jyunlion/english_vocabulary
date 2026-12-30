@@ -69,13 +69,16 @@ export function AddPair({ word, paired }: { word: Word; paired: number[] }) {
                   </span>
                   {senses[0]?.meaning}
                 </span>
-                <span className="shrink-0">加入</span>
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <Plus aria-hidden className="size-4" />
+                  加入
+                </span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      <Button variant="ghost" className="mt-2 -ml-4 h-11 text-base" onClick={() => setText(null)}>
+      <Button variant="outline" className="mt-3 h-11 px-4 text-base" onClick={() => setText(null)}>
         取消
       </Button>
       {error && (

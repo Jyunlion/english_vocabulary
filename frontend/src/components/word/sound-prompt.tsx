@@ -12,7 +12,7 @@ export function SoundPrompt({ player, track, clip, onShowWord, isLarge = false }
       </Button>
       <p className={cn('text-lg', isLarge && 'text-center text-balance')}>聽到的是哪個字？什麼意思？</p>
       {onShowWord && (
-        <Button variant="ghost" className="h-11 text-base underline underline-offset-4" onClick={onShowWord}>
+        <Button variant="outline" className="h-11 px-4 text-base" onClick={onShowWord}>
           今天不方便聽，改看單字
         </Button>
       )}

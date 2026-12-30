@@ -46,7 +46,7 @@ const origins: Record<string, { to: string; label: string } | undefined> = {
   [fromStudy.from]: { to: '/study', label: '回去學習' },
 }
 const toolClass = 'flex min-h-16 flex-col items-center justify-center gap-1 px-2 py-2 text-center text-sm leading-tight font-medium outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50'
-const toolRowClass = 'flex min-h-14 w-full items-center gap-3 border-b px-1 py-2 text-left outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50'
+const toolRowClass = 'flex min-h-12 w-full items-center gap-3 rounded-md border bg-background px-4 py-2 text-left font-medium shadow-xs outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50'
 const topMargin = 80
 const spaceAbovePanel = 16
 const scrollSettledMs = 200
@@ -195,7 +195,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
       <SideColumn isPinned className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
         {isWide && (
           <>
-            <div className="border-t empty:border-0">{tools}</div>
+            <div className="grid gap-2 empty:hidden">{tools}</div>
             {forgotten}
             {legend}
           </>
