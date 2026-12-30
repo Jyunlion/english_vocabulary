@@ -988,6 +988,20 @@ test('the record of a day lists the stories read then', async () => {
   expect(within(list).queryByRole('link', { name: /Late Snow/ })).not.toBeInTheDocument()
 })
 
+test('a day with many stories lists five as links and folds the others', async () => {
+  localStorage.setItem('time-zone', 'Asia/Taipei')
+  const stories = Array.from({ length: 8 }, (_, index) => ({ id: index + 1, title: `Story ${index + 1}`, translation: '故事', page: 1, extra: true, own: false, finished: true, wordCount: 205, finishedAt: '2026-12-28T02:00:00Z' }))
+  replies['GET /api/history'] = [{ status: 200, body: { today: '2026-12-28', days: [{ date: '2026-12-28', learned: 0, reviewed: 0, read: 8 }] } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: stories } }]
+  open('/calendar')
+  await userEvent.click(await screen.findByRole('button', { name: '28 日，讀完 8 篇短文' }))
+  const list = screen.getByRole('list', { name: '這天讀完的短文' })
+  expect(within(list).getAllByRole('link')).toHaveLength(5)
+  await userEvent.click(screen.getByRole('button', { name: '看其他 3 篇' }))
+  expect(within(list).getAllByRole('link')).toHaveLength(8)
+  expect(screen.queryByRole('button', { name: /看其他/ })).not.toBeInTheDocument()
+})
+
 test('a day keeps its place in the record after its own article is deleted, and counts only what it lists', async () => {
   localStorage.setItem('time-zone', 'Asia/Taipei')
   const story = { id: 2, title: 'Late Snow', translation: '晚雪', page: 1, extra: true, own: false, finished: true, wordCount: 205, finishedAt: '2026-12-28T02:00:00Z' }
