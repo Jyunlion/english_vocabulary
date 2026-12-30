@@ -575,6 +575,7 @@ test('a passage is offered before reading, filled blank by blank, left, and expl
   replies['PUT /api/readings/3/finished'] = [{ status: 204 }]
   open('/readings/3')
   const passage = await screen.findByRole('link', { name: '先不看，做段落填空' })
+  expect(within(passage).getByText('先填空')).toHaveAttribute('aria-hidden', 'true')
   await userEvent.click(passage)
   expect(await screen.findByRole('heading', { name: '段落填空' })).toHaveFocus()
   await userEvent.click(screen.getByRole('button', { name: '第 2 格，還沒填' }))
