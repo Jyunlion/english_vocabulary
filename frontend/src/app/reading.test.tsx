@@ -6,7 +6,7 @@ import { rememberStarted } from '@/features/book/reading-place'
 import { answer, keepPractice, readingPath, startPractice } from '@/features/learned/kept-practice'
 import { word, summary, replies, requests, changesSent, answersCounted, open, pastDoubleTap, quizStory } from './app-test-kit'
 import { keep } from '@/lib/kept-today'
-import { saveLater } from '@/lib/outbox'
+import { saveLater, waitingCount } from '@/lib/outbox'
 
 const clozeEntries = [
   ['bakery', '麵包店', 'The bakery opened late.'],
@@ -1023,4 +1023,54 @@ test('a dialogue keeps its words, translations and tools in speech bubbles', asy
   expect(within(second).getByText('店員：原子筆還是鉛筆？')).toBeInTheDocument()
   await userEvent.click(within(second).getByRole('button', { name: '收起翻譯' }))
   expect(second).toHaveAttribute('data-revealed', 'false')
+})
+
+const ownArticle = { id: 3, title: 'My Umbrella', translation: '', page: 0, extra: false, own: true, finished: true, liked: true }
+
+function offerOwnArticle() {
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [ownArticle] } }]
+  replies['GET /api/readings/3'] = [{ status: 200, body: { ...ownArticle, paragraphs: [{ text: 'My umbrella is green.', translation: '', focus: [] }] } }]
+  replies['DELETE /api/readings/3'] = [{ status: 204 }]
+}
+
+async function tapWhenShown(name: string) {
+  await screen.findByRole('button', { name })
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name }))
+}
+
+test('an article is deleted with one tap, and nothing reaches the server while it can be brought back', async () => {
+  offerOwnArticle()
+  open('/readings/3')
+  await tapWhenShown('刪除這篇')
+  expect(screen.queryByRole('link', { name: '修改這篇' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '復原' })).toHaveFocus()
+  cleanup()
+  open('/readings/3')
+  await tapWhenShown('復原')
+  expect(screen.getByRole('button', { name: '刪除這篇' })).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name: '全書' }))
+  await screen.findByRole('searchbox')
+  expect(changesSent()).toEqual([])
+})
+
+test('leaving the page of a deleted article deletes it, also when the connection returns later', async () => {
+  offerOwnArticle()
+  replies['DELETE /api/readings/3'] = [{ status: 503, body: { detail: '暫時沒有回應。' } }]
+  open('/readings/3')
+  await tapWhenShown('刪除這篇')
+  expect(changesSent()).toEqual([])
+  await pastDoubleTap()
+  await userEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name: '全書' }))
+  fireEvent(window, new Event('online'))
+  await waitFor(() => expect(changesSent()).toContain('DELETE /api/readings/3'))
+  expect(screen.queryByText('我的文章')).not.toBeInTheDocument()
+  cleanup()
+  open('/readings/3')
+  expect(await screen.findByText('這篇文章已經刪除')).toBeInTheDocument()
+  expect(waitingCount()).toBe(1)
+  replies['DELETE /api/readings/3'] = [{ status: 204 }]
+  fireEvent(window, new Event('online'))
+  await waitFor(() => expect(waitingCount()).toBe(0))
 })

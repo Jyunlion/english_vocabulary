@@ -1,45 +1,55 @@
 import { useState } from 'react'
-import { Trash2 } from 'lucide-react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router'
+import { Pencil, Trash2, Undo2 } from 'lucide-react'
+import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { api } from '@/lib/api'
+import { useDoubleTapGuard } from '@/lib/use-double-tap'
+import { deletedArticle, keepAfterAll, markDeleted } from './article-deletion'
 
-export function DeleteArticle({ id }: { id: number }) {
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const [asking, setAsking] = useState(false)
-  const remove = useMutation({
-    mutationFn: () => api(`/readings/${id}`, 'DELETE'),
-    onSuccess: async () => {
-      await navigate('/book', { replace: true })
-      void queryClient.invalidateQueries({ queryKey: ['readings'] })
-    },
-  })
-  if (!asking) {
+const toolClass = '-ml-3 h-11 text-base text-muted-foreground'
+
+export function OwnArticleTools({ id, title }: { id: number; title: string }) {
+  const [isDeleted, setDeleted] = useState(() => deletedArticle() === id)
+  const unlessDoubleTap = useDoubleTapGuard(isDeleted)
+
+  function remove() {
+    markDeleted(id)
+    setDeleted(true)
+  }
+
+  function undo() {
+    keepAfterAll()
+    setDeleted(false)
+  }
+
+  if (isDeleted) {
     return (
-      <Button variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground" onClick={() => setAsking(true)}>
-        <Trash2 aria-hidden />
-        刪除這篇
-      </Button>
+      <div className="mt-6 flex max-w-[36rem] items-center gap-3 text-muted-foreground">
+        <Trash2 aria-hidden className="size-4 shrink-0" />
+        <p className="min-w-0 flex-1 truncate">
+          已刪除{' '}
+          <span lang="en" className="line-through">
+            {title}
+          </span>
+        </p>
+        <Button autoFocus variant="outline" className="h-11 text-base text-foreground" onClick={unlessDoubleTap(undo)}>
+          <Undo2 aria-hidden className="size-5" />
+          復原
+        </Button>
+      </div>
     )
   }
   return (
-    <div className="w-full">
-      <p>刪除後不能復原。學過的單字不受影響。</p>
-      <div className="mt-3 flex flex-wrap gap-3">
-        <Button variant="destructive" className="h-12 text-base" disabled={remove.isPending} onClick={() => remove.mutate()}>
-          確定刪除
-        </Button>
-        <Button variant="outline" className="h-12 text-base" disabled={remove.isPending} onClick={() => setAsking(false)}>
-          取消
-        </Button>
-      </div>
-      {remove.error && (
-        <p role="alert" className="mt-3 text-destructive">
-          {remove.error.message}
-        </p>
-      )}
+    <div className="mt-6 flex flex-wrap items-start gap-x-6">
+      <Button asChild variant="ghost" className={toolClass}>
+        <Link to={`/readings/${id}/edit`}>
+          <Pencil aria-hidden />
+          修改這篇
+        </Link>
+      </Button>
+      <Button variant="ghost" className={toolClass} onClick={unlessDoubleTap(remove)}>
+        <Trash2 aria-hidden />
+        刪除這篇
+      </Button>
     </div>
   )
 }

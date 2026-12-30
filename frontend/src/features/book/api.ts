@@ -1,8 +1,9 @@
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { withCopy, withFallback } from '@/lib/copies'
 import { copyFirst } from '@/lib/copy-first'
 import { isWaiting, savedFirst, saveLater, waitingBody, waitingMethod } from '@/lib/outbox'
+import { isDeletionWaiting } from './article-deletion'
 import { offlineReading, offlineReadingWords, offlineSearch, offlineSection } from './offline-copy'
 import type { AffixDetail, Related, Section, Word } from '@/lib/book'
 
@@ -104,7 +105,7 @@ export type ReadingOrigin = { from?: string; focus?: string; resumes?: boolean }
 export const fromListening = { from: 'listening' }
 export const fromReading = { from: 'reading' }
 
-const readingsIn = ({ readings }: { readings: ReadingTitle[] }) => readings.map(withWaitingChanges)
+const readingsIn = ({ readings }: { readings: ReadingTitle[] }) => readings.filter(({ id }) => !isDeletionWaiting(id)).map(withWaitingChanges)
 
 export const readingsFirst = copyFirst(['readings'], '/readings', readingsIn)
 
@@ -120,7 +121,10 @@ export function useReadings(isWanted = true) {
 export function useReading(id: string) {
   return useQuery({
     queryKey: ['readings', id],
-    queryFn: async () => withWaitingChanges(await withCopy<Reading>(`/readings/${id}`, { otherwise: () => offlineReading(id) })),
+    queryFn: async () => {
+      if (isDeletionWaiting(Number(id))) throw new ApiError(404, '這篇文章已經刪除')
+      return withWaitingChanges(await withCopy<Reading>(`/readings/${id}`, { otherwise: () => offlineReading(id) }))
+    },
     networkMode: 'always',
   })
 }

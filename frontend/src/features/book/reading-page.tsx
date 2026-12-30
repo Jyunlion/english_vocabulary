@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Check, CircleHelp, CloudOff, Headphones, Layers, ListTodo, Pencil, Pointer, Square, TextCursorInput, TriangleAlert, Undo2, Volume2, type LucideIcon } from 'lucide-react'
+import { Check, CircleHelp, CloudOff, Headphones, Layers, ListTodo, Pointer, Square, TextCursorInput, TriangleAlert, Undo2, Volume2, type LucideIcon } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { Figures } from '@/components/figures'
@@ -24,7 +24,7 @@ import { useIsWide } from '@/lib/use-is-wide'
 import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { wholeWord } from '@/lib/word-forms'
-import { DeleteArticle } from './delete-article'
+import { OwnArticleTools } from './delete-article'
 import { fromLearned, fromReading, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type StudiedWord } from './api'
 import { sheetsOf } from './genre'
 import { GenreSheet } from './genre-sheet'
@@ -254,17 +254,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
             setPlain(null)
           }}
         />
-        {own && (
-          <div className="mt-6 flex flex-wrap items-start gap-x-6">
-            <Button asChild variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground">
-              <Link to={`${readingPath(id)}/edit`}>
-                <Pencil aria-hidden />
-                修改這篇
-              </Link>
-            </Button>
-            <DeleteArticle id={id} />
-          </div>
-        )}
+        {own && <OwnArticleTools id={id} title={title} />}
         {!lookup && !plain && <WayBack isPartWay={focusedParagraph > 0} />}
         {lookup && <WordLookup key={lookup.text} text={lookup.text} tapped={lookup.tapped} onClose={() => setLookup(null)} />}
         {plain && <WordGloss word={plain.word} meaning={meaningOf(glosses, plain.word)} passage={plain.passage} onBookWord={(headword) => lookUp(headword.toLowerCase(), { spelled: plain.word, passage: plain.passage })} onClose={() => setPlain(null)} />}
