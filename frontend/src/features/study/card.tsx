@@ -4,6 +4,7 @@ import { IconLine } from '@/components/icon-line'
 import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { AffixDetail } from '@/components/word/affix-detail'
+import { AnswerSpot } from '@/components/word/answer-spot'
 import { RelatedDetail, RelatedPrompt } from '@/components/word/related-prompt'
 import { PartsPrompt } from '@/components/word/parts-prompt'
 import { SavedDetail } from '@/components/word/saved-detail'
@@ -62,6 +63,9 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
   const asksParts = clue === 'parts' && !revealed
   const hidesHeading = Boolean(asksParts || sentence || sound)
 
+  const asksForWord = clue === 'parts' || Boolean(asked) || (clue === 'sound' && Boolean(word.audio))
+  const isOpened = revealed && !startRevealed && mode === 'review'
+
   const isFront = fillsScreen && !revealed
 
   const isIntroduced = (mode === 'learn' || Boolean(learnedOnPage)) && Boolean(introduction)
@@ -88,6 +92,12 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
     heading.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
   }, [])
+
+  useEffect(() => {
+    if (!isOpened) return
+    const answer = asksForWord ? heading.current : document.querySelector<HTMLElement>('[data-answer]')
+    answer?.focus({ preventScroll: true })
+  }, [isOpened, asksForWord])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -154,7 +164,11 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           {!hidesHeading && (
             <>
               <WordHeading ref={heading} word={word} player={player} offersAutoPlay size={isFront ? 'front' : fillsScreen ? 'fitted' : undefined} />
-              {revealed && !hasOwnDetail && <Meaning senses={word.senses} isLarge={fillsScreen} />}
+              {revealed && !hasOwnDetail && (
+                <AnswerSpot>
+                  <Meaning senses={word.senses} isLarge={fillsScreen} />
+                </AnswerSpot>
+              )}
               {revealed && (hasParts || origin) && (
                 <div data-opens="parts" className="space-y-2">
                   <WordParts parts={word.parts} headword={word.headword} />

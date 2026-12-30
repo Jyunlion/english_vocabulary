@@ -1,12 +1,18 @@
-import type { ReactNode, Ref } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Check, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-type VerdictProps = { ref?: Ref<HTMLParagraphElement>; isRight: boolean; className?: string; children: string }
+type VerdictProps = { isRight: boolean; className?: string; children: string }
 
-export function Verdict({ ref, isRight, className, children }: VerdictProps) {
+export function Verdict({ isRight, className, children }: VerdictProps) {
+  const verdict = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => {
+    verdict.current?.focus({ preventScroll: true })
+  }, [])
+
   return (
-    <p ref={ref} role="status" data-verdict tabIndex={-1} className={cn('flex scroll-mt-4 items-start gap-2.5 text-xl font-bold outline-none', className)}>
+    <p ref={verdict} role="status" aria-live="off" data-verdict tabIndex={-1} className={cn('flex scroll-mt-4 items-start gap-2.5 text-xl font-bold outline-none', className)}>
       <VerdictMark isRight={isRight} />
       {children}
     </p>

@@ -1,3 +1,4 @@
+import { AnswerSpot } from '@/components/word/answer-spot'
 import { AffixSample } from '@/components/word/affix-sample'
 import { allMeanings, type AffixDetail as Affix, type Word } from '@/lib/book'
 
@@ -7,7 +8,9 @@ export function AffixDetail({ word: { senses, listedAffix } }: { word: Word }) {
   if (!listedAffix) return null
   return (
     <div>
-      <p className="text-xl font-bold">{allMeanings(senses)}</p>
+      <AnswerSpot>
+        <p className="text-xl font-bold">{allMeanings(senses)}</p>
+      </AnswerSpot>
       <AffixExplanation affix={listedAffix} />
     </div>
   )

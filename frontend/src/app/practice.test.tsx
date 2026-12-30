@@ -213,7 +213,7 @@ test('the related terms of learned words can be practised from the word they com
   expect(screen.getByText('refillable')).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('refillability')
   await userEvent.keyboard(' ')
-  expect(screen.getByRole('heading', { name: 'refillability' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'refillability' })).toHaveFocus()
   expect(screen.getByRole('list', { name: '構詞' })).toHaveTextContent('fill')
   expect(screen.getByText('能再裝滿一次，就是可補充的。')).toBeInTheDocument()
   await userEvent.keyboard('1')
@@ -1486,6 +1486,24 @@ test('the reason comes right after the verdict, and short options leave room for
   const reason = await screen.findByText(tip)
   expect(reason.compareDocumentPosition(screen.getByText('refillable at')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(reason.compareDocumentPosition(screen.getByText(wordPattern.translation)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('the verdict takes the focus and is read once, and taking the answer back returns to the question', async () => {
+  await openPrepositionPractice()
+  const option = await screen.findByRole('button', { name: 'into' })
+  const question = screen.getByRole('heading', { name: '空格裡是哪一個介系詞？' })
+  await pastDoubleTap()
+  await userEvent.click(option)
+  const verdict = screen.getByRole('status')
+  expect(verdict).toHaveFocus()
+  expect(verdict).toHaveAttribute('aria-live', 'off')
+  await userEvent.keyboard('z')
+  expect(question).toHaveFocus()
+  await userEvent.keyboard('1')
+  expect(screen.getByRole('status')).toHaveFocus()
+  await userEvent.keyboard('{Enter}')
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveFocus()
+  expect(question).not.toBeInTheDocument()
 })
 
 test('options that start below the screen are counted, and one tap shows them', async () => {
