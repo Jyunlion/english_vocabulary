@@ -120,6 +120,27 @@ test('a last line without a full stop is not taken for a signature', () => {
   expect(envelope).toEqual([{ label: 'To', value: 'Ben' }])
 })
 
+test.each([
+  ['Best wishes, José', 'José'],
+  ['Kind regards, Renée Müller', 'Renée Müller'],
+  ['Yours sincerely, Ada Moor, sales manager', 'Ada Moor, sales manager'],
+  ['Many thanks, Émile Moor, head of the kite club', 'Émile Moor, head of the kite club'],
+  ['See you there, Ada Moor, Sales Manager', 'Ada Moor, Sales Manager'],
+])('"%s" is a signature', (last, name) => {
+  expect(sheets('電子郵件', ['Hi Ben,', last])[0].shapes[1].closing?.name).toBe(name)
+})
+
+test.each([
+  'After lunch, José will call you.',
+  'After lunch, Ada, bring the kites',
+  'In short, Ben, please call me on Monday.',
+  'Many thanks, Ben, for the kites',
+  'Many thanks, Ben, see you on Monday',
+  'Many thanks, Ben, the kites are here.',
+])('"%s" is a sentence, not a signature', (last) => {
+  expect(sheets('電子郵件', ['Hi Ben,', last])[0].shapes[1]).toMatchObject({ body: last, closing: undefined })
+})
+
 test('the kind in a list is told from the ending of the title, like the look of the page', () => {
   const kinds = { 對話: 'dialogue', 訊息對話: 'dialogue', 道歉信: 'letter', 電子郵件: 'letter', 進度報告: 'letter', 公告: 'notice', 會議紀錄: 'notice', 提案: 'document', 顧客評論: 'document', 公告與電子郵件: 'several', 簡單: 'story', 連載: 'story' }
   for (const [name, kind] of Object.entries(kinds)) expect(kindOf({ translation: `標題（${name}）` })).toBe(kind)
