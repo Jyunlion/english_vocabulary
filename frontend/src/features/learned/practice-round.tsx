@@ -19,7 +19,7 @@ import { ChoiceCard } from './choice-card'
 import { useExamWords } from './exam-api'
 import { ClueChoices, type ClueChoice } from './clue-choices'
 import { clueExamples } from './clue-examples'
-import { answer, answerPath, dropGoneWords, keepClue, keepPractice, lastClueFirst, markDone, markScheduled, onlyThoseWith, resumePractice, startPractice, undoAnswer, withSkippedWords, type Clue, type Practice, type SingleClue } from './kept-practice'
+import { answer, answerPath, clueFirst, dropGoneWords, keepClue, keepPractice, lastClueFirst, markDone, markScheduled, onlyThoseWith, resumePractice, startPractice, undoAnswer, withSkippedWords, type Clue, type Practice, type SingleClue } from './kept-practice'
 import { listName } from './list-names'
 import { fillIn, withMeaningOptions, withOtherOptions } from './meaning-options'
 import { forgetMissedUse, isUseClue, markMissedUse, missedUseOf, restoreMissedUse, settleMissedUse, type UseClue } from './missed-uses'
@@ -196,7 +196,7 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
         <ClueChoices
           name={title ?? name ?? listName(chosen, startedOn)}
           wordCount={pending.length}
-          choices={lastClueFirst(everyClue.filter(({ isOffered }) => isOffered))}
+          choices={lastClueFirst(clueFirst(areRelatedTerms ? 'parts' : 'word', everyClue.filter(({ isOffered }) => isOffered)))}
           examples={clueExamples(pending)}
           asksParts={!areSaved}
           startsWide={isChanging}
