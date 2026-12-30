@@ -109,6 +109,7 @@ type Summary struct {
 	DaysToCatchUp      int           `json:"daysToCatchUp"`
 	TargetDate         string        `json:"targetDate,omitempty"`
 	DaysPerWeek        int           `json:"daysPerWeek,omitempty"`
+	ChangesTomorrow    bool          `json:"changesTomorrow"`
 	Finished           *Finished     `json:"finished,omitempty"`
 }
 
@@ -207,6 +208,7 @@ type plan struct {
 	sections  []book.Section
 	cards     map[int64]card
 	postponed map[int64]bool
+	changedOn *time.Time
 }
 
 func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
@@ -219,6 +221,7 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 		concurrent.Into(&p.cards, s.store.cards),
 		concurrent.Into(&p.postponed, s.store.postponedWordIDs),
 		concurrent.Into(&p.settings, s.store.settings),
+		concurrent.Into(&p.changedOn, s.store.amountsChangedOn),
 		concurrent.IntoWith(&p.extra, s.store.extraWords, day),
 		concurrent.IntoWith(&p.counts, s.store.countsOn, day),
 		concurrent.IntoWith(&due, s.store.dueWordIDs, day),
@@ -246,10 +249,10 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 	backlog := len(p.reviews) + p.counts.reviewsDone
 	p.newGoal = easedAfterBreak(newWordGoal(p.settings, backlog, unseen), daysAway, backlog)
 	p.paused = p.settings.newPerDay > 0 && backlog >= noNewWordsRounds*p.settings.reviewsPerRound && len(p.reviews) > pauseExtraWordsBeyond && unseen > lastWords
-	if p.paused {
+	if p.paused && !p.isSettled() {
 		p.extra = 0
 	}
-	remaining := p.newGoal + p.extra - p.counts.introduced + p.counts.known - p.counts.carriedOver
+	remaining := p.goalToday() + p.extra - p.newWordsDone()
 	if remaining <= 0 {
 		return p, nil
 	}
@@ -260,6 +263,27 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 	}
 	p.reviews = slices.DeleteFunc(p.reviews, func(id int64) bool { return repeated[id] > 0 })
 	return p, nil
+}
+
+func (p plan) isSettled() bool {
+	return p.changedOn != nil && p.changedOn.After(p.today)
+}
+
+func (p plan) goalToday() int {
+	if p.isSettled() {
+		return 0
+	}
+	return p.newGoal
+}
+
+func (p plan) newWordsDone() int {
+	return p.counts.introduced - p.counts.known + p.counts.carriedOver
+}
+
+func (p plan) isFinished() bool {
+	hasStudied := p.counts.introduced+p.counts.reviewed > 0
+	isNothingLeft := len(p.newWords)+len(p.toRecall)+p.reviewsInRound() == 0
+	return p.roundFinished() || p.isExtraRound() || hasStudied && isNothingLeft
 }
 
 func (p *plan) chooseNewWords(remaining int) {
@@ -291,7 +315,7 @@ func (p plan) introducing(section book.Section) int64 {
 }
 
 func (p plan) reviewsFinished() bool {
-	return p.counts.reviewsDone > 0 && p.counts.reviewsDone%p.settings.reviewsPerRound == 0
+	return p.isSettled() || p.counts.reviewsDone > 0 && p.counts.reviewsDone%p.settings.reviewsPerRound == 0
 }
 
 func (p plan) roundFinished() bool {
@@ -299,11 +323,13 @@ func (p plan) roundFinished() bool {
 }
 
 func (p plan) isExtraRound() bool {
+	if p.isSettled() {
+		return !p.roundFinished()
+	}
 	if p.isRepeatRound() {
 		return true
 	}
-	metGoal := p.counts.introduced-p.counts.known+p.counts.carriedOver >= p.newGoal
-	return p.extra > 0 && metGoal && len(p.newWords)+len(p.toRecall)+p.reviewsInRound() > 0
+	return p.extra > 0 && p.newWordsDone() >= p.newGoal && len(p.newWords)+len(p.toRecall)+p.reviewsInRound() > 0
 }
 
 func (p plan) isRepeatRound() bool {
@@ -384,9 +410,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	var missed missedToday
 	var recalls []dailyRecall
 	var known map[int64]bool
-	var amountsChangedOn *time.Time
 	err = concurrent.Run(ctx,
-		concurrent.Into(&amountsChangedOn, s.store.amountsChangedOn),
 		concurrent.IntoWith(&recalls, s.store.dailyRecalls, p.today.AddDate(0, 0, -paceDays)),
 		concurrent.Into(&known, s.store.knownWordIDs),
 		concurrent.Into(&studyDays, s.store.studyDays),
@@ -457,7 +481,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	planned := projected
 	summary.DaysToFinishAtPace = summary.DaysToFinish
 	summary.ActiveLately, summary.LatelyDays = recentAttendance(studyDays, p.today)
-	projected.effort = p.recentEffort(recalls, known, studyDays, amountsChangedOn)
+	projected.effort = p.recentEffort(recalls, known, studyDays)
 	summary.UnfinishedLately = projected.effort.unfinishedDays
 	hasSkipped := summary.ActiveLately < summary.LatelyDays || summary.UnfinishedLately > 0
 	if summary.LatelyDays >= enoughPaceDays && summary.ActiveLately > 0 && expected.daysToFinish < farthestProjectedDay {
@@ -496,6 +520,7 @@ func (p plan) summary(zone *time.Location) Summary {
 		ReviewedToday:    p.counts.reviewed,
 		NewPerDay:        p.settings.newPerDay,
 		ReviewsPerRound:  p.settings.reviewsPerRound,
+		ChangesTomorrow:  p.isSettled(),
 	}
 	for _, c := range p.cards {
 		if c.LastReviewedOn != nil {
@@ -667,11 +692,22 @@ func (s *Service) SetDaysPerWeek(ctx context.Context, count int) error {
 }
 
 func (s *Service) SetReviewsPerRound(ctx context.Context, count int) error {
-	return s.store.setReviewsPerRound(ctx, count, s.Today())
+	return s.setAmount(ctx, reviewsPerRound, count)
 }
 
 func (s *Service) SetNewPerDay(ctx context.Context, count int) error {
-	return s.store.setNewPerDay(ctx, count, s.Today())
+	return s.setAmount(ctx, newPerDay, count)
+}
+
+func (s *Service) setAmount(ctx context.Context, name amount, count int) error {
+	p, err := s.plan(ctx, s.Today())
+	if err != nil {
+		return err
+	}
+	if p.isFinished() {
+		return s.store.setAmountFromTomorrow(ctx, name, count, p.today, p.newWordsDone()+len(p.newWords))
+	}
+	return s.store.setAmount(ctx, name, count, p.today)
 }
 
 func (s *Service) AddExtraWords(ctx context.Context, count int) error {
@@ -679,7 +715,7 @@ func (s *Service) AddExtraWords(ctx context.Context, count int) error {
 	if err != nil {
 		return err
 	}
-	return s.store.addExtraWords(ctx, p.today, count, p.newGoal)
+	return s.store.addExtraWords(ctx, p.today, count, p.goalToday())
 }
 
 func (s *Service) DropExtraWords(ctx context.Context) error {

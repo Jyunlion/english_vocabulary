@@ -196,7 +196,7 @@ func (s *Service) Restore(ctx context.Context, backup Backup) error {
 	if err := backup.validate(); err != nil {
 		return err
 	}
-	if err := s.store.restore(ctx, backup); err != nil {
+	if err := s.store.restore(ctx, backup, s.Today()); err != nil {
 		return err
 	}
 	return s.store.setLastBackupOn(ctx, s.Today())
@@ -325,7 +325,7 @@ func (s *Store) setLastBackupOn(ctx context.Context, day time.Time) error {
 	return nil
 }
 
-func (s *Store) restore(ctx context.Context, backup Backup) error {
+func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) error {
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `LOCK TABLE cards, reviews IN EXCLUSIVE MODE`); err != nil {
 			return err
@@ -419,8 +419,9 @@ func (s *Store) restore(ctx context.Context, backup Backup) error {
 			return err
 		}
 		_, err = tx.Exec(ctx, `
-			UPDATE study_settings SET new_per_day = $1, reviews_per_round = $2, target_on = coalesce($3, target_on), days_per_week = coalesce($4, days_per_week)`,
-			backup.NewPerDay, cmp.Or(backup.ReviewsPerRound, defaultReviewsPerRound), backup.TargetOn, backup.DaysPerWeek)
+			UPDATE study_settings SET new_per_day = $1, reviews_per_round = $2, target_on = coalesce($3, target_on), days_per_week = coalesce($4, days_per_week),
+				extra_words = 0, amounts_changed_on = least(amounts_changed_on, $5)`,
+			backup.NewPerDay, cmp.Or(backup.ReviewsPerRound, defaultReviewsPerRound), backup.TargetOn, backup.DaysPerWeek, today)
 		return err
 	})
 	if err != nil {

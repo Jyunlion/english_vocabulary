@@ -448,6 +448,23 @@ test('someone who mostly does part of a round is offered a smaller one', async (
   expect(requests.filter(({ key }) => key === 'PUT /api/settings').map(({ body }) => body)).toEqual([{ reviewsPerRound: 20 }, { newPerDay: 5 }])
 })
 
+test('amounts changed after finishing start tomorrow, once every answer is saved', async () => {
+  const finished = { ...summary, reviewsDue: 0, reviewsInRound: 0, introducedToday: 10, reviewedToday: 10, dueTomorrow: 0, notIntroduced: 300, reviewsPerRound: 40, daysToFinish: 40 }
+  replies['GET /api/summary'] = [{ status: 200, body: finished }, { status: 200, body: { ...finished, newPerDay: 15, newGoal: 15, roundFinished: true, changesTomorrow: true } }]
+  replies['GET /api/finish-options?daysPerWeek=7'] = [{ status: 200, body: { newPerDay: [{ count: 10, days: 40 }, { count: 15, days: 27 }], reviewsPerRound: [{ count: 40, days: 40 }] } }]
+  replies['PUT /api/settings'] = [{ status: 204 }]
+  replies['PUT /api/words/7/reviews'] = [{ status: 204 }]
+  open('/')
+  await userEvent.click(await screen.findByText('調整每天的份、填考試日期'))
+  expect(screen.queryByText('明天開始照新的個數')).not.toBeInTheDocument()
+  localStorage.setItem('unsaved-study', JSON.stringify([{ id: 'a', path: '/words/7/reviews/b', method: 'PUT', body: { rating: 'recalled' } }]))
+  await userEvent.click(await screen.findByRole('radio', { name: /^每天新單字 15 個/ }))
+  expect(await screen.findByText('明天開始照新的個數')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '今天的份做完了' })).toBeInTheDocument()
+  expect(screen.getByText('明天學 15 個新單字。')).toBeInTheDocument()
+  expect(requests.map(({ key }) => key).filter((key) => key.startsWith('PUT'))).toEqual(['PUT /api/words/7/reviews/b', 'PUT /api/settings'])
+})
+
 test('fewer new words than chosen are explained after some were learned', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, toRecall: 0, newInRound: 4, newGoal: 14, newPerDay: 15, introducedToday: 10, knownToday: 0, reviewedToday: 50, extraRound: false, roundFinished: false } }]
   open('/')

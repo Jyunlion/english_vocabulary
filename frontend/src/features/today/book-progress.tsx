@@ -5,6 +5,7 @@ import { BookBar } from '@/components/book-bar'
 import { IconLine } from '@/components/icon-line'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { savedFirst } from '@/lib/outbox'
 import { minutesFor } from '@/lib/pace'
 import { targetDateOf } from '@/lib/target-date'
 import { describeJourney, describeRecentGains, finishForecasts, moreReviews, type Summary } from '@/lib/summary'
@@ -54,8 +55,8 @@ function DailyAmount({ summary }: { summary: Summary }) {
   const queryClient = useQueryClient()
   const save = useMutation({
     mutationFn: async ({ newPerDay, reviewsPerRound }: Change) => {
-      if (reviewsPerRound !== undefined) await api('/settings', 'PUT', { reviewsPerRound })
-      if (newPerDay !== undefined) await api('/settings', 'PUT', { newPerDay })
+      if (reviewsPerRound !== undefined) await savedFirst(() => api('/settings', 'PUT', { reviewsPerRound }))
+      if (newPerDay !== undefined) await savedFirst(() => api('/settings', 'PUT', { newPerDay }))
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['summary'] }),
   })
@@ -87,6 +88,7 @@ function DailyAmount({ summary }: { summary: Summary }) {
               {!hasNewWords ? '調整每天的份' : target > summary.date ? `調整每天的份，看 ${shortDate(target, summary.date)} 前學不學得完` : '調整每天的份、填考試日期'}
             </span>
           </span>
+          {summary.changesTomorrow && <span className="block pl-[1.825em]">明天開始照新的個數</span>}
           {smaller && <span className="block pl-[1.825em] group-open/fold:hidden">可以改輕鬆一點</span>}
           {more && <span className="block pl-[1.825em]">每天多複習 {more.reviewsPerRound - reviewsPerRound} 個，可以早 {more.saved}學完</span>}
         </span>
