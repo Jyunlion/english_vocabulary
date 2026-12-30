@@ -1,64 +1,32 @@
 import { ChevronDown } from 'lucide-react'
 import { BarRow } from '@/components/bar-row'
-import type { Figure } from '@/components/figures'
-import { StatRow } from '@/components/stat-row'
 import { describeFirstWeek } from '@/lib/summary'
 import type { Learned } from './api'
 import { dayLabel } from './day-label'
+import { FigureLine, RecordRow } from './record-row'
 import { rememberedShare } from './remembered-share'
 
-type RecallShareProps = Pick<Learned, 'recall' | 'recallBefore' | 'longRecall' | 'firmCount' | 'firstWeek'>
+type RecallRowProps = Pick<Learned, 'recall' | 'recallBefore' | 'longRecall' | 'firstWeek'>
 
-export function RecallShare({ recall, recallBefore, ...kept }: RecallShareProps) {
+export function RecallRow({ recall, recallBefore, longRecall, firstWeek }: RecallRowProps) {
   const now = rememberedShare(recall)
   if (now === null) return null
   const before = rememberedShare(recallBefore)
-  const figures = keptFigures(kept)
-  const firstWeek = describeFirstWeek(kept.firstWeek) ? kept.firstWeek : undefined
+  const longKept = longRecall?.words ?? 0
   return (
-    <section className="mb-8">
-      <h2>
-        <span className="sr-only">最近 30 天記得 {now}%</span>
-        <span aria-hidden className="block text-7xl leading-none font-bold tracking-tight tabular-nums lg:text-[9rem]">
-          {now}
-          <span className="text-4xl lg:text-6xl">%</span>
-        </span>
-        <span aria-hidden className="mt-2 block font-bold">
-          最近 30 天複習時記得
-        </span>
-      </h2>
-      <progress aria-hidden className="book-progress mt-3" max={100} value={now} />
-      {before !== null && now >= before && (
-        <div className="mt-1 text-muted-foreground">
-          <progress aria-hidden className="book-progress h-1.5! opacity-60" max={100} value={before} />
-          <p className="mt-0.5 flex justify-between text-sm">
-            再前 30 天 <span className="tabular-nums">{before}%</span>
-          </p>
-        </div>
-      )}
-      {(figures.length > 0 || firstWeek) && (
-        <div className="mt-6">
-          <h3 className="mb-3 font-bold">放久了還記得</h3>
-          {figures.length > 0 && <StatRow fillsRows spoken={figures.map(({ name, count }) => `${name} ${count} 個`).join('，')} figures={figures} />}
-          {firstWeek && (
-            <div className="mt-4 first:mt-0">
-              <p className="sr-only">{`最早一週學的 ${firstWeek.reviewed} 個裡的 ${firstWeek.remembered} 個`}</p>
-              <div aria-hidden>
-                <BarRow name="最早一週學的" value={firstWeek.remembered} max={firstWeek.reviewed} figure={`${firstWeek.remembered} / ${firstWeek.reviewed}`} />
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    </section>
+    <RecordRow name="recall" title="最近 30 天複習時記得" figure={`${now}%`}>
+      <div className="space-y-1">
+        <BarRow name="最近 30 天" value={now} max={100} figure={`${now}%`} />
+        {before !== null && now >= before && (
+          <div className="text-muted-foreground">
+            <BarRow name="再前 30 天" value={before} max={100} figure={`${before}%`} />
+          </div>
+        )}
+      </div>
+      {longKept > 0 && <FigureLine name="一個月沒看還記得" figure={`${longKept.toLocaleString('en-US')} 個`} />}
+      {firstWeek && describeFirstWeek(firstWeek) && <BarRow name="最早一週學的" value={firstWeek.remembered} max={firstWeek.reviewed} figure={`${firstWeek.remembered} / ${firstWeek.reviewed}`} />}
+    </RecordRow>
   )
-}
-
-function keptFigures({ firmCount, longRecall }: Pick<RecallShareProps, 'firmCount' | 'longRecall'>): Figure[] {
-  return [
-    ...(firmCount > 0 ? [{ count: firmCount, name: '記牢了' }] : []),
-    ...(longRecall && longRecall.words > 0 ? [{ count: longRecall.words, name: '一個月沒看' }] : []),
-  ]
 }
 
 export function UpcomingReviews({ upcoming, today }: Pick<Learned, 'upcoming' | 'today'>) {
