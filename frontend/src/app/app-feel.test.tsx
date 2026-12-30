@@ -47,7 +47,7 @@ test('leaving a round shows what is left before the server has answered', async 
   holdRequests('/summary')
   await userEvent.click(screen.getByRole('link', { name: '離開，進度已保留' }))
   expect(await screen.findByRole('heading', { name: '複習 1 個' })).toBeInTheDocument()
-  expect(screen.getByText('做完 1 個')).toBeInTheDocument()
+  expect(screen.getByRole('progressbar', { name: '今天的份' })).toHaveAttribute('value', '1')
 })
 
 test('a group shows its form and meaning while its words are still loading', async () => {

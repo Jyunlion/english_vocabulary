@@ -498,7 +498,10 @@ test('every kind of work for the day gets its own column', async () => {
 test('a half finished round says how much of today is already done', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, introducedToday: 3, reviewedToday: 8, knownToday: 0, reviewsInRound: 32, newInRound: 8 } }]
   open('/')
-  expect(await screen.findByText('做完 11 個')).toBeInTheDocument()
+  const done = await screen.findByRole('progressbar', { name: '今天的份' })
+  expect(done).toHaveAttribute('aria-valuetext', '做了大約 19%')
+  expect(done).toHaveAttribute('value', '11')
+  expect(screen.queryByText(/^做完/)).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: /繼續/ })).toBeInTheDocument()
 })
 
