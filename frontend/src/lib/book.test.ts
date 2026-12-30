@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { allMeanings, groupRelated, shortMeaning, splitTrailingMarks, withoutRepeats, withoutSpellings, splitByMarks } from './book'
+import { allMeanings, groupRelated, partsGist, shortMeaning, splitTrailingMarks, withoutRepeats, withoutSpellings, splitByMarks } from './book'
 
 test('meanings of the same related term are shown together', () => {
   const groups = groupRelated([
@@ -54,4 +54,10 @@ test('an underlined phrase is a phrase of the word only with the word and more t
   expect(inPhrase(7, 24)).toEqual(['light the ', 'lantern'])
   expect(inPhrase(13, 24)).toEqual([])
   expect(inPhrase(0, 12)).toEqual([])
+})
+
+test('the breakdown of a word fits on one line, in Chinese where there is any', () => {
+  expect(partsGist([{ form: 're', meaning: 'again', translation: '再', kind: 'prefix' }, { form: 'fill', meaning: 'fill', kind: 'root' }])).toBe('re 再 ＋ fill')
+  expect(partsGist([])).toBeUndefined()
+  expect(partsGist(null)).toBeUndefined()
 })

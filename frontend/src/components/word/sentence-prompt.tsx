@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import { LetterSlots } from '@/components/word/letter-slots'
 import { ReservedText } from '@/components/word/reserved-text'
 import { articleBeforeBlank, splitByFocus, type Example } from '@/lib/book'
+import { cn } from '@/lib/utils'
 
 const marksAfterWord = /^[^\sA-Za-z0-9]+/
 
@@ -25,7 +26,7 @@ type BlankedSentenceProps = { example: Sentence; showsFirstLetter?: boolean; can
 export function BlankedSentence({ example, showsFirstLetter = false, candidates = [], isFilled = false }: BlankedSentenceProps) {
   const pieces = splitByFocus(example)
   return (
-    <p lang="en" className="text-[clamp(1.25rem,min(7.2vw,3.6dvh),2.25rem)] leading-relaxed whitespace-pre-line short:leading-normal">
+    <p lang="en" className={cn('text-[clamp(1.25rem,min(7.2vw,3.6dvh),2.25rem)] whitespace-pre-line', showsFirstLetter ? 'leading-relaxed short:leading-normal' : 'leading-normal')}>
       {pieces.map(({ text, isFocus }, index) => {
         const next = pieces[index + 1]
         if (!isFocus) {

@@ -1156,25 +1156,39 @@ test('after choosing, the question and the options stay where they are and the p
   expect(window.scrollTo).not.toHaveBeenCalled()
   expect(animate).not.toHaveBeenCalled()
   expect(screen.getByRole('heading', { name: '空格裡是哪一個介系詞？' })).toBeVisible()
-  expect(screen.queryByRole('button', { name: /看說明/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^答(對|錯)了/ })).not.toBeInTheDocument()
 })
 
-test('an explanation below the screen is announced beside the next button and one tap away', async () => {
+test('the reason comes right after the verdict, and short options leave room for the longest one', async () => {
+  const tip = '在哪個地方補充，用 at。'
+  const learned = { ...word, status: 'learning', known: false, dueInDays: 7 }
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [{ ...learned, pattern: { ...wordPattern, tip } }] }], oftenForgotten: [] } }]
+  open('/practice/2026-03-09')
+  await pickClue(/^選介系詞/)
+  const option = await screen.findByRole('button', { name: 'into' })
+  expect(option.closest('ul')).toHaveStyle({ '--longest': '5.6ch' })
+  await userEvent.keyboard('1')
+  const reason = await screen.findByText(tip)
+  expect(reason.compareDocumentPosition(screen.getByText('refillable at')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(reason.compareDocumentPosition(screen.getByText(wordPattern.translation)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('a key piece below the screen starts beside the next button and is one tap away', async () => {
   followAnimations(true)
   await openPrepositionPractice()
   await screen.findByRole('button', { name: 'into' })
   const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined)
   const places = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    return new DOMRect(0, this.matches('[data-verdict]') ? 900 : 500, 300, 40)
+    return new DOMRect(0, this.matches('[data-key-piece]') ? 900 : 500, 300, 40)
   })
   await userEvent.keyboard('1')
-  const toExplanation = await screen.findByRole('button', { name: /^答(對|錯)了\s*看說明$/ })
+  const toExplanation = await screen.findByRole('button', { name: /^答(對|錯)了\s*refillable at 可以在……補充$/ })
   await pastDoubleTap()
   await userEvent.click(toExplanation)
   expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole('status')])
   places.mockRestore()
   fireEvent.scroll(window)
-  expect(screen.queryByRole('button', { name: /看說明$/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^答(對|錯)了/ })).not.toBeInTheDocument()
 })
 
 const fullyKnown = {

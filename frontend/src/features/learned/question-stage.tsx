@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { Check, ChevronDown, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { KeyHint } from '@/components/key-hint'
@@ -35,11 +35,11 @@ export function QuestionStage({ question, answers, explanation, isStacked = fals
   const holdsStill = explanation !== undefined
   return (
     <div className={cn('flex flex-1 flex-col overflow-x-clip', holdsStill && 'bg-field', !isStacked && 'sideways:grid sideways:grid-cols-2', !isStacked && holdsStill && 'sideways:grid-rows-[auto_1fr]')}>
-      <div className={cn('flex flex-1 flex-col sideways:contents', holdsStill && 'flex-none', holdsStill && !isStacked && 'min-h-[calc(100dvh-4.25rem-max(34dvh,13rem))]')}>
+      <div className={cn('flex flex-1 flex-col sideways:contents', holdsStill && 'flex-none', holdsStill && !isStacked && 'min-h-[calc(100dvh-4.25rem-max(35dvh,13rem))]')}>
         <section className={cn('@container flex min-w-0 flex-1 flex-col bg-field px-5 py-[clamp(0.75rem,2.8dvh,1.5rem)] before:flex-2 after:flex-3 sm:px-8', holdsStill && 'pb-1 sideways:self-start')}>{question}</section>
         <div className={cn('px-5 py-[clamp(0.625rem,2.3dvh,1.25rem)] sideways:col-start-2 sideways:row-start-1 sm:px-8', holdsStill ? 'sideways:row-span-2' : 'sideways:self-center')}>{answers}</div>
       </div>
-      {holdsStill && <div className={cn('flex-1 px-5 pt-5 pb-6 sideways:pt-1 sm:px-8', explanation ? 'arrives bg-background sideways:bg-transparent' : 'min-h-22')}>{explanation}</div>}
+      {holdsStill && <div className={cn('flex-1 px-5 pt-4 pb-6 sideways:pt-1 sm:px-8', explanation ? 'arrives bg-background sideways:bg-transparent' : 'min-h-22')}>{explanation}</div>}
     </div>
   )
 }
@@ -75,11 +75,21 @@ export function SpentWhenAnswered({ isAnswered, children }: { isAnswered: boolea
   )
 }
 
+const twoColumnsWhenWordsFit = 'grid-cols-[repeat(auto-fit,minmax(min(100%,max(40%,var(--longest)+4.5rem)),1fr))] [@media(hover:hover)]:grid-cols-[repeat(auto-fit,minmax(min(100%,max(40%,var(--longest)+6.5rem)),1fr))]'
+
+const wideLetterExtra = 0.6
+
+function widthInDigits(term: string) {
+  const wideLetters = term.match(/[mw]/gi)?.length ?? 0
+  return term.length + wideLetters * wideLetterExtra
+}
+
 type OptionListProps = { terms: string[]; areShort?: boolean; children: (term: string, index: number) => ReactNode }
 
 export function OptionList({ terms, areShort = false, children }: OptionListProps) {
+  const longest = Math.max(...terms.map(widthInDigits))
   return (
-    <ul className={cn('grid gap-[clamp(0.5rem,1.4dvh,0.75rem)] sideways:grid-cols-[minmax(0,1fr)]', areShort ? 'grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] sm:grid-cols-2' : 'grid-cols-[minmax(0,1fr)]')}>
+    <ul style={{ '--longest': `${longest}ch` } as CSSProperties} className={cn('grid gap-[clamp(0.5rem,1dvh,0.75rem)] text-lg font-medium sideways:grid-cols-[minmax(0,1fr)]', areShort ? twoColumnsWhenWordsFit : 'grid-cols-[minmax(0,1fr)]')}>
       {terms.map((term, index) => (
         <li key={term}>
           {children(term, index)}
@@ -89,7 +99,7 @@ export function OptionList({ terms, areShort = false, children }: OptionListProp
   )
 }
 
-const optionBox = 'flex h-auto min-h-[clamp(3rem,6.7dvh,3.5rem)] w-full items-center justify-start gap-3 rounded-md border px-4 py-2 text-left text-lg font-medium whitespace-normal sm:px-5'
+const optionBox = 'flex h-auto min-h-[clamp(2.75rem,5.7dvh,3.5rem)] w-full items-center justify-start gap-3 rounded-md border px-4 py-2 text-left text-lg font-medium whitespace-normal sm:px-5'
 
 export type OptionResult = { isAnswer: boolean; isChosen: boolean }
 type AnswerOptionProps = { index: number; lang?: string; note?: string; noteLang?: string; result: OptionResult | null; onChosen: () => void; children: string }
@@ -128,20 +138,18 @@ export function AnswerOption({ index, lang, note, noteLang, result, onChosen, ch
   return <div className={cn(optionBox, 'bg-background shadow-xs dark:bg-input/30', result.isAnswer && 'border-foreground ring-1 ring-foreground', result.isChosen && !result.isAnswer && 'border-destructive')}>{content}</div>
 }
 
-export function NextFooter({ isRight, onNext, children = '下一個' }: { isRight: boolean; onNext: () => void; children?: string }) {
+export function NextFooter({ isRight, gist = '看說明', onNext, children = '下一個' }: { isRight: boolean; gist?: string; onNext: () => void; children?: string }) {
   const unlessDoubleTap = useDoubleTapGuard(null)
   const next = useRef<HTMLButtonElement>(null)
-  const isVerdictBelow = useIsVerdictBelow(next)
+  const isKeyPieceBelow = useIsKeyPieceBelow(next)
   return (
-    <footer className={cn(roundFooter, isVerdictBelow && 'border-t')}>
-      {isVerdictBelow && (
-        <Button variant="ghost" className="-mt-2 mb-1 h-11 w-full px-0 text-base" onClick={unlessDoubleTap(scrollToVerdict)}>
+    <footer className={cn(roundFooter, isKeyPieceBelow && 'border-t')}>
+      {isKeyPieceBelow && (
+        <Button variant="ghost" className="-mt-1 mb-2 h-auto min-h-11 w-full py-1 text-base whitespace-normal has-[>svg]:px-0" onClick={unlessDoubleTap(scrollToVerdict)}>
           <VerdictMark isRight={isRight} />
-          {isRight ? '答對了' : '答錯了'}
-          <span className="ml-auto flex items-center gap-1 font-normal text-muted-foreground">
-            看說明
-            <ChevronDown aria-hidden className="size-5" />
-          </span>
+          <span className="sr-only">{isRight ? '答對了' : '答錯了'}</span>
+          <span className="min-w-0 line-clamp-2 flex-1 text-left leading-snug font-normal">{gist}</span>
+          <ChevronDown aria-hidden className="size-5" />
         </Button>
       )}
       <Button ref={next} className="h-14 w-full text-lg" onClick={unlessDoubleTap(onNext)}>
@@ -151,6 +159,8 @@ export function NextFooter({ isRight, onNext, children = '下一個' }: { isRigh
   )
 }
 
+const readableStart = 40
+
 function verdictShown() {
   return document.querySelector('[data-verdict]')
 }
@@ -159,13 +169,15 @@ function scrollToVerdict() {
   verdictShown()?.scrollIntoView({ block: 'start', behavior: canMove() ? 'smooth' : 'auto' })
 }
 
-function useIsVerdictBelow(next: RefObject<HTMLElement | null>) {
+function useIsKeyPieceBelow(next: RefObject<HTMLElement | null>) {
   const [isBelow, setIsBelow] = useState(false)
 
   useLayoutEffect(() => {
     function measure() {
-      const [verdict, button] = [verdictShown(), next.current]
-      if (verdict && button) setIsBelow(verdict.getBoundingClientRect().bottom > button.getBoundingClientRect().top)
+      const [piece, button] = [document.querySelector('[data-key-piece]') ?? verdictShown(), next.current]
+      if (!piece || !button) return
+      const { top, height } = piece.getBoundingClientRect()
+      setIsBelow(top + Math.min(height, readableStart) > button.getBoundingClientRect().top)
     }
     measure()
     window.addEventListener('scroll', measure, { passive: true })

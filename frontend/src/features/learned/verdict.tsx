@@ -1,4 +1,4 @@
-import type { Ref } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { Check, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -10,6 +10,14 @@ export function Verdict({ ref, isRight, className, children }: VerdictProps) {
       <VerdictMark isRight={isRight} />
       {children}
     </p>
+  )
+}
+
+export function KeyPiece({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <div data-key-piece className={className}>
+      {children}
+    </div>
   )
 }
 

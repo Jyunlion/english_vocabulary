@@ -5,13 +5,13 @@ import { Highlighted } from '@/components/word/highlighted'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
-import { allMeanings, type BeyondQuestion } from '@/lib/book'
+import { allMeanings, partsGist, type BeyondQuestion } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
 import { KeptTranslation } from './kept-translation'
 import { AnswerOption, NextFooter, OptionList, QuestionLine, QuestionStage, SpentWhenAnswered } from './question-stage'
 import { useChoiceCard } from './use-choice-card'
-import { Verdict } from './verdict'
+import { KeyPiece, Verdict } from './verdict'
 
 type Props = { word: StudiedWord; question: BeyondQuestion; chosen: string | null; onChosen: (meaning: string) => void; onAnswered: (isRight: boolean) => void }
 
@@ -62,8 +62,12 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
         }
         explanation={
           chosen ? (
-            <div className="space-y-4">
+            <div className="space-y-3">
               <Verdict isRight={isRight}>{isRight ? '猜對了' : '沒猜對，等一下再問一次'}</Verdict>
+              <KeyPiece className="space-y-3">
+                {!showsParts && <WordParts parts={word.parts} headword={word.headword} />}
+                <p className="leading-relaxed">{word.origin}</p>
+              </KeyPiece>
               <div className="flex flex-wrap items-center gap-x-4">
                 <p className="text-lg">
                   <span lang="en" className="mr-3 font-bold">
@@ -73,14 +77,12 @@ export function BeyondCard({ word, question: { sentence, wrong }, chosen, onChos
                 </p>
                 <ReadAloudButton text={word.headword} label="聽發音" />
               </div>
-              {!showsParts && <WordParts parts={word.parts} headword={word.headword} />}
-              <p className="leading-relaxed">{word.origin}</p>
               <KeptTranslation sentence={{ text: sentence.text, translation: sentence.translation, source: word.headword }} />
             </div>
           ) : null
         }
       />
-      {chosen && <NextFooter isRight={isRight} onNext={() => onAnswered(isRight)} />}
+      {chosen && <NextFooter isRight={isRight} gist={(!showsParts && partsGist(word.parts)) || word.origin} onNext={() => onAnswered(isRight)} />}
     </>
   )
 }
