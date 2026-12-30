@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
-import { Check, Eraser, X } from 'lucide-react'
+import { ArrowDown, Check, Eraser, X } from 'lucide-react'
 import { RevealButton } from '@/components/reveal-button'
 import { KeyHint } from '@/components/key-hint'
 import { ScoreTitle } from '@/components/score-title'
@@ -13,6 +13,7 @@ import { useCloseOnEscape } from '@/lib/use-close-on-escape'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { useWayBack } from '@/lib/use-way-back'
+import { canMove } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { wholeWord } from '@/lib/word-forms'
 import { emptyPlaces } from './blanks'
@@ -325,7 +326,13 @@ export function BlankResult({ timeSpent, whatNext, sheets, paragraphs, right, ch
   const unlessDoubleTap = useDoubleTapGuard(right.join())
   const total = right.length
   const rightCount = right.filter((form, blank) => form === chosen[blank]).length
-  const missedCount = total - rightCount
+  const missed = right.flatMap((form, blank) => (form === chosen[blank] ? [] : [blank]))
+  const places = useRef<(HTMLSpanElement | null)[]>([])
+
+  function goTo(blank: number) {
+    places.current[blank]?.scrollIntoView({ block: 'center', behavior: canMove() ? 'smooth' : 'auto' })
+    places.current[blank]?.focus({ preventScroll: true })
+  }
 
   return (
     <>
@@ -334,9 +341,16 @@ export function BlankResult({ timeSpent, whatNext, sheets, paragraphs, right, ch
         {timeSpent}
       </FilledField>
       <div className="px-5 pb-6 sm:px-8">
-        {missedCount > 0 && (
+        {missed.length > 0 && (
           <section className="pt-6">
-            <h2 className="font-bold">填錯的 {missedCount} 格</h2>
+            <h2 className="mb-2 font-bold">填錯的 {missed.length} 格</h2>
+            <ul className="divide-y border-y">
+              {missed.map((blank) => (
+                <li key={blank}>
+                  <MissedBlank number={blank + 1} right={right[blank]} chosen={chosen[blank]} onPressed={() => goTo(blank)} />
+                </li>
+              ))}
+            </ul>
             {whatNext}
           </section>
         )}
@@ -349,7 +363,17 @@ export function BlankResult({ timeSpent, whatNext, sheets, paragraphs, right, ch
               <BlankedText
                 pieces={piecesWithin(paragraphs[paragraph].pieces, range)}
                 renderMarked={renderMarked}
-                renderBlank={(blank) => <CheckedBlank number={blank + 1} right={right[blank]} chosen={chosen[blank]} render={renderMarked} />}
+                renderBlank={(blank) => (
+                  <CheckedBlank
+                    ref={(place) => {
+                      places.current[blank] = place
+                    }}
+                    number={blank + 1}
+                    right={right[blank]}
+                    chosen={chosen[blank]}
+                    render={renderMarked}
+                  />
+                )}
               />
             )}
             renderAfter={(places) => (
@@ -375,14 +399,44 @@ export function BlankResult({ timeSpent, whatNext, sheets, paragraphs, right, ch
   )
 }
 
-type CheckedBlankProps = { number: number; right: string; chosen: string | null; render?: (text: string) => ReactNode }
+type MissedBlankProps = { number: number; right: string; chosen: string | null; onPressed: () => void }
 
-function CheckedBlank({ number, right, chosen, render = (text) => <span className="min-w-0 font-bold whitespace-normal">{text}</span> }: CheckedBlankProps) {
+function MissedBlank({ number, right, chosen, onPressed }: MissedBlankProps) {
+  return (
+    <button type="button" className="flex min-h-12 w-full items-center gap-3 py-2 text-left text-lg leading-snug outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50" onClick={onPressed}>
+      <span className="sr-only">{`第 ${number} 格，`}</span>
+      <span aria-hidden className="min-w-5 shrink-0 text-base text-muted-foreground tabular-nums">
+        {number}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-1">
+        <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+          <X aria-hidden className="size-5 shrink-0 text-destructive" strokeWidth={3} />
+          {chosen !== null && <span className="sr-only">你填：</span>}
+          <span lang={chosen === null ? undefined : 'en'} className="min-w-0 wrap-anywhere">
+            {chosen ?? '沒填'}
+          </span>
+        </span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <Check aria-hidden className="size-5 shrink-0" strokeWidth={3} />
+          <span className="sr-only">正確答案：</span>
+          <span lang="en" className="min-w-0 font-bold wrap-anywhere">
+            {right}
+          </span>
+        </span>
+      </span>
+      <ArrowDown aria-hidden className="size-5 shrink-0" />
+    </button>
+  )
+}
+
+type CheckedBlankProps = { ref: Ref<HTMLSpanElement>; number: number; right: string; chosen: string | null; render?: (text: string) => ReactNode }
+
+function CheckedBlank({ ref, number, right, chosen, render = (text) => <span className="min-w-0 font-bold whitespace-normal">{text}</span> }: CheckedBlankProps) {
   const isRight = chosen === right
   const Mark = isRight ? Check : X
   return (
     <>
-      <span className="inline-flex max-w-full items-center gap-1 align-middle leading-tight">
+      <span ref={ref} tabIndex={-1} className="inline-flex max-w-full items-center gap-1 rounded-xs align-middle leading-tight outline-foreground focus:outline-3 focus:outline-offset-4">
         <span className="text-base text-muted-foreground tabular-nums">{number}</span>
         <Mark aria-label={isRight ? '答對' : '答錯'} className={cn('size-5 shrink-0', !isRight && 'text-destructive')} />
         {render(right)}
