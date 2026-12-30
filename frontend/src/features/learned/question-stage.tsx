@@ -71,11 +71,16 @@ export function SpentWhenAnswered({ isAnswered, children }: { isAnswered: boolea
 
 const twoColumnsWhenWordsFit = 'grid-cols-[repeat(auto-fit,minmax(min(100%,max(40%,var(--longest)+4.5rem)),1fr))] [@media(hover:hover)]:grid-cols-[repeat(auto-fit,minmax(min(100%,max(40%,var(--longest)+6.5rem)),1fr))]'
 
+const twoColumnsWhenNarrow = '@max-[16rem]/answers:grid-cols-[repeat(auto-fit,minmax(min(100%,max(40%,var(--longest)+2rem)),1fr))]'
+
 const wideLetterExtra = 0.6
+const chineseExtra = 0.75
+const longestOnOneLine = 20
 
 function widthInDigits(term: string) {
   const wideLetters = term.match(/[mw]/gi)?.length ?? 0
-  return term.length + wideLetters * wideLetterExtra
+  const chinese = term.match(/\p{Script=Han}/gu)?.length ?? 0
+  return term.length + wideLetters * wideLetterExtra + chinese * chineseExtra
 }
 
 type OptionListProps = { terms: string[]; areShort?: boolean; children: (term: string, index: number) => ReactNode }
@@ -83,7 +88,7 @@ type OptionListProps = { terms: string[]; areShort?: boolean; children: (term: s
 export function OptionList({ terms, areShort = false, children }: OptionListProps) {
   const longest = Math.max(...terms.map(widthInDigits))
   return (
-    <ul style={{ '--longest': `${longest}ch` } as CSSProperties} className={cn('grid gap-[clamp(0.5rem,1dvh,0.75rem)] group-data-[tight=true]/stage:gap-1 text-lg font-medium sideways:grid-cols-[minmax(0,1fr)]', areShort ? twoColumnsWhenWordsFit : 'grid-cols-[minmax(0,1fr)]')}>
+    <ul style={{ '--longest': `${longest}ch` } as CSSProperties} data-long={longest > longestOnOneLine || undefined} className={cn('group/options grid gap-[clamp(0.5rem,1dvh,0.75rem)] group-data-[tight=true]/stage:gap-1 @max-[16rem]/answers:gap-1.5 text-lg font-medium sideways:grid-cols-[minmax(0,1fr)]', areShort ? twoColumnsWhenWordsFit : 'grid-cols-[minmax(0,1fr)]', twoColumnsWhenNarrow)}>
       {terms.map((term, index) => (
         <li key={term}>
           {children(term, index)}
@@ -93,7 +98,29 @@ export function OptionList({ terms, areShort = false, children }: OptionListProp
   )
 }
 
-const optionBox = 'flex h-auto min-h-[clamp(2.75rem,5.7dvh,3.5rem)] w-full items-center justify-start gap-3 rounded-md border px-4 py-2 text-left text-lg font-medium whitespace-normal sm:px-5'
+export type OptionNote = { term: string; note: string }
+
+export function OptionNotes({ notes, termLang, noteLang }: { notes: OptionNote[]; termLang?: string; noteLang?: string }) {
+  if (notes.every(({ note }) => !note)) return null
+  return (
+    <div className="@container/notes">
+      <ul aria-label="每個選項" className="mt-4 hidden space-y-2 leading-snug @max-[16rem]/notes:block">
+        {notes.map(({ term, note }) => (
+          <li key={term}>
+            <span lang={termLang} className="mr-2 font-bold wrap-anywhere">
+              {term}
+            </span>
+            <span lang={noteLang}>{note}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+const optionBox = 'relative flex h-auto min-h-[clamp(2.75rem,5.7dvh,3.5rem)] w-full items-center justify-start gap-3 rounded-md border px-4 py-2 text-left text-lg font-medium whitespace-normal sm:px-5 @max-[16rem]/answers:min-h-[44px] @max-[16rem]/answers:gap-2 @max-[16rem]/answers:px-3 @max-[16rem]/answers:py-1.5 @max-[16rem]/answers:leading-snug @max-[16rem]/answers:group-data-long/options:text-base'
+
+const markPlace = 'size-6 shrink-0 @max-[16rem]/answers:absolute @max-[16rem]/answers:-top-2.5 @max-[16rem]/answers:-right-2 @max-[16rem]/answers:rounded-full @max-[16rem]/answers:bg-background @max-[16rem]/answers:p-0.5'
 
 const quietOption = 'border-transparent text-muted-foreground group-data-[tight=true]/stage:min-h-7 group-data-[tight=true]/stage:py-0 group-data-[tight=true]/stage:text-base group-data-[tight=true]/stage:leading-snug'
 
@@ -111,17 +138,17 @@ export function AnswerOption({ index, lang, note, noteLang, result, onChosen, ch
           {children}
         </span>
         {note && (
-          <span lang={noteLang} className={cn('min-w-0 text-base leading-snug font-normal wrap-anywhere', noteLang ? 'flex-auto' : 'flex-[1_1_6rem]')}>
+          <span lang={noteLang} className={cn('min-w-0 text-base leading-snug font-normal wrap-anywhere @max-[16rem]/answers:hidden', noteLang ? 'flex-auto' : 'flex-[1_1_6rem]')}>
             {result ? note : <ReservedText>{note}</ReservedText>}
           </span>
         )}
       </span>
       {result?.isAnswer ? (
-        <Check aria-label="正確答案" className="size-6 shrink-0" />
+        <Check aria-label="正確答案" className={markPlace} />
       ) : result?.isChosen ? (
-        <X aria-label="你選的" className="size-6 shrink-0 text-destructive" />
+        <X aria-label="你選的" className={cn(markPlace, 'text-destructive')} />
       ) : (
-        <span className="size-6 shrink-0" />
+        <span className="size-6 shrink-0 @max-[16rem]/answers:hidden" />
       )}
     </>
   )

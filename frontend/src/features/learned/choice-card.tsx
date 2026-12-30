@@ -10,7 +10,7 @@ import { allMeanings, partsGist, withoutSpellings, type Option, type Word } from
 import { ChoiceStage } from './choice-stage'
 import { shuffled } from './kept-practice'
 import { KeptTranslation } from './kept-translation'
-import { AnswerOption, OptionList, QuestionLine, SentenceHint } from './question-stage'
+import { AnswerOption, OptionList, OptionNotes, QuestionLine, SentenceHint } from './question-stage'
 import { SpokenQuestion } from './spoken-question'
 import { useChoiceCard } from './use-choice-card'
 import { SpokenRightAnswer } from './right-answer'
@@ -90,6 +90,7 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
                 {allMeanings(word.senses)}
               </p>
             )}
+            <OptionNotes notes={shown.map(({ term, meaning }) => (asksTerm ? { term, note: meaning } : { term: withoutSpellings(meaning), note: term }))} termLang={asksTerm ? 'en' : undefined} noteLang={asksTerm ? undefined : 'en'} />
           </>
         ) : null
       }

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { ChoiceStage } from './choice-stage'
 import { shuffled } from './kept-practice'
 import { KeptTranslation } from './kept-translation'
-import { AnswerOption, OptionList, QuestionLine, SentenceHint } from './question-stage'
+import { AnswerOption, OptionList, OptionNotes, QuestionLine, SentenceHint } from './question-stage'
 import { useChoiceCard } from './use-choice-card'
 import { SpokenRightAnswer } from './right-answer'
 import { KeyPiece, Verdict } from './verdict'
@@ -71,6 +71,7 @@ export function BlankCard({ headword, sentence, question, options, answer, gist,
               children
             )}
             {!prompt && !showsTranslation && <p className="mt-3 leading-relaxed text-muted-foreground">{sentence.translation}</p>}
+            <OptionNotes notes={shown.map(({ term, meaning }) => ({ term, note: meaning }))} termLang="en" />
           </>
         ) : null
       }

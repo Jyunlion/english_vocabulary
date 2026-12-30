@@ -247,6 +247,7 @@ test('a story is found in the book, read and answered without a connection', asy
   await expect(page.getByRole('heading', { name: 'Where was the sample?' })).toBeVisible()
   await onSmallPhoneWithLargestText(page, async () => {
     expect((await page.getByRole('progressbar').boundingBox())!.width).toBeGreaterThan(120)
+    for (const option of await page.locator('[data-reason] li').all()) await expect(option).toBeInViewport({ ratio: 1 })
   })
   await pickUnderThumb(page, 'In a bag')
   await expect(page.getByRole('status')).toHaveText('答錯了')
