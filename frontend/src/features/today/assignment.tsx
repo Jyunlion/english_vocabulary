@@ -55,6 +55,7 @@ export function Assignment({ summary, round }: { summary: Summary; round?: Round
     )
   }
   const isFewerNewWords = summary.newInRound > 0 && summary.introducedToday - summary.knownToday + summary.newInRound <= summary.newGoal && summary.newGoal < summary.newPerDay
+  const laterReviews = summary.reviewsDue - summary.reviewsInRound
   return (
     <RoundHero
       opening={describeReturn(summary)}
@@ -63,17 +64,12 @@ export function Assignment({ summary, round }: { summary: Summary; round?: Round
       toRecall={summary.toRecall}
       steps={stepsInRound(summary)}
       done={summary.introducedToday + recalledToday}
+      laterReviews={laterReviews > 0 ? { count: laterReviews, reason: `先複習最容易忘的。${describeCatchingUp(summary)}` } : undefined}
+      usualNewWords={isFewerNewWords ? { count: summary.newPerDay, reason: `複習比較多，今天的新單字比平常的 ${summary.newPerDay} 個少一點。` } : undefined}
       {...round}
     >
       {dayStart && <p>{dayStart}</p>}
       {summary.newInRound > 0 && <PagesInBook pages={summary.newPages} />}
-      {summary.reviewsDue > summary.reviewsInRound && (
-        <p>
-          {summary.reviewsInRound > 0 && '先複習最容易忘的。'}
-          {describeCatchingUp(summary)}
-        </p>
-      )}
-      {isFewerNewWords && <p>複習比較多，今天的新單字少一點。</p>}
     </RoundHero>
   )
 }

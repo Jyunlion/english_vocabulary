@@ -16,10 +16,17 @@ test('signing in shows why a password was refused, then opens today', async () =
   expect(await screen.findByRole('heading', { name: '連續 3 天' })).toBeInTheDocument()
 })
 
-test('a large backlog explains the round size', async () => {
+test('a large backlog is drawn beside the reviews and explained when pressed', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 180, reviewsInRound: 30 } }]
   open('/')
-  expect(await screen.findByText('先複習最容易忘的。其他的之後幾天會輪到。')).toBeInTheDocument()
+  const reviews = await screen.findByRole('button', { name: '複習 30 個的原因' })
+  expect(reviews).toHaveTextContent('30複習之後')
+  expect(screen.queryByText(/先複習最容易忘的/)).not.toBeInTheDocument()
+  await userEvent.click(reviews)
+  expect(screen.getByText('先複習最容易忘的。其他的之後幾天會輪到。')).toBeInTheDocument()
+  expect(reviews).toHaveAttribute('aria-expanded', 'true')
+  await userEvent.click(reviews)
+  expect(screen.queryByText(/先複習最容易忘的/)).not.toBeInTheDocument()
 })
 
 test('today shows what was gained in the last week', async () => {
@@ -31,14 +38,17 @@ test('today shows what was gained in the last week', async () => {
 test('a growing backlog explains why there are fewer new words', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, newPerDay: 10, reviewsDue: 90, reviewsInRound: 30, newInRound: 5, newGoal: 5 } }]
   open('/')
-  expect(await screen.findByText('複習比較多，今天的新單字少一點。')).toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('button', { name: '新單字 5 個的原因' }))
+  expect(screen.getByText('複習比較多，今天的新單字比平常的 10 個少一點。')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '複習 30 個的原因' }))
+  expect(screen.queryByText(/今天的新單字比平常/)).not.toBeInTheDocument()
 })
 
 test('reviews beyond the finished round wait until the new words are done', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 7, reviewsInRound: 0, newInRound: 8, reviewedToday: 30 } }]
   open('/')
   expect(await screen.findByRole('heading', { name: '學 8 個新單字' })).toBeInTheDocument()
-  expect(screen.getByText('其他的之後幾天會輪到。')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /原因/ })).not.toBeInTheDocument()
 })
 
 test('after a full round the start page says that resting is fine', async () => {
@@ -484,14 +494,14 @@ test('amounts changed after finishing start tomorrow, once every answer is saved
 test('fewer new words than chosen are explained after some were learned', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, toRecall: 0, newInRound: 4, newGoal: 14, newPerDay: 15, introducedToday: 10, knownToday: 0, reviewedToday: 50, extraRound: false, roundFinished: false } }]
   open('/')
-  expect(await screen.findByText('複習比較多，今天的新單字少一點。')).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: '新單字 4 個的原因' })).toHaveTextContent('4新單字平常 15')
 })
 
 test('every kind of work for the day gets its own column', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsInRound: 33, newInRound: 8, toRecall: 2 } }]
   open('/')
   const heading = await screen.findByRole('heading', { name: '複習 33 個，學 8 個新單字，回想看過的 2 個' })
-  const columns = heading.querySelector('[aria-hidden]')!.children
+  const columns = heading.nextElementSibling!.firstElementChild!.children
   expect([...columns].map(({ textContent }) => textContent)).toEqual(['33複習', '8新單字', '2再想一次'])
 })
 
