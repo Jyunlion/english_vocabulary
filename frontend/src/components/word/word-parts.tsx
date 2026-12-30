@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { MoveRight } from 'lucide-react'
 import type { PartKind, WordPart } from '@/lib/book'
 import { breakdownOf } from '@/lib/breakdown'
+import { commonEndingOf } from '@/lib/common-endings'
 import { cn } from '@/lib/utils'
 import { BookReading } from './book-reading'
 import { changedForms } from './changed-forms'
@@ -22,7 +23,7 @@ export function WordParts({ parts, headword, origin, storyClassName, foldsStory 
   return (
     <div className="space-y-2.5">
       {breakdown.parts.length > 0 && (
-        <Split parts={breakdown.parts}>{!isWholeWord && <PartsNote parts={parts ?? []} headword={headword} />}</Split>
+        <Split parts={breakdown.parts} headword={headword}>{!isWholeWord && <PartsNote parts={parts ?? []} headword={headword} />}</Split>
       )}
       {story && <p className={cn('leading-relaxed', storyClassName)}>{story}</p>}
       {book.length > 0 && (
@@ -36,13 +37,15 @@ export function WordParts({ parts, headword, origin, storyClassName, foldsStory 
   )
 }
 
-function Split({ parts, children }: { parts: WordPart[]; children: ReactNode }) {
+function Split({ parts, headword, children }: { parts: WordPart[]; headword: string; children: ReactNode }) {
   return (
     <div className="@container flex flex-wrap items-end gap-x-6 gap-y-2">
       <ol className="word-parts flex flex-wrap gap-y-4" aria-label="構詞">
         {parts.map((part, index) => (
           <li key={index} className={cn('word-part border-current', partColor[part.kind])}>
-            <span className="word-part-form block text-2xl leading-tight font-bold sm:text-3xl">{part.form}</span>
+            <span className="word-part-form block text-2xl leading-tight font-bold sm:text-3xl">
+              <Form part={part} headword={headword} />
+            </span>
             {part.meaning !== part.form && <span className="word-part-meaning mt-1 block text-base text-foreground">{part.meaning}</span>}
             {part.translation && <span className="word-part-meaning block text-base text-foreground">{part.translation}</span>}
           </li>
@@ -50,6 +53,20 @@ function Split({ parts, children }: { parts: WordPart[]; children: ReactNode }) 
       </ol>
       {children}
     </div>
+  )
+}
+
+function Form({ part, headword }: { part: WordPart; headword: string }) {
+  const ending = commonEndingOf(part, headword)
+  if (!ending) return part.form
+  return (
+    <>
+      <span className="sr-only">{part.form}</span>
+      <span aria-hidden>
+        <span className="font-normal">{part.form.slice(0, -ending.length)}</span>
+        {ending}
+      </span>
+    </>
   )
 }
 
