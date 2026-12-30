@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, CalendarDays, CloudOff, History, ListChecks, Moon, RotateCcw, Sparkles, Sunrise, TrendingUp } from 'lucide-react'
-import { Link, useLocation } from 'react-router'
-import { ExtraWordsButton } from '@/components/extra-words-button'
+import { CalendarDays, CloudOff, History, Moon, RotateCcw, Sparkles, TrendingUp } from 'lucide-react'
+import { useLocation } from 'react-router'
+import { BookBar } from '@/components/book-bar'
 import { FinishHero } from '@/components/finish-hero'
 import { IconLine } from '@/components/icon-line'
-import { ReviewStyleSelect } from '@/components/review-style-select'
-import { RowLink } from '@/components/row-link'
 import { Button } from '@/components/ui/button'
 import { preloadAudio } from '@/lib/audio-cache'
 import { isAutoPlayOn } from '@/lib/auto-play'
@@ -14,15 +12,13 @@ import { saveLater, useOutbox, waitingText } from '@/lib/outbox'
 import { api } from '@/lib/api'
 import { recordStep } from '@/lib/pace'
 import { studyDay } from '@/lib/kept-today'
-import { hasChosenReviewStyle, isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle } from '@/lib/review-style'
+import { isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle } from '@/lib/review-style'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useReturnAfterLongAway } from '@/lib/use-return'
 import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { cn } from '@/lib/utils'
-import { canLearnMore, describeBacklog, describeFirstWeek, describeJourney, describeLaterReviews, describeMissed, describeRecalledAgain, describeTomorrow, describeWeek, hasFinishedBook, inRound, looksBackToday, overcomeWords, useSummary, wordsLeft } from '@/lib/summary'
+import { describeFirstWeek, describeJourney, describeMissed, describeRecalledAgain, hasFinishedBook, inRound, looksBackToday, overcomeWords, useSummary } from '@/lib/summary'
 import { FinishedLink, footerButton, roundFooter } from '@/features/learned/question-stage'
-import { EpisodeAhead, PagesInBook } from '@/features/today/assignment'
-import { PracticeOffer } from '@/features/today/practice-offer'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
 import { FinishedSections } from './finished-sections'
@@ -55,8 +51,6 @@ import { postponementPath } from '@/features/book/api'
 import { useKeptTomorrow } from './use-kept-tomorrow'
 
 const preloadedCards = 4
-const daysBeforeVariety = 14
-const manyKnown = 3
 const mostFigures = 3
 
 const ratings: Choice[] = [
@@ -274,13 +268,9 @@ function Finished({ learned, recalled, known, hasPassedDayStart, onNextRound }: 
   const isOffline = stuck || summary.isError || summary.fetchStatus === 'paused'
   const firstWeek = upToDate && looksBackToday(upToDate) && describeFirstWeek(upToDate.firstWeek)
   const missed = upToDate && describeMissed(upToDate)
-  const week = upToDate && describeWeek(upToDate)
   const recalledAgain = upToDate && describeRecalledAgain(upToDate)
   const overcome = upToDate && overcomeWords(upToDate)
   const remaining = upToDate ? inRound(upToDate) : 0
-  const [canChooseStyle] = useState(() => !hasChosenReviewStyle())
-  const offersStyle = canChooseStyle && upToDate !== null && upToDate.activeDayCount >= daysBeforeVariety
-  const left = upToDate && learned > 0 ? wordsLeft(upToDate) : 0
   const finishedBook = learned + known > 0 && upToDate && hasFinishedBook(upToDate) ? upToDate : null
   const results = [learned > 0 && `學了 ${learned} 個新單字`, recalled > 0 && `想起 ${recalled} 個單字`, known > 0 && `${learned + recalled > 0 ? '另外' : '有'} ${known} 個早就會了`].filter(Boolean)
   const canRest = remaining === 0 || hasPassedDayStart || upToDate?.roundFinished === true
@@ -300,7 +290,7 @@ function Finished({ learned, recalled, known, hasPassedDayStart, onNextRound }: 
       {overcome.others > 0 && ` 和另外 ${overcome.others} 個`}，今天想起來了
     </IconLine>
   ) : (
-    (recalledAgain || week) && <IconLine Icon={TrendingUp}>{recalledAgain ?? week}</IconLine>
+    recalledAgain && <IconLine Icon={TrendingUp}>{recalledAgain}</IconLine>
   )
   return (
     <>
@@ -311,64 +301,22 @@ function Finished({ learned, recalled, known, hasPassedDayStart, onNextRound }: 
         spoken={results.length > 0 ? `今天${results.join('，')}。` : ''}
         fillsScreen={isOffline}
       />
-      <div className={cn('space-y-3 px-5 pt-5 pb-7 text-lg empty:hidden sm:px-8', !isOffline && 'flex-1')}>
-        {isOffline && (
-          <RowLink to="/book" Icon={BookOpen} className="border-b-0">
-            讀短文或查單字
-          </RowLink>
-        )}
-        {canRest && upToDate && (
-          <div className="space-y-4 pb-3">
-            {remaining === 0 && !finishedBook && !hasPassedDayStart && <IconLine Icon={Sunrise}>{describeTomorrow(upToDate)}</IconLine>}
-            <PracticeOffer summary={upToDate} isOnField={false} />
-          </div>
-        )}
-        {hasPassedDayStart && <IconLine Icon={Moon}>過了凌晨 4 點，算新的一天。{remaining > 0 && '新的一輪睡醒再做就好。'}</IconLine>}
-        {finishedBook && (
-          <p>
-            {describeJourney(finishedBook)}。{describeLaterReviews(finishedBook)}
-          </p>
-        )}
-        {upToDate && learned > 0 && <PagesInBook pages={upToDate.pagesToday} />}
-        {upToDate && !finishedBook && (
-          <>
-            {canRest && <EpisodeAhead summary={upToDate} />}
-            {left > 0 && (
-              <div className="flex flex-wrap items-center gap-x-3">
-                <progress className="book-progress min-w-32 flex-1" aria-label="全書進度" max={upToDate.wordCount} value={upToDate.learnedCount} />
-                <p>全書還剩 {left} 個</p>
-              </div>
-            )}
-            {upToDate.sectionsFinished.length > 0 && <FinishedSections affixes={upToDate.sectionsFinished} />}
-            {learned > 0 && remaining === 0 && (upToDate.carriedOverToday ?? 0) > 0 && <IconLine Icon={History}>有 {upToDate.carriedOverToday} 個新單字之前看過，今天才回想</IconLine>}
-            {missed && <IconLine Icon={RotateCcw}>{missed}</IconLine>}
-            {praise}
-            {firstWeek && <IconLine Icon={CalendarDays}>{firstWeek}</IconLine>}
-            {remaining > 0 && !hasPassedDayStart && upToDate.reviewsDue > 0 && <p>{describeBacklog(upToDate)}</p>}
-            {known >= manyKnown && upToDate.notIntroduced > 0 && (
-              <RowLink to="/book/known" Icon={ListChecks} className="border-t">
-                一次挑出早就會的單字
-              </RowLink>
-            )}
-          </>
-        )}
-        {upToDate && ((canRest && remaining > 0) || finishedBook || canLearnMore(upToDate)) && (
-          <div className="flex flex-wrap gap-3 pt-2">
-            {canRest && remaining > 0 && (
-              <Button variant="outline" className="h-auto min-h-14 w-full px-8 py-3 text-lg whitespace-normal sm:w-auto" onClick={onNextRound}>
-                {nextRound}
-              </Button>
-            )}
-            {finishedBook && (
-              <Button asChild variant="outline" className="h-auto min-h-14 w-full px-8 py-3 text-lg whitespace-normal sm:w-auto">
-                <Link to="/calendar">看記得多少</Link>
-              </Button>
-            )}
-            {canLearnMore(upToDate) && <ExtraWordsButton summary={upToDate} onAdded={onNextRound} />}
-          </div>
-        )}
-        {offersStyle && <ReviewStyleSelect />}
-      </div>
+      {!isOffline && (
+        <div className="flex-1 space-y-3 px-5 pt-7 pb-7 text-lg sm:px-8">
+          <div className="min-h-26 pb-3">{upToDate && <BookBar summary={upToDate} grows />}</div>
+          {hasPassedDayStart && <IconLine Icon={Moon}>過了凌晨 4 點，算新的一天。{remaining > 0 && '新的一輪睡醒再做就好。'}</IconLine>}
+          {finishedBook && <p>{describeJourney(finishedBook)}</p>}
+          {upToDate && !finishedBook && (
+            <>
+              {upToDate.sectionsFinished.length > 0 && <FinishedSections affixes={upToDate.sectionsFinished} />}
+              {learned > 0 && remaining === 0 && (upToDate.carriedOverToday ?? 0) > 0 && <IconLine Icon={History}>有 {upToDate.carriedOverToday} 個新單字之前看過，今天才回想</IconLine>}
+              {missed && <IconLine Icon={RotateCcw}>{missed}</IconLine>}
+              {praise}
+              {firstWeek && <IconLine Icon={CalendarDays}>{firstWeek}</IconLine>}
+            </>
+          )}
+        </div>
+      )}
       <footer className={cn(roundFooter, 'mt-auto flex flex-wrap gap-3')}>
         <FinishedLink to="/" variant={canRest ? 'default' : 'outline'}>
           回到今天

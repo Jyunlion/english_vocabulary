@@ -94,6 +94,22 @@ func (s *Store) gainsSince(ctx context.Context, since time.Time) (gains, error) 
 	return gained, nil
 }
 
+func (s *Store) growthOn(ctx context.Context, day time.Time) (gains, error) {
+	var gained gains
+	err := s.pool.QueryRow(ctx, `
+		WITH first_reviews AS (
+			SELECT DISTINCT ON (word_id) word_id, prior_last_reviewed_on, coalesce(prior_stability, 0) AS stability_before
+			FROM reviews WHERE reviewed_on = $1 ORDER BY word_id, reviewed_at
+		)
+		SELECT count(*) FILTER (WHERE prior_last_reviewed_on IS NULL AND stability < $2),
+		       count(*) FILTER (WHERE stability >= $2 AND stability_before < $2)
+		FROM cards JOIN first_reviews USING (word_id)`, day, firmStability).Scan(&gained.learned, &gained.firm)
+	if err != nil {
+		return gains{}, fmt.Errorf("count what a day added to the book: %w", err)
+	}
+	return gained, nil
+}
+
 func (s *Store) lastFirstRecall(ctx context.Context) (time.Time, error) {
 	var day time.Time
 	err := s.pool.QueryRow(ctx, `
