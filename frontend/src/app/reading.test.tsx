@@ -943,22 +943,43 @@ test('the record of a day lists the stories read then', async () => {
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [story(1, 'First Rain', '2026-12-27T02:00:00Z'), story(2, 'Late Snow', '2026-12-28T02:00:00Z')] } }]
   open('/calendar')
   expect(await screen.findByText(/這個月來了 2 天，讀完 2 篇短文（約 410 字）/)).toBeInTheDocument()
-  expect(screen.getByText('讀完 2 篇短文，約 410 字')).toBeInTheDocument()
+  const total = screen.getByRole('heading', { name: '一共讀完的短文' }).closest('details')!
+  expect(total).toHaveTextContent('約 410 字')
+  expect(total).not.toHaveTextContent('2 篇')
+  await userEvent.click(within(total).getByRole('heading'))
+  expect(total).toHaveTextContent('篇數 2 篇')
   await userEvent.click(screen.getByRole('button', { name: /^27 日/ }))
   const list = screen.getByRole('list', { name: '這天讀完的短文' })
   expect(within(list).getByRole('link', { name: /First Rain/ })).toHaveAttribute('href', '/readings/1')
   expect(within(list).queryByRole('link', { name: /Late Snow/ })).not.toBeInTheDocument()
 })
 
+test('a day keeps its place in the record after its own article is deleted, and counts only what it lists', async () => {
+  localStorage.setItem('time-zone', 'Asia/Taipei')
+  const story = { id: 2, title: 'Late Snow', translation: '晚雪', page: 1, extra: true, own: false, finished: true, wordCount: 205, finishedAt: '2026-12-28T02:00:00Z' }
+  replies['GET /api/history'] = [{ status: 200, body: { today: '2026-12-28', days: [{ date: '2026-12-27', learned: 0, reviewed: 0, read: 1 }, { date: '2026-12-28', learned: 0, reviewed: 0, read: 2 }] } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [story] } }]
+  open('/calendar')
+  await userEvent.click(await screen.findByRole('button', { name: '28 日，讀完 1 篇短文' }))
+  expect(within(screen.getByRole('list', { name: '這天讀完的短文' })).getAllByRole('link')).toHaveLength(1)
+  await userEvent.click(screen.getByRole('button', { name: '27 日，有來學習' }))
+  expect(screen.getByRole('status')).toHaveTextContent('昨天有來學習')
+  expect(screen.queryByRole('list', { name: '這天讀完的短文' })).not.toBeInTheDocument()
+})
+
 test.each([
-  { now: 60, before: 120, spoken: '每分鐘約 100 字，之前約 50 字', bars: ['100/100', '50/100'] },
-  { now: 120, before: 60, spoken: '每分鐘約 50 字', bars: [] },
-])('the reading speed is drawn next to the earlier one only when it did not drop', async ({ now, before, spoken, bars }) => {
+  { now: 60, before: 120, speed: '每分鐘字數100之前50', bars: ['100/100', '50/100'] },
+  { now: 120, before: 60, speed: '每分鐘字數 約 50 字', bars: [] },
+])('the reading speed is drawn next to the earlier one only when it did not drop', async ({ now, before, speed, bars }) => {
   const stories = Array.from({ length: 20 }, (_, index) => ({ id: index + 1, title: `Story ${index + 1}`, translation: '故事', page: 1, extra: true, own: false, finished: true, wordCount: 100, readSeconds: index < 10 ? before : now, finishedAt: `2026-03-${String(index + 1).padStart(2, '0')}T02:00:00Z` }))
   replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-21', days: [{ date: '2026-03-20', learned: 0, reviewed: 0, read: 1 }] } }]
   replies['GET /api/readings'] = [{ status: 200, body: { readings: stories } }]
   open('/calendar')
-  const total = (await screen.findByText(`讀完 20 篇短文，約 2,000 字，${spoken}`)).closest('section')!
+  const title = await screen.findByRole('heading', { name: '一共讀完的短文' })
+  const total = title.closest('details')!
+  expect(total).toHaveTextContent('約 2,000 字')
+  await userEvent.click(title)
+  expect(total).toHaveTextContent(speed)
   expect([...total.querySelectorAll('progress')].map(({ value, max }) => `${value}/${max}`)).toEqual(bars)
 })
 

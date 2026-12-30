@@ -101,9 +101,11 @@ test('learned words are listed by day, with the often forgotten ones', async () 
   expect(screen.queryByText('最近 30 天記得')).not.toBeInTheDocument()
   replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', learned: 1, reviewed: 40 }] } }]
   await userEvent.click(screen.getByRole('link', { name: '30 天記得 90%' }))
-  expect(await screen.findByRole('heading', { name: '最近 30 天記得 90%' })).toBeInTheDocument()
-  expect(screen.getByText('80%')).toBeInTheDocument()
-  expect(screen.getByText('記牢了 12 個，一個月沒看 120 個')).toBeInTheDocument()
+  const recall = (await screen.findByRole('heading', { name: '最近 30 天複習時記得' })).closest('details')!
+  expect(recall).toHaveTextContent('90%')
+  await userEvent.click(within(recall).getByRole('heading'))
+  expect(recall).toHaveTextContent('再前 30 天80%')
+  expect(recall).toHaveTextContent('一個月沒看還記得 120 個')
 })
 
 test('practicing forgotten words repeats the unsure ones and leaves the reviews alone', async () => {

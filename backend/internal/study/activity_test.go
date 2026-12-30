@@ -73,6 +73,42 @@ func TestReopenedReadingDoesNotCount(t *testing.T) {
 	}
 }
 
+func TestReadingAgainOrDeletingAnArticleKeepsTheDay(t *testing.T) {
+	f := newFixture(t, 1)
+	ctx := context.Background()
+	store, story := f.addReading()
+	article, err := store.AddArticle(ctx, book.Article{Title: "Mine", Text: "Some text."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []int64{story, article} {
+		if err := f.service.FinishReading(ctx, id, nil); err != nil {
+			t.Fatal(err)
+		}
+		f.now = f.now.AddDate(0, 0, 1)
+	}
+	if err := f.service.FinishReading(ctx, story, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.DeleteArticle(ctx, article); err != nil {
+		t.Fatal(err)
+	}
+	reread, err := store.Reading(ctx, story)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := reread.FinishedAt.Format("2006-01-02"); got != "2026-03-10" {
+		t.Fatalf("the story moved to %s", got)
+	}
+	history, err := f.service.History(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []study.StudiedDay{{Date: "2026-03-10", Read: 1}, {Date: "2026-03-11", Read: 1}}; !slices.Equal(history.Days, want) {
+		t.Fatalf("got %+v", history.Days)
+	}
+}
+
 func TestUndonePracticeDoesNotCount(t *testing.T) {
 	f := newFixture(t, 1)
 	answer := uuid.New()

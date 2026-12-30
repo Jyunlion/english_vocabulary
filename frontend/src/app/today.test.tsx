@@ -201,6 +201,10 @@ test('the records also tell how the exam-like questions went', async () => {
   expect(screen.getByRole('link', { name: /詞性：4 題對 3 題/ })).toHaveAttribute('href', '/practice/word-forms')
 })
 
+function row(title: string) {
+  return screen.getByRole('heading', { name: title }).closest('summary')!
+}
+
 test('the calendar tells what was learned on a day', async () => {
   await pastDoubleTap()
   const days = [
@@ -209,6 +213,7 @@ test('the calendar tells what was learned on a day', async () => {
     { date: '2026-03-09', learned: 10, reviewed: 18 },
   ]
   replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [{ id: 1, title: 'First Rain', translation: '初雨', page: 1, extra: true, own: false, finished: true, finishedAt: '2026-03-08T12:00:00Z' }] } }]
   replies['GET /api/learned'] = [
     {
       status: 200,
@@ -220,7 +225,8 @@ test('the calendar tells what was learned on a day', async () => {
   await userEvent.click(await screen.findByRole('link', { name: '紀錄' }))
   expect(await screen.findByRole('link', { name: /^小考成績.*20 題答對 18 題/ })).toBeInTheDocument()
   expect(await screen.findByRole('heading', { name: '2026 年 3 月' })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: '最近 30 天記得 85%' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '整本書 20 個單字，學過 5 個' })).toBeInTheDocument()
+  expect(row('最近 30 天複習時記得')).toHaveTextContent('85%')
   await userEvent.hover(screen.getByRole('button', { name: '9 日，學了 10 個新單字，複習 18 個' }))
   expect(screen.getByText('昨天')).toBeInTheDocument()
   await userEvent.unhover(screen.getByRole('button', { name: '9 日，學了 10 個新單字，複習 18 個' }))
@@ -232,8 +238,10 @@ test('the calendar tells what was learned on a day', async () => {
   await userEvent.click(screen.getByRole('button', { name: '上個月' }))
   expect(screen.getByRole('status')).toHaveTextContent('2 月來了 1 天，學了 4 個新單字，另外挑出早就會的 3 個。')
   expect(screen.getByRole('button', { name: '上個月' })).toBeDisabled()
+  await userEvent.click(row('最近 7 天學的字首字根'))
   expect(screen.getByRole('link', { name: /re-.*新學 9 個/ })).toHaveAttribute('href', '/book/3')
   replies['GET /api/words?q=refillable'] = [{ status: 200, body: { words: [], similar: false } }]
+  await userEvent.click(row('最近 7 天忘過的單字'))
   await userEvent.click(screen.getByRole('button', { name: 'refillable' }))
   expect(await screen.findByRole('region', { name: '查「refillable」' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '關閉' }))
@@ -250,7 +258,7 @@ test('the calendar opens at the last month with records, so the first of a month
   expect(screen.getByRole('status')).toHaveTextContent('這個月還沒有紀錄。')
 })
 
-test('busy days are darker in the calendar, and the first week and the last exam are drawn as bars', async () => {
+test('busy days are darker in the calendar, and what is remembered is drawn as bars one press away', async () => {
   const days = [
     { date: '2026-03-07', learned: 2, reviewed: 3 },
     { date: '2026-03-08', learned: 10, reviewed: 20 },
@@ -266,9 +274,30 @@ test('busy days are darker in the calendar, and the first week and the last exam
   expect(screen.getByRole('button', { name: /^8 日/ })).toHaveClass('bg-amount-2')
   expect(screen.getByRole('button', { name: /^9 日/ })).toHaveClass('bg-amount-4')
   expect(screen.getByText('來了 3 天')).toBeInTheDocument()
-  expect(screen.getByText('最早一週學的 60 個裡的 51 個')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /^小考成績，.*20 題答對 18 題/ })).toHaveTextContent('18 / 20')
+  expect(screen.queryByText('最早一週學的')).not.toBeInTheDocument()
+  await userEvent.click(row('最近 30 天複習時記得'))
+  expect(screen.getByText('最早一週學的')).toBeInTheDocument()
   const filled = [...document.querySelectorAll('progress')].map(({ value, max }) => `${value}/${max}`)
-  expect(filled).toEqual(['85/100', '51/60', '18/20'])
+  expect(filled).toEqual(['85/100', '51/60'])
+})
+
+test('the records start with how much of the book is done, then the calendar, then the quiet rows', async () => {
+  const noReviews = { reviewed: 0, remembered: 0 }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, wordCount: 1900, learnedCount: 40, firmCount: 0, notIntroduced: 1860 } }]
+  replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', learned: 10, reviewed: 0 }] } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [], sectionsLately: [{ id: 3, affix: 're-', count: 6 }], forgottenLately: [], recall: noReviews, recallBefore: noReviews, firmCount: 0, upcoming: [] } }]
+  open('/calendar')
+  await screen.findByRole('heading', { name: '2026 年 3 月' })
+  expect(screen.getAllByRole('heading').map(({ textContent }) => textContent)).toEqual(['學習紀錄', expect.stringContaining('學過 40 個'), '2026 年 3 月', '最近 7 天學的字首字根'])
+})
+
+test('before the first day the records only offer to start', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 0, firmCount: 0, notIntroduced: 20 } }]
+  replies['GET /api/history'] = [{ status: 200, body: { today: '2026-03-10', days: [] } }]
+  open('/calendar')
+  expect(await screen.findByRole('link', { name: '開始學' })).toHaveAttribute('href', '/study')
+  expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
 })
 
 function onPhone() {

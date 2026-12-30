@@ -1,15 +1,13 @@
 import { studyDay } from '@/lib/kept-today'
 import { daysOf, monthOf, monthTitle, weekdays } from './months'
 
-export function RecallFrame() {
+export function BookFrame() {
   return (
     <div aria-hidden className="mb-8">
-      <div className="h-18 lg:h-36" />
-      <p className="mt-2 font-bold">最近 30 天複習時記得</p>
-      <div className="mt-3 h-3 bg-field" />
-      <div className="mt-1 h-[1.8125rem]" />
-      <p className="mt-6 font-bold">放久了還記得</p>
-      <div className="mt-3 h-23" />
+      <div className="h-15 lg:h-24" />
+      <p className="mt-2 mb-3 font-bold">整本書學過的單字</p>
+      <div className="h-5 bg-field" />
+      <div className="mt-2 h-6" />
     </div>
   )
 }
