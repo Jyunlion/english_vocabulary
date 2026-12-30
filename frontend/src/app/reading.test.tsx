@@ -1238,16 +1238,27 @@ test('a deleted article reaches the server on a later day, once there is a conne
   expect(deletionsSent()).toHaveLength(1)
 })
 
-test('an article changed on another device after it was deleted here is kept', async () => {
+test.each([
+  ['made longer', 'My umbrella is green and new.'],
+  ['corrected without changing its length', 'My umbrella is brown.'],
+])('an article %s on another device after it was deleted here is kept', async (_, text) => {
   offerOwnArticle()
   await deleteAndCheckBook()
   cleanup()
   laterDay()
-  replies['GET /api/readings/3'] = [{ status: 200, body: { ...ownArticle, paragraphs: [{ text: 'My umbrella is green and new.', translation: '', focus: [] }] } }]
+  replies['GET /api/readings/3'] = [{ status: 200, body: { ...ownArticle, paragraphs: [{ text, translation: '', focus: [] }] } }]
   open('/book?list=我的文章')
   expect(await screen.findByRole('link', { name: /My Umbrella/ })).toBeInTheDocument()
   expect(screen.queryByText(/已刪除/)).not.toBeInTheDocument()
   expect(deletionsSent()).toEqual([])
+})
+
+test('an article deleted before the text was compared is still deleted on a later day', async () => {
+  offerOwnArticle()
+  const lengths = ['My Umbrella', 'My umbrella is green.'].map(({ length }) => length).join(' ')
+  localStorage.setItem('deleted-articles', JSON.stringify([{ id: 3, day: '2026-01-01', shape: lengths }]))
+  open('/book')
+  await waitFor(() => expect(deletionsSent()).toHaveLength(1))
 })
 
 test('an empty page of kept sentences leads to the story to read next', async () => {
