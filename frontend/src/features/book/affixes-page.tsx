@@ -9,17 +9,19 @@ import { AffixSample } from '@/components/word/affix-sample'
 import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { AffixPracticeLink } from '@/features/learned/affix-practice-link'
 import { useSlashToSearch } from '@/lib/shortcuts'
+import { useIsWide } from '@/lib/use-is-wide'
 import { cn } from '@/lib/utils'
 import { byFirstLetter, filterAffixes, letterId, matchingAffixes, type AffixFilter } from './affixes'
 import { useAffixes, type ListedAffix } from './api'
 import { LetterStrip } from './letter-strip'
+import { selected } from './selected'
 
+type Filter = { value: AffixFilter; label: string }
 type View = { text: string; covered: boolean; filter: AffixFilter; revealed: string[]; opened: string[] }
 
 const firstView: View = { text: '', covered: false, filter: 'all', revealed: [], opened: [] }
 
 const belowStrip = 'scroll-mt-14 sm:scroll-mt-26 xl:scroll-mt-14 sideways:scroll-mt-14'
-const chosen = 'z-1 border-primary bg-primary font-bold text-primary-foreground'
 const choice = 'relative min-h-11 border px-2.5 outline-none focus-visible:z-2 focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
 const openedRow = 'lg:border-foreground lg:shadow-[0_1px_0_var(--foreground)] lg:after:absolute lg:after:top-full lg:after:left-8 lg:after:border-x-8 lg:after:border-t-8 lg:after:border-x-transparent lg:after:border-t-foreground'
@@ -36,8 +38,8 @@ export function AffixesPage() {
   return (
     <>
       <BackLink to="/book" label="全書" />
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h1 className="text-3xl font-bold">字首字根一覽表</h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+        <h1 className="text-2xl sm:text-3xl font-bold">字首字根一覽表</h1>
         {affixes.data && <AffixPracticeLink affixes={affixes.data} />}
       </div>
       <QueryState query={affixes}>{(data) => <AffixList affixes={data} />}</QueryState>
@@ -49,11 +51,11 @@ function AffixList({ affixes }: { affixes: ListedAffix[] }) {
   const [{ text, covered, filter, revealed, opened }, change] = useKeptView()
   const searchField = useRef<HTMLInputElement>(null)
   useSlashToSearch(searchField)
-  const filters = [
+  const filters = ([
     { value: 'all', label: '全部' },
     { value: 'learned', label: '學過的' },
     { value: 'forgotten', label: '常忘記的' },
-  ].filter(({ value }) => value === filter || value === 'all' || filterAffixes(affixes, value as AffixFilter).length > 0)
+  ] as Filter[]).filter(({ value }) => value === filter || value === 'all' || filterAffixes(affixes, value).length > 0)
   const groups = byFirstLetter(matchingAffixes(filterAffixes(affixes, filter), text))
 
   function press({ affix }: ListedAffix) {
@@ -63,23 +65,9 @@ function AffixList({ affixes }: { affixes: ListedAffix[] }) {
 
   return (
     <>
-      <div className="lg:mt-4 lg:mb-3 lg:flex lg:gap-6">
-        <SearchField field={searchField} hasShortcut label="找字首字根" placeholder="拼法或意思，例如 aud、聽" className="mt-2 lg:mt-0 lg:flex-1" value={text} onChange={(typed) => change({ text: typed })} />
-        <div className="mt-2 mb-1 flex flex-wrap justify-between gap-2 lg:my-0 lg:shrink-0 lg:flex-nowrap">
-          {filters.length > 1 && (
-            <div role="group" aria-label="顯示" className="flex">
-              {filters.map(({ value, label }) => (
-                <button key={value} type="button" aria-pressed={value === filter} className={cn(choice, '-ml-px first:ml-0', value === filter ? chosen : 'hover:bg-muted')} onClick={() => change({ filter: value as AffixFilter })}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-          <button type="button" aria-pressed={covered} className={cn(choice, 'flex items-center gap-1.5', covered ? chosen : 'hover:bg-muted')} onClick={() => change({ covered: !covered, revealed: [], opened: [] })}>
-            <EyeOff aria-hidden className="size-5" />
-            遮住意思
-          </button>
-        </div>
+      <div className="mt-3 mb-2 flex gap-2 lg:mt-4 lg:mb-3 lg:gap-6">
+        <SearchField field={searchField} hasShortcut label="找字首字根" placeholder="aud、聽" className="min-w-0 flex-1" value={text} onChange={(typed) => change({ text: typed })} />
+        {filters.length > 1 && <Filters filters={filters} chosen={filter} onChoose={(value) => change({ filter: value })} />}
       </div>
       {groups.length === 0 ? (
         <p role="status" className="mt-6">
@@ -88,9 +76,15 @@ function AffixList({ affixes }: { affixes: ListedAffix[] }) {
       ) : (
         <>
           <LetterStrip letters={byFirstLetter(affixes).map(({ letter }) => letter)} available={groups.map(({ letter }) => letter)} />
+          <div className="relative">
+            <button type="button" aria-pressed={covered} className={cn(choice, 'absolute top-1 right-0 flex items-center gap-1.5', covered ? selected : 'hover:bg-muted')} onClick={() => change({ covered: !covered, revealed: [], opened: [] })}>
+              <EyeOff aria-hidden className="size-5" />
+              遮住意思
+            </button>
+          </div>
           {groups.map(({ letter, affixes: group }) => (
             <section key={letter} className="mb-4">
-              <h2 id={letterId(letter)} tabIndex={-1} className={cn('pt-2 text-2xl leading-tight font-bold outline-none', belowStrip)}>
+              <h2 id={letterId(letter)} tabIndex={-1} className={cn('flex min-h-12 items-end pb-1 text-2xl leading-tight font-bold outline-none', belowStrip)}>
                 {letter}
               </h2>
               <ul className="lg:grid lg:grid-flow-row-dense lg:grid-cols-2 lg:gap-x-14">
@@ -113,6 +107,40 @@ function AffixList({ affixes }: { affixes: ListedAffix[] }) {
         <WordPartsGuide />
       </div>
     </>
+  )
+}
+
+type FiltersProps = { filters: Filter[]; chosen: AffixFilter; onChoose: (filter: AffixFilter) => void }
+
+function Filters({ filters, chosen, onChoose }: FiltersProps) {
+  const isWide = useIsWide()
+  if (!isWide) {
+    return (
+      <div className="relative shrink-0">
+        <select
+          aria-label="顯示"
+          value={chosen}
+          className={cn('h-12 appearance-none rounded-md border bg-background pr-9 pl-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50', chosen !== 'all' && selected)}
+          onChange={({ target }) => onChoose(target.value as AffixFilter)}
+        >
+          {filters.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-2.5 size-5 -translate-y-1/2" />
+      </div>
+    )
+  }
+  return (
+    <div role="group" aria-label="顯示" className="flex shrink-0">
+      {filters.map(({ value, label }) => (
+        <button key={value} type="button" aria-pressed={value === chosen} className={cn(choice, '-ml-px px-4 first:ml-0', value === chosen ? selected : 'hover:bg-muted')} onClick={() => onChoose(value)}>
+          {label}
+        </button>
+      ))}
+    </div>
   )
 }
 

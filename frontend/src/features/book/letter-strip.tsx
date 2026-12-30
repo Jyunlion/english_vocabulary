@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { cn } from '@/lib/utils'
 import { currentLetter, letterId } from './affixes'
+import { selected } from './selected'
 
 const nearTop = 24
 
@@ -27,7 +28,7 @@ export function LetterStrip({ letters, available }: LetterStripProps) {
                 aria-current={letter === current ? 'location' : undefined}
                 className={cn(
                   'h-11 w-11 text-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset sm:w-full sideways:w-11',
-                  letter === current ? 'bg-primary font-bold text-primary-foreground' : 'hover:bg-muted disabled:bg-transparent disabled:font-normal disabled:text-border',
+                  letter === current ? selected : 'hover:bg-muted disabled:bg-transparent disabled:font-normal disabled:text-border',
                 )}
                 onClick={() => jump(letter)}
               >

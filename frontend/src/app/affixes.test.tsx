@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { replies, open } from './app-test-kit'
+import { onWideScreen, replies, open } from './app-test-kit'
 
 const listed = [
   { affix: 'ab-', translation: '離開', learned: true, timesForgotten: 0 },
@@ -28,10 +28,10 @@ test('a letter moves the reading position to its heading, and letters without a 
   await userEvent.click(letter('P'))
   expect(heading).toHaveFocus()
   expect(letter('P')).toHaveAttribute('aria-current', 'location')
-  await userEvent.click(screen.getByRole('button', { name: '常忘記的' }))
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: '顯示' }), '常忘記的')
   expect(letter('A')).toBeDisabled()
   expect(screen.getByText('忘過 5 次')).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '全部' }))
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: '顯示' }), '全部')
   await userEvent.type(screen.getByRole('searchbox', { name: '找字首字根' }), '聽')
   expect(letter('P')).toBeDisabled()
   expect(letter('A')).toBeEnabled()
@@ -60,4 +60,17 @@ test('covered meanings are shown one at a time', async () => {
   expect(screen.getByRole('button', { name: /^aud/ })).toHaveFocus()
   await userEvent.click(screen.getByRole('button', { name: '遮住意思', pressed: true }))
   expect(screen.getByText('帶')).toBeInTheDocument()
+})
+
+test('a wide screen lays the filters side by side, and only the practice keeps the main colour', async () => {
+  onWideScreen()
+  replies['GET /api/affixes'] = [{ status: 200, body: { affixes: listed.map((affix) => ({ ...affix, isWaiting: true })) } }]
+  open('/affixes')
+  const filters = within(await screen.findByRole('group', { name: '顯示' }))
+  await userEvent.click(filters.getByRole('button', { name: '學過的' }))
+  expect(filters.getByRole('button', { name: '學過的', pressed: true })).toHaveClass('font-bold')
+  expect(letter('P')).toBeEnabled()
+  expect(screen.queryByRole('button', { name: /^aud/ })).not.toBeInTheDocument()
+  const dark = [...document.querySelectorAll('main button, main a')].filter((control) => control.classList.contains('bg-primary'))
+  expect(dark.map((control) => control.textContent)).toEqual([expect.stringMatching(/^練習 \d+ 個$/)])
 })
