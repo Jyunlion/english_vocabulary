@@ -4,6 +4,7 @@ import { useLocation } from 'react-router'
 import { api, ApiError } from '@/lib/api'
 import { studyDay } from '@/lib/kept-today'
 import { saveLater, waitingMethod } from '@/lib/outbox'
+import { textHash } from '@/lib/text-hash'
 import type { Reading, ReadingTitle } from './api'
 
 type Deletion = { id: number; day: string; shape: string }
@@ -45,8 +46,22 @@ function subscribe(notify: () => void) {
   }
 }
 
-function shapeOf({ title, paragraphs }: Pick<Reading, 'title' | 'paragraphs'>) {
-  return [title, ...paragraphs.map(({ text }) => text)].map(({ length }) => length).join(' ')
+type Text = Pick<Reading, 'title' | 'paragraphs'>
+
+function textsOf({ title, paragraphs }: Text) {
+  return [title, ...paragraphs.map(({ text }) => text)]
+}
+
+function shapeOf(article: Text) {
+  return `text ${textHash(JSON.stringify(textsOf(article)))}`
+}
+
+function lengthsOf(article: Text) {
+  return textsOf(article).map(({ length }) => length).join(' ')
+}
+
+function isUnchangedSince(shape: string, article: Text) {
+  return shape === (shape.startsWith('text ') ? shapeOf(article) : lengthsOf(article))
 }
 
 export function markDeleted(article: Pick<Reading, 'id' | 'title' | 'paragraphs'>) {
@@ -70,7 +85,7 @@ export function isDeletionWaiting(id: number) {
 async function deleteUnlessChanged({ id, shape }: Deletion, queryClient: QueryClient) {
   let isUnchanged: boolean
   try {
-    isUnchanged = shapeOf(await api<Reading>(articlePath(id))) === shape
+    isUnchanged = isUnchangedSince(shape, await api<Reading>(articlePath(id)))
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) keepAfterAll(id)
     return
