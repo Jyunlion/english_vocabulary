@@ -52,6 +52,7 @@ type FinishOption struct {
 	Count           int  `json:"count"`
 	Days            int  `json:"days"`
 	LearnedByTarget *int `json:"learnedByTarget,omitempty"`
+	DaysToCatchUp   *int `json:"daysToCatchUp,omitempty"`
 }
 
 type FinishOptions struct {
@@ -100,7 +101,11 @@ func (s *Service) FinishOptions(ctx context.Context, daysPerWeek float64, target
 	for _, count := range withChosen(reviewsPerRoundOptions, current.settings.reviewsPerRound) {
 		other := current
 		other.settings.reviewsPerRound = count
-		options.ReviewsPerRound = append(options.ReviewsPerRound, other.option(count, words))
+		option := other.option(count, words)
+		other.attendance, other.effort = 1, effort{}
+		catchUp := other.forecast().daysToCatchUp
+		option.DaysToCatchUp = &catchUp
+		options.ReviewsPerRound = append(options.ReviewsPerRound, option)
 	}
 	finishesInTime := func(option FinishOption) bool { return option.Days > 0 && option.Days < current.target }
 	if current.target > 0 && !slices.ContainsFunc(slices.Concat(options.NewPerDay, options.ReviewsPerRound), finishesInTime) {

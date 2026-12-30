@@ -382,6 +382,31 @@ test('the finish dates of other settings can be compared', async () => {
   expect(await screen.findByRole('radio', { name: /^每天新單字 10 個，2026 年 6 月中旬/ })).toBeInTheDocument()
 })
 
+test('new words held back by the reviews share one finish date and lead to more reviews', async () => {
+  const alike = [5, 10, 15, 20, 30].map((count) => ({ count, days: 285 }))
+  const byReviews = (days: number[], caughtUp: number[]) => [20, 30, 40, 50].map((count, index) => ({ count, days: days[index], daysToCatchUp: caughtUp[index] }))
+  const chosen = (reviewsPerRound: number) => [{ status: 200, body: { ...summary, date: '2026-03-10', newPerDay: 10, reviewsPerRound, reviewsDue: 227, reviewsInRound: reviewsPerRound, notIntroduced: 600, daysToFinish: 285 } }]
+  replies['GET /api/summary'] = chosen(20)
+  replies['GET /api/finish-options?daysPerWeek=7'] = [{ status: 200, body: { newPerDay: alike, reviewsPerRound: byReviews([285, 194, 100, 93], [263, 22, 12, 8]) } }]
+  replies['PUT /api/settings'] = [{ status: 204 }]
+  open('/')
+  await userEvent.click(await screen.findByText('調整每天的份、填考試日期'))
+  expect(await screen.findByText('卡在複習：每天最多 20 個')).toBeInTheDocument()
+  expect(screen.getAllByText('一樣')).toHaveLength(4)
+  expect(screen.getByRole('radio', { name: /^每天最多複習 20 個，.*累積的 9 個月後補完/ })).toBeChecked()
+  expect(screen.getByRole('radio', { name: /^每天最多複習 30 個，.*累積的 3 個星期後補完/ })).toBeInTheDocument()
+  expect(screen.getByRole('radio', { name: /^每天最多複習 50 個，.*累積的幾天就補完/ })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '複習改成 30 個，早 3 個月' }))
+  expect(requests.find(({ key }) => key === 'PUT /api/settings')?.body).toEqual({ reviewsPerRound: 30 })
+  cleanup()
+  replies['GET /api/summary'] = chosen(40)
+  replies['GET /api/finish-options?daysPerWeek=7'] = [{ status: 200, body: { newPerDay: alike.map((option) => ({ ...option, days: 2 })), reviewsPerRound: byReviews([2, 2, 2, 2], [0, 0, 0, 0]) } }]
+  open('/')
+  await userEvent.click(await screen.findByText('調整每天的份、填考試日期'))
+  expect(await screen.findAllByRole('radio', { name: /^每天新單字 \d+ 個，2026 年 3 月中旬學完/ })).toHaveLength(5)
+  expect(screen.queryByText(/卡在複習|累積的/)).not.toBeInTheDocument()
+})
+
 test('a day to aim for shows how many words are learned before it', async () => {
   const body = { newPerDay: [{ count: 10, days: 40, learnedByTarget: 850 }, { count: 20, days: 20, learnedByTarget: 1898 }], reviewsPerRound: [{ count: 40, days: 40, learnedByTarget: 850 }] }
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-10', newPerDay: 10, reviewsPerRound: 40, notIntroduced: 300, daysToFinish: 40 } }]

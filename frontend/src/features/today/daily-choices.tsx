@@ -15,15 +15,18 @@ import {
 import { targetDateOf } from "@/lib/target-date";
 import { AmountChoices } from "./amount-choices";
 import {
+  backlogOutcomes,
   daysUntil,
   describeChange,
   describeTarget,
   differencesFrom,
   recentDaysPerWeek,
+  reviewLimit,
   shortDate,
   type Change,
   type FinishOptions,
   type Option,
+  type ReviewLimit,
 } from "./finish-target";
 import { settingRow } from "./setting-row";
 import { useSaveExamPlan } from "./use-exam-plan";
@@ -75,8 +78,13 @@ export function DailyChoices({
         `/finish-options?daysPerWeek=${pace}${upcoming && `&target=${upcoming}`}`,
       ),
     placeholderData: keepPreviousData,
-    enabled: hasNewWords && isOpen,
+    enabled: (hasNewWords || summary.reviewsDue > summary.reviewsInRound) && isOpen,
   });
+
+  const limit =
+    options.data && !upcoming && newPerDay > 0
+      ? reviewLimit(options.data, reviewsPerRound)
+      : undefined;
 
   function chooseTarget(day: string) {
     setTarget(day);
@@ -93,13 +101,16 @@ export function DailyChoices({
     : undefined;
   const outcomes = (counts: number[], chosen: number, found: Option[] = []) => {
     const differences = differencesFrom(chosen, found);
+    const backlogs = backlogOutcomes(found);
     return [...new Set([...counts, ...found.map(({ count }) => count)])]
       .toSorted((a, b) => a - b)
       .map((count) => {
+        const backlog = backlogs.get(count);
         const option = found.find((other) => other.count === count);
         return {
           count,
-          ...(option && {
+          ...(backlog && { backlog }),
+          ...(option && option.days > 0 && {
             outcome: describeOption(option, date, upcoming, (days) =>
               finishAsForecast(summary, days, isAsLately),
             ),
@@ -130,6 +141,23 @@ export function DailyChoices({
             ),
           }))}
           chosen={newPerDay}
+          limit={
+            limit && {
+              from: limit.from,
+              notice: (
+                <ReviewLimitNotice
+                  {...limit.wider}
+                  reviewsNow={reviewsPerRound}
+                  finish={finishAsForecast(
+                    summary,
+                    limit.wider.days,
+                    isAsLately,
+                  )}
+                  onChange={onChange}
+                />
+              ),
+            }
+          }
           onChange={(count) => onChange({ newPerDay: count })}
         />
       )}
@@ -141,7 +169,7 @@ export function DailyChoices({
         choices={outcomes(
           [...reviewsPerRoundChoices, reviewsPerRound],
           reviewsPerRound,
-          newPerDay > 0 ? options.data?.reviewsPerRound : undefined,
+          options.data?.reviewsPerRound,
         ).map((choice) => ({
           ...choice,
           minutes: minutesFor(
@@ -260,6 +288,36 @@ function TargetVerdict({
         </>
       )}
     </div>
+  );
+}
+
+type ReviewLimitNoticeProps = ReviewLimit["wider"] & {
+  reviewsNow: number;
+  finish: string;
+  onChange: (change: Change) => void;
+};
+
+function ReviewLimitNotice({
+  reviewsPerRound,
+  saved,
+  finish,
+  reviewsNow,
+  onChange,
+}: ReviewLimitNoticeProps) {
+  return (
+    <>
+      <p className="font-bold">卡在複習：每天最多 {reviewsNow} 個</p>
+      <Button
+        variant="outline"
+        className="mt-2 h-auto min-h-11 max-w-full px-3 py-2 text-base whitespace-normal"
+        onClick={() => onChange({ reviewsPerRound })}
+      >
+        複習改成 {reviewsPerRound} 個，
+        <span className="whitespace-nowrap">
+          {saved ? `早 ${saved}` : `${finish}學完`}
+        </span>
+      </Button>
+    </>
   );
 }
 

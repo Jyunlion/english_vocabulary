@@ -180,7 +180,7 @@ function describeFewerNewWords({ extraWordsPaused, newGoal, newPerDay }: Summary
   return `每天仍有 ${newGoal} 個新單字，先不再多加。`
 }
 
-const fewDays = 10
+export const soonCaughtUp = 10
 const mostReviewsPerRound = 50
 
 const oftenUnfinished = 0.25
@@ -190,7 +190,7 @@ function canDoMoreReviews({ reviewsPerRound, activeLately = 0, unfinishedLately 
 }
 
 export function describeCatchingUp({ daysToCatchUp }: Summary) {
-  if (daysToCatchUp === undefined || daysToCatchUp <= fewDays) return '其他的之後幾天會輪到。'
+  if (daysToCatchUp === undefined || daysToCatchUp <= soonCaughtUp) return '其他的之後幾天會輪到。'
   if (daysToCatchUp >= farthestProjectedDay) return '其他的之後會輪到。'
   return `其他的之後會輪到，大約 ${roughly(daysToCatchUp)}後就不會再積著。`
 }

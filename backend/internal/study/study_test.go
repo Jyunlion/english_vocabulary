@@ -1109,6 +1109,39 @@ func TestFinishOptionsIncludeTheChosenAmounts(t *testing.T) {
 	}
 }
 
+func TestFinishOptionsTellWhenTheBacklogIsGone(t *testing.T) {
+	f := newFixture(t, 200)
+	for _, set := range []func(context.Context, int) error{f.service.SetNewPerDay, f.service.SetReviewsPerRound} {
+		if err := set(context.Background(), 50); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range 3 {
+		for _, item := range f.queue() {
+			f.introduce(item.Word.ID)
+			f.review(item.Word.ID, study.Recalled)
+		}
+		f.now = f.now.AddDate(0, 0, 1)
+	}
+	f.now = f.now.AddDate(0, 0, 60)
+	if err := f.service.SetReviewsPerRound(context.Background(), 20); err != nil {
+		t.Fatal(err)
+	}
+	for _, daysPerWeek := range []float64{7, 2} {
+		options, err := f.service.FinishOptions(context.Background(), daysPerWeek, time.Time{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		slow, fast := options.ReviewsPerRound[0].DaysToCatchUp, options.ReviewsPerRound[3].DaysToCatchUp
+		if slow == nil || fast == nil || *slow != f.summary().DaysToCatchUp || *fast >= *slow || *slow < 3 {
+			t.Fatalf("got %+v, the summary says %d", options.ReviewsPerRound, f.summary().DaysToCatchUp)
+		}
+		if options.NewPerDay[0].DaysToCatchUp != nil {
+			t.Fatalf("got %+v", options.NewPerDay)
+		}
+	}
+}
+
 func TestTheForecastDoesNotCountASecondRoundToday(t *testing.T) {
 	f := newFixture(t, 40)
 	if err := f.service.SetNewPerDay(context.Background(), 40); err != nil {
