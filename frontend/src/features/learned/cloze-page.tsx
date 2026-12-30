@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { lookupText, useMarkFinished, useReading, useReadingWords, type Paragraph, type StudiedWord } from '@/features/book/api'
 import { EmptyToStory } from '@/features/book/empty-to-story'
+import { sheetsOf, type Sheet } from '@/features/book/genre'
 import { WordLookup } from '@/features/book/word-lookup'
 import { LeaveLink } from '@/features/study/leave-link'
 import { splitByFocus } from '@/lib/book'
@@ -16,7 +17,7 @@ import { answerPath, readingPath } from './kept-practice'
 
 const lookupButton = 'min-w-0 max-w-full cursor-pointer rounded-sm text-left whitespace-normal font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
-type Material = { readingId: number; isFinished: boolean; paragraphs: Paragraph[]; words: StudiedWord[]; others: StudiedWord[]; fewest: number }
+type Material = { readingId: number; sheets: Sheet[]; isFinished: boolean; paragraphs: Paragraph[]; words: StudiedWord[]; others: StudiedWord[]; fewest: number }
 type Round = { cloze: Cloze; attempt: Attempt }
 
 export function ClozePage() {
@@ -27,7 +28,7 @@ export function ClozePage() {
   const leaveTo = readingPath(readingId)
   const { id, own = false, finished = false, paragraphs = [] } = reading.data ?? {}
   const isReady = id !== undefined && words.data && !others.isPending
-  const material = { readingId: id ?? 0, isFinished: finished, paragraphs, words: words.data ?? [], others: others.data ?? [], fewest: fewestBlanksIn({ own }) }
+  const material = { readingId: id ?? 0, sheets: reading.data ? sheetsOf(reading.data) : [], isFinished: finished, paragraphs, words: words.data ?? [], others: others.data ?? [], fewest: fewestBlanksIn({ own }) }
   if (isReady) return <Rounds key={JSON.stringify(paragraphs)} material={material} leaveTo={leaveTo} />
   return (
     <main className="mx-auto min-h-dvh max-w-2xl px-5 py-6">
@@ -67,7 +68,7 @@ function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) 
     )
   }
   const { cloze, attempt } = round
-  const { paragraphs, readingId, isFinished } = material
+  const { sheets, paragraphs, readingId, isFinished } = material
 
   function update(next: Attempt) {
     show({ cloze, attempt: next })
@@ -92,9 +93,9 @@ function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) 
   return (
     <FillingRound leaveTo={leaveTo} answers={attempt.answers} isChecked={attempt.checked}>
       {attempt.checked ? (
-        <Result cloze={cloze} attempt={attempt} paragraphs={paragraphs} leaveTo={leaveTo} onRepeat={() => show(started(material, true))} onScheduled={markScheduled} />
+        <Result cloze={cloze} attempt={attempt} sheets={sheets} paragraphs={paragraphs} leaveTo={leaveTo} onRepeat={() => show(started(material, true))} onScheduled={markScheduled} />
       ) : (
-        <Answering cloze={cloze} attempt={attempt} paragraphs={paragraphs} onChanged={update} onChecked={check} />
+        <Answering cloze={cloze} attempt={attempt} sheets={sheets} paragraphs={paragraphs} onChanged={update} onChecked={check} />
       )}
     </FillingRound>
   )
@@ -109,14 +110,15 @@ function piecesOf({ blanks }: Cloze, paragraphs: Paragraph[]): Piece[][] {
   )
 }
 
-type AnsweringProps = { cloze: Cloze; attempt: Attempt; paragraphs: Paragraph[]; onChanged: (attempt: Attempt) => void; onChecked: () => void }
+type AnsweringProps = { cloze: Cloze; attempt: Attempt; sheets: Sheet[]; paragraphs: Paragraph[]; onChanged: (attempt: Attempt) => void; onChecked: () => void }
 
-function Answering({ cloze, attempt, paragraphs, onChanged, onChecked }: AnsweringProps) {
+function Answering({ cloze, attempt, sheets, paragraphs, onChanged, onChecked }: AnsweringProps) {
   const unused = cloze.bank.length - cloze.blanks.length
   return (
     <BlankFilling
       title="文意選填"
       hint={unused > 0 ? `會剩下 ${unused} 個單字` : undefined}
+      sheets={sheets}
       paragraphs={piecesOf(cloze, paragraphs)}
       answers={attempt.answers}
       optionsOf={() => cloze.bank.map(({ id, form }) => ({ value: id, form }))}
@@ -131,16 +133,17 @@ function Answering({ cloze, attempt, paragraphs, onChanged, onChecked }: Answeri
   )
 }
 
-type ResultProps = { cloze: Cloze; attempt: Attempt; paragraphs: Paragraph[]; leaveTo: string; onRepeat: () => void; onScheduled: () => void }
+type ResultProps = { cloze: Cloze; attempt: Attempt; sheets: Sheet[]; paragraphs: Paragraph[]; leaveTo: string; onRepeat: () => void; onScheduled: () => void }
 
-function Result({ cloze, attempt, paragraphs, leaveTo, onRepeat, onScheduled }: ResultProps) {
+function Result({ cloze, attempt, sheets, paragraphs, leaveTo, onRepeat, onScheduled }: ResultProps) {
   const [lookup, setLookup] = useState<string | null>(null)
   const forms = new Map(cloze.bank.map(({ id, form }) => [id, form]))
   const missedIds = attempt.blanks.filter((id, blank) => attempt.answers[blank] !== id)
   return (
     <div className={cn('flex flex-1 flex-col', lookup && 'pb-[55dvh]')}>
       <BlankResult
-        paragraphs={piecesOf(cloze, paragraphs).map((pieces, index) => ({ pieces, translation: paragraphs[index].translation }))}
+        sheets={sheets}
+      paragraphs={piecesOf(cloze, paragraphs).map((pieces, index) => ({ pieces, translation: paragraphs[index].translation }))}
         right={cloze.blanks.map(({ form }) => form)}
         chosen={attempt.answers.map((answer) => (answer === null ? null : (forms.get(answer) ?? null)))}
         leaveTo={leaveTo}
