@@ -73,11 +73,7 @@ export function Assignment({ summary, round }: { summary: Summary; round?: Round
           {describeCatchingUp(summary)}
         </p>
       )}
-      {isFewerNewWords && (
-        <p>
-          複習比較多，新單字從 {summary.newPerDay} 個減為 {summary.newGoal} 個。
-        </p>
-      )}
+      {isFewerNewWords && <p>複習比較多，今天的新單字少一點。</p>}
     </RoundHero>
   )
 }
