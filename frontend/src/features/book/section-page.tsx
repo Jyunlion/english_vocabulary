@@ -10,6 +10,7 @@ import { SideColumn } from '@/components/side-column'
 import { QueryState } from '@/components/query-state'
 import { Steady } from '@/components/steady'
 import { affixColor } from '@/lib/book'
+import { usePageTitle } from '@/lib/page-title'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { cn } from '@/lib/utils'
 import { AffixSample } from '@/components/word/affix-sample'
@@ -29,6 +30,7 @@ export function SectionPage() {
   const affixes = useAffixes()
   const listed = useSections().data?.find(({ id }) => String(id) === sectionId)
   const about = section.data ?? listed
+  usePageTitle(about?.affix)
   const frame = about && <SectionFrame section={about} listed={affixes.data?.find(({ affix }) => affix === about.affix)} />
   return (
     <>

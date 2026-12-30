@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { QueryCache, QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { useMainCopies } from './main-copies'
@@ -18,6 +18,7 @@ import { useVisitedPages } from '@/lib/use-way-back'
 import { LaterPage, LaterPages } from './later-page'
 import { LookupLayer } from './lookup-layer'
 import { useAppSavedWhenIdle } from './save-app'
+import { useHeadingOnArrival, useNamedPages } from './use-arrival'
 
 const signedOutKey = 'signed-out'
 const keptInMemoryMs = 24 * 60 * 60_000
@@ -51,6 +52,12 @@ function Gate() {
   const session = useQuery({ queryKey: ['session'], queryFn: isSignedIn, initialData: lastKnownSession, staleTime: Infinity, networkMode: 'always' })
   useDeletionOnLaterDay(session.data === true)
   useAppSavedWhenIdle()
+  useNamedPages(session.data === true)
+  const hasShownPage = useRef(false)
+
+  useEffect(() => {
+    if (session.data) hasShownPage.current = true
+  }, [session.data])
 
   useEffect(() => {
     function signedOut() {
@@ -106,7 +113,7 @@ function Gate() {
         <Route path="/readings/:readingId/gaps" element={<LaterPage name="GapsPage" />} />
         <Route path="/readings/:readingId/questions" element={<LaterPage name="QuestionsPage" />} />
         <Route path="/readings/:readingId/cloze" element={<LaterPage name="ClozePage" />} />
-        <Route element={<Shell />}>
+        <Route element={<Shell hasShownPage={hasShownPage} />}>
           <Route path="/" element={<TodayPage onSignedOut={() => window.dispatchEvent(new Event(signedOutEvent))} />} />
           <Route path="/book" element={<LaterPage name="BookPage" />} />
           <Route path="/book/:sectionId" element={<LaterPage name="SectionPage" />} />
@@ -140,13 +147,15 @@ function useNewPageAtTop() {
   }, [pathname, isReturning])
 }
 
-function Shell() {
+function Shell({ hasShownPage }: { hasShownPage: RefObject<boolean> }) {
+  const page = useRef<HTMLElement>(null)
   useMainCopies()
   useNewPageAtTop()
+  useHeadingOnArrival(page, hasShownPage)
   return (
     <div className="mx-auto max-w-2xl px-5 pt-[env(safe-area-inset-top)] pb-[calc(var(--bottom-nav)+4rem)] [--bottom-nav:calc(4rem+env(safe-area-inset-bottom))] sm:[--bottom-nav:0rem] lg:grid lg:max-w-[84rem] lg:grid-cols-[6.5rem_minmax(0,1fr)] lg:items-start lg:gap-x-10 lg:px-8 xl:gap-x-14">
       <MainNav />
-      <main className="pt-6 sm:pt-4 lg:pt-8">
+      <main ref={page} className="pt-6 sm:pt-4 lg:pt-8">
         <LaterPages>
           <Outlet />
         </LaterPages>

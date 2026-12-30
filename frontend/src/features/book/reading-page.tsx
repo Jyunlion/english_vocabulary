@@ -18,6 +18,7 @@ import { keptAttempt, missedQuestions } from '@/features/learned/kept-questions'
 import { meaningOf, noGlosses, useGlosses, useGlossList } from '@/lib/glosses'
 import { canMove } from '@/lib/motion'
 import { useOutbox } from '@/lib/outbox'
+import { usePageTitle } from '@/lib/page-title'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { canReadAloud, useReadAloud } from '@/lib/use-read-aloud'
 import { useIsWide } from '@/lib/use-is-wide'
@@ -70,6 +71,7 @@ export function ReadingPage() {
   const { state } = useLocation() as { state: ReadingOrigin | null }
   const back = originOf(state?.from)
   const reading = useReading(readingId)
+  usePageTitle(reading.data?.title)
   const loading = [useReadingWords(readingId), useGlossList(), useReadings(reading.data !== undefined && isLaterEpisode(reading.data))]
   return (
     <>
