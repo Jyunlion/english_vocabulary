@@ -9,7 +9,7 @@ import { minutesFor } from "@/lib/pace";
 import {
   describePlan,
   everyDay,
-  finishDate,
+  finishAsForecast,
   type Summary,
 } from "@/lib/summary";
 import { targetDateOf } from "@/lib/target-date";
@@ -100,7 +100,9 @@ export function DailyChoices({
         return {
           count,
           ...(option && {
-            outcome: describeOption(option, date, upcoming),
+            outcome: describeOption(option, date, upcoming, (days) =>
+              finishAsForecast(summary, days, isAsLately),
+            ),
             difference: differences.get(count),
           }),
         };
@@ -276,8 +278,9 @@ function describeOption(
   { days, learnedByTarget }: Option,
   date: string,
   target: string,
+  finishAfter: (days: number) => string,
 ) {
-  if (!target || learnedByTarget === undefined) return finishDate(date, days);
+  if (!target || learnedByTarget === undefined) return finishAfter(days);
   return daysUntil(date, target) > days
     ? "整本學完"
     : `約 ${learnedByTarget} 個`;

@@ -230,10 +230,18 @@ function isAlmostAsPlanned({ daysToFinish, daysToFinishAtPace }: Summary) {
   return daysToFinishAtPace !== daysToFinish && daysToFinishAtPace < farthestProjectedDay
 }
 
-function finishAtRecentPace({ date, daysToFinish, daysToFinishAtPace }: Summary) {
-  if (daysToFinishAtPace >= farthestProjectedDay) return null
-  if (Math.min(daysToFinish, daysToFinishAtPace) >= Math.max(daysToFinish, daysToFinishAtPace) * nearlyAsPlanned) return null
-  return roughFinish(date, daysToFinishAtPace)
+function finishAtRecentPace(summary: Summary) {
+  return differsFromPlan(summary) ? roughFinish(summary.date, summary.daysToFinishAtPace) : null
+}
+
+function differsFromPlan({ daysToFinish, daysToFinishAtPace }: Summary) {
+  if (daysToFinishAtPace >= farthestProjectedDay) return false
+  return Math.min(daysToFinish, daysToFinishAtPace) < Math.max(daysToFinish, daysToFinishAtPace) * nearlyAsPlanned
+}
+
+export function finishAsForecast(summary: Summary, daysLater: number, isAtRecentPace: boolean) {
+  if (isAtRecentPace && differsFromPlan(summary) && daysLater < farthestProjectedDay) return roughFinish(summary.date, daysLater)
+  return finishDate(summary.date, daysLater)
 }
 
 const fewestDaysSaved = 30

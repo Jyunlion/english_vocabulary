@@ -414,6 +414,22 @@ test('the comparison starts from how often someone really came', async () => {
   await waitFor(() => expect(requests.filter(({ key }) => key === 'PUT /api/settings').at(-1)?.body).toEqual({ daysPerWeek: 0 }))
 })
 
+test('the chosen amount and the heading write the same finish date the same way', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, notIntroduced: 300, daysToFinish: 40, daysToFinishAtPace: 70, activeLately: 34, latelyDays: 56 } }]
+  replies['GET /api/finish-options?daysPerWeek=recent'] = [{ status: 200, body: { newPerDay: [{ count: 10, days: 70 }, { count: 5, days: 1095 }], reviewsPerRound: [{ count: 30, days: 70 }] } }]
+  replies['GET /api/finish-options?daysPerWeek=7'] = [{ status: 200, body: { newPerDay: [{ count: 10, days: 40 }], reviewsPerRound: [{ count: 30, days: 40 }] } }]
+  replies['PUT /api/settings'] = [{ status: 204 }]
+  open('/')
+  expect(await screen.findByText('2026 年 5 月前後')).toBeInTheDocument()
+  await userEvent.click(screen.getByText('調整每天的份、填考試日期'))
+  expect(await screen.findByRole('radio', { name: /^每天新單字 10 個，2026 年 5 月前後學完/ })).toBeChecked()
+  expect(screen.getByRole('radio', { name: /^每天新單字 5 個，三年以上學完/ })).toBeInTheDocument()
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, notIntroduced: 300, daysToFinish: 40, daysToFinishAtPace: 70, activeLately: 34, latelyDays: 56, daysPerWeek: 7 } }]
+  await userEvent.click(screen.getByRole('radio', { name: '每天都做完' }))
+  expect(await screen.findByRole('radio', { name: /^每天新單字 10 個，2026 年 4 月中旬學完/ })).toBeChecked()
+  expect(await screen.findByText('2026 年 4 月中旬', { selector: '.text-2xl' })).toBeInTheDocument()
+})
+
 test('an exam date kept on one device is shared with the others', async () => {
   localStorage.setItem('target-date', '2099-03-14')
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, notIntroduced: 300 } }]
