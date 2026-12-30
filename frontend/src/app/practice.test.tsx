@@ -403,6 +403,20 @@ test('learned prefixes and roots are practised from the table until they are rem
   await waitFor(() => expect(changesSent().toSorted()).toEqual(['DELETE /api/affixes/lum/remembered', 'PUT /api/affixes/re-/remembered']))
 })
 
+test('an affix picked by mistake and undone keeps when it is asked next, until the answer stands', async () => {
+  replies['GET /api/affixes'] = [{ status: 200, body: { affixes: listedAffixes } }]
+  open('/practice/affixes')
+  await userEvent.click(await screen.findByRole('button', { name: /選意思/ }))
+  await userEvent.keyboard('1')
+  await screen.findByRole('status')
+  await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
+  await userEvent.keyboard('2')
+  await screen.findByRole('status')
+  expect(changesSent()).toEqual([])
+  cleanup()
+  await waitFor(() => expect(changesSent()).toEqual([expect.stringMatching(/^(PUT|DELETE) \/api\/affixes\/.+\/remembered$/)]))
+})
+
 test('an affix that does not fit is still explained by its example word beside the next button', async () => {
   const parts = [{ form: 're', meaning: 'again', kind: 'prefix', translation: '再' }, { form: 'wrap', meaning: 'wrap', kind: 'root', translation: '包' }]
   const listed = listedAffixes.map((affix) => ({ ...affix, sample: { ...affix.sample, headword: 'rewrap', parts } }))
@@ -485,11 +499,96 @@ test('the word whose meaning is asked can be heard before and after answering, b
   await userEvent.keyboard('1')
   expect(await screen.findByRole('status')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: '播放發音' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
   cleanup()
   open('/practice/forgotten')
   await pickClue(/^填進沒讀過的句子/)
   expect(screen.getByRole('heading', { name: '空格裡是哪一個單字？' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '播放發音' })).not.toBeInTheDocument()
+})
+
+const fourWords = [['refillable', '可重新裝填的'], ['lamp', '燈'], ['river', '河流'], ['chair', '椅子']].map(([headword, meaning], index) => ({
+  ...word,
+  id: 7 + index,
+  headword,
+  senses: [{ partOfSpeech: '名', meaning }],
+  status: 'learning',
+  known: false,
+  dueInDays: 7,
+}))
+
+async function openMeaningPractice() {
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: fourWords } }]
+  open('/practice/forgotten')
+  await pickClue(/^選意思/)
+}
+
+async function pickMeaning(isRight: boolean) {
+  const { headword } = askedWord()
+  const [{ senses: [{ meaning }] }] = fourWords.filter((candidate) => (candidate.headword === headword) === isRight)
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: meaning }))
+  expect(await screen.findByRole('status')).toHaveTextContent(isRight ? '答對了' : '答錯了')
+}
+
+function askedWord() {
+  const heading = screen.getByRole('heading', { level: 1 }).textContent
+  return fourWords.find(({ headword }) => heading.includes(headword))!
+}
+
+const answersSent = () => requests.filter(({ key }) => key.includes('/api/practice-answers/')).map(({ key }) => key.split(' ')[0])
+const answeredShown = () => screen.getByRole<HTMLProgressElement>('progressbar', { name: '練習進度' }).value
+
+test('the progress moves with a right answer, not with a wrong one, and goes back when it is undone', async () => {
+  await openMeaningPractice()
+  const first = askedWord()
+  await pickMeaning(true)
+  expect(answeredShown()).toBe(1)
+  expect(screen.getByText('還剩 3 個')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
+  expect(answeredShown()).toBe(0)
+  expect(askedWord()).toBe(first)
+  await waitFor(() => expect(answersSent()).toEqual(['PUT', 'DELETE']))
+  await pickMeaning(false)
+  expect(answeredShown()).toBe(0)
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(answeredShown()).toBe(0)
+  await pickMeaning(true)
+  expect(answeredShown()).toBe(1)
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(answeredShown()).toBe(1)
+  expect(screen.getByText('還剩 3 個，含再問 1 個')).toBeInTheDocument()
+})
+
+test('an answer counts even when leaving before the next question', async () => {
+  await openMeaningPractice()
+  const first = askedWord()
+  await pickMeaning(true)
+  cleanup()
+  open('/practice/forgotten')
+  await screen.findByRole('progressbar', { name: '練習進度' })
+  expect(answeredShown()).toBe(1)
+  expect(askedWord()).not.toBe(first)
+})
+
+test('the other options make room only when the reason does not fit above them', async () => {
+  await openMeaningPractice()
+  let reasonBottom = 300
+  const places = vi.spyOn(Element.prototype, 'getBoundingClientRect')
+  onTestFinished(() => places.mockRestore())
+  places.mockImplementation(function (this: Element) {
+    if (this.matches('[data-key-piece]')) return new DOMRect(0, reasonBottom - 100, 300, 100)
+    return new DOMRect(0, 400, 300, 40)
+  })
+  const makesRoom = () => document.querySelector('[data-tight="true"]') !== null
+  await pickMeaning(true)
+  expect(makesRoom()).toBe(false)
+  await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
+  reasonBottom = 450
+  await pickMeaning(true)
+  expect(makesRoom()).toBe(true)
 })
 
 test('practice continues where it stopped', async () => {

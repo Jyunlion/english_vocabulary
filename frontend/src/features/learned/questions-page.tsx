@@ -22,10 +22,11 @@ import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { useWayBack } from '@/lib/use-way-back'
 import { cn } from '@/lib/utils'
 import { createUUID } from '@/lib/uuid'
+import { ChoiceStage } from './choice-stage'
 import { FilledField } from './filled-field'
 import { answerPath, readingPath } from './kept-practice'
 import { isAnswerOption, keepAttempt, keptAttempt, missedQuestions, moveOn, optionsOf, pick, startAttempt, undoPick, type Attempt } from './kept-questions'
-import { AnswerOption, FinishedLink, footerButton, NextFooter, OptionList, QuestionStage, roundFooter } from './question-stage'
+import { AnswerOption, FinishedLink, footerButton, OptionList, roundFooter } from './question-stage'
 import { RedoNotice } from './redo-notice'
 import { saveReadingAnswer } from './reading-answers'
 import { TimeSpent } from './time-spent'
@@ -221,50 +222,51 @@ function QuestionCard({ question, order, evidence, heard, isPassageBeside, isPas
   }, [showsEvidence])
 
   return (
-    <>
-      <QuestionStage
-        isStacked={isPassageOpen}
-        question={
-          <h1 ref={heading} tabIndex={-1} lang="en" className="min-w-0 text-2xl leading-snug font-bold wrap-break-word outline-none sm:text-3xl sideways:text-2xl">
-            {question.question}
-          </h1>
-        }
-        answers={
-          <OptionList terms={terms}>
-            {(term, index) => (
-              <AnswerOption index={index} lang="en" result={picked ? { isAnswer: options[index].isAnswer, isChosen: term === picked.text } : null} onChosen={() => choose(term)}>
-                {term}
-              </AnswerOption>
+    <ChoiceStage
+      isStacked={isPassageOpen}
+      question={
+        <h1 ref={heading} tabIndex={-1} lang="en" className="min-w-0 text-2xl leading-snug font-bold wrap-break-word outline-none sm:text-3xl sideways:text-2xl">
+          {question.question}
+        </h1>
+      }
+      answers={
+        <OptionList terms={terms}>
+          {(term, index) => (
+            <AnswerOption index={index} lang="en" result={picked ? { isAnswer: options[index].isAnswer, isChosen: term === picked.text } : null} onChosen={() => choose(term)}>
+              {term}
+            </AnswerOption>
+          )}
+        </OptionList>
+      }
+      explanation={
+        isAnswered ? (
+          <>
+            <Verdict ref={status} isRight={picked.isAnswer} className={isPassageOpen ? 'scroll-mt-[calc(45dvh+1rem)] sideways:scroll-mt-4 lg:scroll-mt-4' : undefined}>
+              {picked.isAnswer ? '答對了' : '答錯了'}
+            </Verdict>
+            {!picked.isAnswer && <SpokenRightAnswer term={question.answer} />}
+            <KeyPiece className="mt-2">
+              <p className="text-lg leading-relaxed">{question.explanation}</p>
+            </KeyPiece>
+            {heard}
+            {evidence && (
+              <RevealButton isOpen={showsEvidence} className={cn('mt-2', isPassageBeside && 'lg:hidden')} onClick={() => setShowsEvidence(!showsEvidence)}>
+                {showsEvidence ? '收起原文' : '看原文這一段'}
+              </RevealButton>
             )}
-          </OptionList>
-        }
-        explanation={
-          isAnswered ? (
-            <>
-              <Verdict ref={status} isRight={picked.isAnswer} className={isPassageOpen ? 'scroll-mt-[calc(45dvh+1rem)] sideways:scroll-mt-4 lg:scroll-mt-4' : undefined}>
-                {picked.isAnswer ? '答對了' : '答錯了'}
-              </Verdict>
-              {!picked.isAnswer && <SpokenRightAnswer term={question.answer} />}
-              <KeyPiece className="mt-2">
-                <p className="text-lg leading-relaxed">{question.explanation}</p>
-              </KeyPiece>
-              {heard}
-              {evidence && (
-                <RevealButton isOpen={showsEvidence} className={cn('mt-2', isPassageBeside && 'lg:hidden')} onClick={() => setShowsEvidence(!showsEvidence)}>
-                  {showsEvidence ? '收起原文' : '看原文這一段'}
-                </RevealButton>
-              )}
-              {showsEvidence && evidence && (
-                <p ref={evidenceText} lang="en" className={cn('mt-2 scroll-mt-4 scroll-mb-28 text-lg leading-relaxed break-words', isPassageBeside && 'lg:hidden')}>
-                  {evidence}
-                </p>
-              )}
-            </>
-          ) : null
-        }
-      />
-      {isAnswered && <NextFooter isRight={picked.isAnswer} gist={question.explanation} onNext={onNext}>{isLast ? '看結果' : '下一題'}</NextFooter>}
-    </>
+            {showsEvidence && evidence && (
+              <p ref={evidenceText} lang="en" className={cn('mt-2 scroll-mt-4 scroll-mb-28 text-lg leading-relaxed break-words', isPassageBeside && 'lg:hidden')}>
+                {evidence}
+              </p>
+            )}
+          </>
+        ) : null
+      }
+      isRight={picked?.isAnswer ?? null}
+      gist={question.explanation}
+      next={isLast ? '看結果' : '下一題'}
+      onNext={onNext}
+    />
   )
 }
 
