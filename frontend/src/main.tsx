@@ -11,10 +11,6 @@ import { followScreenTop } from '@/lib/screen-top'
 import { applyTextSize } from '@/lib/text-size'
 import './index.css'
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  void navigator.serviceWorker.register('/service-worker.js').catch(() => undefined)
-}
-
 applyTextSize()
 followScreenTop()
 listenForInstallPrompt()

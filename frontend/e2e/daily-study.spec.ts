@@ -312,6 +312,22 @@ test('a text that was never opened can be read after reopening without a connect
   await expect(page.getByRole('region', { name: /^查「/ })).toContainText('雨傘')
 })
 
+test('every page opens after reopening without a connection', async ({ page, context, browserName }) => {
+  test.skip(browserName === 'webkit', 'Playwright cannot reopen a page offline in WebKit')
+  await expect(page.getByRole('link', { name: '全書' })).toBeVisible()
+  await expect.poll(() => page.evaluate(async () => {
+    const saved = await (await caches.open('app-shell')).keys()
+    const isComplete = saved.some(({ url }) => url.includes('/assets/later-pages')) && saved.some(({ url }) => new URL(url).pathname === '/')
+    return isComplete && Boolean(await caches.match('/copies/offline-copy'))
+  })).toBe(true)
+  await context.setOffline(true)
+  for (const [path, heading] of [['/book', '全書'], ['/learned', '練習'], ['/calendar', '學習紀錄'], ['/affixes', '字首字根一覽表'], ['/import', '匯入與備份']]) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible()
+  }
+  await context.setOffline(false)
+})
+
 async function expectLookupBesideText(page: Page, headword: string) {
   const phone = page.viewportSize()!
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -379,6 +395,22 @@ test('an own article marks words from the book and can be deleted', async ({ pag
 
 test.describe('without a service worker', () => {
   test.use({ serviceWorkers: 'block' })
+
+  test('a page whose file is gone after a new release opens by itself', async ({ page }) => {
+    let isNewVersion = false
+    let timesGone = 0
+    await page.route('**/assets/later-pages*.js', (route) => {
+      if (isNewVersion) return route.continue()
+      timesGone++
+      return route.fulfill({ status: 404 })
+    })
+    await page.reload()
+    await expect.poll(() => timesGone).toBe(1)
+    page.on('request', (request) => (isNewVersion ||= request.isNavigationRequest()))
+    await openPlace(page, '練習')
+    await expect(page.getByRole('heading', { name: '練習', exact: true })).toBeVisible()
+    expect(isNewVersion).toBe(true)
+  })
 
   test('the next morning starts without a connection', async ({ page }) => {
     await page.getByText('調整每天的份').click()
