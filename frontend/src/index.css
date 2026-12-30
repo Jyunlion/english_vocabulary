@@ -185,6 +185,10 @@
   }
 }
 
+.above-footer :is(a, button, summary) {
+  scroll-margin-bottom: calc(var(--covered, 6.5rem) + 0.5rem);
+}
+
 @media (width >= 64rem) {
   body:has(nav[aria-label='主要']) .lookup-column {
     --column-start: 11rem;
