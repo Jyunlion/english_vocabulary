@@ -12,7 +12,7 @@ import { Highlighted } from '@/components/word/highlighted'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
 import { fromToday, type StudiedWord } from '@/features/book/api'
 import { RoundHeader } from '@/features/study/round-header'
-import { studyDay } from '@/lib/kept-today'
+import { studyDay, timeInStudyDay } from '@/lib/kept-today'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { isProceedKey, useProceedKey } from '@/lib/shortcuts'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
@@ -180,7 +180,7 @@ function PastResults() {
 function takenAt({ id, date, submittedAt }: ExamResult, results: ExamResult[]) {
   const day = dayLabel(date, studyDay())
   const isOnlyThatDay = !results.some((other) => other.id !== id && other.date === date)
-  return isOnlyThatDay || !submittedAt ? day : `${day} ${new Date(submittedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+  return isOnlyThatDay || !submittedAt ? day : `${day}${timeInStudyDay(new Date(submittedAt))}`
 }
 
 type QuestionScreenProps = { exam: Exam; question: Question; onChanged: (exam: Exam) => void }

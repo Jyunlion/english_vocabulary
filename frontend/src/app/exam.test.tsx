@@ -113,13 +113,14 @@ test('an exam that cannot be sent still shows its result and is kept for later',
 })
 
 test('two exams on one day are told apart by their time', async () => {
+  localStorage.setItem('time-zone', 'Asia/Taipei')
   replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords, readings: [] } }]
   const results = [{ id: 'b', date: '2026-03-01', submittedAt: '2026-03-01T06:30:00Z', correct: 18, total: 20 }, { id: 'a', date: '2026-03-01', submittedAt: '2026-03-01T01:05:00Z', correct: 12, total: 20 }, { id: 'c', date: '2026-02-20', submittedAt: '2026-02-20T01:05:00Z', correct: 9, total: 20 }]
   replies['GET /api/exam-results'] = [{ status: 200, body: { results } }]
   open('/exam')
   const listed = (await screen.findAllByText(/20 題答對/)).map(({ textContent }) => textContent)
-  expect(listed[0]).toMatch(/^2026 年 3 月 1 日（日） \d\d:30，20 題答對 18 題$/)
-  expect(listed[1]).toMatch(/^2026 年 3 月 1 日（日） \d\d:05，20 題答對 12 題$/)
+  expect(listed[0]).toMatch(/^2026 年 3 月 1 日（日） 14:30，20 題答對 18 題$/)
+  expect(listed[1]).toMatch(/^2026 年 3 月 1 日（日） 09:05，20 題答對 12 題$/)
   expect(listed[2]).toBe('2026 年 2 月 20 日（五），20 題答對 9 題')
 })
 
@@ -215,4 +216,16 @@ test('the result marks the estimate, the firm words and all distinct words on on
   open('/exam')
   expect(await screen.findByText('大約記得 390 到 610 個')).toBeInTheDocument()
   expect(screen.queryByText(/^記牢了/)).not.toBeInTheDocument()
+})
+
+test('an exam after midnight still belongs to the day before and says so', async () => {
+  vi.useFakeTimers({ now: new Date('2026-03-02T04:00:00Z'), toFake: ['Date'] })
+  localStorage.setItem('time-zone', 'Asia/Taipei')
+  const results = [{ id: 'b', date: '2026-03-01', submittedAt: '2026-03-01T16:24:00Z', correct: 18, total: 20 }, { id: 'a', date: '2026-03-01', submittedAt: '2026-03-01T04:03:00Z', correct: 12, total: 20 }]
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords, readings: [] } }]
+  replies['GET /api/exam-results'] = [{ status: 200, body: { results } }]
+  open('/exam')
+  expect(await screen.findByText('昨天半夜 00:24')).toBeInTheDocument()
+  expect(screen.getByText('昨天 12:03')).toBeInTheDocument()
+  vi.useRealTimers()
 })
