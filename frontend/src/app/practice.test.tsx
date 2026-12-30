@@ -853,6 +853,7 @@ test('the right form of a word is picked out of four', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'quickness' }))
   expect(screen.getByRole('status')).toHaveTextContent('答錯了')
   expect(screen.getByText(wordForm.reason)).toBeInTheDocument()
+  expect(within(screen.getByRole('list', { name: '每個選項' })).getAllByRole('listitem')).toHaveLength(wordForm.forms.length)
   expect(document.body).toHaveTextContent('形容詞')
   expect(screen.getByText(wordForm.translation)).toBeInTheDocument()
   await pastDoubleTap()
@@ -1484,6 +1485,25 @@ test('the reason comes right after the verdict, and short options leave room for
   const reason = await screen.findByText(tip)
   expect(reason.compareDocumentPosition(screen.getByText('refillable at')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(reason.compareDocumentPosition(screen.getByText(wordPattern.translation)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('options that start below the screen are counted, and one tap shows them', async () => {
+  const places = vi.spyOn(Element.prototype, 'getBoundingClientRect')
+  onTestFinished(() => places.mockRestore())
+  let scrolled = 0
+  places.mockImplementation(function (this: Element) {
+    if (!this.matches('li')) return new DOMRect(0, 0, 300, 500)
+    const place = [...this.parentElement!.children].indexOf(this)
+    return new DOMRect(0, window.innerHeight - 340 + place * 100 - scrolled, 300, 80)
+  })
+  await openPrepositionPractice()
+  const more = await screen.findByRole('button', { name: '還有 1 個選項' })
+  const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined)
+  await userEvent.click(more)
+  expect(scrollIntoView).toHaveBeenCalledOnce()
+  scrolled = 200
+  fireEvent.scroll(window)
+  expect(screen.queryByRole('button', { name: /個選項$/ })).not.toBeInTheDocument()
 })
 
 test('a key piece below the screen starts beside the next button and is one tap away', async () => {

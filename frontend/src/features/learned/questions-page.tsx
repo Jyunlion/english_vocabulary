@@ -229,7 +229,7 @@ function QuestionCard({ question, order, evidence, heard, isPassageBeside, isPas
     <ChoiceStage
       isStacked={isPassageOpen}
       question={
-        <h1 ref={heading} tabIndex={-1} lang="en" className="min-w-0 text-2xl leading-snug font-bold wrap-break-word outline-none sm:text-3xl sideways:text-2xl">
+        <h1 ref={heading} tabIndex={-1} lang="en" className="min-w-0 text-2xl leading-snug font-bold wrap-break-word outline-none @max-[16rem]:text-xl sm:text-3xl sideways:text-2xl">
           {question.question}
         </h1>
       }
