@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Summary } from '@/lib/summary'
-import { describeTarget, describeTimeLeft } from './finish-target'
+import { describeTarget, differencesFrom, describeTimeLeft } from './finish-target'
 
 const summary = { date: '2026-03-10', newPerDay: 10, wordCount: 1000, learnedCount: 650 }
 const target = '2026-04-01'
@@ -12,8 +12,8 @@ test('enough as it is', () => {
 
 test('names the smallest change that is enough', () => {
   const reviewsPerRound = [{ count: 40, days: 60 }, { count: 50, days: 21 }]
-  expect(describeTarget({ newPerDay: [now, { count: 20, days: 20 }, { count: 30, days: 15 }], reviewsPerRound }, summary, target).text).toBe('照現在的個數，4/1 前大約學過 850 個，還差 150 個。每天新單字改成 20 個，就學得完整本。')
-  expect(describeTarget({ newPerDay: [now], reviewsPerRound }, summary, target).text).toMatch(/複習最多改成 50 個，就學得完整本。$/)
+  expect(describeTarget({ newPerDay: [now, { count: 20, days: 20 }, { count: 30, days: 15 }], reviewsPerRound }, summary, target).text).toBe('照現在的個數，4/1 前大約學過 850 個，還差 150 個。')
+  expect(describeTarget({ newPerDay: [now], reviewsPerRound }, summary, target).change).toEqual({ reviewsPerRound: 50 })
 })
 
 test('offers the change it names', () => {
@@ -25,7 +25,7 @@ test('offers the change it names', () => {
 test('raises both amounts when one is not enough', () => {
   const both = { newPerDay: 20, reviewsPerRound: 50, days: 20 }
   const verdict = describeTarget({ newPerDay: [now], reviewsPerRound: [{ count: 50, days: 30 }], both }, summary, target)
-  expect(verdict.text).toMatch(/還差 150 個。每天新單字改成 20 個、複習最多改成 50 個，就學得完整本。$/)
+  expect(verdict.text).toMatch(/還差 150 個。$/)
   expect(verdict.change).toEqual({ newPerDay: 20, reviewsPerRound: 50 })
   expect(describeTarget({ newPerDay: [now], reviewsPerRound: [], both: { ...both, days: 40 } }, summary, target).text).toMatch(/調到最多，4\/1 前還是學不完整本，最早大約 4\/19 學完。$/)
 })
@@ -58,4 +58,22 @@ test('an amount that never finishes is not suggested', () => {
 
 test('finishing on the very day is said as such', () => {
   expect(describeTarget({ newPerDay: [{ count: 10, days: 22 }], reviewsPerRound: [] }, { ...summary, date: '2026-03-10' }, '2026-04-01').text).toBe('調到最多，最早也要到 4/1 當天才學完。')
+})
+
+test('only the difference from the chosen amount is drawn', () => {
+  const differences = differencesFrom(10, [{ count: 5, days: 160 }, { count: 10, days: 100 }, { count: 15, days: 98 }, { count: 20, days: 70 }])
+  expect(differences.get(5)).toEqual({ isMore: true, share: 1, text: '晚 2 個月' })
+  expect(differences.get(20)).toEqual({ isMore: false, share: 0.5, text: '早 4 個星期' })
+  expect([...differences.keys()]).toEqual([5, 20])
+})
+
+test('a finish too far away to tell is drawn without a length of time', () => {
+  expect(differencesFrom(10, [{ count: 5, days: 1095 }, { count: 10, days: 400 }]).get(5)).toEqual({ isMore: true, share: 1 })
+  expect(differencesFrom(0, [{ count: 5, days: 400 }]).size).toBe(0)
+})
+
+test('before an exam the difference is counted in words', () => {
+  const differences = differencesFrom(10, [{ count: 5, days: 200, learnedByTarget: 700 }, { count: 10, days: 100, learnedByTarget: 850 }, { count: 20, days: 60, learnedByTarget: 1000 }])
+  expect(differences.get(5)?.text).toBe('少 150 個')
+  expect(differences.get(20)).toEqual({ isMore: true, share: 1, text: '多 150 個' })
 })

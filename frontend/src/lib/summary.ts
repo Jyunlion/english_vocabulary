@@ -195,7 +195,7 @@ export function describeCatchingUp({ daysToCatchUp }: Summary) {
 
 const mostDaysByHalfMonth = 180
 
-function roughly(days: number) {
+export function roughly(days: number) {
   if (days < 45) return `${Math.round(days / 7)} 個星期`
   const halfMonths = Math.round(days / 15)
   return halfMonths % 2 === 0 || days > mostDaysByHalfMonth ? `${Math.round(days / 30)} 個月` : `${Math.floor(halfMonths / 2)} 個半月`
@@ -206,7 +206,7 @@ export function canLearnMore(summary: Summary) {
 }
 
 export const everyDay = 7
-const farthestProjectedDay = 1095
+export const farthestProjectedDay = 1095
 const daysPerYear = 365
 const nearlyAsPlanned = 0.9
 
