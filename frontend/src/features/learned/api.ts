@@ -6,6 +6,7 @@ import { withCopy } from '@/lib/copies'
 import { copyFirst } from '@/lib/copy-first'
 import { isWaiting, savedFirst } from '@/lib/outbox'
 import type { FirstWeek } from '@/lib/summary'
+import { rememberAskedTomorrow } from './asked-tomorrow'
 import { relatedTermsOf } from './related-terms'
 
 export const firmKey = 'firm'
@@ -95,7 +96,8 @@ export function useReviewTomorrow(onScheduled: () => void) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (wordIds: number[]) => api('/reviews/tomorrow', 'POST', { wordIds }),
-    onSuccess: () => {
+    onSuccess: (_, wordIds) => {
+      rememberAskedTomorrow(wordIds)
       onScheduled()
       void queryClient.invalidateQueries({ queryKey: ['summary'] })
       void queryClient.invalidateQueries({ queryKey: ['sections'] })

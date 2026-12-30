@@ -132,6 +132,31 @@ test('practicing forgotten words repeats the unsure ones and leaves the reviews 
   await userEvent.click(await screen.findByRole('button', { name: '明天複習這 1 個' }))
   expect(await screen.findByText('明天會先複習這幾個')).toBeInTheDocument()
   expect(requests.find(({ key }) => key === 'POST /api/reviews/tomorrow')?.body).toEqual({ wordIds: [word.id] })
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '再練這 1 個' }))
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 1')
+  await screen.findByText('refillable')
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByText('明天會先複習這幾個')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^明天複習/ })).not.toBeInTheDocument()
+})
+
+test('only the unsure words that are not already set for tomorrow are offered', async () => {
+  const other = { ...word, id: 8, headword: 'reusable' }
+  const oftenForgotten = [{ ...word, dueInDays: 1 }, { ...other, dueInDays: 7 }].map((item) => ({ ...item, status: 'learning', known: false, times: 2 }))
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten } }]
+  replies['POST /api/reviews'] = [{ status: 204 }]
+  open('/practice/forgotten')
+  await userEvent.click(await screen.findByRole('button', { name: /^看英文，想意思/ }))
+  for (const [headword, keys] of [['refillable', ' 1'], ['reusable', ' 1'], ['refillable', ' 2'], ['reusable', ' 2']]) {
+    await screen.findByRole('heading', { name: headword })
+    await userEvent.keyboard(keys)
+  }
+  expect(await screen.findByText('1 個已經排在明天')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '明天複習其他 1 個' }))
+  expect(await screen.findByText('明天會先複習這幾個')).toBeInTheDocument()
+  expect(requests.find(({ key }) => key === 'POST /api/reviews/tomorrow')?.body).toEqual({ wordIds: [8] })
 })
 
 test('a finished practice shows what was remembered and leads to another group', async () => {
