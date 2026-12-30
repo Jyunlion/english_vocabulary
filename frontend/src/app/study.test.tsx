@@ -232,6 +232,18 @@ test('a finished round shows what today added to the whole book', async () => {
   expect(portion('還沒學')).toHaveTextContent('還沒學5今天 −5')
 })
 
+test('a finished round says when the book will be finished, unless that is too far to say', async () => {
+  reopenFinishedRound({ date: '2026-03-10', daysToFinish: 40, daysToFinishAtPace: 70 })
+  expect(await screen.findByText(/^照最近的步調，預計/)).toHaveTextContent('照最近的步調，預計 2026 年 5 月前後學完')
+  cleanup()
+  reopenFinishedRound({ date: '2026-03-10', daysToFinish: 40, daysToFinishAtPace: 1095 })
+  expect(await screen.findByText(/^每天都做完的話，預計/)).toHaveTextContent('每天都做完的話，預計 2026 年 4 月中旬學完')
+  cleanup()
+  reopenFinishedRound({ date: '2026-03-10', daysToFinish: 1095, daysToFinishAtPace: 1095 })
+  await screen.findByRole('progressbar', { name: '全書進度' })
+  expect(screen.queryByText(/預計/)).not.toBeInTheDocument()
+})
+
 test('a day of reviews only shows the words that became firm, or nothing when as many slipped back', async () => {
   reopenFinishedRound({ learnedCount: 15, firmCount: 6, learnedToday: 0, firmChange: 1, taughtToday: 0 })
   await screen.findByRole('progressbar', { name: '全書進度' })

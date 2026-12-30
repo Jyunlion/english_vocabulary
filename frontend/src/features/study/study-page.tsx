@@ -17,7 +17,7 @@ import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useReturnAfterLongAway } from '@/lib/use-return'
 import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { cn } from '@/lib/utils'
-import { describeFirstWeek, describeJourney, describeMissed, describeRecalledAgain, hasFinishedBook, inRound, looksBackToday, overcomeWords, useSummary } from '@/lib/summary'
+import { describeFirstWeek, describeJourney, describeMissed, describeRecalledAgain, hasFinishedBook, inRound, looksBackToday, nearestForecast, overcomeWords, useSummary, type Summary } from '@/lib/summary'
 import { FinishedLink, footerButton, roundFooter } from '@/features/learned/question-stage'
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
@@ -246,6 +246,16 @@ function NewWordPlace({ place, total }: ReturnType<typeof placeAmongNew>) {
   )
 }
 
+function FinishForecast({ summary }: { summary: Summary }) {
+  const forecast = nearestForecast(summary)
+  if (!forecast) return null
+  return (
+    <IconLine Icon={CalendarDays} className="mt-4 text-base">
+      {forecast.basis}，預計 <span className="inline-block">{forecast.finish}學完</span>
+    </IconLine>
+  )
+}
+
 type FinishedProps = { learned: number; recalled: number; known: number; hasPassedDayStart: boolean; onNextRound: () => void }
 
 function Finished({ learned, recalled, known, hasPassedDayStart, onNextRound }: FinishedProps) {
@@ -305,7 +315,14 @@ function Finished({ learned, recalled, known, hasPassedDayStart, onNextRound }: 
       />
       {!isOffline && (
         <div className="flex-1 space-y-3 px-5 pt-7 pb-7 text-lg sm:px-8">
-          <div className="min-h-26 pb-3">{counted && <BookBar summary={counted} grows />}</div>
+          <div className={cn('pb-3', !counted && 'min-h-36')}>
+            {counted && (
+              <>
+                <BookBar summary={counted} grows />
+                <FinishForecast summary={counted} />
+              </>
+            )}
+          </div>
           {hasPassedDayStart && <IconLine Icon={Moon}>過了凌晨 4 點，算新的一天。{remaining > 0 && '新的一輪睡醒再做就好。'}</IconLine>}
           {finishedBook && <p>{describeJourney(finishedBook)}</p>}
           {upToDate && !finishedBook && (
