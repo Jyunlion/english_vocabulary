@@ -9,7 +9,9 @@ import { ScoreTitle } from '@/components/score-title'
 import { RevealButton } from '@/components/reveal-button'
 import { Button } from '@/components/ui/button'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
-import { fromListening, fromReading, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
+import { fromListening, fromReading, useMarkFinished, useReading, type Paragraph, type Question, type Reading } from '@/features/book/api'
+import { sheetsOf } from '@/features/book/genre'
+import { GenrePassage } from '@/features/book/genre-passage'
 import { isEasy, isEpisode } from '@/features/book/stories'
 import { usePassageLookup } from '@/features/book/use-passage-lookup'
 import { LeaveLink } from '@/features/study/leave-link'
@@ -41,11 +43,9 @@ export function QuestionsPage() {
   const reading = useReading(readingId)
   const leaveTo = readingPath(readingId)
   const { state } = useLocation() as { state: { from?: string } | null }
-  const { id, paragraphs = [], questions = [], finished = false, translation = '' } = reading.data ?? {}
+  const { id, questions = [] } = reading.data ?? {}
   const isListening = state?.from === fromListening.from || (state?.from !== fromReading.from && id !== undefined && keptAttempt(id, questions.length)?.isByEar === true)
-  if (id && questions.length > 0) {
-    return <Quiz key={JSON.stringify(questions)} readingId={id} questions={questions} paragraphs={paragraphs} isFinished={finished} isListening={isListening} isForPleasure={isEasy({ translation }) || isEpisode({ translation })} leaveTo={leaveTo} />
-  }
+  if (reading.data && questions.length > 0) return <Quiz key={JSON.stringify(questions)} reading={reading.data} questions={questions} isListening={isListening} leaveTo={leaveTo} />
   return (
     <main className="mx-auto min-h-dvh max-w-2xl px-5 py-6">
       <LeaveLink to={leaveTo} />
@@ -56,9 +56,10 @@ export function QuestionsPage() {
   )
 }
 
-type QuizProps = { readingId: number; questions: Question[]; paragraphs: Paragraph[]; isFinished: boolean; isListening: boolean; isForPleasure: boolean; leaveTo: string }
+type QuizProps = { reading: Reading; questions: Question[]; isListening: boolean; leaveTo: string }
 
-function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isForPleasure, leaveTo }: QuizProps) {
+function Quiz({ reading, questions, isListening, leaveTo }: QuizProps) {
+  const { id: readingId, paragraphs, finished: isFinished } = reading
   const [attempt, setAttempt] = useState(() => keptAttempt(readingId, questions.length) ?? startAttempt(questions))
   const [turn, setTurn] = useState(0)
   const [showsPassage, setShowsPassage] = useState(false)
@@ -125,7 +126,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isFor
         )}
       </RoundHeader>
       {question ? (
-        <BesidePassage paragraphs={isListening ? null : paragraphs} isOpen={showsPassage} evidence={isAnswered ? question.paragraph - 1 : null} renderText={isAnswered ? withLookup : ({ text }) => text}>
+        <BesidePassage reading={isListening ? null : reading} isOpen={showsPassage} evidence={isAnswered ? question.paragraph - 1 : null} renderText={isAnswered ? withLookup : ({ text }) => text}>
           <QuestionCard
             key={turn}
             question={question}
@@ -141,7 +142,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isFor
           />
         </BesidePassage>
       ) : (
-        <Result total={total} seconds={isListening ? undefined : attempt.seconds} isForPleasure={isForPleasure} missed={missedQuestions(attempt, questions)} texts={texts} isListening={isListening} leaveTo={leaveTo} onRepeat={() => show({ ...startAttempt(questions), isAgain: true, isByEar: isListening })} />
+        <Result total={total} seconds={isListening ? undefined : attempt.seconds} isForPleasure={isEasy(reading) || isEpisode(reading)} missed={missedQuestions(attempt, questions)} texts={texts} isListening={isListening} leaveTo={leaveTo} onRepeat={() => show({ ...startAttempt(questions), isAgain: true, isByEar: isListening })} />
       )}
       {lookupPanel}
     </main>
@@ -153,9 +154,9 @@ function HeardParagraph({ texts, question }: { texts: string[]; question: Questi
   return text ? <ReadAloudButton text={text} within={texts} label="再聽這一段" rate={readsSlowly() ? slowRate : readingRate} /> : null
 }
 
-type BesidePassageProps = { paragraphs: Paragraph[] | null; isOpen: boolean; evidence: number | null; renderText: (paragraph: Paragraph) => ReactNode; children: ReactNode }
+type BesidePassageProps = { reading: Reading | null; isOpen: boolean; evidence: number | null; renderText: (paragraph: Paragraph) => ReactNode; children: ReactNode }
 
-function BesidePassage({ paragraphs, isOpen, evidence, renderText, children }: BesidePassageProps) {
+function BesidePassage({ reading, isOpen, evidence, renderText, children }: BesidePassageProps) {
   const passage = useRef<HTMLElement>(null)
 
   useLayoutEffect(() => {
@@ -165,7 +166,8 @@ function BesidePassage({ paragraphs, isOpen, evidence, renderText, children }: B
     if (wanted.top < shown.top || wanted.bottom > Math.min(shown.bottom, window.innerHeight)) panel.scrollTop += wanted.top - shown.top - spaceAboveEvidence
   }, [evidence, isOpen])
 
-  if (!paragraphs) return children
+  if (!reading) return children
+  const { paragraphs } = reading
   return (
     <div className={cn('flex flex-1 flex-col lg:grid lg:grid-cols-2', isOpen && 'sideways:grid sideways:grid-cols-2')}>
       <section
@@ -174,15 +176,17 @@ function BesidePassage({ paragraphs, isOpen, evidence, renderText, children }: B
         tabIndex={0}
         lang="en"
         className={cn(
-          'sticky top-0 z-10 max-h-[45dvh] space-y-5 self-stretch overflow-y-auto overscroll-contain border-b-4 border-foreground bg-background px-5 pt-3 pb-5 text-lg leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-8 sideways:max-h-dvh sideways:self-start sideways:border-b-0 lg:block lg:max-h-[calc(100dvh-4.25rem)] lg:self-start lg:border-b-0 lg:pb-10',
+          'sticky top-0 z-10 max-h-[45dvh] self-stretch overflow-y-auto overscroll-contain border-b-4 border-foreground bg-background px-5 pb-5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-8 sideways:max-h-dvh sideways:self-start sideways:border-b-0 lg:block lg:max-h-[calc(100dvh-4.25rem)] lg:self-start lg:border-b-0 lg:pb-10',
           !isOpen && 'hidden',
         )}
       >
-        {paragraphs.map((paragraph, index) => (
-          <p key={index} aria-current={index === evidence || undefined} className="rounded-xs aria-[current]:bg-field aria-[current]:shadow-[0_0_0_0.5rem_var(--field)]">
-            {renderText(paragraph)}
-          </p>
-        ))}
+        <GenrePassage
+          sheets={sheetsOf(reading)}
+          texts={paragraphs.map(({ text }) => text)}
+          evidence={evidence}
+          textClass={() => 'leading-relaxed'}
+          renderText={(index, { start, end }) => renderText({ ...paragraphs[index], text: paragraphs[index].text.slice(start, end) })}
+        />
       </section>
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </div>

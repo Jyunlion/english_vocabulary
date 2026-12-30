@@ -419,13 +419,27 @@ test('the questions about a story can be answered, left for the text and continu
   expect(screen.getByText('還剩 2 題')).toBeInTheDocument()
 })
 
+test('a dialogue open beside its questions keeps who says what, and marks the line with the answer', async () => {
+  const lines = ['Mia: Where is my pen?', 'Ben: It is under the desk.', 'Mia: Thank you.'].map((text) => ({ text, translation: '', focus: [] }))
+  replies['GET /api/readings/3'] = [{ status: 200, body: { ...quizStory, translation: '找筆（對話）', paragraphs: lines, questions: [{ ...quizStory.questions[0], paragraph: 2 }] } }]
+  replies['PUT /api/readings/3/finished'] = [{ status: 204 }]
+  open('/readings/3/questions')
+  await userEvent.click(await screen.findByRole('button', { name: '看短文' }))
+  const passage = screen.getByRole('region', { name: '短文' })
+  expect(within(passage).getByText('Ben')).toHaveClass('self-end')
+  expect(within(passage).getByText('It is under the desk.')).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'Red' }))
+  expect(passage.querySelector('[aria-current]')).toHaveTextContent(/^It is under the desk\.$/)
+})
+
 test('the paragraph with the answer is marked in the open text once the question is answered', async () => {
   replies['GET /api/readings/3'] = [{ status: 200, body: quizStory }]
   replies['PUT /api/readings/3/finished'] = [{ status: 204 }]
   open('/readings/3/questions')
   await userEvent.click(await screen.findByRole('button', { name: '看短文' }))
   const text = within(screen.getByRole('region', { name: '短文' }))
-  const marked = () => text.getAllByRole('paragraph').filter((paragraph) => paragraph.hasAttribute('aria-current'))
+  const marked = () => text.getAllByRole('paragraph').filter((paragraph) => paragraph.closest('[aria-current]'))
   expect(marked()).toHaveLength(0)
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: 'Red' }))
