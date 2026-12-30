@@ -98,12 +98,17 @@ func (s *Store) growthOn(ctx context.Context, day time.Time) (gains, error) {
 	var gained gains
 	err := s.pool.QueryRow(ctx, `
 		WITH first_reviews AS (
-			SELECT DISTINCT ON (word_id) word_id, prior_last_reviewed_on, coalesce(prior_stability, 0) AS stability_before
-			FROM reviews WHERE reviewed_on = $1 ORDER BY word_id, reviewed_at
+			SELECT DISTINCT ON (lower(headword)) lower(headword) AS spelling, prior_last_reviewed_on, coalesce(prior_stability, 0) AS stability_before
+			FROM reviews JOIN words ON words.id = word_id
+			WHERE reviewed_on = $1 ORDER BY lower(headword), reviewed_at
+		), changed AS (
+			SELECT stability, stability_before, prior_last_reviewed_on IS NULL OR introduced_on = $1 AS is_new
+			FROM cards JOIN words ON words.id = word_id JOIN first_reviews ON spelling = lower(headword)
+			WHERE last_reviewed_on IS NOT NULL
 		)
-		SELECT count(*) FILTER (WHERE prior_last_reviewed_on IS NULL AND stability < $2),
-		       count(*) FILTER (WHERE stability >= $2 AND stability_before < $2)
-		FROM cards JOIN first_reviews USING (word_id)`, day, firmStability).Scan(&gained.learned, &gained.firm)
+		SELECT count(*) FILTER (WHERE is_new AND stability < $2),
+		       count(*) FILTER (WHERE stability >= $2 AND (is_new OR stability_before < $2))
+		FROM changed`, day, firmStability).Scan(&gained.learned, &gained.firm)
 	if err != nil {
 		return gains{}, fmt.Errorf("count what a day added to the book: %w", err)
 	}

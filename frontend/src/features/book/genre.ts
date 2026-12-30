@@ -15,11 +15,12 @@ const textNumber = /^Text \d+: /
 const minutesHeading = /^Meeting notes\b/
 const longestHeading = 90
 const spokenLine = /^([A-Z][A-Za-z.’' ]{0,24})(?: \(([^()]{1,40})\))?: (?=\S)/
-const headerField = /^(From|To|Subject|Present|Topic): (.+?)(?:(?<!\b(?:Mr|Mrs|Ms|Dr|St))\.(?=\s)|(?<=[?!])(?=\s)|\.?$)\s*/
+const headerField = /^(From|To|Subject|Present|Topic): (.+?)(?:(?<!\b(?:Mr|Mrs|Ms|Dr|St|Prof|No|Inc|Co|Ltd|[ap]\.m|[A-Z]))\.(?=\s)|(?<=[?!])(?=\s)|\.?$)\s*/
+const nextField = /\s(?:From|To|Subject|Present|Topic): /
 const letterField = /^(?:From|To|Subject): /
 const greetingLine = /^(?:Dear|Hi|Hello)(?: (?:(?:Mr|Mrs|Ms|Dr)\.|[^\s,.!?:]+)){0,5},(?:\s+|$)/
 const greetingWord = /^(?:Dear|Hi|Hello)\s*/
-const closingLine = /^([A-Z][a-z]+(?: [a-z]+){0,3},)\s+([A-Z][^.!?]{1,50})$/
+const closingLine = /^([A-Z][a-z]+(?: [a-z]+){0,3},)\s+([A-Z][\w.’'-]*(?: (?:[A-Z&][\w.’'-]*|of|the|and|for)){0,7}(?:, [A-Z][\w.’'& -]*)?)$/
 
 function splitAt(text: string, length: number): [string, string] {
   return [text.slice(0, length).trimEnd(), text.slice(length).trimStart()]
@@ -34,10 +35,14 @@ function splitHeading(text: string): [string, string] {
   return splitAt(text, isHeading ? label.length + first.length : label.length)
 }
 
-function splitFields(text: string): [Field[], string] {
+const wholeLineField = /^(From|To|Subject|Present|Topic): (.+?)\.?$/
+
+function splitFields(text: string, isOwn: boolean): [Field[], string] {
+  const line = isOwn ? wholeLineField.exec(text) : null
+  if (line && !nextField.test(line[2])) return [[{ label: line[1], value: line[2] }], '']
   const found = headerField.exec(text)
   if (!found) return [[], text]
-  const [fields, rest] = splitFields(text.slice(found[0].length))
+  const [fields, rest] = splitFields(text.slice(found[0].length), false)
   return [[{ label: found[1], value: found[2] }, ...fields], rest]
 }
 
@@ -59,7 +64,7 @@ function genreOf(texts: string[], kind: string, isOwn: boolean): Genre {
   return noticeKind.test(kind) ? 'notice' : 'plain'
 }
 
-function shapesOf(genre: Genre, texts: string[]): Shape[] {
+function shapesOf(genre: Genre, texts: string[], isOwn: boolean): Shape[] {
   const plain = texts.map((body): Shape => ({ heading: '', fields: [], greeting: '', body }))
   if (genre === 'dialogue') {
     const speakers = [...new Set(texts.map((text) => spokenLine.exec(text)?.[1]))]
@@ -70,7 +75,7 @@ function shapesOf(genre: Genre, texts: string[]): Shape[] {
   }
   if (genre === 'plain') return plain
   return plain.map((shape, index) => {
-    const [fields, afterFields] = splitFields(shape.body)
+    const [fields, afterFields] = splitFields(shape.body, isOwn)
     if (genre === 'notice') return { ...shape, fields, body: afterFields }
     const [greeting, body] = splitAt(afterFields, index < 2 ? (greetingLine.exec(afterFields)?.[0].length ?? 0) : 0)
     const signed = index > 0 && index === texts.length - 1 ? closingLine.exec(body) : null
@@ -89,7 +94,7 @@ function sheetOf(texts: string[], first: number, kind: string, isOwn: boolean): 
   const [heading, opening] = splitHeading(texts[0])
   const bodies = [opening, ...texts.slice(1)]
   const genre = genreOf(bodies, kind, isOwn)
-  const shapes = shapesOf(genre, bodies)
+  const shapes = shapesOf(genre, bodies, isOwn)
   return { genre, first, shapes: [{ ...shapes[0], heading }, ...shapes.slice(1)], envelope: genre === 'letter' ? envelopeOf(shapes) : [] }
 }
 

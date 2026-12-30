@@ -265,6 +265,8 @@ function Finished({ learned, recalled, known, hasPassedDayStart, onNextRound }: 
   useKeptTomorrow(summary)
 
   const upToDate = waiting === 0 && summary.isSuccess && summary.fetchStatus === 'idle' ? summary.data : null
+  const [counted, setCounted] = useState(upToDate)
+  if (upToDate && upToDate !== counted) setCounted(upToDate)
   const isOffline = stuck || summary.isError || summary.fetchStatus === 'paused'
   const firstWeek = upToDate && looksBackToday(upToDate) && describeFirstWeek(upToDate.firstWeek)
   const missed = upToDate && describeMissed(upToDate)
@@ -303,7 +305,7 @@ function Finished({ learned, recalled, known, hasPassedDayStart, onNextRound }: 
       />
       {!isOffline && (
         <div className="flex-1 space-y-3 px-5 pt-7 pb-7 text-lg sm:px-8">
-          <div className="min-h-26 pb-3">{upToDate && <BookBar summary={upToDate} grows />}</div>
+          <div className="min-h-26 pb-3">{counted && <BookBar summary={counted} grows />}</div>
           {hasPassedDayStart && <IconLine Icon={Moon}>過了凌晨 4 點，算新的一天。{remaining > 0 && '新的一輪睡醒再做就好。'}</IconLine>}
           {finishedBook && <p>{describeJourney(finishedBook)}</p>}
           {upToDate && !finishedBook && (
