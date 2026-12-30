@@ -1131,6 +1131,42 @@ test('what was missed the day before is asked again in the same way with another
   expect(screen.getByRole('heading', { name: '空格裡是哪一個介系詞？' })).toBeInTheDocument()
 })
 
+test.each([
+  ['a right answer', 'at'],
+  ['a wrong answer', 'among'],
+])('taking back %s asks the same question again when the word was missed in two ways', async (_, picked) => {
+  localStorage.setItem('missed-uses', JSON.stringify(['preposition', 'near-synonym'].map((clue) => ({ wordId: 7, clue, on: '2026-03-01' }))))
+  const learned = { ...word, pattern: wordPattern, nearSynonym, status: 'learning', known: false, dueInDays: 7, affix: 're-', via: null }
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [learned, { ...learned, id: 8, headword: 'lamp' }], readings: [] } }]
+  open('/practice/missed-uses')
+  const question = { name: '空格裡是哪一個介系詞？' }
+  await screen.findByRole('heading', question)
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: picked }))
+  await userEvent.click(screen.getByRole('button', { name: /復原/ }))
+  expect(screen.getByRole('heading', question)).toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: picked }))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  await userEvent.click(await screen.findByRole('button', { name: /復原/ }))
+  expect(screen.getByRole('heading', question)).toBeInTheDocument()
+})
+
+test('a question missed again comes back in the same way when the word was missed in two ways', async () => {
+  localStorage.setItem('missed-uses', JSON.stringify(['preposition', 'near-synonym'].map((clue) => ({ wordId: 7, clue, on: '2026-03-01' }))))
+  const learned = { ...word, pattern: wordPattern, nearSynonym, status: 'learning', known: false, dueInDays: 7, affix: 're-', via: null }
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [learned], readings: [] } }]
+  open('/practice/missed-uses')
+  await screen.findByRole('heading', { name: '空格裡是哪一個介系詞？' })
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'among' }))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  expect(screen.getByText('再問 1 個')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '空格裡是哪一個介系詞？' })).toBeInTheDocument()
+})
+
 test('a question answered before comes back with its other sentence, also when taken back', async () => {
   localStorage.setItem('use-sentences', JSON.stringify({ 'preposition 7': true }))
   await openPrepositionPractice()

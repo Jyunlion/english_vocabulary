@@ -40,8 +40,11 @@ export function replaceMissedUses(uses: MissedUse[]) {
   store(uses)
 }
 
-export function markMissedUse(wordId: number, clue: UseClue, on = studyDay()) {
-  store([...stored().filter((use) => !isSame(wordId, clue)(use)), { wordId, clue, on }])
+export function markMissedUse(wordId: number, clue: UseClue) {
+  const uses = stored()
+  const missed = { wordId, clue, on: studyDay() }
+  const place = uses.findIndex(isSame(wordId, clue))
+  store(place < 0 ? [...uses, missed] : uses.with(place, missed))
 }
 
 export function forgetMissedUse(wordId: number, clue: UseClue) {
@@ -55,7 +58,7 @@ export function settleMissedUse(wordId: number, clue: UseClue) {
 }
 
 export function restoreMissedUse(wordId: number, clue: UseClue) {
-  markMissedUse(wordId, clue, longAgo)
+  store([{ wordId, clue, on: longAgo }, ...stored().filter((use) => !isSame(wordId, clue)(use))])
 }
 
 function missedBefore(day = studyDay()) {
