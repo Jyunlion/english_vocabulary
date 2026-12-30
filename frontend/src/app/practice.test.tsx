@@ -103,9 +103,10 @@ test('learned words are listed by day, with the often forgotten ones', async () 
   await userEvent.click(screen.getByRole('link', { name: '30 天記得 90%' }))
   const recall = (await screen.findByRole('heading', { name: '最近 30 天複習時記得' })).closest('details')!
   expect(recall).toHaveTextContent('90%')
-  await userEvent.click(within(recall).getByRole('heading'))
+  expect(recall).toHaveAttribute('open')
   expect(recall).toHaveTextContent('再前 30 天80%')
   expect(recall).toHaveTextContent('一個月沒看還記得 120 個')
+  await waitFor(() => expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([recall]))
 })
 
 test('practicing forgotten words repeats the unsure ones and leaves the reviews alone', async () => {

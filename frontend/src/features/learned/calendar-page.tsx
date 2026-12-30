@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import type { Figure } from '@/components/figures'
 import { BarRow } from '@/components/bar-row'
 import { NothingLearned } from '@/components/empty-state'
@@ -41,6 +41,12 @@ export function CalendarPage() {
   const { data: summary = keptSummary() } = useSummary()
   const loading = [history, learned, readings, useExamResults(), useRelatedTerms(), useBeyondWords()]
   const hasLearned = summary?.learnedCount !== 0
+  const opensRecall = (useLocation().state as { opensRecall?: boolean } | null)?.opensRecall
+  const recall = useRef<HTMLDetailsElement>(null)
+  const isLoaded = !loading.some(({ isPending }) => isPending)
+  useEffect(() => {
+    if (opensRecall && isLoaded) recall.current?.scrollIntoView({ block: 'nearest' })
+  }, [opensRecall, isLoaded])
   return (
     <>
       <h1 className="mb-6 text-3xl font-bold lg:leading-12">學習紀錄</h1>
@@ -55,7 +61,7 @@ export function CalendarPage() {
           </QueryState>
           {learned.isSuccess && (
             <div className="mt-6 border-t empty:hidden lg:mt-0">
-              <RecallRow {...learned.data} />
+              <RecallRow {...learned.data} startsOpen={opensRecall} ref={recall} />
               <ForgottenLately words={learned.data.forgottenLately} />
               <AffixesLately sections={learned.data.sectionsLately} />
               <ReadingTotal readings={readings.data ?? []} />

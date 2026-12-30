@@ -51,7 +51,7 @@ export function LearnedPage() {
       <div className="mb-5 flex min-h-11 flex-wrap items-center justify-between gap-x-4">
         <h1 className="text-3xl font-bold lg:leading-12">練習</h1>
         {share !== null && (
-          <Link to="/calendar" className="-mr-1 flex min-h-11 items-center gap-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <Link to="/calendar" state={{ opensRecall: true }} className="-mr-1 flex min-h-11 items-center gap-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
             30 天記得 <span className="font-bold text-foreground tabular-nums">{share}%</span>
             <ChevronRight aria-hidden className="size-5 shrink-0" />
           </Link>

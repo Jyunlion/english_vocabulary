@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { BarRow } from '@/components/bar-row'
 import { describeFirstWeek } from '@/lib/summary'
@@ -6,15 +7,15 @@ import { dayLabel } from './day-label'
 import { FigureLine, RecordRow } from './record-row'
 import { rememberedShare } from './remembered-share'
 
-type RecallRowProps = Pick<Learned, 'recall' | 'recallBefore' | 'longRecall' | 'firstWeek'>
+type RecallRowProps = Pick<Learned, 'recall' | 'recallBefore' | 'longRecall' | 'firstWeek'> & { startsOpen?: boolean; ref?: Ref<HTMLDetailsElement> }
 
-export function RecallRow({ recall, recallBefore, longRecall, firstWeek }: RecallRowProps) {
+export function RecallRow({ recall, recallBefore, longRecall, firstWeek, startsOpen, ref }: RecallRowProps) {
   const now = rememberedShare(recall)
   if (now === null) return null
   const before = rememberedShare(recallBefore)
   const longKept = longRecall?.words ?? 0
   return (
-    <RecordRow name="recall" title="最近 30 天複習時記得" figure={`${now}%`}>
+    <RecordRow name="recall" title="最近 30 天複習時記得" figure={`${now}%`} startsOpen={startsOpen} ref={ref}>
       <div className="space-y-1">
         <BarRow name="最近 30 天" value={now} max={100} figure={`${now}%`} />
         {before !== null && now >= before && (
