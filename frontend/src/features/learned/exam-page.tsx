@@ -383,7 +383,7 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
                 </li>
               ))}
             </ul>
-            <ReviewTomorrow wordIds={wrong.map(({ wordId }) => wordId)} isOffered isScheduled={exam.scheduled === true} onScheduled={onScheduled} />
+            <ReviewTomorrow wordIds={wrong.map(({ wordId }) => wordId)} dueTomorrow={wrong.flatMap(({ wordId, isDueTomorrow }) => (isDueTomorrow ? [wordId] : []))} isScheduled={exam.scheduled === true} onScheduled={onScheduled} />
           </>
         )}
         {right.length > 0 && (

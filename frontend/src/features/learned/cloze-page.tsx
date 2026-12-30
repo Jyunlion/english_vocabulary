@@ -9,11 +9,12 @@ import { LeaveLink } from '@/features/study/leave-link'
 import { splitByFocus } from '@/lib/book'
 import { saveLater } from '@/lib/outbox'
 import { cn } from '@/lib/utils'
+import { dueTomorrow } from './asked-tomorrow'
 import { BlankFilling, BlankResult, FillingRound, type Piece } from './blank-filling'
 import { clozeOf, drawCloze, fewestBlanksIn, fill, keepCloze, keptCloze, startAttempt, type Attempt, type Cloze } from './cloze'
 import { useExamWords } from './exam-api'
-import { MissedTomorrow } from './missed-tomorrow'
 import { answerPath, readingPath } from './kept-practice'
+import { ReviewTomorrow } from './review-tomorrow'
 
 const lookupButton = 'min-w-0 max-w-full cursor-pointer rounded-sm text-left whitespace-normal font-bold underline decoration-2 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
@@ -93,7 +94,7 @@ function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) 
   return (
     <FillingRound leaveTo={leaveTo} answers={attempt.answers} isChecked={attempt.checked}>
       {attempt.checked ? (
-        <Result cloze={cloze} attempt={attempt} sheets={sheets} paragraphs={paragraphs} leaveTo={leaveTo} onRepeat={() => show(started(material, true))} onScheduled={markScheduled} />
+        <Result words={material.words} cloze={cloze} attempt={attempt} sheets={sheets} paragraphs={paragraphs} leaveTo={leaveTo} onRepeat={() => show(started(material, true))} onScheduled={markScheduled} />
       ) : (
         <Answering cloze={cloze} attempt={attempt} sheets={sheets} paragraphs={paragraphs} onChanged={update} onChecked={check} />
       )}
@@ -133,9 +134,9 @@ function Answering({ cloze, attempt, sheets, paragraphs, onChanged, onChecked }:
   )
 }
 
-type ResultProps = { cloze: Cloze; attempt: Attempt; sheets: Sheet[]; paragraphs: Paragraph[]; leaveTo: string; onRepeat: () => void; onScheduled: () => void }
+type ResultProps = { words: StudiedWord[]; cloze: Cloze; attempt: Attempt; sheets: Sheet[]; paragraphs: Paragraph[]; leaveTo: string; onRepeat: () => void; onScheduled: () => void }
 
-function Result({ cloze, attempt, sheets, paragraphs, leaveTo, onRepeat, onScheduled }: ResultProps) {
+function Result({ words, cloze, attempt, sheets, paragraphs, leaveTo, onRepeat, onScheduled }: ResultProps) {
   const [lookup, setLookup] = useState<string | null>(null)
   const forms = new Map(cloze.bank.map(({ id, form }) => [id, form]))
   const missedIds = attempt.blanks.filter((id, blank) => attempt.answers[blank] !== id)
@@ -153,7 +154,7 @@ function Result({ cloze, attempt, sheets, paragraphs, leaveTo, onRepeat, onSched
             {text}
           </button>
         )}
-        whatNext={<MissedTomorrow wordIds={missedIds} isScheduled={attempt.isScheduled === true} onScheduled={onScheduled} />}
+        whatNext={<ReviewTomorrow which="填錯的" className="mt-3" wordIds={missedIds} dueTomorrow={dueTomorrow(words)} isScheduled={attempt.isScheduled === true} onScheduled={onScheduled} />}
       />
       {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
     </div>

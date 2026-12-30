@@ -11,7 +11,7 @@ const daysBetweenOffers = 7
 const dayMs = 24 * 60 * 60 * 1000
 const storageKey = 'exam'
 
-export type Question = { wordId: number; headword: string; meaning: string; sentence: NonNullable<Word['newSentence']> | null; options: Option[] }
+export type Question = { wordId: number; headword: string; meaning: string; sentence: NonNullable<Word['newSentence']> | null; options: Option[]; isDueTomorrow?: boolean }
 export type Exam = { id: string; questions: Question[]; answers: (string | null)[]; position: number; hasSeenAll: boolean; submitted: boolean; scheduled: boolean; learnedCount?: number; firmCount?: number }
 export type ExamResult = { id: string; date: string; submittedAt?: string; correct: number; total: number }
 
@@ -42,7 +42,7 @@ export function drawQuestions(words: StudiedWord[], askedBefore: number[] = []):
     const sentence = fillIns < mostFillIns ? (fillIn(asked) ?? null) : null
     if (sentence) fillIns += 1
     const meaning = allMeanings(word.senses)
-    questions.push({ wordId: word.id, headword: word.headword, meaning, sentence, options: shuffled(asked.options) })
+    questions.push({ wordId: word.id, headword: word.headword, meaning, sentence, options: shuffled(asked.options), isDueTomorrow: word.dueInDays === 1 })
   }
   return shuffled(questions)
 }
