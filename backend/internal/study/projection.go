@@ -180,7 +180,7 @@ func (p projection) option(count, words int) FinishOption {
 }
 
 func (s *Service) projection(ctx context.Context, p plan) (projection, error) {
-	projected := projection{today: p.today, settings: p.settings, reviewsNow: p.reviewsExpected(), newNow: len(p.newWords), attendance: 1}
+	projected := projection{today: p.today, settings: p.chosen, reviewsNow: p.reviewsExpected(), newNow: len(p.newWords), attendance: 1}
 	var known map[int64]bool
 	err := concurrent.Run(ctx,
 		func(ctx context.Context) (err error) {

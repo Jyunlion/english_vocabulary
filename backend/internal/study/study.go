@@ -205,6 +205,8 @@ type plan struct {
 	paused    bool
 	newGoal   int
 	settings  settings
+	chosen    settings
+	nextGoal  int
 	extra     int
 	counts    dayCounts
 	sections  []book.Section
@@ -218,12 +220,12 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 	var due []int64
 	var asked map[int64]int
 	var daysAway int
+	var amounts amounts
 	err := concurrent.Run(ctx,
 		concurrent.Into(&p.sections, s.book.Sections),
 		concurrent.Into(&p.cards, s.store.cards),
 		concurrent.Into(&p.postponed, s.store.postponedWordIDs),
-		concurrent.Into(&p.settings, s.store.settings),
-		concurrent.Into(&p.changedOn, s.store.amountsChangedOn),
+		concurrent.IntoWith(&amounts, s.store.amountsOn, day),
 		concurrent.IntoWith(&p.extra, s.store.extraWords, day),
 		concurrent.IntoWith(&p.counts, s.store.countsOn, day),
 		concurrent.IntoWith(&due, s.store.dueWordIDs, day),
@@ -233,6 +235,7 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 	if err != nil {
 		return p, err
 	}
+	p.settings, p.chosen, p.changedOn = amounts.onDay, amounts.chosen, amounts.changedOn
 	for _, id := range due {
 		last := p.cards[id].LastReviewedOn
 		switch {
@@ -250,11 +253,12 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 	}
 	backlog := len(p.reviews) + p.counts.reviewsDone
 	p.newGoal = easedAfterBreak(newWordGoal(p.settings, backlog, unseen), daysAway, backlog)
+	p.nextGoal = easedAfterBreak(newWordGoal(p.chosen, backlog, unseen), daysAway, backlog)
 	p.paused = p.settings.newPerDay > 0 && backlog >= noNewWordsRounds*p.settings.reviewsPerRound && len(p.reviews) > pauseExtraWordsBeyond && unseen > lastWords
-	if p.paused && !p.isSettled() {
+	if p.paused {
 		p.extra = 0
 	}
-	remaining := p.goalToday() + p.extra - p.newWordsDone()
+	remaining := p.newGoal + p.extra - p.newWordsDone()
 	if remaining <= 0 {
 		return p, nil
 	}
@@ -267,15 +271,8 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 	return p, nil
 }
 
-func (p plan) isSettled() bool {
-	return p.changedOn != nil && p.changedOn.After(p.today)
-}
-
-func (p plan) goalToday() int {
-	if p.isSettled() {
-		return 0
-	}
-	return p.newGoal
+func (p plan) changesTomorrow() bool {
+	return p.settings != p.chosen
 }
 
 func (p plan) newWordsDone() int {
@@ -317,7 +314,7 @@ func (p plan) introducing(section book.Section) int64 {
 }
 
 func (p plan) reviewsFinished() bool {
-	return p.isSettled() || p.counts.reviewsDone > 0 && p.counts.reviewsDone%p.settings.reviewsPerRound == 0
+	return p.counts.reviewsDone > 0 && p.counts.reviewsDone%p.settings.reviewsPerRound == 0
 }
 
 func (p plan) roundFinished() bool {
@@ -325,9 +322,6 @@ func (p plan) roundFinished() bool {
 }
 
 func (p plan) isExtraRound() bool {
-	if p.isSettled() {
-		return !p.roundFinished()
-	}
 	if p.isRepeatRound() {
 		return true
 	}
@@ -517,14 +511,14 @@ func (p plan) summary(zone *time.Location) Summary {
 		NewInRound:       len(p.newWords),
 		ToRecall:         len(p.toRecall),
 		ExtraWordsPaused: p.paused,
-		NewGoal:          p.newGoal,
+		NewGoal:          p.nextGoal,
 		IntroducedToday:  p.counts.introduced,
 		KnownToday:       p.counts.known,
 		CarriedOverToday: p.counts.carriedOver,
 		ReviewedToday:    p.counts.reviewed,
-		NewPerDay:        p.settings.newPerDay,
-		ReviewsPerRound:  p.settings.reviewsPerRound,
-		ChangesTomorrow:  p.isSettled(),
+		NewPerDay:        p.chosen.newPerDay,
+		ReviewsPerRound:  p.chosen.reviewsPerRound,
+		ChangesTomorrow:  p.changesTomorrow(),
 	}
 	for _, c := range p.cards {
 		if c.LastReviewedOn != nil {
@@ -708,8 +702,8 @@ func (s *Service) setAmount(ctx context.Context, name amount, count int) error {
 	if err != nil {
 		return err
 	}
-	if p.isFinished() {
-		return s.store.setAmountFromTomorrow(ctx, name, count, p.today, p.newWordsDone()+len(p.newWords))
+	if p.isFinished() || p.changesTomorrow() {
+		return s.store.setAmountFromTomorrow(ctx, name, count, p.today)
 	}
 	return s.store.setAmount(ctx, name, count, p.today)
 }
@@ -719,7 +713,7 @@ func (s *Service) AddExtraWords(ctx context.Context, count int) error {
 	if err != nil {
 		return err
 	}
-	return s.store.addExtraWords(ctx, p.today, count, p.goalToday())
+	return s.store.addExtraWords(ctx, p.today, count, p.newGoal)
 }
 
 func (s *Service) DropExtraWords(ctx context.Context) error {
