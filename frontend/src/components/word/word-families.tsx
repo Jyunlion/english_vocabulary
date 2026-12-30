@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { AddPair } from '@/components/word/add-pair'
 import type { Word } from '@/lib/book'
+import { breakdownOf } from '@/lib/breakdown'
+import { BookReading } from './book-reading'
 import { useLookup } from '@/lib/lookup'
 import { usePairing } from '@/lib/use-pairing'
 import { cn } from '@/lib/utils'
@@ -16,6 +18,17 @@ const firstShown = 10
 type Member = { id: number; headword: string; meaning: string; learned: boolean }
 type Family = { form: string; kind: 'prefix' | 'root'; meaning: string; translation: string; words: Member[] }
 type RelatedWords = { families: Family[]; lookalikes: Member[]; paired: Member[] }
+
+function FamilyMeaning({ word, family: { form, meaning, translation } }: { word: Word; family: Family }) {
+  const onlyInBook = breakdownOf(word).book.filter((part) => part.form === form && part.meaning === meaning)
+  if (onlyInBook.length > 0) return <BookReading parts={onlyInBook} hidesForms />
+  return (
+    <>
+      <span lang="en">{meaning}</span>
+      {translation && <span className="ml-2">{translation}</span>}
+    </>
+  )
+}
 
 function sharedParts({ parts }: Word) {
   return (parts ?? []).filter(({ kind }) => kind !== 'suffix')
@@ -82,16 +95,15 @@ function Families({ word }: { word: Word }) {
             )}
             <AddPair word={word} paired={paired.map(({ id }) => id)} />
             {families.length + lookalikes.length === 0 && <p>書裡沒有同字根或容易搞混的單字。</p>}
-            {families.map(({ form, kind, meaning, translation, words }) => (
-              <section key={`${kind}-${form}`}>
+            {families.map((family) => (
+              <section key={`${family.kind}-${family.form}`}>
                 <h2>
-                  <span lang="en" className={cn('mr-2 text-xl font-bold', kind === 'prefix' ? 'text-prefix' : 'text-root-part')}>
-                    {kind === 'prefix' ? `${form}-` : form}
+                  <span lang="en" className={cn('mr-2 text-xl font-bold', family.kind === 'prefix' ? 'text-prefix' : 'text-root-part')}>
+                    {family.kind === 'prefix' ? `${family.form}-` : family.form}
                   </span>
-                  <span lang="en">{meaning}</span>
-                  {translation && <span className="ml-2">{translation}</span>}
+                  <FamilyMeaning word={word} family={family} />
                 </h2>
-                <Members words={words} />
+                <Members words={family.words} />
               </section>
             ))}
             {families.length > 0 && lookalikes.length === 0 && <p>書裡沒有拼法很像的單字。</p>}

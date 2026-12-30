@@ -1,5 +1,6 @@
 import type { StudiedWord } from '@/features/book/api'
 import { hideArticle, shortMeaning, splitByFocus, withoutSpellings, type Marked } from '@/lib/book'
+import { breakdownOf } from '@/lib/breakdown'
 import { useSamples } from './use-samples'
 
 export type Gapped = (string | null)[]
@@ -60,9 +61,10 @@ export function clueExamples(pending: StudiedWord[]): ClueExamples {
   }
 }
 
-function meaningSide({ senses, parts, relatedTo }: StudiedWord) {
+function meaningSide(word: StudiedWord) {
+  const { senses, relatedTo } = word
   const meaning = withoutSpellings(shortMeaning(senses)).split('；')[0]
-  return { meaning, partMeanings: parts?.map(({ meaning, translation }) => translation ?? meaning) ?? [], origin: relatedTo?.headword ?? null }
+  return { meaning, partMeanings: breakdownOf(word).parts.map(({ meaning, translation }) => translation ?? meaning), origin: relatedTo?.headword ?? null }
 }
 
 export function aroundGap(sentence: Marked | null | undefined): Gapped | null {

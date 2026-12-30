@@ -5,6 +5,7 @@ import { Meaning } from '@/components/word/word-detail'
 import { WordFrequency } from '@/components/word/word-frequency'
 import { WordParts } from '@/components/word/word-parts'
 import { affixColor, allMeanings, relationLabel, type Sense } from '@/lib/book'
+import { breakdownOf } from '@/lib/breakdown'
 import { sensesOf } from '@/lib/sense-here'
 import type { ClipPlayer } from '@/lib/use-clip-player'
 import type { SearchResult } from './api'
@@ -24,6 +25,7 @@ function showOpened(summary: HTMLElement) {
 export function WordGlance({ word, here, player }: { word: SearchResult; here?: string | null; player: ClipPlayer }) {
   const { via, parts, affix, part, origin, headword, pronunciations } = word
   const isTakenApart = Boolean(parts?.length)
+  const { story } = breakdownOf(word)
   return (
     <>
       <div className="space-y-3 pb-3 sideways:pb-2">
@@ -42,7 +44,7 @@ export function WordGlance({ word, here, player }: { word: SearchResult; here?: 
             <p className="text-muted-foreground">{allMeanings(word.senses)}</p>
           </div>
         )}
-        <WordParts parts={parts} headword={headword} />
+        <WordParts parts={parts} headword={headword} origin={origin} foldsStory />
         {!isTakenApart && affix.length > 1 && (
           <p lang="en" className={part ? affixColor(part) : 'text-muted-foreground'}>
             {affix}
@@ -68,7 +70,7 @@ export function WordGlance({ word, here, player }: { word: SearchResult; here?: 
             <span className="text-lg">{pronunciations.map((ipa) => `[${ipa}]`).join(' ')}</span>
             <WordFrequency word={word} />
           </div>
-          {isTakenApart && origin && <p className="leading-relaxed">{origin}</p>}
+          {isTakenApart && story && <p className="leading-relaxed">{story}</p>}
           <WordRest word={word} player={player} />
         </div>
       </KeptDetails>

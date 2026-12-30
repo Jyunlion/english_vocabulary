@@ -170,9 +170,8 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
                 </AnswerSpot>
               )}
               {revealed && (hasParts || origin) && (
-                <div data-opens="parts" className="space-y-2">
-                  <WordParts parts={word.parts} headword={word.headword} />
-                  {origin && <p className="text-lg leading-relaxed sideways:text-base">{origin}</p>}
+                <div data-opens="parts">
+                  <WordParts parts={word.parts} headword={word.headword} origin={origin ?? undefined} storyClassName="text-lg sideways:text-base" />
                 </div>
               )}
               {context && (

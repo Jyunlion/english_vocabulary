@@ -456,6 +456,21 @@ test('a word lists the others that share its root', async () => {
   expect(screen.getByText('填滿').closest('h2')).toHaveTextContent('fillfill填滿')
 })
 
+test('words that share only the reading of the book are listed under that reading', async () => {
+  const parts = [{ form: 'fill', kind: 'root', meaning: 'fill', translation: '其實是「湖」' }]
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word: { ...word, parts, origin: '書上把 fill 拆成「填滿」，這裡其實是「湖」：住在湖邊的。' }, section, next: { recalled: 3, easy: 9 } }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
+  replies['GET /api/words/7/families'] = [
+    { status: 200, body: { families: [{ form: 'fill', kind: 'root', meaning: 'fill', translation: '其實是「湖」', words: [{ id: 21, headword: 'refill', meaning: '補充', learned: true }] }], lookalikes: [], paired: [] } },
+  ]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' ')
+  await userEvent.click(screen.getByText('同字根、容易搞混的單字'))
+  const heading = (await screen.findByText('refill')).closest('section')?.querySelector('h2')
+  expect(heading).toHaveTextContent('fillfill 填滿')
+  expect(heading).not.toHaveTextContent('湖')
+})
+
 test('an answer shows one sentence and samples the others, and folds a long list of related words', async () => {
   const sentence = (text: string) => ({ text, translation: `${text}的中文`, focus: ['refillable'], audio: null })
   const related = ['refill', 'refiller', 'filling', 'filled', 'filler'].map((term) => ({ relation: 'derivative', term, partOfSpeech: '名', meaning: `${term} 的意思` }))

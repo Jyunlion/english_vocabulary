@@ -1,6 +1,9 @@
+import type { ReactNode } from 'react'
 import { MoveRight } from 'lucide-react'
 import type { PartKind, WordPart } from '@/lib/book'
+import { breakdownOf } from '@/lib/breakdown'
 import { cn } from '@/lib/utils'
+import { BookReading } from './book-reading'
 import { changedForms } from './changed-forms'
 
 const partColor: Record<PartKind, string> = {
@@ -9,8 +12,31 @@ const partColor: Record<PartKind, string> = {
   suffix: 'text-suffix',
 }
 
-export function WordParts({ parts, headword }: { parts: WordPart[] | null; headword: string }) {
-  if (!parts?.length) return null
+type Props = { parts: WordPart[] | null; headword: string; origin?: string; storyClassName?: string; foldsStory?: boolean }
+
+export function WordParts({ parts, headword, origin, storyClassName, foldsStory = false }: Props) {
+  const breakdown = breakdownOf({ parts, headword, origin })
+  const { book, isWholeWord, aid } = breakdown
+  const story = foldsStory ? '' : breakdown.story
+  if (breakdown.parts.length === 0 && !story) return null
+  return (
+    <div className="space-y-2.5">
+      {breakdown.parts.length > 0 && (
+        <Split parts={breakdown.parts}>{!isWholeWord && <PartsNote parts={parts ?? []} headword={headword} />}</Split>
+      )}
+      {story && <p className={cn('leading-relaxed', storyClassName)}>{story}</p>}
+      {book.length > 0 && (
+        <div className="space-y-1 border-l-2 pl-3 text-muted-foreground">
+          <BookReading parts={book} />
+          {isWholeWord && <PartsNote parts={book} headword={headword} />}
+          {aid && <p>{aid}</p>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Split({ parts, children }: { parts: WordPart[]; children: ReactNode }) {
   return (
     <div className="@container flex flex-wrap items-end gap-x-6 gap-y-2">
       <ol className="word-parts flex flex-wrap gap-y-4" aria-label="構詞">
@@ -22,7 +48,7 @@ export function WordParts({ parts, headword }: { parts: WordPart[] | null; headw
           </li>
         ))}
       </ol>
-      <PartsNote parts={parts} headword={headword} />
+      {children}
     </div>
   )
 }

@@ -7,6 +7,7 @@ import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
 import { allMeanings, partsGist, withoutSpellings, type Option, type Word } from '@/lib/book'
+import { breakdownOf } from '@/lib/breakdown'
 import { ChoiceStage } from './choice-stage'
 import { shuffled } from './kept-practice'
 import { KeptTranslation } from './kept-translation'
@@ -101,19 +102,17 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
   )
 }
 
-function gistOf({ parts, relatedTo, listedAffix }: StudiedWord) {
-  if (!listedAffix) return partsGist(relatedTo?.parts ?? parts)
-  const { headword, parts: sampleParts } = listedAffix.sample
-  return [headword, partsGist(sampleParts)].filter(Boolean).join('：')
+function gistOf(word: StudiedWord) {
+  const { relatedTo, listedAffix } = word
+  if (!listedAffix) return partsGist(breakdownOf(relatedTo?.parts ? relatedTo : word).parts)
+  const { sample } = listedAffix
+  return [sample.headword, partsGist(breakdownOf(sample).parts)].filter(Boolean).join('：')
 }
 
 function Explanation({ word: { parts, headword, origin, listedAffix } }: { word: StudiedWord }) {
   if (listedAffix) return <AffixExplanation affix={listedAffix} />
   return (
-    <div className="space-y-4 empty:hidden">
-      <WordParts parts={parts} headword={headword} />
-      {origin && <p className="leading-relaxed">{origin}</p>}
-    </div>
+    <WordParts parts={parts} headword={headword} origin={origin} />
   )
 }
 
