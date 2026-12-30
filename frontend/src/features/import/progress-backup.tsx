@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { ChevronDown, Cloud, Download, History, Upload } from 'lucide-react'
+import { ChevronDown, Download, History, Upload } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { IconLine } from '@/components/icon-line'
+import { Figures } from '@/components/figures'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { readBackup, type BackupFile } from '@/lib/backup-file'
@@ -10,7 +10,7 @@ import { dayLabel } from '@/features/learned/day-label'
 import { useSavedBackup } from '@/lib/device-backup'
 import { cn } from '@/lib/utils'
 
-export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
+export function ProgressBackup({ learnedCount, isMain }: { learnedCount: number; isMain: boolean }) {
   const queryClient = useQueryClient()
   const picker = useRef<HTMLInputElement>(null)
   const question = useRef<HTMLDivElement>(null)
@@ -53,9 +53,13 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
 
   const error = unreadable ? '這不是學習進度的備份檔。單字檔和音檔請在「匯入內容」按「選擇檔案」。' : restore.error?.message
   return (
-    <section className={cn(learnedCount > 0 && '-mx-5 bg-field px-5 pt-5 pb-2 sm:mx-0 sm:px-8')}>
+    <section className={cn(isMain && '-mx-5 bg-field px-5 pt-5 pb-2 sm:mx-0 sm:px-8')}>
       <h2 className="text-xl font-bold">備份學習進度</h2>
-      <IconLine Icon={Cloud} className="mt-1.5 text-muted-foreground">進度已經存在網站，換手機登入就看得到</IconLine>
+      {learnedCount > 0 && (
+        <div className="mt-3">
+          <Figures isSmall spoken={`現在學過 ${learnedCount} 個單字`} figures={[{ count: learnedCount, name: '學過的單字' }]} />
+        </div>
+      )}
       <input
         ref={picker}
         type="file"
@@ -66,7 +70,7 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
         onChange={(event) => void choose(event)}
       />
       <div className="mt-4 flex flex-wrap gap-3">
-        <Button asChild variant={learnedCount > 0 ? 'default' : 'outline'} className="h-12 text-base">
+        <Button asChild variant={isMain ? 'default' : 'outline'} className="h-12 text-base">
           <a href="/api/backup" download onClick={() => setDownloaded(true)}>
             <Download aria-hidden className="size-5" />
             下載備份

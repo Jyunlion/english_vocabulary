@@ -455,12 +455,17 @@ test('coming to import new content puts the import above the backup', async () =
   replies['GET /api/imports'] = [{ status: 200, body: { glossCount: 1, importedAt: '2026-01-01T00:00:00Z' } }]
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: '去匯入' }))
-  await screen.findByRole('button', { name: '選擇檔案' })
-  expect(sections().slice(0, 2)).toEqual(['匯入內容', '備份學習進度'])
+  expect(await screen.findByRole('button', { name: /^選擇檔案/ })).toHaveTextContent('.zip.json001.mp3')
+  expect(sections()).toEqual(['匯入內容', '備份學習進度'])
+  expect(screen.getByRole('button', { name: /^選擇檔案/ })).toHaveAttribute('data-variant', 'default')
+  expect(screen.getByRole('link', { name: '下載備份' })).toHaveAttribute('data-variant', 'outline')
   cleanup()
   open('/import')
-  await screen.findByRole('button', { name: '選擇檔案' })
-  expect(sections().slice(0, 2)).toEqual(['備份學習進度', '匯入內容'])
+  expect(await screen.findByRole('button', { name: /^選擇檔案/ })).toHaveAttribute('data-variant', 'outline')
+  expect(sections()).toEqual(['備份學習進度', '匯入內容'])
+  expect(screen.getByRole('link', { name: '下載備份' })).toHaveAttribute('data-variant', 'default')
+  await userEvent.click(screen.getByText('網站怪怪的時候'))
+  expect(screen.getByRole('button', { name: '複製問題紀錄' })).toBeVisible()
 })
 
 test('newer book content is announced until it is imported or turned down', async () => {
