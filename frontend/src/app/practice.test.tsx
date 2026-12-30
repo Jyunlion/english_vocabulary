@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi, onTestFinished } from 'vitest'
 import { section, word, summary, noRelatedTerms, replies, requests, changesSent, answersCounted, open, pastDoubleTap, followAnimations } from './app-test-kit'
@@ -405,10 +405,15 @@ test('learned prefixes and roots are practised from the table until they are rem
   await waitFor(() => expect(changesSent().toSorted()).toEqual(['DELETE /api/affixes/lum/remembered', 'PUT /api/affixes/re-/remembered']))
 })
 
-test('an affix picked by mistake and undone keeps when it is asked next, until the answer stands', async () => {
+async function openAffixPractice() {
   replies['GET /api/affixes'] = [{ status: 200, body: { affixes: listedAffixes } }]
+  for (const method of ['PUT', 'DELETE']) for (const { affix } of listedAffixes) replies[`${method} /api/affixes/${affix}/remembered`] = [{ status: 204 }]
   open('/practice/affixes')
   await userEvent.click(await screen.findByRole('button', { name: /選意思/ }))
+}
+
+test('an affix picked by mistake and undone keeps when it is asked next, until the answer stands', async () => {
+  await openAffixPractice()
   await userEvent.keyboard('1')
   await screen.findByRole('status')
   await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
@@ -417,6 +422,50 @@ test('an affix picked by mistake and undone keeps when it is asked next, until t
   expect(changesSent()).toEqual([])
   cleanup()
   await waitFor(() => expect(changesSent()).toEqual([expect.stringMatching(/^(PUT|DELETE) \/api\/affixes\/.+\/remembered$/)]))
+})
+
+function hidePage() {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+  act(() => void document.dispatchEvent(new Event('visibilitychange')))
+  visibility.mockRestore()
+}
+
+async function pickAffix(isRight: boolean) {
+  const asked = listedAffixes.find(({ affix }) => screen.getByRole('heading', { level: 1 }).textContent?.startsWith(affix))!
+  const options = screen.getAllByRole('button').filter(({ textContent }) => /^[1-4]?(再|光|帶|下面|遠)$/.test(textContent ?? ''))
+  await pastDoubleTap()
+  await userEvent.click(options.find(({ textContent }) => textContent!.endsWith(asked.translation) === isRight)!)
+  await screen.findByRole('status')
+  return `/api/affixes/${asked.affix}/remembered`
+}
+
+test.each([
+  ['the app goes to the background', hidePage],
+  ['the page is closed', () => act(() => void window.dispatchEvent(new Event('pagehide')))],
+])('a wrong answer is kept as forgotten once when %s before the next question', async (_, leave) => {
+  await openAffixPractice()
+  const path = await pickAffix(false)
+  expect(changesSent()).toEqual([])
+  leave()
+  await waitFor(() => expect(changesSent()).toEqual([`DELETE ${path}`]))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  cleanup()
+  expect(changesSent()).toEqual([`DELETE ${path}`])
+})
+
+test('taking back an answer kept in the background leaves the word waiting, not remembered', async () => {
+  await openAffixPractice()
+  const path = await pickAffix(true)
+  hidePage()
+  await waitFor(() => expect(changesSent()).toEqual([`PUT ${path}`]))
+  await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
+  await waitFor(() => expect(changesSent()).toEqual([`PUT ${path}`, `DELETE ${path}`]))
+  await pickAffix(false)
+  hidePage()
+  await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
+  cleanup()
+  await waitFor(() => expect(changesSent()).toEqual([`PUT ${path}`, `DELETE ${path}`, `DELETE ${path}`]))
 })
 
 test('an affix that does not fit is still explained by its example word beside the next button', async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocation } from 'react-router'
 import { RefreshCw } from 'lucide-react'
@@ -31,6 +31,7 @@ import { NearSynonymCard } from './near-synonym-card'
 import { PracticeFinished } from './practice-finished'
 import { PatternCard } from './pattern-card'
 import { isSecondSentenceNext, noteSentenceAsked, takeBackSentence } from './sentence-turns'
+import { useKeptOnLeave } from './use-kept-on-leave'
 import { countUseAnswer, uncountUseAnswer } from './use-results'
 import { useAnswersPath } from './synced-uses'
 import { QuestionsLeft } from './questions-left'
@@ -69,7 +70,7 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
   const [isChanging, setIsChanging] = useState(false)
   const [restored, setRestored] = useState(false)
   const [picked, setPicked] = useState<Picked | null>(null)
-  const onceKept = useRef<(() => void) | null>(null)
+  const { hold, keepNow, drop } = useKeptOnLeave()
   const { clue, total, pending, steps } = practice
   const counted = picked?.isRight ? picked.next : practice
   const current = pending.at(0)
@@ -118,8 +119,6 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
   }, [pending, clue])
 
   useEffect(() => dropGoneWords(chosen, words), [chosen, words])
-
-  useEffect(() => () => onceKept.current?.(), [])
 
   function askingOf(word?: StudiedWord): Asking {
     const asked = word ? askedClue(word, practice, isMissed, startedOn) : null
@@ -178,13 +177,8 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
   }
 
   function pick(word: StudiedWord, term: string, isRight: boolean) {
-    onceKept.current = () => noteRemembered(word, !isRight)
+    hold(() => noteRemembered(word, !isRight))
     setPicked({ term, isRight, asking: { asked, isAskedAgain }, next: count(word, !isRight) })
-  }
-
-  function keepPicked() {
-    onceKept.current?.()
-    onceKept.current = null
   }
 
   function answering(word: StudiedWord) {
@@ -192,14 +186,14 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
       chosen: picked?.term ?? null,
       onChosen: (term: string, isRight: boolean) => pick(word, term, isRight),
       onAnswered: () => {
-        keepPicked()
+        keepNow()
         if (picked) show(picked.next)
       },
     }
   }
 
   function changeClue() {
-    keepPicked()
+    keepNow()
     const next = withSkippedWords(picked?.next ?? practice, words)
     if (picked && next.pending.length === 0) return show(picked.next)
     setPicked(null)
@@ -210,18 +204,23 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
   function undo() {
     if (picked) return undoPicked(picked)
     const step = steps.at(-1)
-    const word = words.find(({ id }) => id === step?.wordId)
-    const remembered = word && rememberedPath(word)
-    if (remembered && !practice.isRepeat && !step?.forgot && !step?.wasMissed) saveLater(remembered, 'DELETE')
+    takeBackRemembered(step)
     takeBack(step)
     show(undoAnswer(practice, words), true)
   }
 
   function undoPicked({ next }: Picked) {
-    onceKept.current = null
-    takeBack(next.steps.at(-1))
+    const step = next.steps.at(-1)
+    if (!drop()) takeBackRemembered(step)
+    takeBack(step)
     setPicked(null)
     keepPractice(chosen, practice)
+  }
+
+  function takeBackRemembered(step?: Step) {
+    const word = words.find(({ id }) => id === step?.wordId)
+    const remembered = word && rememberedPath(word)
+    if (remembered && !practice.isRepeat && !step?.forgot && !step?.wasMissed) saveLater(remembered, 'DELETE')
   }
 
   function takeBack(step?: Step) {
