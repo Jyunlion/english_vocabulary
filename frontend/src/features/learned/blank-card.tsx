@@ -16,12 +16,13 @@ type Props = BlankCardProps & {
   question: string
   options: Option[]
   answer: string
+  gist?: string
   areShort?: boolean
   prompt?: ReactNode
   children?: ReactNode
 }
 
-export function BlankCard({ headword, sentence, question, options, answer, areShort = false, prompt, children, isLastTry, chosen, onChosen, onAnswered }: Props) {
+export function BlankCard({ headword, sentence, question, options, answer, gist, areShort = false, prompt, children, isLastTry, chosen, onChosen, onAnswered }: Props) {
   const [shown] = useState(() => shuffled(options))
   const isRight = chosen === answer
   const toKeep = { text: sentence.text, translation: sentence.translation, source: headword }
@@ -53,7 +54,7 @@ export function BlankCard({ headword, sentence, question, options, answer, areSh
         explanation={
           chosen ? (
             <>
-              <Verdict isRight={isRight} className="mb-3">
+              <Verdict isRight={isRight} className="mb-2">
                 {isRight ? '答對了' : isLastTry ? '答錯了，明天再問一次' : '答錯了，等一下再問一次'}
               </Verdict>
               {!isRight && <SpokenRightAnswer term={answer} />}
@@ -63,7 +64,7 @@ export function BlankCard({ headword, sentence, question, options, answer, areSh
           ) : null
         }
       />
-      {chosen && <NextFooter isRight={isRight} onNext={() => onAnswered(isRight)} />}
+      {chosen && <NextFooter isRight={isRight} gist={gist} onNext={() => onAnswered(isRight)} />}
     </>
   )
 }

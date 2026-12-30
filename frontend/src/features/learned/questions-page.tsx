@@ -31,7 +31,7 @@ import { saveReadingAnswer } from './reading-answers'
 import { TimeSpent } from './time-spent'
 import { RightAnswer, SpokenRightAnswer, WrongAnswer } from './right-answer'
 import { useChoiceCard } from './use-choice-card'
-import { Verdict } from './verdict'
+import { KeyPiece, Verdict } from './verdict'
 
 const spaceAboveEvidence = 16
 
@@ -245,7 +245,9 @@ function QuestionCard({ question, order, evidence, heard, isPassageBeside, isPas
                 {picked.isAnswer ? '答對了' : '答錯了'}
               </Verdict>
               {!picked.isAnswer && <SpokenRightAnswer term={question.answer} />}
-              <p className="mt-3 text-lg leading-relaxed">{question.explanation}</p>
+              <KeyPiece className="mt-2">
+                <p className="text-lg leading-relaxed">{question.explanation}</p>
+              </KeyPiece>
               {heard}
               {evidence && (
                 <RevealButton isOpen={showsEvidence} className={cn('mt-2', isPassageBeside && 'lg:hidden')} onClick={() => setShowsEvidence(!showsEvidence)}>
@@ -261,7 +263,7 @@ function QuestionCard({ question, order, evidence, heard, isPassageBeside, isPas
           ) : null
         }
       />
-      {isAnswered && <NextFooter isRight={picked.isAnswer} onNext={onNext}>{isLast ? '看結果' : '下一題'}</NextFooter>}
+      {isAnswered && <NextFooter isRight={picked.isAnswer} gist={question.explanation} onNext={onNext}>{isLast ? '看結果' : '下一題'}</NextFooter>}
     </>
   )
 }

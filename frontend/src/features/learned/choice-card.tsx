@@ -6,14 +6,14 @@ import { RelatedOrigin } from '@/components/word/related-prompt'
 import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
-import { allMeanings, withoutSpellings, type Example, type Option, type Word } from '@/lib/book'
+import { allMeanings, partsGist, withoutSpellings, type Example, type Option, type Word } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
 import { KeptTranslation } from './kept-translation'
 import { AnswerOption, NextFooter, OptionList, QuestionLine, QuestionStage, SentenceHint } from './question-stage'
 import { useChoiceCard } from './use-choice-card'
 import { SpokenRightAnswer } from './right-answer'
-import { Verdict } from './verdict'
+import { KeyPiece, Verdict } from './verdict'
 
 type Origin = NonNullable<Word['relatedTo']>
 type ChoiceCardProps = { word: StudiedWord; origin?: Origin; sentence?: Word['newSentence']; options: Option[]; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
@@ -75,25 +75,25 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
         explanation={
           chosen ? (
             <>
-              <Verdict isRight={isRight} className="mb-3">
+              <Verdict isRight={isRight} className="mb-2">
                 {isRight ? '答對了' : '答錯了，等一下再問一次'}
               </Verdict>
               {!isRight && <SpokenRightAnswer term={word.headword} />}
-              {sentence && !showsTranslation && <p className="mb-3">{sentence.translation}</p>}
+              <KeyPiece>{origin ? <RelatedOrigin term={word.headword} origin={origin} /> : <Explanation word={word} example={sentence ? undefined : word.examples.at(0)} />}</KeyPiece>
+              {sentence && !showsTranslation && <p className="mt-3">{sentence.translation}</p>}
               {sentence && allMeanings(word.senses) !== answerMeaning && (
-                <p className="mb-3 text-lg">
+                <p className="mt-3 text-lg">
                   <strong lang="en" className="mr-3">
                     {word.headword}
                   </strong>
                   {allMeanings(word.senses)}
                 </p>
               )}
-              {origin ? <RelatedOrigin term={word.headword} origin={origin} /> : <Explanation word={word} example={sentence ? undefined : word.examples.at(0)} />}
             </>
           ) : null
         }
       />
-      {chosen && <NextFooter isRight={isRight} onNext={() => onAnswered(isRight)} />}
+      {chosen && <NextFooter isRight={isRight} gist={partsGist(origin?.parts ?? word.parts)} onNext={() => onAnswered(isRight)} />}
     </>
   )
 }
@@ -103,7 +103,7 @@ type ExplanationProps = { word: StudiedWord; example?: Pick<Example, 'text' | 't
 function Explanation({ word: { parts, headword, origin, listedAffix }, example }: ExplanationProps) {
   if (listedAffix) return <AffixExplanation affix={listedAffix} />
   return (
-    <div className="space-y-5 pt-2">
+    <div className="space-y-4 empty:hidden">
       <WordParts parts={parts} headword={headword} />
       {origin && <p className="leading-relaxed">{origin}</p>}
       {example && (

@@ -152,3 +152,7 @@ export function splitTrailingMarks(text: string) {
 function escapePattern(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
+
+export function partsGist(parts: WordPart[] | null) {
+  return parts?.map(({ form, meaning, translation = meaning }) => (translation === form ? form : `${form} ${translation}`)).join(' ＋ ') || undefined
+}

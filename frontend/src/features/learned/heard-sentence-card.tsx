@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { BlankCard, type BlankCardProps } from './blank-card'
 import { SpentWhenAnswered } from './question-stage'
 import { similarSoundingOptions, type HeardSentence } from './heard-sentence'
+import { KeyPiece } from './verdict'
 
 type Props = BlankCardProps & { word: StudiedWord; sentence: HeardSentence; pool: StudiedWord[] }
 
@@ -39,6 +40,7 @@ export function HeardSentenceCard({ word, sentence, pool, ...card }: Props) {
       question="句子裡有哪一個單字？"
       options={options}
       answer={word.headword}
+      gist={sentence.text}
       prompt={
         <div className="grid justify-items-center gap-3 sideways:gap-1">
           <Button variant="outline" aria-label="再聽一次" className={cn('rounded-full', showsSentence ? 'size-16 sideways:size-12' : 'size-[min(9rem,18dvh)]')} onClick={() => void play(track, audio)}>
@@ -58,9 +60,11 @@ export function HeardSentenceCard({ word, sentence, pool, ...card }: Props) {
       }
     >
       {!showsSentence && (
-        <p lang="en" className="text-lg leading-relaxed">
-          <Highlighted example={sentence} />
-        </p>
+        <KeyPiece>
+          <p lang="en" className="text-lg leading-normal">
+            <Highlighted example={sentence} />
+          </p>
+        </KeyPiece>
       )}
     </BlankCard>
   )
