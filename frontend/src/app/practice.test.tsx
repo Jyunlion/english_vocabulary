@@ -242,8 +242,8 @@ test('words that are not in the book are guessed from the parts that are known',
   await userEvent.click(await screen.findByRole('link', { name: /^猜 3 個/ }))
   const answers = ['拆開包裝', '卸貨', '打開鎖']
   const answerOf = () => answers[words.findIndex(({ headword }) => screen.getByRole('heading', { level: 1 }).textContent?.startsWith(headword))]
-  await screen.findByRole('heading', { name: /猜猜看是什麼意思/ })
-  const missed = screen.getByRole('heading', { level: 1 }).textContent!.replace(/書裡沒有.*/, '')
+  await screen.findByRole('heading', { name: /書外\s*是什麼意思？/ })
+  const missed = screen.getByRole('heading', { level: 1 }).textContent!.replace(/書外.*/, '')
   expect(screen.queryByRole('list', { name: '構詞' })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '猜不出來，看拆開的部分' }))
   expect(screen.getByRole('list', { name: '構詞' })).toBeInTheDocument()
@@ -257,12 +257,15 @@ test('words that are not in the book are guessed from the parts that are known',
     await pastDoubleTap()
     await userEvent.click(screen.getByRole('button', { name: '下一個' }))
     await pastDoubleTap()
+    if (left === 3) await userEvent.click(screen.getByRole('button', { name: '猜不出來，看拆開的部分' }))
     await userEvent.click(screen.getByRole('button', { name: new RegExp(answerOf()) }))
     expect(screen.getByRole('status')).toHaveTextContent('猜對了')
   }
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
-  expect(await screen.findByRole('heading', { name: '3 個一次就猜對 2 個' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: '3 個一次就猜對 2 個，其中 1 個先看了拆解' })).toBeInTheDocument()
+  expect(screen.getByText('直接猜對').closest('li')).toHaveTextContent(/^1/)
+  expect(screen.getByText('看拆解後猜對').closest('li')).toHaveTextContent(/^1/)
   expect(await screen.findByText('第一次就猜對的，累計 9 個')).toBeInTheDocument()
   await waitFor(() => expect(changesSent().toSorted()).toEqual([`DELETE /api/beyond-words/${missed}/remembered`, ...words.filter(({ headword }) => headword !== missed).map(({ headword }) => `PUT /api/beyond-words/${headword}/remembered`)].toSorted()))
   requests.length = 0
@@ -273,8 +276,9 @@ test('words that are not in the book are guessed from the parts that are known',
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: '下一個' }))
   expect(await screen.findByText('剛看過答案，這次不算')).toBeInTheDocument()
+  expect(screen.queryByText('直接猜對')).not.toBeInTheDocument()
   expect(changesSent()).toEqual([])
-}, 15_000)
+}, 20_000)
 
 test('remembered related terms are saved and the others are asked again', async () => {
   const related = ['refillability', 'refiller'].map((term) => ({ relation: 'derivative', term, partOfSpeech: '名', meaning: `${term} 的意思` }))

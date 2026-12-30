@@ -8,9 +8,9 @@ import { canReadAloud } from '@/lib/use-read-aloud'
 import { cn } from '@/lib/utils'
 import { QuestionLine } from './question-stage'
 
-type SpokenQuestionProps = { ref: Ref<HTMLHeadingElement>; word: StudiedWord; children: string }
+type SpokenQuestionProps = { ref: Ref<HTMLHeadingElement>; word: StudiedWord; tag?: string; children: string }
 
-export function SpokenQuestion({ ref, word: { headword, track, audio, relatedTo, beyond }, children }: SpokenQuestionProps) {
+export function SpokenQuestion({ ref, word: { headword, track, audio, relatedTo, beyond }, tag, children }: SpokenQuestionProps) {
   const player = useClipPlayer()
   const isReadByDevice = !audio && canReadAloud && Boolean(relatedTo || beyond)
   const spelling = fittingHeadword(headword, 'front')
@@ -21,7 +21,9 @@ export function SpokenQuestion({ ref, word: { headword, track, audio, relatedTo,
           <span lang="en" style={spelling.style} className={cn('block compact:[--largest:9dvh]', spelling.className)}>
             {headword}
           </span>
-          <QuestionLine className={audio || isReadByDevice ? 'pl-9' : undefined}>{children}</QuestionLine>
+          <QuestionLine tag={tag} className={audio || isReadByDevice ? 'pl-9' : undefined}>
+            {children}
+          </QuestionLine>
         </h1>
         <div className="absolute -bottom-2 -left-3">
           <PlayButton player={player} track={track} clip={audio} label="播放發音" />

@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import type { StudiedWord } from '@/features/book/api'
-import { answer, dropGoneWords, keepClue, keepPractice, lastClueFirst, markScheduled, onlyThoseWith, practiceLeft, resumePractice, practicesToday, startPractice, undoAnswer, withSkippedWords } from './kept-practice'
+import { answer, dropGoneWords, guessedWithHelp, keepClue, keepPractice, lastClueFirst, markScheduled, onlyThoseWith, practiceLeft, resumePractice, practicesToday, startPractice, undoAnswer, withHelp, withSkippedWords } from './kept-practice'
 
 const words = [1, 2, 3].map((id) => ({ id })) as StudiedWord[]
 
@@ -62,6 +62,16 @@ test('words that left the list are no longer counted as left', () => {
   expect(practiceLeft('recent')).toBe(2)
   dropGoneWords('recent', [])
   expect(practicesToday()).toEqual([])
+})
+
+test('a word whose parts were shown counts as guessed with help, unless it was missed or left the list', () => {
+  const opening = { ...startPractice(words, 'beyond'), pending: words }
+  const right = answer(withHelp(opening, 1), false)
+  const missed = answer(withHelp(right, 2), true)
+  expect([opening, right, missed].map(guessedWithHelp)).toEqual([0, 1, 1])
+  keepPractice('beyond', missed)
+  expect(guessedWithHelp(resumePractice('beyond', words))).toBe(1)
+  expect(guessedWithHelp(resumePractice('beyond', words.filter(({ id }) => id !== 2)))).toBe(1)
 })
 
 test('a finished practice keeps its result when other words are offered next', () => {

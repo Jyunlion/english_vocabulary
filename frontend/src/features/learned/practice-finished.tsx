@@ -21,9 +21,9 @@ import { ReviewTomorrow } from './review-tomorrow'
 import { usePaths, weakestUse } from './use-results'
 import { UseStandings } from './use-standings'
 
-type FinishedProps = { chosen: string; total: number; missed: StudiedWord[]; noteOf: (word: StudiedWord) => ReactNode; leaveTo: string; asksUse: boolean; isGuessing: boolean; clue: string | null; canSchedule: boolean; isRepeat: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
+type FinishedProps = { chosen: string; total: number; missed: StudiedWord[]; noteOf: (word: StudiedWord) => ReactNode; leaveTo: string; asksUse: boolean; isGuessing: boolean; helpedCount: number; clue: string | null; canSchedule: boolean; isRepeat: boolean; isScheduled: boolean; onScheduled: () => void; onRepeat: (missed: StudiedWord[]) => void }
 
-export function PracticeFinished({ chosen, total, missed, noteOf, leaveTo, asksUse, isGuessing, clue, canSchedule, isRepeat, isScheduled, onScheduled, onRepeat }: FinishedProps) {
+export function PracticeFinished({ chosen, total, missed, noteOf, leaveTo, asksUse, isGuessing, helpedCount, clue, canSchedule, isRepeat, isScheduled, onScheduled, onRepeat }: FinishedProps) {
   const verb = isGuessing ? '猜對' : '記得'
   const heading = useTopOfScreen()
   const goBack = useWayBack(leaveTo)
@@ -44,9 +44,10 @@ export function PracticeFinished({ chosen, total, missed, noteOf, leaveTo, asksU
         <FinishHero
           ref={heading}
           title={hasMissed ? '練完了' : `都${verb}了`}
-          spokenTitle={hasMissed ? `${total} 個一次就${verb} ${right} 個` : `${total} 個都一次就${verb}了`}
+          spokenTitle={`${hasMissed ? `${total} 個一次就${verb} ${right} 個` : `${total} 個都一次就${verb}了`}${helpedCount > 0 ? `，其中 ${helpedCount} 個先看了拆解` : ''}`}
           figures={[
-            { count: right, name: `一次就${verb}` },
+            { count: right - helpedCount, name: isGuessing && !isRepeat ? '直接猜對' : `一次就${verb}` },
+            { count: helpedCount, name: '看拆解後猜對' },
             { count: missed.length, name: missedName },
           ].filter(({ count }) => count > 0)}
           fillsScreen={!hasDetails}
