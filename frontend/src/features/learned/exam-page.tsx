@@ -20,7 +20,7 @@ import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { cn } from '@/lib/utils'
 import { TranslationOnDemand } from '@/components/word/translation-on-demand'
 import { dayOfMoment, momentLabel } from './day-label'
-import { choose, drawQuestions, examSize, gainOverLast, goTo, keepExam, keptExam, learnedIn, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type ExamResult, type Question } from './exam'
+import { choose, drawQuestions, examSize, gainOverLast, goTo, keepExam, keptExam, learnedIn, learnedOnce, marked, momentOf, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type ExamResult, type Question } from './exam'
 import { useExamResults, useExamWords, useSubmitExam } from './exam-api'
 import { FilledField } from './filled-field'
 import { forgetPractice } from './kept-practice'
@@ -179,7 +179,6 @@ function PastResults() {
 
 function takenAt(result: ExamResult, results: ExamResult[]) {
   const today = studyDay()
-  const momentOf = ({ date, submittedAt }: ExamResult) => ({ date, at: submittedAt ? new Date(submittedAt) : undefined })
   const day = dayOfMoment(momentOf(result), today)
   const isOnlyThatDay = !results.some((other) => other.id !== result.id && dayOfMoment(momentOf(other), today) === day)
   return isOnlyThatDay ? day : momentLabel(momentOf(result), today)
@@ -383,7 +382,7 @@ function ResultScreen({ exam, leaveTo, onScheduled, onLeft }: ResultScreenProps)
                 </li>
               ))}
             </ul>
-            <ReviewTomorrow wordIds={wrong.map(({ wordId }) => wordId)} dueTomorrow={wrong.flatMap(({ wordId, isDueTomorrow }) => (isDueTomorrow ? [wordId] : []))} isScheduled={exam.scheduled === true} onScheduled={onScheduled} />
+            <ReviewTomorrow wordIds={wrong.map(({ wordId }) => wordId)} firstTomorrow={wrong.flatMap(({ wordId, isFirstTomorrow }) => (isFirstTomorrow ? [wordId] : []))} isScheduled={exam.scheduled === true} onScheduled={onScheduled} />
           </>
         )}
         {right.length > 0 && (

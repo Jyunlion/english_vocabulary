@@ -11,6 +11,6 @@ export function rememberAskedTomorrow(wordIds: number[]) {
   keep(storageKey, [...new Set([...askedTomorrow(), ...wordIds])])
 }
 
-export function dueTomorrow(words: Pick<StudiedWord, 'id' | 'dueInDays'>[]) {
-  return words.flatMap(({ id, dueInDays }) => (dueInDays === 1 ? [id] : []))
+export function firstTomorrow(words: Pick<StudiedWord, 'id' | 'firstTomorrow'>[]) {
+  return words.flatMap(({ id, firstTomorrow }) => (firstTomorrow ? [id] : []))
 }

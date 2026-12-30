@@ -54,11 +54,11 @@ export function SheetHeading({ children }: { children: ReactNode }) {
   )
 }
 
-export function SpeakerName({ speaker: { time, isOnRight }, children }: { speaker: Speaker; children: ReactNode }) {
+export function SpeakerName({ speaker: { time, isOnRight }, renderedTime = time, children }: { speaker: Speaker; renderedTime?: ReactNode; children: ReactNode }) {
   return (
     <p lang="en" className={cn('px-1 pb-1 text-sm font-bold', isOnRight && 'self-end')}>
       {children}
-      {time && <span className="ml-2 font-normal text-muted-foreground">{time}</span>}
+      {time && <span className="ml-2 font-normal text-muted-foreground">{renderedTime}</span>}
       <span className="sr-only">: </span>
     </p>
   )

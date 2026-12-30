@@ -31,6 +31,7 @@ type OfflineWord struct {
 	Status           string       `json:"status"`
 	Known            bool         `json:"known"`
 	DueInDays        *int         `json:"dueInDays"`
+	FirstTomorrow    bool         `json:"firstTomorrow,omitempty"`
 	MixUps           []book.MixUp `json:"mixUps,omitempty"`
 	LearnedElsewhere bool         `json:"learnedElsewhere,omitempty"`
 }
@@ -64,7 +65,7 @@ func (s *Service) OfflineCopy(ctx context.Context) (OfflineCopy, error) {
 func (c OfflineCopy) ProgressOnly() OfflineProgress {
 	standings := OfflineStandings{Words: make([]OfflineWord, 0, len(c.Words)), Readings: make([]OfflineReading, 0, len(c.Readings))}
 	for _, word := range c.Words {
-		standings.Words = append(standings.Words, OfflineWord{ID: word.ID, Status: word.Status, Known: word.Known, DueInDays: word.DueInDays, MixUps: word.MixUps, LearnedElsewhere: word.LearnedElsewhere})
+		standings.Words = append(standings.Words, OfflineWord{ID: word.ID, Status: word.Status, Known: word.Known, DueInDays: word.DueInDays, FirstTomorrow: word.FirstTomorrow, MixUps: word.MixUps, LearnedElsewhere: word.LearnedElsewhere})
 	}
 	for _, reading := range c.Readings {
 		standings.Readings = append(standings.Readings, OfflineReading{ID: reading.ID, ReadingProgress: reading.ReadingProgress})
@@ -76,7 +77,7 @@ func contentOf(offline OfflineCopy) (string, error) {
 	hash := sha256.New()
 	encoder := json.NewEncoder(hash)
 	for _, word := range offline.Words {
-		word.Status, word.Known, word.DueInDays, word.MixUps, word.LearnedElsewhere = "", false, nil, nil, false
+		word.Status, word.Known, word.DueInDays, word.FirstTomorrow, word.MixUps, word.LearnedElsewhere = "", false, nil, false, nil, false
 		if err := encoder.Encode(word); err != nil {
 			return "", err
 		}

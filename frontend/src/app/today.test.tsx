@@ -268,13 +268,13 @@ test('busy days are darker in the calendar, and what is remembered is drawn as b
   replies['GET /api/learned'] = [
     { status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten: [], sectionsLately: [], forgottenLately: [], recall: { reviewed: 40, remembered: 34 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 12, firstWeek: { reviewed: 60, remembered: 51 }, upcoming: [] } },
   ]
-  replies['GET /api/exam-results'] = [{ status: 200, body: { results: [{ id: 'latest', date: '2026-03-09', correct: 18, total: 20 }] } }]
+  replies['GET /api/exam-results'] = [{ status: 200, body: { results: [{ id: 'latest', date: '2026-03-05', submittedAt: '2026-03-06T00:24:00Z', correct: 18, total: 20 }] } }]
   open('/calendar')
   expect(await screen.findByRole('button', { name: /^7 日，學了 2 個新單字，複習 3 個/ })).toHaveClass('bg-amount-1')
   expect(screen.getByRole('button', { name: /^8 日/ })).toHaveClass('bg-amount-2')
   expect(screen.getByRole('button', { name: /^9 日/ })).toHaveClass('bg-amount-4')
   expect(screen.getByText('來了 3 天')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: /^小考成績，.*20 題答對 18 題/ })).toHaveTextContent('18 / 20')
+  expect(screen.getByRole('link', { name: /^小考成績，3 月 6 日.*20 題答對 18 題/ })).toHaveTextContent('18 / 20')
   expect(screen.queryByText('最早一週學的')).not.toBeInTheDocument()
   await userEvent.click(row('最近 30 天複習時記得'))
   expect(screen.getByText('最早一週學的')).toBeInTheDocument()

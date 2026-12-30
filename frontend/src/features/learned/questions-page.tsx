@@ -126,7 +126,7 @@ function Quiz({ reading, questions, isListening, leaveTo }: QuizProps) {
         )}
       </RoundHeader>
       {question ? (
-        <BesidePassage reading={isListening ? null : reading} isOpen={showsPassage} evidence={isAnswered ? question.paragraph - 1 : null} renderText={isAnswered ? withLookup : ({ text }) => text}>
+        <BesidePassage reading={isListening ? null : reading} isOpen={showsPassage} evidence={isAnswered ? question.paragraph - 1 : null} renderText={isAnswered ? withLookup : (_, shown) => shown}>
           <QuestionCard
             key={turn}
             question={question}
@@ -154,7 +154,7 @@ function HeardParagraph({ texts, question }: { texts: string[]; question: Questi
   return text ? <ReadAloudButton text={text} within={texts} label="再聽這一段" rate={readsSlowly() ? slowRate : readingRate} /> : null
 }
 
-type BesidePassageProps = { reading: Reading | null; isOpen: boolean; evidence: number | null; renderText: (paragraph: Paragraph) => ReactNode; children: ReactNode }
+type BesidePassageProps = { reading: Reading | null; isOpen: boolean; evidence: number | null; renderText: (paragraph: Paragraph, shown: string) => ReactNode; children: ReactNode }
 
 function BesidePassage({ reading, isOpen, evidence, renderText, children }: BesidePassageProps) {
   const passage = useRef<HTMLElement>(null)
@@ -185,7 +185,7 @@ function BesidePassage({ reading, isOpen, evidence, renderText, children }: Besi
           texts={paragraphs.map(({ text }) => text)}
           evidence={evidence}
           textClass={() => 'leading-relaxed'}
-          renderText={(index, { start, end }) => renderText({ ...paragraphs[index], text: paragraphs[index].text.slice(start, end) })}
+          renderText={(index, { start, end }) => renderText(paragraphs[index], paragraphs[index].text.slice(start, end))}
         />
       </section>
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>

@@ -11,7 +11,7 @@ import type { AffixDetail, Related, Section, Word } from '@/lib/book'
 
 export type SectionProgress = Section & { wordCount: number; learnedCount: number; firmCount: number; laterCount?: number }
 type WordStatus = 'new' | 'learning' | 'firm'
-export type StudiedWord = Word & { status: WordStatus; known: boolean; dueInDays: number | null; postponed?: boolean; learnedElsewhere?: boolean }
+export type StudiedWord = Word & { status: WordStatus; known: boolean; dueInDays: number | null; firstTomorrow?: boolean; postponed?: boolean; learnedElsewhere?: boolean }
 
 export const postponementPath = (wordId: number) => `/words/${wordId}/postponement`
 export type ReadingWord = StudiedWord & { forgottenLately?: boolean }

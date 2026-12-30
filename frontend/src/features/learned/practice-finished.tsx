@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { useWayBack } from '@/lib/use-way-back'
-import { dueTomorrow } from './asked-tomorrow'
+import { firstTomorrow } from './asked-tomorrow'
 import { useBeyondWords } from './beyond-words'
 import { FilledField } from './filled-field'
 import { readingPath } from './kept-practice'
@@ -84,7 +84,7 @@ export function PracticeFinished({ chosen, total, missed, noteOf, leaveTo, asksU
                   </li>
                 ))}
               </ul>
-              {!asksUse && <ReviewTomorrow wordIds={missedInBook.map(({ id }) => id)} dueTomorrow={dueTomorrow(missedInBook)} isOffered={canSchedule} isScheduled={isScheduled} onScheduled={onScheduled} />}
+              {!asksUse && <ReviewTomorrow wordIds={missedInBook.map(({ id }) => id)} firstTomorrow={firstTomorrow(missedInBook)} isOffered={canSchedule} isScheduled={isScheduled} onScheduled={onScheduled} />}
               {asksUse && (
                 <div role="status" className="mt-4">
                   <IconLine Icon={CalendarClock}>答錯的收在「上次答錯的」，明天起可以再考</IconLine>

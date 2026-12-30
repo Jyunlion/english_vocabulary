@@ -15,7 +15,7 @@ import type { Reading, SearchResult, SearchResults, SectionDetail, SectionProgre
 type OfflineWord = SearchResult
 type OfflineReading = Reading & { wordIds: number[] }
 export type OfflineCopy = { content?: string; words: OfflineWord[]; readings: OfflineReading[] }
-type WordProgress = Pick<OfflineWord, 'id' | 'status' | 'known' | 'dueInDays' | 'mixUps' | 'learnedElsewhere'>
+type WordProgress = Pick<OfflineWord, 'id' | 'status' | 'known' | 'dueInDays' | 'firstTomorrow' | 'mixUps' | 'learnedElsewhere'>
 type ReadingProgress = Pick<OfflineReading, 'id' | 'finished' | 'gapsRight' | 'questionsRight' | 'gapsMissed' | 'questionsMissed' | 'missedOn' | 'finishedAt' | 'readSeconds' | 'liked'>
 type OfflineProgress = { content: string; progress: { words: WordProgress[]; readings: ReadingProgress[] } }
 
@@ -65,7 +65,7 @@ export function withProgress(copy: OfflineCopy, progress: OfflineProgress['progr
   const readings = new Map(progress.readings.map((reading) => [reading.id, reading]))
   return {
     ...copy,
-    words: copy.words.map((word) => ({ ...word, mixUps: undefined, learnedElsewhere: undefined, ...words.get(word.id) })),
+    words: copy.words.map((word) => ({ ...word, firstTomorrow: undefined, mixUps: undefined, learnedElsewhere: undefined, ...words.get(word.id) })),
     readings: copy.readings.map((reading) => ({ ...reading, ...readings.get(reading.id) })),
   }
 }

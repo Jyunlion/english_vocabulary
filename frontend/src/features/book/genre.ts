@@ -166,7 +166,7 @@ export function sheetsOf({ translation, own, paragraphs }: Source): Sheet[] {
 }
 
 export type Range = { start: number; end: number }
-export type Places = { heading: Range; speaker: Range; fields: Range[]; greeting: Range; body: Range; phrase: Range; signature: Range }
+export type Places = { heading: Range; speaker: Range; time: Range; fields: Range[]; greeting: Range; body: Range; phrase: Range; signature: Range }
 
 export function placesIn(text: string, { heading, speaker, fields, greeting, body, closing }: Shape): Places {
   let from = 0
@@ -178,6 +178,7 @@ export function placesIn(text: string, { heading, speaker, fields, greeting, bod
   return {
     heading: next(heading),
     speaker: next(speaker?.name),
+    time: next(speaker?.time),
     fields: fields.map(({ label, value }) => {
       next(label)
       return next(value)

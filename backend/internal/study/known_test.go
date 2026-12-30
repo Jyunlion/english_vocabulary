@@ -232,3 +232,19 @@ func TestCommonWordsAreOfferedFirstWhenPickingKnownOnes(t *testing.T) {
 		t.Fatalf("got %v", order)
 	}
 }
+
+func TestAWordDueTomorrowIsFirstOnlyWhenItWasForgotten(t *testing.T) {
+	f := newFixture(t, 1)
+	word := f.queue()[0].Word
+	f.markKnown(word.ID)
+	f.now = f.now.AddDate(0, 0, *f.standing(word.Headword).DueInDays-1)
+	if got := f.standing(word.Headword); *got.DueInDays != 1 || got.FirstTomorrow {
+		t.Fatalf("a long interval that ends tomorrow: got %+v", got)
+	}
+	if err := f.service.ReviewByTomorrow(context.Background(), []int64{word.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.standing(word.Headword); *got.DueInDays != 1 || !got.FirstTomorrow {
+		t.Fatalf("asked for tomorrow: got %+v", got)
+	}
+}

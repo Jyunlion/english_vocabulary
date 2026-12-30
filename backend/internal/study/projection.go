@@ -380,7 +380,7 @@ func mostForgotten(cards []card, today time.Time, limit int) (indexes []int, due
 			continue
 		}
 		dueCount++
-		waiting := waitingCard{index: i, isPromised: daysBetween(*cards[i].LastReviewedOn, cards[i].DueOn) <= promisedDays, overdue: cards[i].overdue(today)}
+		waiting := waitingCard{index: i, isPromised: cards[i].isPromised(), overdue: cards[i].overdue(today)}
 		if place, _ := slices.BinarySearchFunc(first, waiting, compareUrgency); place < limit {
 			first = slices.Insert(first, place, waiting)
 			first = first[:min(len(first), limit)]

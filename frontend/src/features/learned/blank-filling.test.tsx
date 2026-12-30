@@ -50,3 +50,9 @@ test('a dialogue shows who says the line with the blank', () => {
   expect(within(line).getByText('9:01')).toBeInTheDocument()
   expect(within(line).getByRole('button', { name: '1，還沒填的格子' }).closest('p')).toHaveTextContent(/^It will be ready 1 noon\.$/)
 })
+
+test('a blank in the brackets after a speaker is a box and does not show its answer', () => {
+  openPassage('櫃台對話（對話）', ['Mia (shop helper): Is the lamp ready?', 'Ben: It will be ready at noon.', 'Mia: Thanks.'], [{ paragraph: 1, answer: 'helper' }])
+  expect(screen.getByRole('button', { name: '1，還沒填的格子' }).closest('p')).toHaveTextContent(/^Mia/)
+  expect(document.body).not.toHaveTextContent('helper')
+})
