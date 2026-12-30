@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { derivatives, files } from './content'
 
 const doubleTapMs = 450
@@ -20,19 +20,22 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole('button', { name: '登入' }).click()
 })
 
+async function tapOnceShown(target: Locator) {
+  await target.waitFor()
+  await target.page().waitForTimeout(doubleTapMs)
+  await target.click()
+}
+
 async function press(page: Page, name: string | RegExp, role: 'button' | 'link' = 'button') {
-  await page.waitForTimeout(doubleTapMs)
-  await page.getByRole(role, { name }).click()
+  await tapOnceShown(page.getByRole(role, { name }))
 }
 
 async function openPlace(page: Page, name: '今天' | '全書' | '練習' | '紀錄') {
-  await page.waitForTimeout(doubleTapMs)
-  await page.getByRole('navigation', { name: '主要' }).getByRole('link', { name }).click()
+  await tapOnceShown(page.getByRole('navigation', { name: '主要' }).getByRole('link', { name }))
 }
 
 async function backToToday(page: Page) {
-  await page.waitForTimeout(doubleTapMs)
-  await page.getByRole('link', { name: '回到今天' }).click()
+  await tapOnceShown(page.getByRole('link', { name: '回到今天' }))
   await expect(page).toHaveURL('/')
 }
 
