@@ -52,10 +52,10 @@ export function QueryState<T>({ query, fieldClass, frame, children }: Props<T>) 
   return children(query.data)
 }
 
-function Waiting({ fieldClass, frame }: { fieldClass?: string; frame?: ReactNode }) {
+export function Waiting({ fieldClass, frame, onLoadAgain }: { fieldClass?: string; frame?: ReactNode; onLoadAgain?: () => void }) {
   const { isSlow, loadAgain } = useSlowNotice()
   const again = (
-    <Button className={stateButton} onClick={() => void loadAgain()}>
+    <Button className={stateButton} onClick={onLoadAgain ?? (() => void loadAgain())}>
       <RotateCw aria-hidden className="size-5" />
       重新載入
     </Button>

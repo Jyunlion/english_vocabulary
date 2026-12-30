@@ -1,4 +1,4 @@
-import type { Unzipped } from 'fflate'
+import { unzip, type Unzipped } from 'fflate'
 
 export async function openArchives(files: File[]) {
   const opened: File[] = []
@@ -18,7 +18,6 @@ export async function openArchives(files: File[]) {
 }
 
 async function extract(archive: File) {
-  const { unzip } = await import('fflate')
   const content = new Uint8Array(await archive.arrayBuffer())
   return new Promise<Unzipped>((resolve, reject) =>
     unzip(content, { filter: ({ name }) => !isHidden(name) }, (error, entries) => (error ? reject(error) : resolve(entries))),
