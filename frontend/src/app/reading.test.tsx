@@ -419,6 +419,18 @@ test('the questions about a story can be answered, left for the text and continu
   expect(screen.getByText('還剩 2 題')).toBeInTheDocument()
 })
 
+test('the explanation of a question about a letter counts from the first paragraph under the envelope', async () => {
+  const letter = ['From: Ada Moor. To: Mr. Finch. Subject: Pens', 'Dear Mr. Finch, My pen is blue.', 'It fell under the desk.'].map((text) => ({ text, translation: '', focus: [] }))
+  replies['GET /api/readings/3'] = [{ status: 200, body: { ...quizStory, translation: '借筆（電子郵件）', paragraphs: letter, questions: [{ ...quizStory.questions[0], paragraph: 2, explanation: '第二段說筆是藍色的。' }] } }]
+  replies['PUT /api/readings/3/finished'] = [{ status: 204 }]
+  open('/readings/3/questions')
+  await userEvent.click(await screen.findByRole('button', { name: '看短文' }))
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: 'Blue' }))
+  expect(screen.getByText('第一段說筆是藍色的。')).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: '短文' }).querySelector('[aria-current]')).toHaveTextContent('Dear Mr. Finch,My pen is blue.')
+})
+
 test('a dialogue open beside its questions keeps who says what, and marks the line with the answer', async () => {
   const lines = ['Mia: Where is my pen?', 'Ben: It is under the desk.', 'Mia: Thank you.'].map((text) => ({ text, translation: '', focus: [] }))
   replies['GET /api/readings/3'] = [{ status: 200, body: { ...quizStory, translation: '找筆（對話）', paragraphs: lines, questions: [{ ...quizStory.questions[0], paragraph: 2 }] } }]
