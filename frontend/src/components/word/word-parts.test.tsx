@@ -45,3 +45,10 @@ test('the clues for a word give the real meaning first and never the letters', (
   expect(screen.getByRole('list', { name: '構詞的意思' })).toHaveTextContent('湖light 燈')
   expect(screen.queryByText('lamp')).not.toBeInTheDocument()
 })
+
+test('the ending known from other words stands out, and is read as one piece', () => {
+  render(<WordParts parts={[part('nat'), { form: 'uralize', meaning: '動詞字尾', kind: 'suffix' }]} headword="naturalize" />)
+  expect(screen.getByText('ural')).toHaveClass('font-normal')
+  expect(screen.getByText('uralize')).toHaveClass('sr-only')
+  expect(screen.getByText('ural').parentElement).toHaveAttribute('aria-hidden', 'true')
+})
