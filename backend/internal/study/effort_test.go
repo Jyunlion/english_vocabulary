@@ -64,3 +64,21 @@ func TestDaysLeftUnfinishedMakeTheExpectedFinishLater(t *testing.T) {
 		t.Fatalf("expected %v days, %v at the rate so far, %d when finishing every day", days, atThisRate, short.DaysToFinish)
 	}
 }
+
+func TestARestoreKeepsTheRecentPace(t *testing.T) {
+	f := newFixture(t, 400)
+	f.studyFor(16, 10)
+	if _, err := f.pool.Exec(context.Background(), `UPDATE study_settings SET amounts_changed_on = NULL`); err != nil {
+		t.Fatal(err)
+	}
+	before := f.summary()
+	if before.UnfinishedLately == 0 || before.DaysToFinishAtPace <= before.DaysToFinish {
+		t.Fatalf("got %d unfinished days, %d and %d days", before.UnfinishedLately, before.DaysToFinishAtPace, before.DaysToFinish)
+	}
+	if err := f.service.Restore(context.Background(), f.backup()); err != nil {
+		t.Fatal(err)
+	}
+	if after := f.summary(); after.UnfinishedLately != before.UnfinishedLately || after.DaysToFinishAtPace != before.DaysToFinishAtPace {
+		t.Fatalf("got %d unfinished days and %d days, before the restore %d and %d", after.UnfinishedLately, after.DaysToFinishAtPace, before.UnfinishedLately, before.DaysToFinishAtPace)
+	}
+}

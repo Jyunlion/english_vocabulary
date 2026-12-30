@@ -420,7 +420,7 @@ func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) err
 		}
 		_, err = tx.Exec(ctx, `
 			UPDATE study_settings SET new_per_day = $1, reviews_per_round = $2, target_on = coalesce($3, target_on), days_per_week = coalesce($4, days_per_week),
-				extra_words = 0, amounts_changed_on = least(amounts_changed_on, $5)`,
+				extra_words = 0, amounts_changed_on = CASE WHEN amounts_changed_on > $5 THEN $5 ELSE amounts_changed_on END`,
 			backup.NewPerDay, cmp.Or(backup.ReviewsPerRound, defaultReviewsPerRound), backup.TargetOn, backup.DaysPerWeek, today)
 		return err
 	})
