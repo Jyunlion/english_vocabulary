@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { kindOf, sheetsOf } from './genre'
+import { blocksOf, kindOf, sheetsOf } from './genre'
 
 function sheets(kind: string, texts: string[], own = false) {
   return sheetsOf({ translation: kind && `標題（${kind}）`, own, paragraphs: texts.map((text) => ({ text })) })
@@ -97,4 +97,25 @@ test('the kind in a list is told from the ending of the title, like the look of 
   const kinds = { 對話: 'dialogue', 訊息對話: 'dialogue', 道歉信: 'letter', 電子郵件: 'letter', 進度報告: 'letter', 公告: 'notice', 會議紀錄: 'notice', 提案: 'document', 顧客評論: 'document', 公告與電子郵件: 'several', 簡單: 'story', 連載: 'story' }
   for (const [name, kind] of Object.entries(kinds)) expect(kindOf({ translation: `標題（${name}）` })).toBe(kind)
   expect(kindOf({ translation: '標題' })).toBe('story')
+})
+
+function blocks(kind: string, texts: string[], own = false) {
+  return sheets(kind, texts, own).flatMap(blocksOf).map(({ first, shapes, isOnEnvelope }) => ({ first, size: shapes.length, isOnEnvelope }))
+}
+
+test('a greeting goes with the paragraph after it and a signature with the one before it', () => {
+  expect(blocks('電子郵件', ['From: Ada Moor. To: Mr. Finch.', 'Dear Mr. Finch,', 'It flew away.', 'Please help.', 'Best regards, Ada Moor'])).toEqual([
+    { first: 0, size: 1, isOnEnvelope: true },
+    { first: 1, size: 2, isOnEnvelope: false },
+    { first: 3, size: 2, isOnEnvelope: false },
+  ])
+  expect(blocks('感謝信', ['Dear Ms. Finch,', 'Thank you.', 'Yours sincerely, Ada Moor'])).toEqual([{ first: 0, size: 3, isOnEnvelope: false }])
+})
+
+test('header lines of an own letter share one block, and other kinds keep every paragraph apart', () => {
+  expect(blocks('', ['From: Ada', 'To: Ben', 'Hi Ben,', 'See you there.'], true)).toEqual([
+    { first: 0, size: 2, isOnEnvelope: true },
+    { first: 2, size: 2, isOnEnvelope: false },
+  ])
+  expect(blocks('公告', ['The pond is closed.', 'Come back soon.'])).toHaveLength(2)
 })

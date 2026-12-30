@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils'
 import { wholeWord } from '@/lib/word-forms'
 import { OwnArticleTools } from './delete-article'
 import { fromLearned, fromReading, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type StudiedWord } from './api'
-import { sheetsOf } from './genre'
+import { blocksOf, sheetsOf } from './genre'
 import { GenreSheet } from './genre-sheet'
 import { ReadingParagraph } from './reading-paragraph'
 import { rememberStarted, savedPlace, savePlace } from './reading-place'
@@ -215,29 +215,28 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
         <div ref={body} className="max-w-[36rem] pt-3">
           {sheets.map((sheet) => (
             <GenreSheet key={sheet.first} sheet={sheet}>
-              {sheet.shapes.map((shape, offset) => {
-                const index = sheet.first + offset
-                const paragraph = paragraphs[index]
+              {blocksOf(sheet).map(({ first, shapes, isOnEnvelope }) => {
+                const last = first + shapes.length - 1
+                const isReadAloud = readingAloud !== null && readingAloud >= first && readingAloud <= last
                 return (
                   <ReadingParagraph
-                    key={index}
+                    key={first}
                     title={title}
-                    paragraph={paragraph}
-                    shape={shape}
+                    parts={shapes.map((shape, offset) => ({ shape, paragraph: paragraphs[first + offset], slips: slips.filter((slip) => slip.paragraph === first + offset + 1) }))}
                     own={own}
-                    slips={slips.filter((slip) => slip.paragraph === index + 1)}
                     notLearned={notLearned}
                     forgotten={forgottenLately}
                     glosses={glosses}
-                    isReadAloud={readingAloud === index}
-                    isFolded={knowsStorySoFar && focusedParagraph !== index && hasRecap(paragraph)}
+                    isOnEnvelope={isOnEnvelope}
+                    isReadAloud={isReadAloud}
+                    isFolded={knowsStorySoFar && focusedParagraph !== first && hasRecap(paragraphs[first])}
                     isLookingUp={lookup !== null || plain !== null}
-                    onReadAloud={() => (readingAloud === index ? stop() : read(texts, index))}
-                    onLookup={(text, spelled) => lookUp(text, { spelled, passage: paragraph })}
-                    onPlainLookup={(word) => {
+                    onReadAloud={() => (isReadAloud ? stop() : read(texts, first, last))}
+                    onLookup={(text, spelled, passage) => lookUp(text, { spelled, passage })}
+                    onPlainLookup={(word, passage) => {
                       stop()
                       setLookup(null)
-                      setPlain({ word, passage: paragraph })
+                      setPlain({ word, passage })
                     }}
                   />
                 )

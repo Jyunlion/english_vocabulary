@@ -92,7 +92,7 @@ function shapesOf(genre: Genre, texts: string[], isOwn: boolean): Shape[] {
   return plain.map((shape, index) => {
     const [fields, afterFields] = splitFields(shape.body, isOwn)
     if (genre === 'notice') return { ...shape, fields, body: afterFields }
-    const [greeting, body] = splitAt(afterFields, index < 2 ? (greetingLine.exec(afterFields)?.[0].length ?? 0) : 0)
+    const [greeting, body] = splitAt(afterFields, index < 2 || texts.slice(0, index).every((text) => letterField.test(text)) ? (greetingLine.exec(afterFields)?.[0].length ?? 0) : 0)
     const signed = index > 0 && index === texts.length - 1 ? closingLine.exec(body) : null
     return { ...shape, fields, greeting, body: signed ? '' : body, closing: signed ? { phrase: signed[1], name: signed[2] } : undefined }
   })
@@ -111,6 +111,31 @@ function sheetOf(texts: string[], first: number, kind: string, isOwn: boolean): 
   const genre = genreOf(bodies, kind, isOwn)
   const shapes = shapesOf(genre, bodies, isOwn)
   return { genre, first, shapes: [{ ...shapes[0], heading }, ...shapes.slice(1)], envelope: genre === 'letter' ? envelopeOf(shapes) : [] }
+}
+
+function isOnlyFields({ fields, greeting, body, closing }: Shape) {
+  return fields.length > 0 && !greeting && !body && !closing
+}
+
+function isOnlyGreeting({ greeting, body }: Shape) {
+  return Boolean(greeting) && !body
+}
+
+function belongsTogether(before: Shape, after: Shape) {
+  if (isOnlyFields(before)) return isOnlyFields(after)
+  return isOnlyGreeting(before) || after.closing !== undefined
+}
+
+export type Block = { first: number; shapes: Shape[]; isOnEnvelope: boolean }
+
+export function blocksOf({ genre, first, shapes }: Sheet): Block[] {
+  return shapes.reduce<Block[]>((blocks, shape, index) => {
+    const latest = blocks.at(-1)
+    if (genre === 'letter' && latest && belongsTogether(shapes[index - 1], shape)) {
+      return [...blocks.slice(0, -1), { ...latest, shapes: [...latest.shapes, shape] }]
+    }
+    return [...blocks, { first: first + index, shapes: [shape], isOnEnvelope: genre === 'letter' && isOnlyFields(shape) }]
+  }, [])
 }
 
 export function sheetsOf({ translation, own, paragraphs }: Source): Sheet[] {

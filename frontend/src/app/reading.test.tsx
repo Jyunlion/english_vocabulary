@@ -1090,6 +1090,29 @@ test('a dialogue keeps its words, translations and tools in speech bubbles', asy
   expect(second).toHaveAttribute('data-revealed', 'false')
 })
 
+test('a letter is translated and kept together with its greeting and signature', async () => {
+  const letter = { ...quizStory, questions: [], translation: '借筆（電子郵件）', paragraphs: [
+    { text: 'From: Ada Moor. To: Mr. Finch.', translation: '寄件人：艾達。', focus: [] },
+    { text: 'Dear Mr. Finch,', translation: '芬奇先生您好：', focus: [] },
+    { text: 'I found your pen.', translation: '我找到您的筆。', focus: [] },
+    { text: 'It is blue.', translation: '它是藍色的。', focus: [] },
+    { text: 'Best regards, Ada Moor', translation: '艾達敬上', focus: [] },
+  ] }
+  replies['GET /api/readings/3'] = [{ status: 200, body: letter }]
+  open('/readings/3')
+  await screen.findByRole('heading', { name: letter.title })
+  const cues = screen.getAllByRole('button', { name: '看翻譯' })
+  expect(cues).toHaveLength(3)
+  await userEvent.click(cues[1])
+  expect(screen.getByText('芬奇先生您好：')).toBeInTheDocument()
+  expect(screen.getByText('我找到您的筆。')).toBeInTheDocument()
+  expect(screen.queryByText('它是藍色的。')).not.toBeInTheDocument()
+  await userEvent.click(screen.getAllByRole('button', { name: '留下句子' })[2])
+  expect(screen.getByRole('button', { name: /It is blue\./ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Best regards, Ada Moor/ })).toBeInTheDocument()
+  expect(document.querySelectorAll('[data-paragraph]')).toHaveLength(letter.paragraphs.length)
+})
+
 const ownArticle = { id: 3, title: 'My Umbrella', translation: '', page: 0, extra: false, own: true, finished: true, liked: true }
 
 function offerOwnArticle() {

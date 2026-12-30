@@ -9,9 +9,9 @@ function bringIntoView(element: HTMLElement | null) {
   element?.scrollIntoView({ block: 'nearest' })
 }
 
-export function ParagraphSentences({ paragraph, source }: { paragraph: Paragraph; source: string }) {
+export function ParagraphSentences({ paragraphs, source }: { paragraphs: Paragraph[]; source: string }) {
   const { data: kept = [] } = useKeptSentences()
-  const sentences = translatedSentences(paragraph)
+  const sentences = paragraphs.flatMap(translatedSentences)
   const hasKept = sentences.some(({ text }) => kept.some((sentence) => text.includes(sentence.text)))
   return (
     <div ref={bringIntoView} className="mt-2 mb-4 ml-4 scroll-my-4">
