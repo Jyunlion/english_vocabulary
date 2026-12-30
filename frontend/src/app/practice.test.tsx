@@ -786,6 +786,7 @@ test('a tile only starts practice and shows how many are in the round', async ()
   const related = [{ relation: 'derivative', term: 'refillability', partOfSpeech: '名', meaning: '可補充性' }]
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [{ date: '2026-03-09', words: [learned] }], lookalikes: [], oftenForgotten: [], forgottenLately: [], sectionsLately: [], recall: { reviewed: 0, remembered: 0 }, recallBefore: { reviewed: 0, remembered: 0 }, firmCount: 0, upcoming: [] } }]
   replies['GET /api/related-terms'] = [{ status: 200, body: { ...noRelatedTerms, waiting: 811, terms: ['refillability'], words: [{ ...learned, related }] } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, forgottenCount: 1 } }]
   open('/learned')
   const tile = await screen.findByRole('link', { name: '衍生、同義字，練習 811 個裡的 1 個' })
   expect(within(tile).getByText('1')).toBeInTheDocument()
@@ -1280,18 +1281,32 @@ test('the practice page starts with what is recommended and goes on with a start
   const forgotten = [7, 8].map((id) => ({ ...word, id, headword: `refill${id}`, status: 'learning', known: false, dueInDays: 7, times: 2 }))
   const recall = { reviewed: 50, remembered: 42 }
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 25, forgottenCount: 2 } }]
-  replies['GET /api/learned'] = [{ status: 200, body: { ...learnedLately, oftenForgotten: forgotten, forgottenLately: forgotten, recall } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { ...learnedLately, oftenForgotten: forgotten, forgottenLately: forgotten, wordForms: forgotten, recall } }]
   open('/learned')
   expect(await screen.findByRole('link', { name: /^練常忘的 2 個/ })).toHaveAttribute('href', '/practice/forgotten')
+  expect(screen.queryByRole('link', { name: /^常忘記的/ })).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: '30 天記得 84%' })).toHaveAttribute('href', '/calendar')
-  expect(screen.getByRole('link', { name: '小考，20 題' })).toHaveAttribute('href', '/exam')
+  const exam = screen.getByRole('link', { name: '小考，20 題' })
+  expect(exam).toHaveAttribute('href', '/exam')
   await userEvent.click(screen.getByRole('link', { name: '7 天內忘過的，練習這 2 個' }))
   await userEvent.click(await screen.findByRole('button', { name: /^看英文，想意思/ }))
   await userEvent.keyboard(' ')
   await userEvent.keyboard('2')
   await userEvent.click(screen.getByRole('link', { name: '離開，進度已保留' }))
   expect(await screen.findByRole('link', { name: '接著練，還剩 1 個7 天內忘過的' })).toHaveAttribute('href', '/practice/week')
-  expect(screen.getByRole('link', { name: '7 天內忘過的，接著練，還剩 1 個' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /^7 天內忘過的/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '常忘記的，練習這 2 個' })).toBeInTheDocument()
+  await showLists('再練一次')
+  expect(screen.getByRole('button', { name: '看7 天內忘過的，2 個' })).toBeInTheDocument()
+})
+
+test('a started exam is offered once, at the top', async () => {
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, learnedCount: 25 } }]
+  replies['GET /api/learned'] = [{ status: 200, body: learnedLately }]
+  keep('exam', { questions: [], answers: [], submitted: false })
+  open('/learned')
+  expect(await screen.findByRole('link', { name: '接著考小考還沒交卷' })).toHaveAttribute('href', '/exam')
+  expect(screen.queryByRole('link', { name: /^接著小考/ })).not.toBeInTheDocument()
 })
 
 test('with nothing else to recommend, the latest words come first', async () => {

@@ -7,6 +7,7 @@ import { selected } from '@/features/book/selected'
 import { useKeptChoice } from '@/lib/use-kept-choice'
 import { cn } from '@/lib/utils'
 import { listeningPath, practiceLeft } from './kept-practice'
+import { readyTiles } from './kept-tiles'
 import { PracticeSketch, type SketchName } from './practice-sketch'
 
 export type PracticeSet = {
@@ -96,7 +97,8 @@ export function LockedPractice({ title, done, total }: { title: string; done: nu
   )
 }
 
-export const repairTile = 'min-h-21 border-2'
+export const challengesPlace = 'mb-5 lg:col-span-full'
+export const repairTile = 'min-h-21 border'
 export const changeTile = '-mr-px -mb-px min-h-18 border'
 
 type PracticeStart = { to: string; spoken: string; figure: string | number; isStarted: boolean }
@@ -115,7 +117,7 @@ export function RepairTiles({ tiles, ...widths }: RowWidths & { tiles: RepairTil
         const Sign = tile.sign
         return (
           <li key={tile.practice} className={cn('grid', lastAlone)}>
-            <Link to={to} state={fromLearned} className={cn(repairTile, focused, 'relative flex flex-col justify-between gap-1 border-foreground px-3 py-2 font-bold hover:bg-muted', isStarted && 'bg-field')}>
+            <Link to={to} state={fromLearned} className={cn(repairTile, focused, 'relative flex flex-col justify-between gap-1 px-3 py-2 font-bold hover:border-foreground', isStarted && 'bg-field')}>
               <span aria-hidden className="flex items-center justify-between text-3xl leading-none tabular-nums">
                 {figure}
                 <Sign className="size-5 shrink-0" />
@@ -158,10 +160,10 @@ export function ChangeTiles({ tiles, ...widths }: RowWidths & { tiles: ChangeTil
   )
 }
 
-type TileGroupProps<Tile> = RowWidths & { title: string; tiles: Tile[]; className?: string; Tiles: (props: RowWidths & { tiles: Tile[] }) => ReactNode }
+type TileGroupProps<Tile> = RowWidths & { title: string; tiles: Tile[]; recommended?: string; className?: string; Tiles: (props: RowWidths & { tiles: Tile[] }) => ReactNode }
 
-export function TileGroup<Tile extends PracticeSet>({ title, tiles, className, Tiles, ...widths }: TileGroupProps<Tile>) {
-  const ready = tiles.filter(({ count, practiceCount = count }) => practiceCount > 0)
+export function TileGroup<Tile extends PracticeSet>({ title, tiles, recommended, className, Tiles, ...widths }: TileGroupProps<Tile>) {
+  const ready = readyTiles(tiles, recommended)
   const listed = tiles.filter(({ items, extra }) => items?.length || extra)
   const [choice, toggleLists] = useKeptChoice(`lists ${title}`)
   if (ready.length + listed.length === 0) return null

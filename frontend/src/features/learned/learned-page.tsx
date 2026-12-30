@@ -6,7 +6,7 @@ import { QueryState } from '@/components/query-state'
 import { RowLink } from '@/components/row-link'
 import { Steady } from '@/components/steady'
 import { Button } from '@/components/ui/button'
-import { fromLearned, useAffixes, type StudiedWord } from '@/features/book/api'
+import { fromLearned, useAffixes, useReadings, type StudiedWord } from '@/features/book/api'
 import { useSavedWords, useSaveWord, type SavedWord } from '@/features/book/saved-words'
 import { SharedStory } from '@/features/book/shared-story'
 import { WordItem } from '@/features/book/word-item'
@@ -21,13 +21,13 @@ import { listeningPath } from './kept-practice'
 import { canListen } from './clips'
 import { examSize, keptExam, startsAnew } from './exam'
 import { listeningCount, listeningKey } from './listening-words'
-import { useExamWords } from './exam-api'
+import { useExamResults, useExamWords } from './exam-api'
 import { missedKindsOf, missedUseCount, missedUsesKey, wordsMissedBefore } from './missed-uses'
 import { canMixUses, mixedSize, mixedUsesKey } from './mixed-uses'
-import { LockedPractice, PracticeDays, PracticeLink, RepairTiles, ChangeTiles, TileGrid, TileGroup, type ChangeTile, type PracticeDay, type PracticeSet, type RepairTile } from './practice-tiles'
-import { RecommendedPractice } from './recommended-practice'
+import { challengesPlace, LockedPractice, PracticeDays, PracticeLink, RepairTiles, ChangeTiles, TileGrid, TileGroup, type ChangeTile, type PracticeDay, type PracticeSet, type RepairTile } from './practice-tiles'
+import { RecommendedPractice, WithRecommended } from './recommended-practice'
 import { useSyncedUses } from './synced-uses'
-import { keepTileCounts } from './kept-tiles'
+import { keepTileCounts, readyTiles } from './kept-tiles'
 import { LearnedFrame } from './learned-frame'
 import { UpcomingReviews } from './recall-summary'
 import { rememberedShare } from './remembered-share'
@@ -42,12 +42,9 @@ export function LearnedPage() {
   const { data: summary = keptSummary() } = useSummary()
   const hasLearned = summary?.learnedCount !== 0
   const loading = [learned, useSavedWords(), useRelatedTerms(), useAffixes(), useBeyondWords()]
+  const recommending = [useReadings(), useExamResults((summary?.learnedCount ?? 0) >= examSize)]
   const { again, others } = usePracticeTiles(learned.data ?? nothingLearned, player)
   const isLoaded = !loading.some(({ isPending }) => isPending)
-  const [againCount, otherCount] = [again, others].map((tiles) => tiles.filter(({ count, practiceCount = count }) => practiceCount > 0).length)
-  useEffect(() => {
-    if (isLoaded) keepTileCounts({ again: againCount, others: otherCount })
-  }, [isLoaded, againCount, otherCount])
   const share = learned.data && learned.data.days.length > 0 ? rememberedShare(learned.data.recall) : null
   return (
     <>
@@ -60,7 +57,7 @@ export function LearnedPage() {
           </Link>
         )}
       </div>
-      <Steady until={loading} frame={hasLearned && <LearnedFrame />}>
+      <Steady until={[...loading, ...recommending]} frame={hasLearned && <LearnedFrame />}>
         <QueryState query={learned} frame={hasLearned && <LearnedFrame />}>
           {(data) => {
             const { today, days, upcoming } = data
@@ -79,14 +76,25 @@ export function LearnedPage() {
             const recent = days.map(({ date, words }): PracticeDay => ({ practice: date, title: dayLabel(date, today), shortTitle: shortDayLabel(date, today), count: words.length, hasSound: canListen(words), items: wordItems(words, player) }))
             const [latest] = recent
             const titles = Object.fromEntries([...again, ...others, ...recent.map((day) => ({ ...day, title: `${day.title}學的` })), { practice: 'recent', title: '最近學的' }, { practice: 'exam', title: '小考答錯的' }].map(({ practice, title }) => [practice, title]))
+            const fallback = { name: latest.practice, lead: titles[latest.practice], action: `練習 ${latest.count} 個`, to: `/practice/${latest.practice}` }
+            const recentCount = days.length > 1 && canListen(days.flatMap(({ words }) => words)) ? days.reduce((sum, { words }) => sum + words.length, 0) : 0
+            const kinds = { isLoaded, again, others, learnedCount: summary?.learnedCount, recentCount }
             return (
               <div className="lg:grid lg:grid-cols-5 lg:items-start lg:gap-x-10 xl:gap-x-14">
-                {summary && <div className={again.length > 0 ? 'lg:sticky lg:top-8 lg:col-span-2' : 'lg:col-span-full'}><RecommendedPractice summary={summary} titles={titles} fallback={{ name: latest.practice, lead: titles[latest.practice], action: `練習 ${latest.count} 個`, to: `/practice/${latest.practice}` }} /></div>}
-                <AllKinds isLoaded={isLoaded}>
-                  <TileGroup title="再練一次" tiles={again} Tiles={RepairTiles} widths={[3, 2]} className="lg:col-span-3" />
-                  <TileGroup title="換個考法" tiles={others} Tiles={ChangeTiles} wideWidths={[5, 4, 3]} className="lg:col-span-full" />
-                </AllKinds>
-                <Challenges learnedCount={summary?.learnedCount} recentCount={days.length > 1 && canListen(days.flatMap(({ words }) => words)) ? days.reduce((sum, { words }) => sum + words.length, 0) : 0} />
+                {summary ? (
+                  <WithRecommended summary={summary} titles={titles} fallback={fallback}>
+                    {(offer) => (
+                      <>
+                        <div className={again.length > 0 ? 'lg:sticky lg:top-8 lg:col-span-2' : 'lg:col-span-full'}>
+                          <RecommendedPractice offer={offer} />
+                        </div>
+                        <AllKinds {...kinds} recommended={offer?.name} />
+                      </>
+                    )}
+                  </WithRecommended>
+                ) : (
+                  <AllKinds {...kinds} />
+                )}
                 <div className="lg:col-span-3">
                   <div className="flex flex-wrap items-center justify-between gap-x-4">
                     <h2 className="text-xl font-bold">最近學的</h2>
@@ -114,32 +122,42 @@ export function LearnedPage() {
   )
 }
 
+type AllKindsProps = { isLoaded: boolean; again: RepairTile[]; others: ChangeTile[]; learnedCount?: number; recentCount: number; recommended?: string }
+
+function AllKinds({ isLoaded, again, others, learnedCount, recentCount, recommended }: AllKindsProps) {
+  const state = useLocation().state as { opensKinds?: boolean } | null
+  const place = useRef<HTMLDivElement>(null)
+  const [againCount, otherCount] = [again, others].map((tiles) => readyTiles<PracticeSet>(tiles, recommended).length)
+  useEffect(() => {
+    if (state?.opensKinds && isLoaded) place.current?.firstElementChild?.scrollIntoView?.({ block: 'start' })
+  }, [state?.opensKinds, isLoaded])
+  useEffect(() => {
+    if (isLoaded) keepTileCounts({ again: againCount, others: otherCount })
+  }, [isLoaded, againCount, otherCount])
+  return (
+    <div ref={place} className="lg:contents *:first:scroll-mt-4">
+      <TileGroup title="再練一次" tiles={again} recommended={recommended} Tiles={RepairTiles} widths={[3, 2]} className="lg:col-span-3" />
+      <TileGroup title="換個考法" tiles={others} recommended={recommended} Tiles={ChangeTiles} wideWidths={[5, 4, 3]} className="lg:col-span-full" />
+      <Challenges learnedCount={recommended === 'exam' ? undefined : learnedCount} recentCount={recommended === recentPath ? 0 : recentCount} />
+    </div>
+  )
+}
+
+const recentPath = listeningPath('recent')
+
 function Challenges({ learnedCount, recentCount }: { learnedCount?: number; recentCount: number }) {
   const count = Number(learnedCount !== undefined) + Number(recentCount > 0)
   if (count === 0) return null
   const isStarted = keptExam()?.submitted === false
   return (
-    <TileGrid count={count} widths={[2]} className="mb-5 lg:col-span-full">
+    <TileGrid count={count} widths={[2]} className={challengesPlace}>
       {learnedCount !== undefined && (learnedCount < examSize ? (
         <LockedPractice title="小考" done={learnedCount} total={examSize} />
       ) : (
         <PracticeLink to="/exam" state={startsAnew} sign={ClipboardCheck} title={isStarted ? '接著小考' : '小考'} spoken={`${examSize} 題`} figure={isStarted ? undefined : examSize} isStarted={isStarted} />
       ))}
-      {recentCount > 0 && <PracticeLink to={listeningPath('recent')} sign={Headphones} title="連續播放" spoken={`最近學的 ${recentCount} 個`} figure={recentCount} />}
+      {recentCount > 0 && <PracticeLink to={recentPath} sign={Headphones} title="連續播放" spoken={`最近學的 ${recentCount} 個`} figure={recentCount} />}
     </TileGrid>
-  )
-}
-
-function AllKinds({ isLoaded, children }: { isLoaded: boolean; children: ReactNode }) {
-  const state = useLocation().state as { opensKinds?: boolean } | null
-  const place = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (state?.opensKinds && isLoaded) place.current?.firstElementChild?.scrollIntoView?.({ block: 'start' })
-  }, [state?.opensKinds, isLoaded])
-  return (
-    <div ref={place} className="lg:contents *:first:scroll-mt-4">
-      {children}
-    </div>
   )
 }
 
