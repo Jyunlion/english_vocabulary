@@ -7,7 +7,7 @@ function Cells({ count, className }: { count: number; className: string }) {
 export function ToolsFrame() {
   return (
     <div aria-hidden className="mb-6 grid grid-cols-2 pr-px pb-px sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
-      <Cells count={4} className="min-h-16" />
+      <Cells count={3} className="min-h-16" />
     </div>
   )
 }

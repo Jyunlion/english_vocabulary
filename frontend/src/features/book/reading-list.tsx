@@ -1,14 +1,16 @@
 import { useId, useRef, type ReactNode } from 'react'
-import { ChevronDown, ChevronRight, Lock, Plus, Trash2 } from 'lucide-react'
+import { Bookmark, ChevronDown, ChevronRight, Lock, Plus, Trash2 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { DoneMark } from '@/components/done-mark'
 import { IconLine } from '@/components/icon-line'
 import { PartlyMark } from '@/components/partly-mark'
 import { KeptDetails } from '@/components/kept-details'
+import { RowLink } from '@/components/row-link'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { dayLabel } from '@/features/learned/day-label'
 import { studyDay } from '@/lib/kept-today'
+import { useKeptSentences } from './kept-sentences'
 import { savedPlace } from './reading-place'
 import { finishedDay, latestFirst, roundedWords } from './reading-record'
 import { isEpisode, serialTitle, shownEpisodes, splitByKind } from './stories'
@@ -27,12 +29,13 @@ export function ReadingLists() {
   const hasStories = useHasStories()
   const { data: readings = [] } = useReadings()
   const deleted = useDeletedReadings()
+  const { data: kept = [] } = useKeptSentences()
   const { data: summary = keptSummary() } = useSummary()
   const extra = readings.filter((reading) => reading.extra)
   const own = readings.filter((reading) => reading.own)
   const liked = readings.filter((reading) => reading.liked)
   const book = readings.filter((reading) => !reading.extra && !reading.own)
-  if (!hasStories) return null
+  if (!hasStories && kept.length === 0) return null
 
   function shelf(title: string) {
     return {
@@ -53,6 +56,11 @@ export function ReadingLists() {
     <section className="mb-10">
       <h2 id="stories" tabIndex={-1} className="mb-3 scroll-mt-4 text-xl font-bold outline-none">短文</h2>
       <StoryToRead readings={readings} />
+      {kept.length > 0 && (
+        <RowLink to="/sentences" Icon={Bookmark} figure={`${kept.length} 句`} className="mb-6 border-t">
+          留下來的句子
+        </RowLink>
+      )}
       <ul ref={tiles} className="grid grid-flow-row-dense grid-cols-2 pr-px pb-px sm:grid-cols-3">
         <ReadingList {...shelf('喜歡的短文')} readings={liked} isChosen />
         <ReadingList {...shelf('書裡的短文')} readings={book} />

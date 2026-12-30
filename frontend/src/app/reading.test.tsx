@@ -982,6 +982,11 @@ test('a sentence of a story can be kept and found again', async () => {
   expect(screen.getByRole('link', { name: /^留下來的句子/ })).toHaveAttribute('href', '/sentences')
   expect(requests.findLast(({ key }) => key.startsWith('PUT /api/kept-sentences/'))?.body).toEqual({ text: kept.text, translation: kept.translation, source: kept.source })
   cleanup()
+  open('/book')
+  const stories = (await screen.findByRole('heading', { name: '短文' })).closest('section')!
+  expect(await within(stories).findByRole('link', { name: '留下來的句子1 句' })).toHaveAttribute('href', '/sentences')
+  expect(screen.getAllByRole('link', { name: /^留下來的句子/ })).toHaveLength(1)
+  cleanup()
   open('/sentences')
   expect(await screen.findByText('Your lamps will arrive on Friday.')).toBeInTheDocument()
   expect(screen.getByText('您的檯燈星期五會到。')).toBeInTheDocument()
