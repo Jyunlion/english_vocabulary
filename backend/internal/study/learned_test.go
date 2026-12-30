@@ -98,8 +98,11 @@ func TestLearnedTellsWhatTheLastSevenDaysBrought(t *testing.T) {
 		f.review(id, study.Recalled)
 	}
 	got := f.learned()
-	if len(got.ForgottenLately) != 0 || len(got.SectionsLately) != 1 || got.SectionsLately[0].Count != 2 {
+	if len(got.ForgottenLately) != 2 || len(got.SectionsLately) != 1 || got.SectionsLately[0].Count != 2 {
 		t.Fatalf("got %+v and %+v on the first day", got.ForgottenLately, got.SectionsLately)
+	}
+	if summary := f.summary(); summary.RecoveredToday != len(got.ForgottenLately) {
+		t.Fatalf("the finish screen counts %d missed words, the list has %d", summary.RecoveredToday, len(got.ForgottenLately))
 	}
 	f.now = f.now.AddDate(0, 0, 7)
 	f.review(ids[1], study.Forgot)

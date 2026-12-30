@@ -204,8 +204,9 @@ func (s *Store) missedOn(ctx context.Context, day time.Time) (missedToday, error
 	var missed missedToday
 	err := s.pool.QueryRow(ctx, `
 		SELECT count(*) FILTER (WHERE last <> 'forgot'), count(*) FILTER (WHERE last = 'forgot') FROM (
-			SELECT (array_agg(rating ORDER BY reviewed_at DESC))[1] AS last FROM reviews WHERE reviewed_on = $1
-			GROUP BY word_id HAVING bool_or(rating = 'forgot')
+			SELECT (array_agg(rating ORDER BY reviewed_at DESC))[1] AS last
+			FROM reviews JOIN words ON words.id = word_id WHERE reviewed_on = $1
+			GROUP BY lower(headword) HAVING bool_or(rating = 'forgot')
 		) missed`, day).Scan(&missed.recovered, &missed.stillOut)
 	if err != nil {
 		return missedToday{}, fmt.Errorf("count words missed on a day: %w", err)
