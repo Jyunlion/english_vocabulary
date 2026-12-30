@@ -44,6 +44,8 @@ export function BookMap({ groups, hasStories }: { groups: Group[]; hasStories: b
 
   function toggle(key: string, tile: HTMLElement) {
     holdPlace(tile)
+    const folded = parts.find((part) => foldOf(part).groups.some((group) => groupKey(group) === key))
+    if (folded) unfold(partId(folded.part), true)
     openGroup(key === open ? allClosed : key)
   }
 

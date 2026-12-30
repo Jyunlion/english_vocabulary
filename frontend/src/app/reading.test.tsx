@@ -982,6 +982,38 @@ test('a sentence of a story can be kept and found again', async () => {
   expect(requests.findLast(({ key }) => key === 'PUT /api/kept-sentences/a')?.body).toMatchObject({ text: kept.text })
 })
 
+test('a sentence brought back is not shown as dropped by a later search, and the search field stays', async () => {
+  const texts = ['one', 'two', 'three', 'four', 'five', 'six']
+  const sentences = texts.map((text, index) => ({ id: text, text: `Lamp ${text}.`, translation: '', source: 'lamp', keptAt: `2026-03-0${index + 1}T00:00:00Z` }))
+  replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences } }]
+  open('/sentences')
+  const [drop] = await screen.findAllByRole('button', { name: '不留這一句了' })
+  replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: sentences.slice(0, 5) } }]
+  await userEvent.click(drop)
+  const undo = await screen.findByRole('button', { name: '復原' })
+  replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences } }]
+  await userEvent.click(undo)
+  const field = screen.getByRole('searchbox')
+  await userEvent.type(field, 'Lamp one')
+  expect(screen.queryByText('Lamp six.')).not.toBeInTheDocument()
+  replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: sentences.slice(1) } }]
+  await userEvent.click(screen.getByRole('button', { name: '不留這一句了' }))
+  expect(await screen.findByRole('button', { name: '復原' })).toBeInTheDocument()
+  expect(field).toBeInTheDocument()
+})
+
+test('the only sentence found by a search can be brought back after it is dropped', async () => {
+  const kept = { id: 'a', text: 'Her lantern is old.', translation: '', source: 'lamp', keptAt: '2026-03-01T00:00:00Z' }
+  replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: [kept] } }]
+  replies['GET /api/words?q=lantern'] = [{ status: 200, body: { words: [], similar: false } }]
+  open('/book?q=lantern')
+  const drop = await screen.findByRole('button', { name: '不留這一句了' })
+  replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: [] } }]
+  await userEvent.click(drop)
+  expect(await screen.findByRole('button', { name: '復原' })).toBeInTheDocument()
+  expect(screen.queryByText(/這本書裡找不到/)).not.toBeInTheDocument()
+})
+
 test('a kept sentence is copied with one tap', async () => {
   const sentence = (id: number) => ({ id: `s${id}`, text: `Lamp ${id} is on.`, translation: '燈亮著。', source: 'lamp', keptAt: `2026-03-${String(id + 1).padStart(2, '0')}T00:00:00Z` })
   replies['GET /api/kept-sentences'] = [{ status: 200, body: { sentences: Array.from({ length: 31 }, (_, id) => sentence(id)) } }]

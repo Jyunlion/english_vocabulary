@@ -7,8 +7,10 @@ export function useHeldPlace(tiles: RefObject<HTMLElement | null>, chosen: strin
 
   useLayoutEffect(() => {
     queueMicrotask(() => {
-      if (held.current) showPanel(held.current.tile, held.current.top, shownOfPanel)
-      else tiles.current?.querySelector('[data-chosen]')?.scrollIntoView({ block: 'start' })
+      const pressed = held.current
+      held.current = null
+      if (pressed?.tile.isConnected) showPanel(pressed.tile, pressed.top, shownOfPanel)
+      else if (!pressed) tiles.current?.querySelector('[data-chosen]')?.scrollIntoView({ block: 'start' })
     })
   }, [tiles, chosen, shownOfPanel])
 

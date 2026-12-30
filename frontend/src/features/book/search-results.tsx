@@ -51,6 +51,8 @@ function Matches({ settled }: { settled: string }) {
   const stories = storiesNamed(readings, settled)
   const { data: keptSentences = [] } = useKeptSentences()
   const kept = sentencesNamed(keptSentences, settled, readings)
+  const [droppedIn, setDroppedIn] = useState<string | null>(null)
+  const listsKept = kept.length > 0 || droppedIn === settled
   const learnedThroughPage = useSummary().data?.learnedThroughPage ?? 0
   const isWide = useIsWide()
   const player = useClipPlayer()
@@ -74,7 +76,7 @@ function Matches({ settled }: { settled: string }) {
         const isMisspelt = !isCommonWord && (similar || found.length === 0)
         const suggested = isMisspelt ? (asksInChinese ? sameMeaning : closest).filter((spelling) => !found.some(({ headword }) => headword.toLowerCase() === spelling)) : []
         const everyday = asksInChinese && !similar && words.length > 0 ? sameMeaning.filter((spelling) => !words.some(({ headword }) => headword.toLowerCase() === spelling)) : []
-        const isNotFound = !asksAboutParts && !isCommonWord && suggested.length === 0 && words.length === 0 && sections.length + groups.length + stories.length + kinds.length + kept.length === 0
+        const isNotFound = !asksAboutParts && !isCommonWord && suggested.length === 0 && words.length === 0 && sections.length + groups.length + stories.length + kinds.length === 0 && !listsKept
         const isUnknownPhrase = isNotFound && wordsOfPhrase(settled).length > 1
         const namesStory = stories.length > 0 && wordsOfPhrase(settled).length > 1
         const storyList = stories.length + kinds.length > 0 && (
@@ -89,10 +91,10 @@ function Matches({ settled }: { settled: string }) {
           </section>
         )
         const partList = groups.length + sections.length > 0 && <FoundParts groups={groups} sections={sections} />
-        const keptList = kept.length > 0 && (
+        const keptList = listsKept && (
           <section className="mt-8">
             <h2 className="mb-2 text-xl font-bold">留下來的句子</h2>
-            <KeptSentenceList sentences={kept} namesSource />
+            <KeptSentenceList key={settled} sentences={kept} namesSource onDropped={() => setDroppedIn(settled)} />
           </section>
         )
         const passageList = !isCommonWord && passages.length > 0 && <Passages passages={passages} />
