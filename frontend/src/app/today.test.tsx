@@ -39,9 +39,9 @@ test('a growing backlog explains why there are fewer new words', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, newPerDay: 10, reviewsDue: 90, reviewsInRound: 30, newInRound: 5, newGoal: 5 } }]
   open('/')
   await userEvent.click(await screen.findByRole('button', { name: '新單字 5 個的原因' }))
-  expect(screen.getByText('複習比較多，今天的新單字比平常的 10 個少一點。')).toBeInTheDocument()
+  expect(screen.getByText('複習比較多，今天一共學 5 個新單字，複習變少以後再加回 10 個。')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '複習 30 個的原因' }))
-  expect(screen.queryByText(/今天的新單字比平常/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/今天一共學/)).not.toBeInTheDocument()
 })
 
 test('reviews beyond the finished round wait until the new words are done', async () => {
@@ -526,12 +526,22 @@ test('fewer new words than chosen are explained after some were learned', async 
   expect(await screen.findByRole('button', { name: '新單字 4 個的原因' })).toHaveTextContent('4新單字平常 15')
 })
 
-test('every kind of work for the day gets its own column', async () => {
-  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsInRound: 33, newInRound: 8, toRecall: 2 } }]
+test('new words seen before are part of the new words of the day, not a third amount', async () => {
+  const withNewWords = (change: object) => [{ status: 200, body: { ...summary, reviewsInRound: 33, newInRound: 8, toRecall: 2, ...change } }]
+  const columnsOf = (heading: HTMLElement) => [...heading.nextElementSibling!.firstElementChild!.children].map(({ textContent }) => textContent)
+  replies['GET /api/summary'] = withNewWords({})
   open('/')
-  const heading = await screen.findByRole('heading', { name: '複習 33 個，學 8 個新單字，回想看過的 2 個' })
-  const columns = heading.nextElementSibling!.firstElementChild!.children
-  expect([...columns].map(({ textContent }) => textContent)).toEqual(['33複習', '8新單字', '2再想一次'])
+  expect(columnsOf(await screen.findByRole('heading', { name: '複習 33 個，學 10 個新單字，其中 2 個看過' }))).toEqual(['33複習', '10新單字其中 2 個看過'])
+  cleanup()
+  replies['GET /api/summary'] = withNewWords({ newInRound: 1, newGoal: 3, newPerDay: 10, introducedToday: 0, reviewedToday: 0, knownToday: 0, carriedOverToday: 2 })
+  open('/')
+  await userEvent.click(await screen.findByRole('button', { name: '新單字 3 個的原因' }))
+  expect(screen.getByRole('button', { name: '新單字 3 個的原因' })).toHaveTextContent('3新單字平常 10其中 2 個看過')
+  expect(screen.getByText('複習比較多，今天一共學 3 個新單字，複習變少以後再加回 10 個。')).toBeInTheDocument()
+  cleanup()
+  replies['GET /api/summary'] = withNewWords({ newInRound: 0 })
+  open('/')
+  expect(columnsOf(await screen.findByRole('heading', { name: '複習 33 個，再想一次看過的新單字 2 個' }))).toEqual(['33複習', '2新單字看過，再想一次'])
 })
 
 test('a half finished round says how much of today is already done', async () => {

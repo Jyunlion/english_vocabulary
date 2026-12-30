@@ -3,17 +3,17 @@ import type { Section, Word } from '@/lib/book'
 export type Rating = 'forgot' | 'recalled' | 'easy'
 export type NextReview = { recalled: number; easy: number }
 export type Introduction = { translation: string; wordCount: number }
-export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section; next: NextReview | null; introduction?: Introduction | null; learnedOnPage?: number; missedToday?: number; daysForgotten?: number; confirmsKnown?: boolean; awaiting?: string; postponed?: boolean }
+export type QueueItem = { mode: 'learn' | 'review'; word: Word; section: Section; next: NextReview | null; introduction?: Introduction | null; learnedOnPage?: number; missedToday?: number; daysForgotten?: number; confirmsKnown?: boolean; awaiting?: string; postponed?: boolean; seen?: 'earlier' | 'today' }
 
-export type Queue = { date: string; items: QueueItem[]; learnedToday: number; recalledToday: number; spare: QueueItem[]; knownToday: number }
-export type Session = { pending: QueueItem[]; learned: number; recalled: number; spare: QueueItem[]; known: number; doneBefore?: number; learnedInARow?: number }
+export type Queue = { date: string; items: QueueItem[]; learnedToday: number; recalledToday: number; spare: QueueItem[]; knownToday: number; metBeforeToday?: number }
+export type Session = { pending: QueueItem[]; learned: number; recalled: number; spare: QueueItem[]; known: number; metBefore?: number; doneBefore?: number; learnedInARow?: number }
 
-export function startSession({ items, learnedToday, recalledToday, spare, knownToday }: Queue): Session {
-  return { pending: items, learned: learnedToday, recalled: recalledToday, spare, known: knownToday, learnedInARow: 0 }
+export function startSession({ items, learnedToday, recalledToday, spare, knownToday, metBeforeToday = 0 }: Queue): Session {
+  return { pending: items, learned: learnedToday, metBefore: metBeforeToday, recalled: recalledToday, spare, known: knownToday, learnedInARow: 0 }
 }
 
 export function onNewDay(session: Session): Session {
-  return { ...session, learned: 0, recalled: 0, known: 0, doneBefore: doneIn(session) }
+  return { ...session, learned: 0, metBefore: 0, recalled: 0, known: 0, doneBefore: doneIn(session) }
 }
 
 function doneIn({ learned, recalled, known, doneBefore = 0 }: Session) {
@@ -35,7 +35,7 @@ export function afterLearning(session: Session): Session {
   const needsBreak = learnedInARow >= mostNewInARow && rest.slice(0, fewestNewWorthABreak).filter(({ mode }) => mode === 'learn').length === fewestNewWorthABreak
   return {
     ...session,
-    pending: [...(needsBreak ? withRecallsFirst(rest) : rest), { ...current, mode: 'review' }],
+    pending: [...(needsBreak ? withRecallsFirst(rest) : rest), { ...current, mode: 'review', seen: 'today' }],
     learned: session.learned + 1,
     learnedInARow,
   }
@@ -82,9 +82,17 @@ export function replacementFor(session: Session) {
   return session.spare[0]?.word.id
 }
 
+function isMetBefore({ seen, learnedOnPage = 0 }: QueueItem) {
+  return seen === 'earlier' || learnedOnPage > 0
+}
+
+export function newWordsIn({ learned, metBefore = 0 }: Pick<Session, 'learned' | 'metBefore'>) {
+  return learned + metBefore
+}
+
 export function afterRating(before: Session, rating: Rating, reviewPath: string): Session {
-  const session = { ...before, learnedInARow: 0 }
-  const [current, ...rest] = session.pending
+  const [{ seen: _, ...current }, ...rest] = before.pending
+  const session = { ...before, learnedInARow: 0, metBefore: (before.metBefore ?? 0) + Number(isMetBefore(before.pending[0])) }
   if (current.learnedOnPage) return afterRating({ ...session, pending: [{ ...current, learnedOnPage: 0 }, ...rest] }, rating, reviewPath)
   if (rating === 'forgot' && isLastTry(current)) return { ...session, pending: rest }
   if (rating === 'forgot') return { ...session, pending: [...rest, { ...current, next: null, introduction: null, learnedOnPage: 0, confirmsKnown: false, missedToday: (current.missedToday ?? 0) + 1, awaiting: reviewPath }] }
@@ -115,6 +123,7 @@ export function undoStep(session: Session, step: Step): Session {
     pending: [item, ...session.pending.filter(({ word }) => word.id !== item.word.id)],
     learned: session.learned - (item.mode === 'learn' ? 1 : 0),
     learnedInARow: Math.max((session.learnedInARow ?? 0) - 1, 0),
+    metBefore: (session.metBefore ?? 0) - Number(rating !== null && isMetBefore(item)),
     recalled: session.recalled - (isRecalled ? 1 : 0),
   }
 }
@@ -158,8 +167,9 @@ export function wordsPending(session: Session) {
   return new Set(session.pending.map(({ word }) => word.id)).size
 }
 
-export function placeAmongNew({ learned, pending }: Session) {
-  return { place: learned + 1, total: learned + pending.filter(({ mode }) => mode === 'learn').length }
+export function placeAmongNew(session: Session) {
+  const done = newWordsIn(session)
+  return { place: done + 1, total: done + session.pending.filter((item) => item.mode === 'learn' || isMetBefore(item)).length }
 }
 
 export function progress(session: Session) {
