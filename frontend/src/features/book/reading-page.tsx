@@ -46,7 +46,7 @@ const origins: Record<string, { to: string; label: string } | undefined> = {
   [fromLearned.from]: { to: '/learned', label: '練習' },
   [fromStudy.from]: { to: '/study', label: '回去學習' },
 }
-const toolClass = 'flex min-h-16 flex-col items-center justify-center gap-1 px-2 py-2 text-center text-sm leading-tight font-medium outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50'
+const toolClass = 'flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-2 text-center text-sm leading-tight font-medium outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50'
 const toolRowClass = 'flex min-h-12 w-full items-center gap-3 rounded-md border bg-background px-4 py-2 text-left font-medium shadow-xs outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50'
 const topMargin = 80
 const spaceAbovePanel = 16
@@ -456,19 +456,22 @@ function GapsRow({ reading }: { reading: Reading }) {
   return <ExerciseRow to={`${readingPath(reading.id)}/gaps`} Icon={TextCursorInput} name="段落填空" progress={gapsProgress(reading)} />
 }
 
-function gapsToolLabel({ total, left, isDone }: Progress) {
-  if (isDone) return '看段落填空的結果'
-  if (left === total) return '先不看，做段落填空'
-  return left > 0 ? `接著做段落填空，還剩 ${left} 格` : '接著做段落填空'
+function gapsToolLabels({ total, left, isDone }: Progress) {
+  if (isDone) return { short: '看結果', full: '看段落填空的結果' }
+  if (left === total) return { short: '先填空', full: '先不看，做段落填空' }
+  return { short: '接著填', full: left > 0 ? `接著做段落填空，還剩 ${left} 格` : '接著做段落填空' }
 }
 
 function GapsTool({ reading, className }: { reading: Reading; className: string }) {
   if (!reading.gaps?.length) return null
-  const full = gapsToolLabel(gapsProgress({ ...reading, gapsRight: null }))
+  const { short, full } = gapsToolLabels(gapsProgress({ ...reading, gapsRight: null }))
   return (
     <Link to={`${readingPath(reading.id)}/gaps`} className={className}>
       <TextCursorInput aria-hidden className="size-5" />
-      {full}
+      <span aria-hidden className="sm:hidden">
+        {short}
+      </span>
+      <span className="sr-only sm:not-sr-only">{full}</span>
     </Link>
   )
 }
