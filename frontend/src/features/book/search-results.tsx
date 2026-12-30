@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { BookOpenText, ChevronDown, ExternalLink, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
@@ -98,29 +98,26 @@ function Matches({ settled }: { settled: string }) {
           </section>
         )
         const passageList = !isCommonWord && passages.length > 0 && <Passages passages={passages} />
+        const isFound = !similar && words.length > 0
+        const count = `${new Set(words.map(({ headword }) => headword.toLowerCase())).size} 個${words.length >= mostFound ? '以上' : ''}`
         const hasAnswer = isCommonWord || suggested.length > 0 || words.length > 0
         const hasSide = isWide && Boolean(storyList || keptList || passageList || (hasAnswer && partList))
         const answer = (
           <>
-            <p role="status" className={cn(isCommonWord ? 'bg-field px-5 pt-4 text-muted-foreground' : isOnlyRelated && 'mb-4 border-l-4 border-foreground pl-4')}>
-              {isCommonWord && (
-                <>
-                  「<b className="text-foreground">{settled.trim()}</b>」不是這本書的單字，一般的意思是：<b className="mt-1 block text-2xl leading-snug text-foreground">{plainMeaning}</b>
-                </>
-              )}
+            {plainMeaning !== null && (isCommonWord || isOnlyRelated) && (
+              <EverydayMeaning key={`meaning-${settled}`} word={settled.trim()} meaning={plainMeaning} isInBook={!isCommonWord}>
+                {isCommonWord && <SaveWord term={dictionaryForm(glosses, settled.trim())} focus="" meaning={plainMeaning} sentence="" />}
+              </EverydayMeaning>
+            )}
+            <p role="status" className={cn((isCommonWord || isFound) && 'sr-only')}>
+              {isCommonWord && `「${settled.trim()}」不是這本書的單字，一般的意思是：${plainMeaning}`}
               {isOnlyRelated && `「${settled.trim()}」一般的意思是：${plainMeaning}。`}
               {suggested.length > 0 && (asksInChinese ? `這本書沒有「${settled}」，意思相近的常用字：` : `找不到「${settled}」，拼法接近的常用字：`)}
               {isNotFound && passages.length > 0 && `沒有意思是「${settled}」的單字，不過下面的短文用到了。`}
               {isNotFound && passages.length === 0 && `這本書裡找不到「${settled}」。${isUnknownPhrase ? '可以只找其中一個字：' : '可以檢查拼法，或換個意思找。'}`}
               {similar && !isCommonWord && suggested.length === 0 && `找不到「${settled}」，${asksInChinese ? '意思' : '拼法'}接近的有：`}
-              {!similar && words.length > 0 && `找到 ${new Set(words.map(({ headword }) => headword.toLowerCase())).size} 個${words.length >= mostFound ? '以上' : ''}單字。`}
+              {isFound && `找到 ${count}單字。`}
             </p>
-            {isCommonWord && (
-              <div className="flex flex-wrap items-center gap-x-6 bg-field px-5 pt-2 pb-4">
-                <ReadAloudButton key={settled} text={settled.trim()} label="聽這個字" />
-                <SaveWord key={`save-${settled}`} term={dictionaryForm(glosses, settled.trim())} focus="" meaning={plainMeaning} sentence="" />
-              </div>
-            )}
             {isCommonWord && <SentencesUsing key={`using-${settled}`} word={settled} className="mt-5" />}
             {isNotFound && englishWord.test(typed) && (
               <div key={settled} className="mt-3 flex flex-wrap items-center gap-3">
@@ -138,6 +135,14 @@ function Matches({ settled }: { settled: string }) {
                 <EverydayWords spellings={suggested} meanings={{ ...glosses, ...workWords }} className="mt-3 mb-6" />
                 {words.length > 0 && <p>這本書裡{asksInChinese ? '意思' : '拼法'}接近的單字：</p>}
               </>
+            )}
+            {isFound && (
+              <div className="flex items-baseline gap-x-3">
+                <h2 className="text-xl font-bold">單字</h2>
+                <span aria-hidden className="text-muted-foreground tabular-nums">
+                  {count}
+                </span>
+              </div>
             )}
             {words.length > 0 && <FoundWords key={settled} typed={settled} words={words} isSplit={!hasSide} player={player} />}
             {everyday.length > 0 && (
@@ -185,6 +190,26 @@ function Matches({ settled }: { settled: string }) {
         )
       }}
     </QueryState>
+  )
+}
+
+function EverydayMeaning({ word, meaning, isInBook, children }: { word: string; meaning: string; isInBook: boolean; children: ReactNode }) {
+  return (
+    <div className="mb-6 max-w-[39.5rem] bg-field px-5 pt-3 pb-2">
+      <div aria-hidden>
+        <p className="flex flex-wrap items-baseline gap-x-3">
+          <b lang="en" className="text-xl wrap-anywhere">
+            {word}
+          </b>
+          {!isInBook && <span className="text-sm text-muted-foreground">書裡沒有</span>}
+        </p>
+        <p className="text-2xl leading-snug font-bold">{meaning}</p>
+      </div>
+      <div className="mt-1 flex flex-wrap items-start gap-x-6">
+        <ReadAloudButton text={word} label="聽這個字" />
+        {children}
+      </div>
+    </div>
   )
 }
 

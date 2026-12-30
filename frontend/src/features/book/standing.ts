@@ -11,6 +11,12 @@ export function standingLabel({ status, known, dueInDays, postponed, learnedElse
   return status === 'learning' && known ? '早就會' : labels[status]
 }
 
+export function standingShape({ status, dueInDays, postponed, learnedElsewhere }: Standing) {
+  if (status === 'firm') return 'done'
+  if (status === 'learning' || dueInDays !== null || learnedElsewhere) return 'partly'
+  return postponed ? 'last' : 'none'
+}
+
 export function nextReviewText({ dueInDays }: Standing) {
   if (dueInDays === null) return null
   if (dueInDays === 0) return '今天會考你這個單字。'
