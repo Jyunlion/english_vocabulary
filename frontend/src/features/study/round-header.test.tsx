@@ -12,3 +12,11 @@ test.each([
   expect(undo).not.toHaveAttribute('aria-label')
   expect(undo).toHaveAttribute('aria-keyshortcuts', 'Z')
 })
+
+test('the progress gets a row of its own on a narrow screen only while something is left', () => {
+  const header = (remaining: string | null) => <RoundHeader label="進度" done={1} total={2} remaining={remaining} onUndo={null} holdsUndoPlace />
+  const { container, rerender } = render(header('還剩 1 個'), { wrapper: MemoryRouter })
+  expect(container.querySelector('[data-row-break]')).toBeInTheDocument()
+  rerender(header(null))
+  expect(container.querySelector('[data-row-break]')).not.toBeInTheDocument()
+})

@@ -172,6 +172,16 @@ async function expectWordFillsScreen(page: Page) {
   expect(field.bottom).toBeCloseTo(footer.top, 0)
 }
 
+async function onSmallPhoneWithLargestText(page: Page, check: () => Promise<void>) {
+  const before = page.viewportSize()!
+  const scaleText = (size: string) => page.evaluate((fontSize) => document.documentElement.style.setProperty('font-size', fontSize), size)
+  await page.setViewportSize({ width: 320, height: 640 })
+  await scaleText('125%')
+  await check()
+  await scaleText('')
+  await page.setViewportSize(before)
+}
+
 test('content is imported and learned for a day', async ({ page }) => {
   await page.getByRole('link', { name: '匯入單字檔和音檔' }).click()
   await page.getByLabel('單字檔和音檔').setInputFiles(files)
@@ -235,6 +245,9 @@ test('a story is found in the book, read and answered without a connection', asy
   await expect(page.getByRole('link', { name: /^練習這篇的單字/ })).toBeInViewport({ ratio: 1 })
   await page.getByRole('link', { name: /^閱讀測驗/ }).click()
   await expect(page.getByRole('heading', { name: 'Where was the sample?' })).toBeVisible()
+  await onSmallPhoneWithLargestText(page, async () => {
+    expect((await page.getByRole('progressbar').boundingBox())!.width).toBeGreaterThan(120)
+  })
   await pickUnderThumb(page, 'In a bag')
   await expect(page.getByRole('status')).toHaveText('答錯了')
   await expect(page.getByRole('status')).toBeInViewport()
