@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi, onTestFinished } from 'vitest'
 import { section, word, summary, noRelatedTerms, replies, requests, changesSent, answersCounted, open, pastDoubleTap, followAnimations } from './app-test-kit'
-import { listeningPath, markDone } from '@/features/learned/kept-practice'
+import { doneToday as practicesDone, listeningPath, markDone } from '@/features/learned/kept-practice'
 import { keep } from '@/lib/kept-today'
 
 const wordPattern = { phrase: 'refillable at', meaning: '可以在……補充', text: 'The bottle is refillable at the station.', translation: '這個瓶子可以在車站補充。', focus: ['at'], wrong: ['into', 'among', 'over'], again: { text: 'The jug is refillable at home.', translation: '水壺可以在家補充。', focus: ['at'] } }
@@ -622,6 +622,37 @@ test('an answer counts even when leaving before the next question', async () => 
   await screen.findByRole('progressbar', { name: '練習進度' })
   expect(answeredShown()).toBe(1)
   expect(askedWord()).not.toBe(first)
+})
+
+test('taking back the last answer of a round makes the practice unfinished again, but not after repeating it', async () => {
+  const undo = () => userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
+  const answerPreposition = async (name: string) => {
+    await pastDoubleTap()
+    await userEvent.click(screen.getByRole('button', { name }))
+  }
+  const next = async () => {
+    await pastDoubleTap()
+    await userEvent.click(screen.getByRole('button', { name: '下一個' }))
+  }
+  await openPrepositionPractice()
+  await answerPreposition('at')
+  expect(practicesDone()).toEqual(['2026-03-09'])
+  await undo()
+  expect(practicesDone()).toEqual([])
+  await answerPreposition('at')
+  await next()
+  expect(practicesDone()).toEqual(['2026-03-09'])
+  await undo()
+  expect(practicesDone()).toEqual([])
+  await answerPreposition('among')
+  await next()
+  await answerPreposition('at')
+  await next()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '再練這 1 個' }))
+  await answerPreposition('at')
+  await undo()
+  expect(practicesDone()).toEqual(['2026-03-09'])
 })
 
 test('the other options make room only when the reason does not fit above them', async () => {

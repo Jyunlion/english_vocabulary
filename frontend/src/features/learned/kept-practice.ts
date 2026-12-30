@@ -84,6 +84,10 @@ export function markDone(chosen: string) {
   keep(doneKey, [...new Set([...doneToday(), chosen])])
 }
 
+export function markNotDone(chosen: string) {
+  keep(doneKey, doneToday().filter((done) => done !== chosen))
+}
+
 export function doneToday() {
   return kept<string[]>(doneKey) ?? []
 }
