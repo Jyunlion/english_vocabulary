@@ -11,8 +11,9 @@ export function standingLabel({ status, known, dueInDays, postponed, learnedElse
   return status === 'learning' && known ? '早就會' : labels[status]
 }
 
-export function standingShape({ status, dueInDays, postponed, learnedElsewhere }: Standing) {
+export function standingShape({ status, known, dueInDays, postponed, learnedElsewhere }: Standing) {
   if (status === 'firm') return 'done'
+  if (status === 'learning' && known) return 'known'
   if (status === 'learning' || dueInDays !== null || learnedElsewhere) return 'partly'
   return postponed ? 'last' : 'none'
 }
