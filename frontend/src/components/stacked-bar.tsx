@@ -21,12 +21,12 @@ export function StackedBar({ label, portions, max, value, grows = false }: Stack
       <dl className="mt-2 grid auto-cols-[minmax(max-content,1fr)] grid-flow-col gap-x-1.5">
         {portions.map(({ name, count, today = 0 }, index) => (
           <div key={name}>
-            <dt className="flex items-center gap-1.5 whitespace-nowrap text-muted-foreground @max-[18rem]:text-sm">
+            <dt className="flex items-center gap-1.5 whitespace-nowrap text-muted-foreground @max-[18rem]:text-sm @max-[15rem]:flex-col @max-[15rem]:items-start @max-[15rem]:gap-1">
               <span aria-hidden className={cn('size-3', fills[index], index === 2 && 'border border-muted-foreground')} />
               {name}
             </dt>
             <dd>
-              <span className="block text-2xl leading-tight font-bold tabular-nums">{count.toLocaleString('en-US')}</span>
+              <span className="block text-2xl leading-tight font-bold tabular-nums @max-[15rem]:text-xl">{count.toLocaleString('en-US')}</span>
               {today > 0 && (
                 <span className={cn('mt-0.5 flex items-center gap-1.5 font-bold whitespace-nowrap tabular-nums @max-[18rem]:text-sm', grows && 'today-counted')}>
                   <span aria-hidden className="size-3 bg-today" />
