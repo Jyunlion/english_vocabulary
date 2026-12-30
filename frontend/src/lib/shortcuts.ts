@@ -52,11 +52,15 @@ export function useSlashToSearch(field: RefObject<HTMLInputElement | null>) {
   }, [field])
 }
 
+function isOnPageItself(target: EventTarget | null) {
+  return target === document.body || isInside(target, 'h1')
+}
+
 export function useEnterToOpen(path: string) {
   const navigate = useNavigate()
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Enter' && !event.repeat && event.target === document.body) void navigate(path)
+      if (event.key === 'Enter' && !event.repeat && isOnPageItself(event.target)) void navigate(path)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)

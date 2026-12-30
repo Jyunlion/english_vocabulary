@@ -5,6 +5,7 @@ import { useParams } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
 import { api } from '@/lib/api'
+import { usePageTitle } from '@/lib/page-title'
 import { useIsWide } from '@/lib/use-is-wide'
 import { cn } from '@/lib/utils'
 import type { Guide } from './api'
@@ -13,6 +14,7 @@ export function GuidePage() {
   const { guideId } = useParams()
   const isWide = useIsWide()
   const guide = useQuery({ queryKey: ['guides', guideId], queryFn: () => api<Guide>(`/guides/${guideId}`) })
+  usePageTitle(guide.data?.title)
   return (
     <>
       <BackLink to="/book" label="全書" />
