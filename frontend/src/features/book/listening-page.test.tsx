@@ -32,6 +32,7 @@ const pastDoubleTap = () => new Promise((resolve) => setTimeout(resolve, 450))
 const story = {
   id: 3,
   title: 'A Blue Pen',
+  translation: '一枝藍色的筆',
   paragraphs: [
     { text: 'My pen is blue. I like it.', translation: '我的筆是藍色的。我喜歡它。', focus: [] },
     { text: 'It fell under the desk.', translation: '它掉到書桌下。', focus: [] },
@@ -40,11 +41,11 @@ const story = {
   finished: true,
 }
 
-function open(path: string, state?: { from: string }) {
+function open(path: string, state?: { from: string }, reading: object = story) {
   window.scrollTo = vi.fn() as typeof window.scrollTo
   Element.prototype.scrollIntoView = vi.fn<typeof Element.prototype.scrollIntoView>()
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
-  queryClient.setQueryData(['readings', '3'], story)
+  queryClient.setQueryData(['readings', '3'], reading)
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[{ pathname: path, state }]}>
@@ -136,4 +137,17 @@ test('questions begun by ear stay by ear from today, and what was missed can be 
   cleanup()
   open('/readings/3/questions', { from: 'reading' })
   expect(screen.queryByRole('button', { name: '再聽這一段' })).not.toBeInTheDocument()
+})
+
+test('a dialogue shows who speaks and how long each line is, without its words', async () => {
+  cleanup()
+  const texts = ['Mia: Did the blue lamp and the small table arrive at the shop this morning?', 'Ben: Not yet.', 'Mia: Call them.']
+  open('/readings/3/listening', undefined, { ...story, translation: '等一盞燈（對話）', paragraphs: texts.map((text) => ({ text, translation: '', focus: [] })) })
+  const lines = screen.getAllByRole('listitem')
+  expect(lines.map((line) => line.querySelector('p')!.textContent)).toEqual(['Mia第 1 段', 'Ben第 2 段', 'Mia第 3 段'])
+  const [long, short] = lines.map((line) => Number(line.querySelector('[data-bars]')!.getAttribute('data-bars')))
+  expect(long).toBeGreaterThan(short * 3)
+  expect(document.body).not.toHaveTextContent(/lamp|Not yet/)
+  await userEvent.click(screen.getByRole('button', { name: '聽這段，第 2 段' }))
+  expect(screen.getByText('正在念').parentElement).toHaveTextContent('Ben第 2 段正在念')
 })

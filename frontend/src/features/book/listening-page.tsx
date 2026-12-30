@@ -10,6 +10,8 @@ import { LeaveLink } from '@/features/study/leave-link'
 import { keep, kept } from '@/lib/kept-today'
 import { canReadAloud, readingRate, readsSlowly, setReadsSlowly, slowRate, useReadAloud } from '@/lib/use-read-aloud'
 import { cn } from '@/lib/utils'
+import { sheetsOf } from './genre'
+import { LengthWave } from './length-wave'
 import { hasRecap } from './stories'
 import { fromListening, useReading, type Reading } from './api'
 
@@ -39,7 +41,8 @@ export function ListeningPage() {
   )
 }
 
-function Listening({ reading: { id, title, paragraphs, questions = [] } }: { reading: Reading }) {
+function Listening({ reading }: { reading: Reading }) {
+  const { id, title, paragraphs, questions = [] } = reading
   const { read, stop, reading: playing, failed } = useReadAloud()
   const [isSlow, setIsSlow] = useState(readsSlowly)
   const [resumeAt, setResumeAt] = useState(() => keptParagraph(id))
@@ -48,6 +51,9 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
   const texts = paragraphs.map(({ text }) => text)
   const startsWithRecap = paragraphs.length > 1 && hasRecap(paragraphs[0])
   const nameOf = (index: number) => (startsWithRecap && index === 0 ? '前情提要' : `第 ${index + (startsWithRecap ? 0 : 1)} 段`)
+  const lines = sheetsOf(reading).flatMap(({ shapes }) => shapes)
+  const lengths = lines.map(({ speaker, body }, index) => (speaker ? body : texts[index]).length)
+  const longest = Math.max(...lengths)
   const isPlaying = playing !== null
   const end = texts.length - 1
   const canResume = !isPlaying && resumeAt > 0 && resumeAt <= end
@@ -99,19 +105,26 @@ function Listening({ reading: { id, title, paragraphs, questions = [] } }: { rea
         </div>
         <ol className="pt-1 pb-4">
           {texts.map((text, index) => (
-            <li key={index} className="border-t border-foreground/15">
-              <div className={cn('flex flex-wrap items-center gap-x-2', playing === index && '-mx-3 bg-primary px-3 text-primary-foreground')}>
-                <span className={cn('mr-auto text-lg', playing === index && 'text-xl font-bold')} aria-current={playing === index || undefined}>
-                  {nameOf(index)}{playing === index && <strong className="ml-2 text-base font-normal">正在念</strong>}
-                </span>
-                <RevealButton isOpen={shown.includes(index)} className={cn('ml-0 h-12', playing === index && 'text-primary-foreground hover:bg-background/15 hover:text-primary-foreground')} onClick={() => toggleShown(index)}>
+            <li key={index} className="@container border-t border-foreground/15">
+              <div className={cn('grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 py-1', playing === index && '-mx-3 bg-primary px-3 text-primary-foreground')}>
+                <p className="flex flex-wrap items-baseline gap-x-2 self-end @max-[19rem]:self-center" aria-current={playing === index || undefined}>
+                  {lines[index].speaker && (
+                    <span lang="en" className="text-lg font-bold wrap-anywhere">
+                      {lines[index].speaker.name}
+                    </span>
+                  )}
+                  <span className={cn(lines[index].speaker ? 'text-sm' : 'text-lg', lines[index].speaker && playing !== index && 'text-muted-foreground', playing === index && 'font-bold')}>{nameOf(index)}</span>
+                  {playing === index && <strong className="font-normal">正在念</strong>}
+                </p>
+                <LengthWave length={lengths[index]} longest={longest} className={cn('row-start-2 mb-1 self-start @max-[19rem]:col-span-full', playing !== index && 'text-muted-foreground')} />
+                <RevealButton isOpen={shown.includes(index)} className={cn('row-span-2 ml-0 h-12 @max-[19rem]:row-span-1', playing === index && 'text-primary-foreground hover:bg-background/15 hover:text-primary-foreground')} onClick={() => toggleShown(index)}>
                   {shown.includes(index) ? '收起' : '看文字'}
                   <span className="sr-only">，{nameOf(index)}</span>
                 </RevealButton>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className={cn('size-12 rounded-full hover:bg-foreground/5', playing === index && 'hover:bg-background/15 hover:text-primary-foreground')}
+                  className={cn('row-span-2 size-12 rounded-full hover:bg-foreground/5 @max-[19rem]:row-span-1', playing === index && 'hover:bg-background/15 hover:text-primary-foreground')}
                   disabled={!canReadAloud}
                   aria-label={`${playing === index ? '停止' : '聽這段'}，${nameOf(index)}`}
                   title={playing === index ? '停止' : '聽這段'}
