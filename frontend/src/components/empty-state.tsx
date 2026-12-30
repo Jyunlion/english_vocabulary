@@ -3,13 +3,13 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { StateField, stateButton } from './state-field'
 
-type Props = { to: string; action: string; children: ReactNode }
+type Props = { to: string; state?: object; action: string; children: ReactNode }
 
-export function EmptyState({ to, action, children }: Props) {
+export function EmptyState({ to, state, action, children }: Props) {
   return (
     <StateField title={children}>
       <Button asChild className={stateButton}>
-        <Link to={to}>{action}</Link>
+        <Link to={to} state={state}>{action}</Link>
       </Button>
     </StateField>
   )

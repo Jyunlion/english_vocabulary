@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { QueryState } from '@/components/query-state'
 import { lookupText, useMarkFinished, useReading, useReadingWords, type Paragraph, type StudiedWord } from '@/features/book/api'
+import { EmptyToStory } from '@/features/book/empty-to-story'
 import { WordLookup } from '@/features/book/word-lookup'
 import { LeaveLink } from '@/features/study/leave-link'
 import { splitByFocus } from '@/lib/book'
@@ -32,7 +33,7 @@ export function ClozePage() {
     <main className="mx-auto min-h-dvh max-w-2xl px-5 py-6">
       <LeaveLink to={leaveTo} />
       <div className="mt-6">
-        <QueryState query={reading}>{() => <QueryState query={words}>{() => <QueryState query={others}>{() => <p className="text-lg">這篇學過的單字還不夠做文意選填。</p>}</QueryState>}</QueryState>}</QueryState>
+        <QueryState query={reading}>{() => <QueryState query={words}>{() => <QueryState query={others}>{() => null}</QueryState>}</QueryState>}</QueryState>
       </div>
     </main>
   )
@@ -60,8 +61,8 @@ function Rounds({ material, leaveTo }: { material: Material; leaveTo: string }) 
     return (
       <main className="mx-auto min-h-dvh max-w-2xl px-5 py-6">
         <LeaveLink to={leaveTo} />
-        <h1 className="mt-6 text-3xl font-bold">文意選填</h1>
-        <p className="mt-3 text-lg">這篇裡學過的單字還湊不出 {material.fewest} 格。再多學幾個就可以做。</p>
+        <h1 className="mt-6 mb-5 text-3xl font-bold">文意選填</h1>
+        <EmptyToStory except={material.readingId}>學過的單字還湊不出 {material.fewest} 格</EmptyToStory>
       </main>
     )
   }
