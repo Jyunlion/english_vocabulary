@@ -81,7 +81,7 @@ erDiagram
 | `book` | `word_frequencies` | 常見字與少見字 |
 | `book` | `last_import` | 只有一列，單字檔上次全部傳完的時間，和最後一次有檔案傳上來的時間；後者比較晚代表沒有傳完 |
 | `study` | `cards`、`reviews` | 學習狀態與每次評分 |
-| `study` | `study_settings` | 只有一列，每天個數、考試日期、打算一週來幾天與備份日期 |
+| `study` | `study_settings` | 只有一列，每天個數（做完當天才改時，連同那一天照用的個數）、考試日期、打算一週來幾天與備份日期 |
 | `study` | `word_notes`、`word_pairs` | 自己的記法、會搞混的一對單字 |
 | `study` | `remembered_terms` | 記得的衍生字、同義字、字首字根（`affix:` 開頭）與猜對的書外的字（`beyond:` 開頭） |
 | `study` | `saved_words` | 讀文章時自己收的字 |

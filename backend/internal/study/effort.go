@@ -53,14 +53,6 @@ func (s *Store) dailyRecalls(ctx context.Context, since time.Time) ([]dailyRecal
 	return recalls, nil
 }
 
-func (s *Store) amountsChangedOn(ctx context.Context) (*time.Time, error) {
-	var day *time.Time
-	if err := s.pool.QueryRow(ctx, `SELECT amounts_changed_on FROM study_settings`).Scan(&day); err != nil {
-		return nil, fmt.Errorf("read when the amounts changed: %w", err)
-	}
-	return day, nil
-}
-
 func (p plan) recentEffort(recalls []dailyRecall, known map[int64]bool, studyDays []time.Time) effort {
 	first := p.today.AddDate(0, 0, -paceDays)
 	if changedOn := p.changedOn; changedOn != nil && !changedOn.Before(first) {
@@ -137,7 +129,7 @@ func (p plan) stepsOn(day time.Time, daysAway int, recalls []dailyRecall, known 
 			unseen++
 		}
 	}
-	newGoal := min(easedAfterBreak(newWordGoal(p.settings, backlog, unseen), daysAway, backlog), unseen)
-	whole := min(backlog, p.settings.reviewsPerRound) + stepsPerNewWord*newGoal
+	newGoal := min(easedAfterBreak(newWordGoal(p.chosen, backlog, unseen), daysAway, backlog), unseen)
+	whole := min(backlog, p.chosen.reviewsPerRound) + stepsPerNewWord*newGoal
 	return stepsDone{steps: reviewed + newSteps, whole: whole, left: whole - seenEarlier}
 }

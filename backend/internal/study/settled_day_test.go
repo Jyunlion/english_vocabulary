@@ -55,7 +55,7 @@ func (f *fixture) withWaitingReviews(count int) *fixture {
 
 func (f *fixture) expectFinished(when string) {
 	f.t.Helper()
-	if got := f.summary(); !got.RoundFinished || got.ExtraRound || got.NewInRound != 0 || got.ToRecall != 0 {
+	if got := f.summary(); !got.RoundFinished && got.ReviewsInRound > 0 || got.ExtraRound || got.NewInRound != 0 || got.ToRecall != 0 {
 		f.t.Fatalf("today is no longer finished %s: %+v", when, got)
 	}
 }
@@ -81,12 +81,76 @@ func TestAFinishedDayStaysFinishedWhenTheAmountsChange(t *testing.T) {
 			}
 			f.setAmounts(10, 40)
 			f.expectFinished("after changing back")
+			if f.summary().ChangesTomorrow {
+				t.Fatal("the amounts are back to what they were, so nothing changes tomorrow")
+			}
 			f.setAmounts(amounts[0], amounts[1])
 			f.now = f.now.AddDate(0, 0, 1)
 			if got := f.summary(); got.NewInRound != got.NewGoal || got.ReviewsInRound != min(got.ReviewsDue, amounts[1]) || got.RoundFinished || got.ChangesTomorrow {
 				t.Fatalf("the next day got %+v", got)
 			}
 		})
+	}
+}
+
+func TestAnotherRoundAfterAFinishedDayChangesIsAWholeRound(t *testing.T) {
+	for _, reviewsPerRound := range []int{30, 50} {
+		f := newFixture(t, 250).withWaitingReviews(200)
+		f.setAmounts(10, 40)
+		f.finishRound()
+		f.setAmounts(10, reviewsPerRound)
+		if got := f.summary(); !got.RoundFinished || got.ReviewsInRound != 40 || got.ReviewsPerRound != reviewsPerRound {
+			t.Fatalf("with %d from tomorrow, another round today got %+v", reviewsPerRound, got)
+		}
+		for _, item := range f.queue()[:15] {
+			f.review(item.Word.ID, study.Recalled)
+		}
+		f.setAmounts(12, reviewsPerRound)
+		if got := f.summary(); got.RoundFinished || !got.ExtraRound || got.ReviewsInRound != 25 || got.NewInRound != 0 {
+			t.Fatalf("with %d from tomorrow, halfway through another round got %+v", reviewsPerRound, got)
+		}
+		f.finishRound()
+		f.expectFinished("after another round")
+		if got := f.summary(); !got.RoundFinished || got.ReviewsInRound != 40 {
+			t.Fatalf("after two rounds got %+v", got)
+		}
+	}
+}
+
+func TestAVersionThatAppliesAmountsAtOnceAsksOnlyForTheDifference(t *testing.T) {
+	for newPerDay, wanted := range map[int]int{5: 0, 15: 5} {
+		f := newFixture(t, 60)
+		f.finishRound()
+		f.setAmounts(newPerDay, 40)
+		_, err := f.pool.Exec(context.Background(), `UPDATE study_settings SET kept_amounts_on = NULL`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := f.summary().NewInRound; got != wanted {
+			t.Fatalf("with %d a day got %d more new words, want %d", newPerDay, got, wanted)
+		}
+	}
+}
+
+func TestTomorrowIsDescribedWithTheNewAmounts(t *testing.T) {
+	f := newFixture(t, 60)
+	f.finishRound()
+	f.setAmounts(15, 40)
+	if got := f.summary(); got.NewGoal != 15 || !got.ChangesTomorrow {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestUndoingAfterAChangeStillLeavesFurtherChangesForTomorrow(t *testing.T) {
+	f := newFixture(t, 60)
+	word, review := f.finishRound()
+	f.setAmounts(15, 40)
+	if err := f.service.UndoReview(context.Background(), word, review); err != nil {
+		t.Fatal(err)
+	}
+	f.setAmounts(20, 50)
+	if got := f.summary(); got.NewInRound != 0 || got.ToRecall != 1 || !got.ChangesTomorrow {
+		t.Fatalf("got %+v", got)
 	}
 }
 
@@ -183,16 +247,18 @@ func TestTomorrowQueueUsesTheNewAmounts(t *testing.T) {
 
 func TestARestoredBackupStartsWithItsOwnAmounts(t *testing.T) {
 	f := newFixture(t, 60)
+	f.setAmounts(12, 40)
 	backup, err := f.service.Backup(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
+	f.setAmounts(10, 40)
 	f.finishRound()
 	f.setAmounts(15, 40)
 	if err := f.service.Restore(context.Background(), backup); err != nil {
 		t.Fatal(err)
 	}
-	if got := f.summary(); got.NewInRound != 10 || got.ChangesTomorrow {
+	if got := f.summary(); got.NewInRound != 12 || got.ChangesTomorrow {
 		t.Fatalf("got %+v on %s", got, f.now.Format(time.DateOnly))
 	}
 }

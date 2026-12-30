@@ -101,6 +101,12 @@ type settings struct {
 	reviewsPerRound int
 }
 
+type amounts struct {
+	onDay     settings
+	chosen    settings
+	changedOn *time.Time
+}
+
 type examPlan struct {
 	targetOn    *time.Time
 	daysPerWeek *int
