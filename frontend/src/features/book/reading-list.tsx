@@ -1,5 +1,5 @@
 import { useId, useRef, type ReactNode } from 'react'
-import { Bookmark, ChevronDown, ChevronRight, Lock, Plus, Trash2 } from 'lucide-react'
+import { Bookmark, Check, ChevronDown, ChevronRight, CircleHelp, Lock, Plus, TextCursorInput, Trash2, type LucideIcon } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { DoneMark } from '@/components/done-mark'
 import { IconLine } from '@/components/icon-line'
@@ -8,11 +8,13 @@ import { KeptDetails } from '@/components/kept-details'
 import { RowLink } from '@/components/row-link'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
-import { dayLabel } from '@/features/learned/day-label'
+import { dayLabel, shortDayLabel } from '@/features/learned/day-label'
 import { studyDay } from '@/lib/kept-today'
 import { useKeptSentences } from './kept-sentences'
+import { KindIcon } from './kind-icon'
+import { LengthMark } from './length-mark'
 import { savedPlace } from './reading-place'
-import { finishedDay, latestFirst, roundedWords } from './reading-record'
+import { finishedDay, latestFirst } from './reading-record'
 import { isEpisode, serialTitle, shownEpisodes, splitByKind } from './stories'
 import { StoryToRead } from './story-to-read'
 import { useDeletedReadings, useReadings, type ReadingTitle } from './api'
@@ -173,8 +175,8 @@ function FoldedStories({ name, mark, label, readings, learnedThroughPage }: Fold
       className="group/fold border-b"
       summary={
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 text-muted-foreground outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-          {mark}
           <span className="flex-1 group-open/fold:font-bold group-open/fold:text-foreground">{label}</span>
+          {mark}
           <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
         </summary>
       }
@@ -212,55 +214,80 @@ function statusOf(reading: ReadingTitle, learnedThroughPage: number): StoryStatu
 function ReadingLink({ reading, learnedThroughPage = Infinity }: { reading: ReadingTitle; learnedThroughPage?: number }) {
   const { id, title, translation, page, finished, wordsLeft = 0, opening } = reading
   const status = statusOf(reading, learnedThroughPage)
+  const isWaiting = status === 'later' || status === 'closed'
   const about = (
     <>
-      <span className="mt-0.75">
-        <StoryMark status={status} />
+      <span className="mt-0.75 text-muted-foreground">
+        <KindIcon reading={reading} />
       </span>
       <span className="min-w-0 flex-1">
-        <span lang="en" className={cn('block text-lg leading-snug font-bold wrap-anywhere', (status === 'later' || status === 'closed') && 'text-muted-foreground')}>
+        <span lang="en" className={cn('block text-lg leading-snug font-bold wrap-anywhere', isWaiting && 'text-muted-foreground')}>
           {title}
         </span>
-        <span className="block leading-snug">{translation}</span>
-        {!finished && opening && <span className="line-clamp-1 text-sm text-muted-foreground">{opening}</span>}
-        <span className="flex flex-wrap gap-x-3 text-sm text-muted-foreground tabular-nums">
+        <span className="flex items-baseline gap-x-2.5 leading-snug">
+          <span className="max-w-full shrink-0">{translation}</span>
+          {!finished && opening && <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{opening}</span>}
+        </span>
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground tabular-nums">
           {status === 'ready' && learnedThroughPage < Infinity && <span className="sr-only">現在就能讀</span>}
+          <StorySize reading={reading} />
           {status === 'closed' && <span>{wordsLeft > 0 ? `再學 ${wordsLeft} 個單字就能讀` : `學到第 ${page} 頁就能讀`}</span>}
           {status === 'later' && <span>學完第 {page} 頁再讀</span>}
           {status === 'started' && <span>讀到一半</span>}
-          {finished && <span>{reading.finishedAt ? `${dayLabel(finishedDay(reading), studyDay())}讀完` : '讀過了'}</span>}
-          <StorySize reading={reading} />
+          {finished && <FinishedDay reading={reading} />}
         </span>
+      </span>
+      <span className="self-center">
+        <StoryMark status={status} />
       </span>
     </>
   )
-  if (status === 'closed') return <div className="flex gap-3 py-2">{about}</div>
+  if (status === 'closed') return <div className="flex gap-2.5 py-2 pr-7.5">{about}</div>
   return (
-    <Link to={`/readings/${id}`} className="flex gap-3 py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+    <Link to={`/readings/${id}`} className="flex gap-2.5 py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
       {about}
       <ChevronRight aria-hidden className="size-5 shrink-0 self-center" />
     </Link>
   )
 }
 
-function StorySize({ reading }: { reading: ReadingTitle }) {
-  const { questionCount = 0, gapCount = 0, questionsRight = null, gapsRight = null } = reading
-  const words = roundedWords(reading)
+function FinishedDay({ reading }: { reading: ReadingTitle }) {
+  if (!reading.finishedAt) return <span className="sr-only">讀過了</span>
+  const day = finishedDay(reading)
   return (
     <>
-      {words > 0 && <span>約 {words} 字</span>}
-      {questionCount > 0 && <Exercise name="閱讀測驗" count={questionCount} unit="題" right={questionsRight} />}
-      {gapCount > 0 && <Exercise name="段落填空" count={gapCount} unit="格" right={gapsRight} />}
+      <span className="sr-only">{dayLabel(day, studyDay())}讀完</span>
+      <span aria-hidden>{shortDayLabel(day, studyDay())}</span>
     </>
   )
 }
 
-function Exercise({ name, count, unit, right }: { name: string; count: number; unit: string; right: number | null }) {
-  if (right === null) return <span>{name} {count} {unit}</span>
+function StorySize({ reading }: { reading: ReadingTitle }) {
+  const { questionCount = 0, gapCount = 0, questionsRight = null, gapsRight = null } = reading
   return (
-    <span>
-      <span className="sr-only">{name} {count} {unit}，第一次對 {right} {unit}</span>
-      <span aria-hidden>{name} <b className="text-foreground">{right}</b> / {count}</span>
+    <>
+      <LengthMark reading={reading} />
+      {questionCount > 0 && <Exercise Icon={CircleHelp} name="閱讀測驗" count={questionCount} unit="題" right={questionsRight} />}
+      {gapCount > 0 && <Exercise Icon={TextCursorInput} name="段落填空" count={gapCount} unit="格" right={gapsRight} />}
+    </>
+  )
+}
+
+type ExerciseProps = { Icon: LucideIcon; name: string; count: number; unit: string; right: number | null }
+
+function Exercise({ Icon, name, count, unit, right }: ExerciseProps) {
+  const isDone = right !== null
+  return (
+    <span title={name}>
+      <span className="sr-only">
+        {name} {count} {unit}
+        {isDone && `，第一次對 ${right} ${unit}`}
+      </span>
+      <span aria-hidden className={cn('flex items-center gap-1', isDone && 'text-foreground')}>
+        <Icon className="size-4 shrink-0" />
+        {isDone ? `${right} / ${count}` : count}
+        {isDone && <Check className="size-4 shrink-0" strokeWidth={3} />}
+      </span>
     </span>
   )
 }

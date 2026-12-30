@@ -798,6 +798,21 @@ test('a story in the list tells how many answers were right the first time', asy
   expect(await screen.findByRole('link', { name: /閱讀測驗 4 題，第一次對 3 題.*段落填空 3 格/ })).toBeInTheDocument()
 })
 
+test('a story in the list tells its length, and when it was finished', async () => {
+  const stories = [
+    { id: 4, title: 'Old Lamp', translation: '舊燈', page: 1, extra: true, own: false, finished: true, finishedAt: '2026-03-01T04:00:00Z', wordCount: 84 },
+    { id: 5, title: 'New Lamp', translation: '新燈', page: 2, extra: true, own: false, finished: false, wordCount: 262, opening: '燈是新的。' },
+  ]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: stories } }]
+  open('/book')
+  await userEvent.click(await screen.findByRole('button', { name: /^延伸短文/ }))
+  const old = await screen.findByRole('link', { name: /^Old Lamp.*約 80 字.*3 月 1 日（日）讀完/ })
+  expect(old).toHaveTextContent('3/1')
+  expect(old.querySelector('[data-length]')).toHaveAttribute('data-length', '1')
+  const fresh = screen.getByRole('link', { name: /^New Lamp.*燈是新的。.*約 260 字/ })
+  expect(fresh.querySelector('[data-length]')).toHaveAttribute('data-length', '3')
+})
+
 test('going back finds the list as it was left', async () => {
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [forgottenStory] } }]
   replies['GET /api/readings/3'] = [{ status: 200, body: forgottenStory }]
