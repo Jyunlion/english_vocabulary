@@ -149,7 +149,7 @@ async function expectWordFillsScreen(page: Page) {
   expect(field.bottom).toBeCloseTo(footer.top, 0)
 }
 
-test('content is imported, learned for a day and read in a story', async ({ page, context }) => {
+test('content is imported and learned for a day', async ({ page }) => {
   await page.getByRole('link', { name: '匯入單字檔和音檔' }).click()
   await page.getByLabel('單字檔和音檔').setInputFiles(files)
   await page.getByRole('link', { name: '看今天要學什麼' }).click()
@@ -190,6 +190,9 @@ test('content is imported, learned for a day and read in a story', async ({ page
     await expect(page.getByRole('link', { name: '讀第 1 集' })).toBeInViewport({ ratio: 1 })
     await expect(page.getByRole('progressbar', { name: '全書進度' })).toBeInViewport({ ratio: 1 })
   })
+})
+
+test('a story is found in the book, read and answered without a connection', async ({ page, context }) => {
   await openPlace(page, '全書')
   await expectMapHoldsItsPlace(page)
   await expectAccessible(page)
