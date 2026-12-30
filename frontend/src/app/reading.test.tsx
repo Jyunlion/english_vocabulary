@@ -999,6 +999,7 @@ test('a day with many stories lists five as links and folds the others', async (
   expect(within(list).getAllByRole('link')).toHaveLength(5)
   await userEvent.click(screen.getByRole('button', { name: '看其他 3 篇' }))
   expect(within(list).getAllByRole('link')).toHaveLength(8)
+  expect(within(list).getAllByRole('link')[5]).toHaveFocus()
   expect(screen.queryByRole('button', { name: /看其他/ })).not.toBeInTheDocument()
 })
 
