@@ -7,5 +7,7 @@ test('the frame has as many tiles as the last visit', () => {
   keepTileCounts({ again: 0, others: 7 })
   render(<LearnedFrame />)
   expect(screen.queryByText('再練一次')).not.toBeInTheDocument()
-  expect(document.querySelectorAll('li')).toHaveLength(7)
+  const [challenges, others] = document.querySelectorAll('ul')
+  expect(challenges.children).toHaveLength(2)
+  expect(others.children).toHaveLength(7)
 })
