@@ -25,6 +25,7 @@ test('a word that is already in for today is told apart from one that is not', (
 test('a list shows how far a word is with a shape, and nothing before it is learned', () => {
   const fresh = { status: 'new', known: false, dueInDays: null } as const
   expect(standingShape({ status: 'firm', known: true, dueInDays: 90 })).toBe('done')
+  expect(standingShape({ status: 'learning', known: true, dueInDays: 16 })).toBe('known')
   expect(standingShape({ status: 'learning', known: false, dueInDays: 4 })).toBe('partly')
   expect(standingShape({ ...fresh, dueInDays: 0 })).toBe('partly')
   expect(standingShape({ ...fresh, postponed: true, learnedElsewhere: true })).toBe('partly')
