@@ -94,8 +94,15 @@ func (s *Store) gainsSince(ctx context.Context, since time.Time) (gains, error) 
 	return gained, nil
 }
 
-func (s *Store) growthOn(ctx context.Context, day time.Time) (gains, error) {
-	var gained gains
+type growth struct {
+	learned int
+	firm    int
+	taught  int
+	slipped int
+}
+
+func (s *Store) growthOn(ctx context.Context, day time.Time) (growth, error) {
+	var grown growth
 	err := s.pool.QueryRow(ctx, `
 		WITH first_reviews AS (
 			SELECT DISTINCT ON (lower(headword)) lower(headword) AS spelling, prior_last_reviewed_on, coalesce(prior_stability, 0) AS stability_before
@@ -107,12 +114,14 @@ func (s *Store) growthOn(ctx context.Context, day time.Time) (gains, error) {
 			WHERE last_reviewed_on IS NOT NULL
 		)
 		SELECT count(*) FILTER (WHERE is_new AND stability < $2),
-		       count(*) FILTER (WHERE stability >= $2 AND (is_new OR stability_before < $2))
-		FROM changed`, day, firmStability).Scan(&gained.learned, &gained.firm)
+		       count(*) FILTER (WHERE stability >= $2 AND (is_new OR stability_before < $2)),
+		       count(*) FILTER (WHERE is_new),
+		       count(*) FILTER (WHERE NOT is_new AND stability < $2 AND stability_before >= $2)
+		FROM changed`, day, firmStability).Scan(&grown.learned, &grown.firm, &grown.taught, &grown.slipped)
 	if err != nil {
-		return gains{}, fmt.Errorf("count what a day added to the book: %w", err)
+		return growth{}, fmt.Errorf("count what a day added to the book: %w", err)
 	}
-	return gained, nil
+	return grown, nil
 }
 
 func (s *Store) lastFirstRecall(ctx context.Context) (time.Time, error) {

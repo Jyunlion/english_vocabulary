@@ -89,6 +89,8 @@ type Summary struct {
 	FirmCount          int           `json:"firmCount"`
 	LearnedToday       int           `json:"learnedToday"`
 	FirmToday          int           `json:"firmToday"`
+	TaughtToday        int           `json:"taughtToday"`
+	FirmChange         int           `json:"firmChange"`
 	WeekLearned        int           `json:"weekLearned"`
 	WeekFirm           int           `json:"weekFirm"`
 	RepeatsLeft        int           `json:"repeatsLeft"`
@@ -402,7 +404,8 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	var studyDays, activityDays []time.Time
 	var before map[int64]learnedBefore
 	var tomorrow []DueDay
-	var growth, week, month gains
+	var today growth
+	var week, month gains
 	var often []forgotten
 	var projected projection
 	var exam examPlan
@@ -420,7 +423,7 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 		concurrent.Into(&summary.LearnedThroughPage, s.store.learnedThroughPage),
 		concurrent.IntoWith(&summary.NewPages, s.store.pagesOf, p.newWords),
 		concurrent.IntoWith(&summary.PagesToday, s.store.pagesIntroducedOn, p.today),
-		concurrent.IntoWith(&growth, s.store.growthOn, p.today),
+		concurrent.IntoWith(&today, s.store.growthOn, p.today),
 		concurrent.IntoWith(&week, s.store.gainsSince, p.today.AddDate(0, 0, 1-gainDays)),
 		concurrent.IntoWith(&month, s.store.gainsSince, p.today.AddDate(0, 0, 1-monthlyGainDays)),
 		concurrent.IntoWith(&summary.Overcame, s.store.overcameOn, p.today),
@@ -458,7 +461,8 @@ func (s *Service) Summary(ctx context.Context) (Summary, error) {
 	summary.DueTomorrow = tomorrow[0].Count
 	summary.KnownCount = len(known)
 	summary.ExpectsKnown = projected.knownShare >= noticeableKnownShare
-	summary.LearnedToday, summary.FirmToday = growth.learned, growth.firm
+	summary.LearnedToday, summary.FirmToday = today.learned, today.firm
+	summary.TaughtToday, summary.FirmChange = today.taught, today.firm-today.slipped
 	summary.WeekLearned, summary.WeekFirm = week.learned, week.firm
 	summary.MonthLearned, summary.MonthFirm = month.learned, month.firm
 	summary.ForgottenCount = len(often)
