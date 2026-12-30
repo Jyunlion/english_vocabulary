@@ -21,12 +21,13 @@ export function AffixExplanation({ affix }: { affix: Listed }) {
       <p lang="en" className="mt-1 text-lg">
         {meaning}
       </p>
+      <AffixSample sample={sample} />
       {variants.length > 0 && (
-        <p className="mt-1 text-muted-foreground">
+        <p className="mt-3 text-muted-foreground">
           也會寫成 <span lang="en">{variants.join(', ')}</span>
           {used && (
             <>
-              ，下面的例字用的是 <span lang="en">{used}</span>
+              ，例字用的是 <span lang="en">{used}</span>
             </>
           )}
         </p>
@@ -36,7 +37,6 @@ export function AffixExplanation({ affix }: { affix: Listed }) {
           <span lang="en">{other}</span>（{otherMeaning}）{spelling === other.replaceAll('-', '') ? '拼法很像，別弄混' : <>有時也寫成 <span lang="en">{spelling}</span></>}。
         </p>
       ))}
-      <AffixSample sample={sample} />
     </div>
   )
 }

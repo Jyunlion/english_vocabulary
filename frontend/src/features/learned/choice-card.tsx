@@ -6,7 +6,7 @@ import { RelatedOrigin } from '@/components/word/related-prompt'
 import { WordParts } from '@/components/word/word-parts'
 import type { StudiedWord } from '@/features/book/api'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
-import { allMeanings, partsGist, withoutSpellings, type Example, type Option, type Word } from '@/lib/book'
+import { allMeanings, partsGist, withoutSpellings, type Option, type Word } from '@/lib/book'
 import { cn } from '@/lib/utils'
 import { shuffled } from './kept-practice'
 import { KeptTranslation } from './kept-translation'
@@ -49,7 +49,7 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
                 </span>
               ) : (
                 <>
-                  <span lang="en" style={spelling.style} className={cn('block', spelling.className)}>
+                  <span lang="en" style={spelling.style} className={cn('block compact:[--largest:9dvh]', spelling.className)}>
                     {word.headword}
                   </span>
                   <QuestionLine>是什麼意思？</QuestionLine>
@@ -79,7 +79,8 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
                 {isRight ? '答對了' : '答錯了，等一下再問一次'}
               </Verdict>
               {!isRight && <SpokenRightAnswer term={word.headword} />}
-              <KeyPiece>{origin ? <RelatedOrigin term={word.headword} origin={origin} /> : <Explanation word={word} example={sentence ? undefined : word.examples.at(0)} />}</KeyPiece>
+              <KeyPiece>{origin ? <RelatedOrigin term={word.headword} origin={origin} /> : <Explanation word={word} />}</KeyPiece>
+              {!sentence && !origin && <AnsweredExample word={word} />}
               {sentence && !showsTranslation && <p className="mt-3">{sentence.translation}</p>}
               {sentence && allMeanings(word.senses) !== answerMeaning && (
                 <p className="mt-3 text-lg">
@@ -93,27 +94,36 @@ export function ChoiceCard({ word, origin, sentence, options, chosen, onChosen, 
           ) : null
         }
       />
-      {chosen && <NextFooter isRight={isRight} gist={partsGist(origin?.parts ?? word.parts)} onNext={() => onAnswered(isRight)} />}
+      {chosen && <NextFooter isRight={isRight} gist={gistOf(word)} onNext={() => onAnswered(isRight)} />}
     </>
   )
 }
 
-type ExplanationProps = { word: StudiedWord; example?: Pick<Example, 'text' | 'translation' | 'focus'> }
+function gistOf({ parts, relatedTo, listedAffix }: StudiedWord) {
+  if (!listedAffix) return partsGist(relatedTo?.parts ?? parts)
+  const { headword, parts: sampleParts } = listedAffix.sample
+  return [headword, partsGist(sampleParts)].filter(Boolean).join('：')
+}
 
-function Explanation({ word: { parts, headword, origin, listedAffix }, example }: ExplanationProps) {
+function Explanation({ word: { parts, headword, origin, listedAffix } }: { word: StudiedWord }) {
   if (listedAffix) return <AffixExplanation affix={listedAffix} />
   return (
     <div className="space-y-4 empty:hidden">
       <WordParts parts={parts} headword={headword} />
       {origin && <p className="leading-relaxed">{origin}</p>}
-      {example && (
-        <div>
-          <p lang="en" className="text-lg leading-relaxed">
-            <Highlighted example={example} />
-          </p>
-          <KeptTranslation sentence={{ text: example.text, translation: example.translation, source: headword }} className="mt-1" />
-        </div>
-      )}
+    </div>
+  )
+}
+
+function AnsweredExample({ word: { headword, examples } }: { word: StudiedWord }) {
+  const example = examples.at(0)
+  if (!example) return null
+  return (
+    <div className="mt-4">
+      <p lang="en" className="text-lg leading-relaxed">
+        <Highlighted example={example} />
+      </p>
+      <KeptTranslation sentence={{ text: example.text, translation: example.translation, source: headword }} className="mt-1" />
     </div>
   )
 }
