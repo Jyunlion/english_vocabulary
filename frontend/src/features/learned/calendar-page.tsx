@@ -17,7 +17,8 @@ import { BookFrame, CalendarFrame } from './calendar-frame'
 import { useReadings, type ReadingTitle } from '@/features/book/api'
 import { finishedIn, readingSpeed, wordsIn } from '@/features/book/reading-record'
 import { BookShare } from './book-share'
-import { dayLabel } from './day-label'
+import { dayLabel, dayOfMoment } from './day-label'
+import { momentOf } from './exam'
 import { busyAmount, shadeOf, shades } from './day-shade'
 import { daysWithStories } from './days-with-stories'
 import { useExamResults } from './exam-api'
@@ -111,7 +112,7 @@ function ReadingTotal({ readings }: { readings: ReadingTitle[] }) {
 function LastExam() {
   const { data: [last] = [] } = useExamResults()
   if (!last) return null
-  const taken = dayLabel(last.date, studyDay())
+  const taken = dayOfMoment(momentOf(last), studyDay())
   return (
     <Link to="/exam" className={cn(recordRow, 'border-b')}>
       <span className="sr-only">

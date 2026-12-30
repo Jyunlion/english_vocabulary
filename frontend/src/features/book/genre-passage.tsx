@@ -34,7 +34,7 @@ function PassageBlock({ block: { first, shapes, isOnEnvelope }, genre, texts, ev
   return (
     <div className={cn('pt-4', speaker && 'flex flex-col pt-3')}>
       {heading && <SheetHeading>{renderText(first, opening.heading)}</SheetHeading>}
-      {speaker && <SpeakerName speaker={speaker}>{renderText(first, opening.speaker)}</SpeakerName>}
+      {speaker && <SpeakerName speaker={speaker} renderedTime={renderText(first, opening.time)}>{renderText(first, opening.speaker)}</SpeakerName>}
       <div className={speaker && cn(speechClass(speaker), evidenceSpoken)} aria-current={speaker && isEvidence(first)}>
         {shapes.map((shape, index) => {
           const paragraph = first + index

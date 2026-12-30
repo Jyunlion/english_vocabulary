@@ -176,6 +176,7 @@ type WordProgress struct {
 	Known            bool   `json:"known"`
 	Postponed        bool   `json:"postponed,omitempty"`
 	DueInDays        *int   `json:"dueInDays"`
+	FirstTomorrow    bool   `json:"firstTomorrow,omitempty"`
 	LearnedElsewhere bool   `json:"learnedElsewhere,omitempty"`
 }
 
@@ -942,6 +943,7 @@ func (s standings) of(word book.Word) WordProgress {
 	if card, isIntroduced := s.cards[word.ID]; isIntroduced {
 		days := max(0, daysBetween(s.today, card.DueOn))
 		progress.DueInDays = &days
+		progress.FirstTomorrow = days == 1 && card.isPromised()
 	}
 	return progress
 }

@@ -5,12 +5,12 @@ import { cn } from '@/lib/utils'
 import { useReviewTomorrow } from './api'
 import { askedTomorrow } from './asked-tomorrow'
 
-type Props = { wordIds: number[]; dueTomorrow?: number[]; which?: string; isOffered?: boolean; isScheduled: boolean; onScheduled: () => void; className?: string }
+type Props = { wordIds: number[]; firstTomorrow?: number[]; which?: string; isOffered?: boolean; isScheduled: boolean; onScheduled: () => void; className?: string }
 
-export function ReviewTomorrow({ wordIds, dueTomorrow = [], which = '這', isOffered = true, isScheduled, onScheduled, className }: Props) {
+export function ReviewTomorrow({ wordIds, firstTomorrow = [], which = '這', isOffered = true, isScheduled, onScheduled, className }: Props) {
   const review = useReviewTomorrow(onScheduled)
   const isAsked = isScheduled || review.isSuccess
-  const settled = [...askedTomorrow(), ...dueTomorrow]
+  const settled = [...askedTomorrow(), ...firstTomorrow]
   const left = isAsked ? [] : wordIds.filter((id) => !settled.includes(id))
   const settledCount = wordIds.length - left.length
   if (wordIds.length === 0 || (!isAsked && !isOffered)) return null

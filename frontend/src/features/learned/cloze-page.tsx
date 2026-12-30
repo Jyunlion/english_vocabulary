@@ -9,7 +9,7 @@ import { LeaveLink } from '@/features/study/leave-link'
 import { splitByFocus } from '@/lib/book'
 import { saveLater } from '@/lib/outbox'
 import { cn } from '@/lib/utils'
-import { dueTomorrow } from './asked-tomorrow'
+import { firstTomorrow } from './asked-tomorrow'
 import { BlankFilling, BlankResult, FillingRound, type Piece } from './blank-filling'
 import { clozeOf, drawCloze, fewestBlanksIn, fill, keepCloze, keptCloze, startAttempt, type Attempt, type Cloze } from './cloze'
 import { useExamWords } from './exam-api'
@@ -154,7 +154,7 @@ function Result({ words, cloze, attempt, sheets, paragraphs, leaveTo, onRepeat, 
             {text}
           </button>
         )}
-        whatNext={<ReviewTomorrow which="填錯的" className="mt-3" wordIds={missedIds} dueTomorrow={dueTomorrow(words)} isScheduled={attempt.isScheduled === true} onScheduled={onScheduled} />}
+        whatNext={<ReviewTomorrow which="填錯的" className="mt-3" wordIds={missedIds} firstTomorrow={firstTomorrow(words)} isScheduled={attempt.isScheduled === true} onScheduled={onScheduled} />}
       />
       {lookup && <WordLookup key={lookup} text={lookup} onClose={() => setLookup(null)} />}
     </div>

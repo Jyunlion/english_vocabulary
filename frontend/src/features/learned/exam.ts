@@ -2,6 +2,7 @@ import type { StudiedWord } from '@/features/book/api'
 import { allMeanings, type Option, type Word } from '@/lib/book'
 import { keep, kept } from '@/lib/kept-today'
 import { createUUID } from '@/lib/uuid'
+import type { Moment } from './day-label'
 import { shuffled } from './kept-practice'
 import { fillIn, withMeaningOptions } from './meaning-options'
 
@@ -11,9 +12,13 @@ const daysBetweenOffers = 7
 const dayMs = 24 * 60 * 60 * 1000
 const storageKey = 'exam'
 
-export type Question = { wordId: number; headword: string; meaning: string; sentence: NonNullable<Word['newSentence']> | null; options: Option[]; isDueTomorrow?: boolean }
+export type Question = { wordId: number; headword: string; meaning: string; sentence: NonNullable<Word['newSentence']> | null; options: Option[]; isFirstTomorrow?: boolean }
 export type Exam = { id: string; questions: Question[]; answers: (string | null)[]; position: number; hasSeenAll: boolean; submitted: boolean; scheduled: boolean; learnedCount?: number; firmCount?: number }
 export type ExamResult = { id: string; date: string; submittedAt?: string; correct: number; total: number }
+
+export function momentOf({ date, submittedAt }: ExamResult): Moment {
+  return { date, at: submittedAt ? new Date(submittedAt) : undefined }
+}
 
 export const startsAnew = { startsAnew: true }
 
@@ -42,7 +47,7 @@ export function drawQuestions(words: StudiedWord[], askedBefore: number[] = []):
     const sentence = fillIns < mostFillIns ? (fillIn(asked) ?? null) : null
     if (sentence) fillIns += 1
     const meaning = allMeanings(word.senses)
-    questions.push({ wordId: word.id, headword: word.headword, meaning, sentence, options: shuffled(asked.options), isDueTomorrow: word.dueInDays === 1 })
+    questions.push({ wordId: word.id, headword: word.headword, meaning, sentence, options: shuffled(asked.options), isFirstTomorrow: word.firstTomorrow })
   }
   return shuffled(questions)
 }

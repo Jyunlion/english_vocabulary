@@ -134,6 +134,10 @@ func studyDay(now time.Time, zone *time.Location) time.Time {
 	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
 }
 
+func (c card) isPromised() bool {
+	return c.LastReviewedOn != nil && daysBetween(*c.LastReviewedOn, c.DueOn) <= promisedDays
+}
+
 func daysBetween(from, to time.Time) int {
 	return int(math.Round(to.Sub(from).Hours() / 24))
 }

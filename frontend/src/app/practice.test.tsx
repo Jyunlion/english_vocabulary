@@ -144,7 +144,7 @@ test('practicing forgotten words repeats the unsure ones and leaves the reviews 
 
 test('only the unsure words that are not already set for tomorrow are offered', async () => {
   const other = { ...word, id: 8, headword: 'reusable' }
-  const oftenForgotten = [{ ...word, dueInDays: 1 }, { ...other, dueInDays: 7 }].map((item) => ({ ...item, status: 'learning', known: false, times: 2 }))
+  const oftenForgotten = [{ ...word, dueInDays: 1, firstTomorrow: true }, { ...other, dueInDays: 1 }].map((item) => ({ ...item, status: 'learning', known: false, times: 2 }))
   replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], lookalikes: [], oftenForgotten } }]
   replies['POST /api/reviews'] = [{ status: 204 }]
   open('/practice/forgotten')
