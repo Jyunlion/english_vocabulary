@@ -1,19 +1,17 @@
-import { Bookmark, CheckSquare, ChevronRight, Clock, Table2, type LucideIcon } from 'lucide-react'
+import { CheckSquare, ChevronRight, Clock, Table2, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { useAffixes, usePostponedWords } from './api'
 import { ToolsFrame } from './book-frame'
-import { useKeptSentences } from './kept-sentences'
 
 export function WordTools() {
   const { data: summary = keptSummary() } = useSummary()
   const { data: affixes = [], isLoading } = useAffixes()
-  const { data: kept = [] } = useKeptSentences()
   const { data: postponed = [] } = usePostponedWords()
   const canPick = (summary?.notIntroduced ?? 0) > 0
   if (isLoading && canPick) return <ToolsFrame />
-  if (!canPick && affixes.length + postponed.length + kept.length === 0) return null
+  if (!canPick && affixes.length + postponed.length === 0) return null
   return (
     <div className="mb-6 grid grid-cols-2 pr-px pb-px sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
       {affixes.length > 0 && (
@@ -28,11 +26,6 @@ export function WordTools() {
             <wbr />
             單字
           </span>
-        </ToolLink>
-      )}
-      {kept.length > 0 && (
-        <ToolLink to="/sentences" Icon={Bookmark} figure={`${kept.length} 句`}>
-          留下來的句子
         </ToolLink>
       )}
       {postponed.length > 0 && (
