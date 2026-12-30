@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import { ChevronLeft, CircleCheck, FileText, Music, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { ChevronDown, ChevronLeft, CircleCheck, MessageSquareWarning, TriangleAlert, Upload as UploadIcon } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { Figures } from '@/components/figures'
 import { IconLine } from '@/components/icon-line'
@@ -18,6 +18,7 @@ import { useSavedBackup } from '@/lib/device-backup'
 import { studyDay } from '@/lib/kept-today'
 import { useSummary } from '@/lib/summary'
 import { useScreenAwake } from '@/lib/use-screen-awake'
+import { cn } from '@/lib/utils'
 import { openArchives } from './archives'
 import { ProgressBackup } from './progress-backup'
 import { runUploads, sortFiles, type Upload } from './uploads'
@@ -27,6 +28,8 @@ type Failure = { upload: Upload; message: string }
 type Run = { ending: 'waiting' | 'recorded' | 'unrecorded'; isUpdate: boolean; total: number; finished: number; words: number; readings: number; affixes: number; guides: number; sentences: number; patterns: number; collocations: number; wordForms: number; nearSynonyms: number; mixUps: number; origins: number; glosses: number; frequencies: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
 
 const maxListedFiles = 20
+const acceptedNames = ['.zip', '.json', '001.mp3']
+const mainFieldClass = '-mx-5 bg-field px-5 py-5 sm:mx-0 sm:px-8'
 const recordAttempts = 3
 const recordAgainAfterMs = 2000
 
@@ -37,11 +40,16 @@ export function ImportPage() {
   const { state } = useLocation()
   const loading = [summary, audio, lastImport, useSavedBackup()]
   const problems = (
-    <section>
-      <h2 className="text-xl font-bold">網站怪怪的時候</h2>
-      <IconLine Icon={ShieldCheck} className="mt-1.5 mb-4 text-muted-foreground">不含密碼、記法和文章</IconLine>
-      <ProblemReport />
-    </section>
+    <details className="group/fold border-y">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 text-muted-foreground outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <MessageSquareWarning aria-hidden className="size-5 shrink-0" />
+        <span className="flex-1 group-open/fold:font-bold">網站怪怪的時候</span>
+        <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
+      </summary>
+      <div className="pt-1 pb-4">
+        <ProblemReport />
+      </div>
+    </details>
   )
   return (
     <>
@@ -54,9 +62,10 @@ export function ImportPage() {
         <div className="mt-5 space-y-8 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:space-y-0 xl:gap-x-14">
           <QueryState query={summary}>
             {({ wordCount, learnedCount }) => {
-              const backup = <ProgressBackup key={`backup ${lastImport.data?.importedAt}`} learnedCount={learnedCount} />
-              const content = <ContentImport key="content" wordCount={wordCount} audio={audio} last={lastImport.data} />
-              const [first, second] = learnedCount > 0 && !state?.isImporting ? [backup, content] : [content, backup]
+              const isBackupFirst = learnedCount > 0 && !state?.isImporting
+              const backup = <ProgressBackup key={`backup ${lastImport.data?.importedAt}`} learnedCount={learnedCount} isMain={isBackupFirst} />
+              const content = <ContentImport key="content" wordCount={wordCount} audio={audio} last={lastImport.data} isMain={!isBackupFirst} />
+              const [first, second] = isBackupFirst ? [backup, content] : [content, backup]
               return (
                 <>
                   {first}
@@ -75,11 +84,11 @@ export function ImportPage() {
   )
 }
 
-type ContentImportProps = { wordCount: number; audio: UseQueryResult<{ tracks: AudioTrack[] }, Error>; last?: LastImport }
+type ContentImportProps = { wordCount: number; audio: UseQueryResult<{ tracks: AudioTrack[] }, Error>; last?: LastImport; isMain: boolean }
 
-function ContentImport({ wordCount, audio, last }: ContentImportProps) {
+function ContentImport({ wordCount, audio, last, isMain }: ContentImportProps) {
   return (
-    <section>
+    <section className={cn(isMain && mainFieldClass)}>
       <h2 className="text-xl font-bold">匯入內容</h2>
       <div className="mt-3">
         <QueryState query={audio}>
@@ -88,21 +97,8 @@ function ContentImport({ wordCount, audio, last }: ContentImportProps) {
               <Figures isSmall spoken={`目前有${describeContent(wordCount, tracks.length, last?.glossCount ?? 0)}`} figures={contentFigures(wordCount, tracks.length, last?.glossCount ?? 0)} />
               {last?.importedAt && !last.unfinished && <p className="mt-2 text-muted-foreground">{dayLabel(studyDay(new Date(last.importedAt)), studyDay())}匯入</p>}
               <div className="mt-4">
-                <Uploader tracks={tracks} isFirstImport={wordCount === 0} isUnfinished={last?.unfinished === true} importedAt={last?.importedAt} />
+                <Uploader tracks={tracks} isFirstImport={wordCount === 0} isMain={isMain} isUnfinished={last?.unfinished === true} importedAt={last?.importedAt} />
               </div>
-              <ul className="mt-4 space-y-1 text-muted-foreground">
-                <li>
-                  <IconLine Icon={FileText}>單字檔：.json 或 .zip</IconLine>
-                </li>
-                <li>
-                  <IconLine Icon={Music}>音檔：001.mp3 這類檔名，可以一次全選</IconLine>
-                </li>
-                {wordCount > 0 && (
-                  <li>
-                    <IconLine Icon={ShieldCheck}>更新內容，學習進度會保留</IconLine>
-                  </li>
-                )}
-              </ul>
             </>
           )}
         </QueryState>
@@ -111,9 +107,9 @@ function ContentImport({ wordCount, audio, last }: ContentImportProps) {
   )
 }
 
-type UploaderProps = { tracks: AudioTrack[]; isFirstImport: boolean; isUnfinished: boolean; importedAt?: string | null }
+type UploaderProps = { tracks: AudioTrack[]; isFirstImport: boolean; isMain: boolean; isUnfinished: boolean; importedAt?: string | null }
 
-function Uploader({ tracks, isFirstImport, isUnfinished, importedAt }: UploaderProps) {
+function Uploader({ tracks, isFirstImport, isMain, isUnfinished, importedAt }: UploaderProps) {
   const queryClient = useQueryClient()
   const picker = useRef<HTMLInputElement>(null)
   const result = useRef<HTMLElement>(null)
@@ -205,12 +201,22 @@ function Uploader({ tracks, isFirstImport, isUnfinished, importedAt }: UploaderP
         onChange={(event) => void choose(event)}
       />
       <Button
-        variant={isFirstImport ? 'default' : 'outline'}
-        className="h-14 w-full text-lg sm:w-56"
+        variant={isMain ? 'default' : 'outline'}
+        className="h-auto min-h-20 w-full flex-col gap-1 py-3 text-lg sm:w-80"
         disabled={opening || uploading}
         onClick={() => picker.current?.click()}
       >
-        {opening ? '讀取中' : uploading ? '上傳中' : '選擇檔案'}
+        <span className="flex items-center gap-2">
+          <UploadIcon aria-hidden className="size-5" />
+          {opening ? '讀取中' : uploading ? '上傳中' : '選擇檔案'}
+        </span>
+        {!opening && !uploading && (
+          <span className="flex flex-wrap justify-center gap-x-4 text-base font-normal tabular-nums">
+            {acceptedNames.map((name) => (
+              <span key={name}>{name}</span>
+            ))}
+          </span>
+        )}
       </Button>
       {run && (
         <section ref={result} className="mt-8 scroll-my-6" aria-label="上傳結果">
