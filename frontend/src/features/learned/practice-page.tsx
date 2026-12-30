@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useLocation, useParams } from 'react-router'
-import { fromLearned, learnedWords, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
+import { fromLearned, learnedFirst, learnedWords, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
 import { describePlace, pageLink, pagePath, usePage } from '@/features/book/place'
 import { savedIn, useSavedWords, waitingWords } from '@/features/book/saved-words'
 import { RoundFrame } from '@/features/study/round-frame'
@@ -148,11 +148,6 @@ export function ReadingPracticePage() {
       {(used) => <PracticeRound chosen={reading} name={article.data?.title} words={[...learnedFirst(used), ...waitingWords(savedIn(article.data, saved.data))]} leaveTo={reading} />}
     </RoundPage>
   )
-}
-
-function learnedFirst(words: StudiedWord[]) {
-  const learned = words.filter(({ status }) => status !== 'new')
-  return learned.length > 0 ? learned : words
 }
 
 export function SectionPracticePage() {
