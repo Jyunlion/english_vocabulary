@@ -87,6 +87,33 @@ test('an own article with its header in one paragraph is split at the labels', (
   expect(shapes[0].body).toBe('They are here.')
 })
 
+function firstFields(text: string, own = false) {
+  const [{ shapes }] = sheets(own ? '' : '電子郵件', [text, 'See you there.'], own)
+  return [...shapes[0].fields.map(({ label, value }) => `${label}=${value}`), shapes[0].body]
+}
+
+test.each([
+  ['Subject: The picnic. We will meet at noon and bring food.', ['Subject=The picnic', 'We will meet at noon and bring food.']],
+  ['Subject: Ready for the kites? Here is the plan.', ['Subject=Ready for the kites?', 'Here is the plan.']],
+  ['Subject: Plan B. We will use the other kite.', ['Subject=Plan B', 'We will use the other kite.']],
+  ['Subject: Plan B.', ['Subject=Plan B', '']],
+  ['Subject: Kites, approx. cost per child', ['Subject=Kites, approx. cost per child', '']],
+  ['To: Kite Co. Subject: Order for ten kites', ['To=Kite Co.', 'Subject=Order for ten kites', '']],
+  ['To: Kite Co.', ['To=Kite Co.', '']],
+  ['To: Team B. We will use the other kite.', ['To=Team B', 'We will use the other kite.']],
+  ['To: Team B. I will bring the kites.', ['To=Team B', 'I will bring the kites.']],
+  ['From: Ada J. Moor. To: Ben K. R. Finch, Sales. Subject: Kites. They are here.', ['From=Ada J. Moor', 'To=Ben K. R. Finch, Sales', 'Subject=Kites', 'They are here.']],
+  ['From: Zoë Á. Müller of Kite Co. To: Ben', ['From=Zoë Á. Müller of Kite Co.', 'To=Ben', '']],
+])('the header fields of "%s" end where their sentence or the next label says', (text, parts) => {
+  expect(firstFields(text)).toEqual(parts)
+  expect(firstFields(text, true)).toEqual(parts)
+})
+
+test('a greeting after a team named by a letter is not part of its name', () => {
+  const [{ shapes }] = sheets('電子郵件', ['To: Team B. Dear Ms. Finch, the kites are here.'])
+  expect(shapes[0]).toMatchObject({ fields: [{ label: 'To', value: 'Team B' }], greeting: 'Dear Ms. Finch,', body: 'the kites are here.' })
+})
+
 test('a last line without a full stop is not taken for a signature', () => {
   const [{ shapes, envelope }] = sheets('', ['Hi Ben,', 'The kites are here.', 'If possible, I will call you on Monday'], true)
   expect(shapes.at(-1)?.closing).toBeUndefined()
