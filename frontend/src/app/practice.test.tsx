@@ -1244,6 +1244,25 @@ test('the way to practise starts with one tap, under what will be practised and 
   expect(screen.getByText('還剩 2 個')).toBeInTheDocument()
 })
 
+test('each way is drawn with words of the set, never the spelling and the meaning of the same one', async () => {
+  const words = [
+    ['harbor', '港口'],
+    ['lantern', '燈籠'],
+    ['meadow', '草地'],
+    ['orchard', '果園'],
+  ].map(([headword, meaning], index) => ({ ...word, id: index + 1, headword, senses: [{ partOfSpeech: '名', meaning }], examples: [], parts: null, status: 'learning', known: false, dueInDays: 7 }))
+  replies['GET /api/learned'] = [{ status: 200, body: { ...learnedLately, days: [{ date: '2026-03-09', words }] } }]
+  open('/practice/recent')
+  const main = await screen.findByRole('button', { name: /開始$/ })
+  const spelled = words.filter(({ headword }) => document.body.textContent?.includes(headword))
+  const meant = words.filter(({ senses }) => document.body.textContent?.includes(senses[0].meaning))
+  expect(spelled).toHaveLength(1)
+  expect(meant).toHaveLength(1)
+  expect(meant).not.toEqual(spelled)
+  expect(main).toHaveTextContent(spelled[0].headword)
+  expect(screen.getByRole('button', { name: /^看中文和構詞，想單字/ })).toHaveTextContent(meant[0].senses[0].meaning)
+})
+
 test('the way used last time comes first and starts from the keyboard', async () => {
   localStorage.setItem('practice-clue', 'new-sentence')
   replies['GET /api/audio/1'] = [{ status: 404 }]
