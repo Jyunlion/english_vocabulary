@@ -226,6 +226,12 @@ export function finishForecasts(summary: Summary): Forecast[] {
   return daysPerWeek === undefined ? [lately] : [planned, lately]
 }
 
+const beyondForecast = '三年以上'
+
+export function nearestForecast(summary: Summary) {
+  return finishForecasts(summary).find(({ finish }) => finish !== beyondForecast)
+}
+
 function isAlmostAsPlanned({ daysToFinish, daysToFinishAtPace }: Summary) {
   return daysToFinishAtPace !== daysToFinish && daysToFinishAtPace < farthestProjectedDay
 }
@@ -284,7 +290,7 @@ function dayAfter(date: string, days: number) {
 }
 
 export function finishDate(date: string, daysLater: number) {
-  return daysLater >= farthestProjectedDay ? '三年以上' : partOfMonth(date, daysLater)
+  return daysLater >= farthestProjectedDay ? beyondForecast : partOfMonth(date, daysLater)
 }
 
 function partOfMonth(date: string, daysLater: number) {
