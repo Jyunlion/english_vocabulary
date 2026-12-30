@@ -1,6 +1,6 @@
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import type { SectionProgress } from './api'
-import { currentGroup, groupParts, groupSections, matchingGroups, matchingSections, tileLabel } from './groups'
+import { currentGroup, foldsOf, groupParts, groupSections, matchingGroups, matchingSections, tileLabel } from './groups'
 
 function section(part: number, group: string, wordCount: number, learnedCount: number) {
   return { part, group, wordCount, learnedCount } as SectionProgress
@@ -53,4 +53,22 @@ test('sections are found by spelling, variant or a word of the meaning', () => {
   expect(found('to')).toEqual([])
   expect(found('-')).toEqual([])
   expect(matchingSections(sections, '改變', { 'mut-': '改變，移動' }).map(({ id }) => id)).toEqual([2])
+})
+
+describe('foldsOf', () => {
+  const group = (part: number, title: string, learnedCount: number) => ({ part, title, sections: [], wordCount: 4, learnedCount })
+  const numbered = (count: number, learnedCount: number) => Array.from({ length: count }, (_, index) => group(1, `${learnedCount}-${index}`, learnedCount))
+  const names = (groups: ReturnType<typeof numbered>, studying?: (typeof groups)[number]) =>
+    groupParts(groups).flatMap((part) => foldsOf(part, studying)).map(({ name, groups }) => [name, groups.length])
+
+  test('folds every part except the one being studied', () => {
+    const studying = group(2, 'now', 1)
+    expect(names([group(1, 'done', 4), studying, group(3, 'later', 0)], studying)).toEqual([['part-1', 1], ['part-3', 1]])
+  })
+
+  test('folds what is finished and what is not begun around the current group, past the next two', () => {
+    const studying = group(1, 'now', 1)
+    expect(names([...numbered(4, 4), studying, ...numbered(6, 0), group(1, 'begun', 2)], studying)).toEqual([['part-1', 4], ['part-1-ahead', 4]])
+    expect(names([...numbered(3, 4), studying, ...numbered(5, 0)], studying)).toEqual([])
+  })
 })

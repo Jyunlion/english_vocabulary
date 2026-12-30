@@ -41,13 +41,22 @@ export function groupParts(groups: Group[]): Part[] {
   })
 }
 
-const fewestToFold = 4
+export type Fold = { name: string; kind: 'part' | 'finished' | 'ahead'; groups: Group[] }
 
-export function foldedPart({ part, groups, learnedCount, wordCount }: Part, studying?: Group) {
-  if (learnedCount >= wordCount) return groups
-  if (part !== studying?.part) return []
-  const before = groups.slice(0, groups.indexOf(studying)).filter((group) => group.learnedCount >= group.wordCount)
-  return before.length < fewestToFold ? [] : before
+const fewestToFold = 4
+const nextInSight = 2
+
+export function foldsOf({ part, groups }: Part, studying?: Group): Fold[] {
+  const name = `part-${part}`
+  if (part !== studying?.part) return [{ name, kind: 'part', groups }]
+  const place = groups.indexOf(studying)
+  const finished = groups.slice(0, place).filter(({ learnedCount, wordCount }) => learnedCount >= wordCount)
+  const ahead = groups.slice(place + 1 + nextInSight).filter(({ learnedCount }) => learnedCount === 0)
+  const folds: Fold[] = [
+    { name, kind: 'finished', groups: finished },
+    { name: `${name}-ahead`, kind: 'ahead', groups: ahead },
+  ]
+  return folds.filter(({ groups }) => groups.length >= fewestToFold)
 }
 
 const meaningGroup = /^表示(.+)的(字首|字根|字尾)(.*)$/

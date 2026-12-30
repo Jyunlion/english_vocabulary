@@ -152,7 +152,7 @@ test('the book opens at the group being studied, one group at a time', async () 
 
 test('the book map marks what is finished and where the study is, and opens a tile in place', async () => {
   const group = (id: number, part: number, name: string, learnedCount: number) => ({ ...section, id, part, group: `表示「${name}」的字首`, affix: `x${id}-`, wordCount: 4, learnedCount, firmCount: 0 })
-  replies['GET /api/sections'] = [{ status: 200, body: { sections: [group(1, 1, '高', 4), group(2, 1, '低', 1), group(3, 3, '遠', 0)] } }]
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [group(1, 1, '高', 4), group(2, 1, '低', 1), group(3, 1, '遠', 0)] } }]
   open('/book')
   const current = await screen.findByRole('button', { name: /^低 ?字首，學過 1，共 4 個，正在學$/ })
   expect(current).toHaveAttribute('aria-expanded', 'true')
@@ -180,7 +180,7 @@ test('the places above the map lead to a part, to where the study is and to the 
   expect(screen.getByRole('button', { name: /^低 ?字根.*正在學$/ })).toHaveFocus()
 })
 
-test('on a phone what is finished folds into one row that opens in place and stays open', async () => {
+test('on a phone the other parts and what is finished fold into one row each, which open in place and stay open', async () => {
   const group = (id: number, part: number, name: string, learnedCount: number) => ({ ...section, id, part, group: `表示「${name}」的字首`, affix: `x${id}-`, wordCount: 4, learnedCount, firmCount: 0 })
   const finished = ['高', '低', '遠', '近'].map((name, index) => group(index + 10, 2, name, 4))
   replies['GET /api/sections'] = [{ status: 200, body: { sections: [group(1, 1, '前', 4), group(2, 1, '後', 4), ...finished, group(20, 2, '左', 1), group(30, 3, '右', 0)] } }]
@@ -190,7 +190,7 @@ test('on a phone what is finished folds into one row that opens in place and sta
   expect(screen.queryByRole('button', { name: /^前/ })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^高/ })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: /^左.*正在學$/ })).toHaveAttribute('aria-expanded', 'true')
-  expect(screen.getByRole('button', { name: /^右/ })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^右/ })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '學完的 4 類' }))
   expect(screen.getByRole('button', { name: /^高/ })).toBeInTheDocument()
   await userEvent.click(part)
@@ -202,6 +202,29 @@ test('on a phone what is finished folds into one row that opens in place and sta
   expect(screen.getByRole('button', { name: /^高/ })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Part 1 的 2 類' }))
   expect(screen.queryByRole('button', { name: /^後/ })).not.toBeInTheDocument()
+})
+
+test('on a phone what is far ahead folds, and closing it over an open group keeps the row in place', async () => {
+  const group = (id: number, part: number, name: string, learnedCount: number) => ({ ...section, id, part, group: `表示「${name}」的字首`, affix: `x${id}-`, wordCount: 4, learnedCount, firmCount: 0 })
+  const ahead = ['甲', '乙', '丙', '丁', '戊', '己'].map((name, index) => group(index + 10, 1, name, 0))
+  replies['GET /api/sections'] = [{ status: 200, body: { sections: [group(1, 1, '前', 1), ...ahead, group(20, 1, '庚', 2), group(30, 2, '右', 0)] } }]
+  open('/book')
+  const row = await screen.findByRole('button', { name: '還沒開始的 4 類' })
+  for (const name of [/^前/, /^甲/, /^乙/, /^庚/]) expect(screen.getByRole('button', { name })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^丙/ })).not.toBeInTheDocument()
+  await userEvent.click(row)
+  await userEvent.click(screen.getByRole('button', { name: /^丙/ }))
+  expect(screen.getByRole('link', { name: /x12-/ })).toBeInTheDocument()
+  const scrollBy = vi.fn()
+  vi.stubGlobal('scrollBy', scrollBy)
+  let top = 100
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ top: (top += 200), bottom: 0 }) as DOMRect)
+  await userEvent.click(row)
+  expect(row).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.queryByRole('button', { name: /^丙/ })).not.toBeInTheDocument()
+  expect(scrollBy).toHaveBeenCalledWith(0, 200)
+  await userEvent.click(within(screen.getByRole('navigation', { name: '跳到' })).getByRole('button', { name: /^Part 2/ }))
+  expect(screen.getByRole('button', { name: /^右/ })).toBeInTheDocument()
 })
 
 test('a link to a finished group opens the part it is folded in', async () => {
