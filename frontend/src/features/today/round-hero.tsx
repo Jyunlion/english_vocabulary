@@ -28,10 +28,7 @@ export function RoundHero({ reviews, newWords, toRecall = 0, steps, done = 0, op
           <Amounts amounts={amounts} />
         </h1>
         {done > 0 && (
-          <p className="mt-5 flex items-center gap-3 font-bold">
-            <progress aria-hidden className="book-progress flex-1" max={done + steps} value={done} />
-            <span className="tabular-nums">做完 {done} 個</span>
-          </p>
+          <progress aria-label="今天的份" aria-valuetext={`做了大約 ${Math.round((100 * done) / (done + steps))}%`} className="book-progress mt-5 block w-full" max={done + steps} value={done} />
         )}
       </div>
       <div>
