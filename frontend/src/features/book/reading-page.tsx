@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Check, CircleHelp, CloudOff, Headphones, Layers, ListTodo, Pointer, Square, TextCursorInput, TriangleAlert, Undo2, Volume2, type LucideIcon } from 'lucide-react'
+import { Check, CircleHelp, CloudOff, Headphones, Layers, ListTodo, Pointer, Square, TextCursorInput, TriangleAlert, Undo2, Volume2 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { Figures } from '@/components/figures'
@@ -11,10 +11,10 @@ import { Steady } from '@/components/steady'
 import { Button } from '@/components/ui/button'
 import { WordGloss } from '@/components/word/word-gloss'
 import { drawCloze, fewestBlanksIn, keptCloze } from '@/features/learned/cloze'
-import { practiceLeft, readingPath } from '@/features/learned/kept-practice'
+import { doneToday, practiceLeft, readingPath } from '@/features/learned/kept-practice'
 import { emptyPlaces } from '@/features/learned/blanks'
 import { keptGaps } from '@/features/learned/gaps'
-import { keptAttempt } from '@/features/learned/kept-questions'
+import { keptAttempt, missedQuestions } from '@/features/learned/kept-questions'
 import { meaningOf, noGlosses, useGlosses, useGlossList } from '@/lib/glosses'
 import { canMove } from '@/lib/motion'
 import { useOutbox } from '@/lib/outbox'
@@ -25,7 +25,8 @@ import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { wholeWord } from '@/lib/word-forms'
 import { OwnArticleTools } from './delete-article'
-import { fromLearned, fromReading, fromStudy, fromToday, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type StudiedWord } from './api'
+import { fromLearned, fromReading, fromStudy, fromToday, learnedFirst, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type StudiedWord } from './api'
+import { ExerciseRow, type Progress } from './exercise-row'
 import { blocksOf, sheetsOf } from './genre'
 import { GenreSheet } from './genre-sheet'
 import { ReadingParagraph } from './reading-paragraph'
@@ -163,7 +164,7 @@ function Article({ reading, focus, resumes = false }: { reading: Reading; focus?
           只用聽的
         </Link>
       )}
-      {!finished && <GapsLink reading={reading} toolStyle={toolStyle} />}
+      {!finished && <GapsTool reading={reading} className={toolStyle} />}
     </>
   )
 
@@ -372,12 +373,12 @@ function FinishReading({ reading, onLookup, secondsSpent, onFinished }: FinishRe
           </div>
         </section>
         <NextStory after={reading} />
-        <PracticeTiles>
-          <WordPracticeLink reading={reading} />
-          <QuestionsLink reading={reading} />
-          <GapsLink reading={reading} />
-          <ClozeLink reading={reading} />
-        </PracticeTiles>
+        <PracticeRows>
+          <WordPracticeRow reading={reading} />
+          <QuestionsRow reading={reading} />
+          <GapsRow reading={reading} />
+          <ClozeRow reading={reading} />
+        </PracticeRows>
       </div>
     )
   }
@@ -386,16 +387,16 @@ function FinishReading({ reading, onLookup, secondsSpent, onFinished }: FinishRe
       <Button className="h-14 w-full text-lg sm:w-56" onClick={finish}>
         讀完了
       </Button>
-      <PracticeTiles>
-        <QuestionsLink reading={reading} />
-        <ClozeLink reading={reading} />
-      </PracticeTiles>
+      <PracticeRows>
+        <QuestionsRow reading={reading} />
+        <ClozeRow reading={reading} />
+      </PracticeRows>
     </div>
   )
 }
 
-function PracticeTiles({ children }: { children: ReactNode }) {
-  return <div className="mt-6 grid grid-cols-2 pr-px pb-px empty:hidden">{children}</div>
+function PracticeRows({ children }: { children: ReactNode }) {
+  return <div className="mt-6 border-t empty:hidden">{children}</div>
 }
 
 function ReadingTime({ reading }: { reading: Reading }) {
@@ -420,74 +421,72 @@ function WayBack({ isPartWay }: { isPartWay: boolean }) {
   )
 }
 
-type ExerciseProps = { reading: Reading; toolStyle?: string }
+function WordPracticeRow({ reading }: { reading: Reading }) {
+  const { data: words = [] } = useReadingWords(String(reading.id))
+  const { data: saved } = useSavedWords()
+  const practice = readingPath(reading.id)
+  const waiting = waitingWords(savedIn(reading, saved))
+  const isStarted = practiceLeft(practice) > 0
+  if (!hasBookWords(reading) && waiting.length === 0) return null
+  const total = learnedFirst(words).length + waiting.length
+  return <ExerciseRow to={`${practice}/practice`} Icon={Layers} name="練習這篇的單字" progress={{ total, unit: '個', left: isStarted ? practiceLeft(practice) : total, isDone: !isStarted && doneToday().includes(practice) }} />
+}
 
-type ExerciseLinkProps = { to: string; state?: unknown; Icon: LucideIcon; toolStyle?: string; children: string }
+function QuestionsRow({ reading: { id, questions = [], questionsRight } }: { reading: Reading }) {
+  if (questions.length === 0) return null
+  const total = questions.length
+  const attempt = keptAttempt(id, total)
+  const left = total - (attempt?.answers.length ?? 0)
+  const isFinished = attempt !== null && left === 0
+  const right = isFinished ? total - missedQuestions(attempt, questions).length : (questionsRight ?? undefined)
+  return <ExerciseRow to={`${readingPath(id)}/questions`} state={fromReading} Icon={CircleHelp} name="閱讀測驗" progress={{ total, unit: '題', left, isDone: isFinished || (left === total && right !== undefined), right }} />
+}
 
-function ExerciseLink({ to, state, Icon, toolStyle, children }: ExerciseLinkProps) {
+function gapsProgress({ id, gaps = [], gapsRight }: Reading): Progress {
+  const total = gaps.length
+  const attempt = keptGaps(id, gaps)
+  const left = attempt ? emptyPlaces(attempt.answers).length : total
+  const isChecked = attempt?.checked ?? false
+  const right = isChecked ? gaps.filter(({ answer }, index) => attempt?.answers[index] === answer).length : (gapsRight ?? undefined)
+  return { total, unit: '格', left, isDone: isChecked || (left === total && right !== undefined), right }
+}
+
+function GapsRow({ reading }: { reading: Reading }) {
+  if (!reading.gaps?.length) return null
+  return <ExerciseRow to={`${readingPath(reading.id)}/gaps`} Icon={TextCursorInput} name="段落填空" progress={gapsProgress(reading)} />
+}
+
+function gapsToolLabel({ total, left, isDone }: Progress) {
+  if (isDone) return '看段落填空的結果'
+  if (left === total) return '先不看，做段落填空'
+  return left > 0 ? `接著做段落填空，還剩 ${left} 格` : '接著做段落填空'
+}
+
+function GapsTool({ reading, className }: { reading: Reading; className: string }) {
+  if (!reading.gaps?.length) return null
+  const full = gapsToolLabel(gapsProgress({ ...reading, gapsRight: null }))
   return (
-    <Link
-      to={to}
-      state={state}
-      className={toolStyle ?? '-mr-px -mb-px flex min-h-18 flex-col justify-between gap-2 border px-3 py-2.5 leading-snug outline-none last:odd:col-span-2 hover:z-10 hover:border-foreground focus-visible:z-20 focus-visible:ring-[3px] focus-visible:ring-ring/50'}
-    >
-      <Icon aria-hidden className="size-5" />
-      {children}
+    <Link to={`${readingPath(reading.id)}/gaps`} className={className}>
+      <TextCursorInput aria-hidden className="size-5" />
+      {full}
     </Link>
   )
 }
 
-function WordPracticeLink({ reading }: { reading: Reading }) {
-  const { data: saved } = useSavedWords()
-  const practice = readingPath(reading.id)
-  const left = practiceLeft(practice)
-  const hasWords = hasBookWords(reading) || waitingWords(savedIn(reading, saved)).length > 0
-  if (!hasWords) return null
-  return (
-    <ExerciseLink to={`${practice}/practice`} Icon={Layers}>
-      {left > 0 ? `接著練習，還剩 ${left} 個` : '練習這篇的單字'}
-    </ExerciseLink>
-  )
-}
-
-function QuestionsLink({ reading: { id, questions = [] } }: ExerciseProps) {
-  if (questions.length === 0) return null
-  const answered = keptAttempt(id, questions.length)?.answers.length ?? 0
-  const left = questions.length - answered
-  const label = answered === 0 ? `做 ${left} 題閱讀測驗` : left > 0 ? `接著做閱讀測驗，還剩 ${left} 題` : '看閱讀測驗的結果'
-  return (
-    <ExerciseLink to={`${readingPath(id)}/questions`} state={fromReading} Icon={CircleHelp}>
-      {label}
-    </ExerciseLink>
-  )
-}
-
-function GapsLink({ reading: { id, finished, gaps = [] }, toolStyle }: ExerciseProps) {
-  if (gaps.length === 0) return null
-  const attempt = keptGaps(id, gaps)
-  const left = attempt ? emptyPlaces(attempt.answers).length : gaps.length
-  const started = left > 0 ? `接著做段落填空，還剩 ${left} 格` : '接著做段落填空'
-  const label = attempt?.checked ? '看段落填空的結果' : left < gaps.length ? started : finished ? '做段落填空' : '先不看，做段落填空'
-  return (
-    <ExerciseLink to={`${readingPath(id)}/gaps`} Icon={TextCursorInput} toolStyle={toolStyle}>
-      {label}
-    </ExerciseLink>
-  )
-}
-
-function ClozeLink({ reading: { id, own, paragraphs } }: ExerciseProps) {
+function ClozeRow({ reading: { id, own, paragraphs } }: { reading: Reading }) {
   const { data: words } = useReadingWords(String(id))
-  const isPossible = useMemo(() => words !== undefined && drawCloze(paragraphs, words, [], fewestBlanksIn({ own })) !== null, [own, paragraphs, words])
-  if (!isPossible) return null
+  const possible = useMemo(() => (words ? (drawCloze(paragraphs, words, [], fewestBlanksIn({ own }))?.blanks.length ?? 0) : 0), [own, paragraphs, words])
+  if (possible === 0) return null
   const attempt = keptCloze(id)
-  const left = attempt ? emptyPlaces(attempt.answers).length : 0
-  const hasStarted = attempt !== null && left < attempt.blanks.length
-  const label = attempt?.checked ? '看文意選填的結果' : hasStarted ? (left > 0 ? `接著做文意選填，還剩 ${left} 格` : '接著做文意選填') : '做文意選填'
-  return (
-    <ExerciseLink to={`${readingPath(id)}/cloze`} Icon={ListTodo}>
-      {label}
-    </ExerciseLink>
-  )
+  const total = attempt?.blanks.length ?? possible
+  const progress = {
+    total,
+    unit: '格',
+    left: attempt ? emptyPlaces(attempt.answers).length : total,
+    isDone: attempt?.checked ?? false,
+    right: attempt?.blanks.filter((blank, index) => attempt.answers[index] === blank).length,
+  }
+  return <ExerciseRow to={`${readingPath(id)}/cloze`} Icon={ListTodo} name="文意選填" progress={progress} />
 }
 
 function PreviousEpisode({ episode }: { episode: ReadingTitle }) {
