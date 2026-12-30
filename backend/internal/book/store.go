@@ -198,22 +198,41 @@ func (s *Store) Search(ctx context.Context, text string, limit int) ([]int64, er
 	}
 	typed := strings.ToLower(text)
 	rows, err := s.pool.Query(ctx, `
-		WITH candidates AS (
-			SELECT id, lower(headword) AS headword,
-			       ARRAY(SELECT lower(term #>> '{}') FROM jsonb_path_query(detail, '$.related[*].term') term) AS related,
-			       ARRAY(SELECT meaning #>> '{}' FROM jsonb_path_query(detail, '$.senses[*].meaning') meaning) AS meanings,
-			       ARRAY(SELECT meaning #>> '{}' FROM jsonb_path_query(detail, '$.related[*].meaning') meaning) AS related_meanings,
-			       ARRAY(SELECT lower(term #>> '{}') FROM jsonb_path_query(detail, '$.related[*] ? (@.meaning == "").term') term) AS unexplained,
-			       lower(note.text) AS note
+		WITH typed_in_json AS (
+			SELECT regexp_replace(to_jsonb($1::text)::text, '^.|.$', '', 'g') AS term,
+			       regexp_replace(to_jsonb($3::text)::text, '^.|.$', '', 'g') AS meaning,
+			       regexp_replace(to_jsonb($5::text)::text, '^.|.$', '', 'g') AS phrase
+		), texts AS MATERIALIZED (
+			SELECT id, lower(headword) AS headword, lower(note.text) AS note, detail,
+			       (detail->'related')::text AS related, (detail->'senses')::text AS senses
 			FROM words LEFT JOIN word_notes note ON note.word_id = id
-		), usages AS (
-			SELECT id, example->>'text' AS text FROM words, jsonb_array_elements(detail->'examples') example
-			UNION ALL SELECT id, uses.detail->>'phrase' FROM words JOIN word_patterns uses USING (headword)
-			UNION ALL SELECT id, uses.detail->>'phrase' FROM words JOIN word_collocations uses USING (headword)
+		), explained_by_gloss AS (
+			SELECT id FROM texts, jsonb_array_elements_text(jsonb_path_query_array(detail, '$.related[*] ? (@.meaning == "").term')) term
+			JOIN glosses ON word = lower(term)
+			WHERE strpos(related, '"meaning": ""') > 0 AND strpos(glosses.meaning, $3) > 0
 		), with_phrase AS (
-			SELECT id FROM usages WHERE $5 <> '' AND strpos(translate(lower(text), '’', ''''), $5) > 0
-		)
-		SELECT id FROM (
+			SELECT id FROM words, jsonb_array_elements(detail->'examples') example
+			WHERE $5 <> '' AND strpos(translate(lower((detail->'examples')::text), '’', ''''), (SELECT phrase FROM typed_in_json)) > 0
+			  AND strpos(translate(lower(example->>'text'), '’', ''''), $5) > 0
+			UNION ALL SELECT id FROM words JOIN word_patterns uses USING (headword)
+			WHERE $5 <> '' AND strpos(translate(lower(uses.detail->>'phrase'), '’', ''''), $5) > 0
+			UNION ALL SELECT id FROM words JOIN word_collocations uses USING (headword)
+			WHERE $5 <> '' AND strpos(translate(lower(uses.detail->>'phrase'), '’', ''''), $5) > 0
+		), candidates AS MATERIALIZED (
+			SELECT id, headword, note,
+			       ARRAY(SELECT lower(term) FROM jsonb_array_elements_text(jsonb_path_query_array(detail, '$.related[*].term')) term) AS related,
+			       ARRAY(SELECT meaning FROM jsonb_array_elements_text(jsonb_path_query_array(detail, '$.senses[*].meaning')) meaning) AS meanings,
+			       ARRAY(SELECT meaning FROM jsonb_array_elements_text(jsonb_path_query_array(detail, '$.related[*].meaning')) meaning) AS related_meanings
+			FROM texts
+			WHERE strpos(headword, $1) > 0
+			   OR headword = ANY ($2)
+			   OR strpos(senses, (SELECT meaning FROM typed_in_json)) > 0
+			   OR strpos(related, (SELECT meaning FROM typed_in_json)) > 0
+			   OR EXISTS (SELECT 1 FROM unnest($2 || (SELECT term FROM typed_in_json)) form WHERE strpos(lower(related), form) > 0)
+			   OR strpos(note, $1) > 0
+			   OR id IN (SELECT id FROM explained_by_gloss)
+			   OR id IN (SELECT id FROM with_phrase)
+		), ranked AS MATERIALIZED (
 			SELECT id, headword, CASE
 				WHEN headword = $1 THEN 1
 				WHEN headword = ANY ($2) THEN 2
@@ -224,12 +243,13 @@ func (s *Store) Search(ctx context.Context, text string, limit int) ([]int64, er
 				WHEN EXISTS (SELECT 1 FROM unnest(meanings) meaning WHERE $3 = ANY (regexp_split_to_array(meaning, '[；，、]'))) THEN 7
 				WHEN EXISTS (SELECT 1 FROM unnest(meanings) meaning WHERE strpos(meaning, $3) > 0) THEN 8
 				WHEN EXISTS (SELECT 1 FROM unnest(related_meanings) meaning WHERE strpos(meaning, $3) > 0) THEN 9
-				WHEN unexplained && ARRAY(SELECT word FROM glosses WHERE strpos(meaning, $3) > 0) THEN 9
+				WHEN id IN (SELECT id FROM explained_by_gloss) THEN 9
 				WHEN strpos(note, $1) > 0 THEN 10
 				WHEN id IN (SELECT id FROM with_phrase) THEN 11
 			END AS rank
 			FROM candidates
-		) matches
+		)
+		SELECT id FROM ranked
 		WHERE rank IS NOT NULL
 		ORDER BY rank, headword, id
 		LIMIT $4`, typed, baseForms(typed), text, limit, phraseIn(typed))
