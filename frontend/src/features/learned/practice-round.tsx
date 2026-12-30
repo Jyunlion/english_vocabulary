@@ -33,6 +33,7 @@ import { PatternCard } from './pattern-card'
 import { isSecondSentenceNext, noteSentenceAsked, takeBackSentence } from './sentence-turns'
 import { countUseAnswer, uncountUseAnswer } from './use-results'
 import { useAnswersPath } from './synced-uses'
+import { QuestionsLeft } from './questions-left'
 import { UseNote } from './use-note'
 import { WordFormCard } from './word-form-card'
 
@@ -180,7 +181,7 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
         label="練習進度"
         done={total - pending.length + (asksOnlyUse ? askedAgain / 2 : 0)}
         total={isUnderway ? total : 0}
-        remaining={current && isUnderway ? questionsLeft(pending.length, askedAgain) : null}
+        remaining={current && isUnderway ? <QuestionsLeft left={pending.length} askedAgain={askedAgain} total={total} /> : null}
         onUndo={clue && (picked || steps.length > 0) ? undo : null}
         holdsUndoPlace={current !== undefined && clue !== null}
       >
@@ -271,11 +272,6 @@ function usedClue(word: StudiedWord, { clue, asks }: Practice): UseClue | null {
   if (clue === 'mixed-use') return asks?.[word.id] ?? null
   if (clue === 'missed-use') return missedUseOf(word)
   return isUseClue(clue) ? clue : null
-}
-
-function questionsLeft(left: number, askedAgain: number) {
-  if (askedAgain === 0) return `還剩 ${left} 個`
-  return askedAgain === left ? `再問 ${left} 個` : `還剩 ${left} 個，含再問 ${askedAgain} 個`
 }
 
 function cardClue(asked: SingleClue, isMissed: boolean): CardClue {
