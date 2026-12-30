@@ -114,6 +114,34 @@ func TestSummaryTellsWhatTodayAddedToTheBook(t *testing.T) {
 	expect("when a firm word stayed firm", 0, 0)
 }
 
+func TestTodaysChangesMatchTheFiguresOfTheBook(t *testing.T) {
+	f := newFixture(t, 12)
+	names := f.queue()
+	for _, item := range names[:3] {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	for f.summary().FirmCount < 3 {
+		f.now = f.now.AddDate(0, 0, 14)
+		for _, item := range names[:3] {
+			f.review(item.Word.ID, study.Recalled)
+		}
+	}
+	f.now = f.now.AddDate(0, 0, 60)
+	morning := f.summary()
+	f.review(names[0].Word.ID, study.Forgot)
+	f.introduce(names[3].Word.ID)
+	f.review(names[3].Word.ID, study.Recalled)
+	f.introduce(names[4].Word.ID)
+	evening := f.summary()
+	if evening.FirmCount >= morning.FirmCount || evening.FirmChange != evening.FirmCount-morning.FirmCount {
+		t.Fatalf("firm words went from %d to %d, reported as %d", morning.FirmCount, evening.FirmCount, evening.FirmChange)
+	}
+	if evening.TaughtToday != 1 || evening.TaughtToday != evening.LearnedCount-morning.LearnedCount {
+		t.Fatalf("learned words went from %d to %d, reported as %d", morning.LearnedCount, evening.LearnedCount, evening.TaughtToday)
+	}
+}
+
 func TestWhatTodayAddedMatchesTheBookWhenAWordIsRepeatedOnAnotherPage(t *testing.T) {
 	f, first, second := newRepeatFixture(t)
 	ids := []int64{second.Word.ID, first.Word.ID, first.Word.ID, first.Word.ID, first.Word.ID}
@@ -123,6 +151,9 @@ func TestWhatTodayAddedMatchesTheBookWhenAWordIsRepeatedOnAnotherPage(t *testing
 		after := f.summary()
 		firm := after.FirmCount - before.FirmCount
 		learned := after.LearnedCount - before.LearnedCount - firm
+		if after.FirmChange != firm || after.TaughtToday != after.LearnedCount-before.LearnedCount {
+			t.Fatalf("got a change of %d firm and %d learned words", after.FirmChange, after.TaughtToday)
+		}
 		if after.FirmToday != firm || after.LearnedToday != max(learned, 0) {
 			t.Fatalf("got %d learned and %d firm, the book went from %d and %d to %d and %d", after.LearnedToday, after.FirmToday, before.LearnedCount, before.FirmCount, after.LearnedCount, after.FirmCount)
 		}

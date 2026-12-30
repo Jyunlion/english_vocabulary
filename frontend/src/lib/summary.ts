@@ -38,7 +38,8 @@ export type Summary = {
   activeDayCount: number
   firmCount: number
   learnedToday?: number
-  firmToday?: number
+  firmChange?: number
+  taughtToday?: number
   weekLearned?: number
   weekFirm?: number
   repeatsLeft?: number

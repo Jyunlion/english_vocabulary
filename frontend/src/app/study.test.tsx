@@ -225,22 +225,22 @@ test('a finished round opens at the top with its counts and one way on', async (
 const portion = (name: string) => screen.getByText(name).closest('div')
 
 test('a finished round shows what today added to the whole book', async () => {
-  reopenFinishedRound({ learnedCount: 15, firmCount: 6, learnedToday: 4, firmToday: 2 })
+  reopenFinishedRound({ learnedCount: 15, firmCount: 6, learnedToday: 4, firmChange: 2, taughtToday: 5 })
   expect(await screen.findByRole('progressbar', { name: '全書進度' })).toHaveAttribute('aria-valuenow', '15')
   expect(portion('記牢')).toHaveTextContent('記牢6今天 +2')
-  expect(portion('還在複習')).toHaveTextContent('還在複習9今天 +4')
-  expect(portion('還沒學')).toHaveTextContent(/^還沒學5$/)
+  expect(portion('還在複習')).toHaveTextContent(/^還在複習9$/)
+  expect(portion('還沒學')).toHaveTextContent('還沒學5今天 −5')
 })
 
-test('a day of reviews only shows the words that became firm, or no growth at all', async () => {
-  reopenFinishedRound({ learnedCount: 15, firmCount: 6, learnedToday: 0, firmToday: 1 })
+test('a day of reviews only shows the words that became firm, or nothing when as many slipped back', async () => {
+  reopenFinishedRound({ learnedCount: 15, firmCount: 6, learnedToday: 0, firmChange: 1, taughtToday: 0 })
   await screen.findByRole('progressbar', { name: '全書進度' })
-  expect(screen.getAllByText(/^今天 \+/).map(({ textContent }) => textContent)).toEqual(['今天 +1'])
+  expect(screen.getAllByText(/^今天 [+−]/).map(({ textContent }) => textContent)).toEqual(['今天 +1'])
   expect(portion('記牢')).toHaveTextContent('今天 +1')
   cleanup()
-  reopenFinishedRound({ learnedCount: 15, firmCount: 6, learnedToday: 0, firmToday: 0 })
+  reopenFinishedRound({ learnedCount: 15, firmCount: 6, learnedToday: 0, firmChange: -1, taughtToday: 0 })
   await screen.findByRole('progressbar', { name: '全書進度' })
-  expect(screen.queryByText(/^今天 \+/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/^今天 [+−]/)).not.toBeInTheDocument()
 })
 
 test('finishing the whole book shows how many words it had', async () => {
