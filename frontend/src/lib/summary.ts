@@ -37,6 +37,8 @@ export type Summary = {
   startedOn: string
   activeDayCount: number
   firmCount: number
+  learnedToday?: number
+  firmToday?: number
   weekLearned?: number
   weekFirm?: number
   repeatsLeft?: number
@@ -85,10 +87,6 @@ export function hasFinishedBook({ wordCount, learnedCount }: Summary) {
   return wordCount > 0 && learnedCount === wordCount
 }
 
-export function wordsLeft({ wordCount, learnedCount }: Summary) {
-  return learnedCount * 2 >= wordCount ? wordCount - learnedCount : 0
-}
-
 export function finishedToday({ date, finished }: Summary) {
   return finished?.date === date
 }
@@ -104,10 +102,6 @@ function fullDate(date: string) {
 
 export function describeJourney({ startedOn, activeDayCount, finished }: Summary) {
   return finished ? `${fullDate(startedOn)}開始，${fullDate(finished.date)}學完，來了 ${finished.activeDays} 天` : `${fullDate(startedOn)}開始，來了 ${activeDayCount} 天`
-}
-
-export function describeWeek({ weekFirm = 0 }: Summary) {
-  return listGains(7, 0, weekFirm)
 }
 
 const daysPerMonth = 30

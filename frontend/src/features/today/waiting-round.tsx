@@ -40,19 +40,21 @@ function OfflineRoundState({ session, isExtra }: OfflineRoundProps) {
   const saved = outbox.waiting > 0 || outbox.isStorageFull ? waitingText(outbox) : '現在連不上網站，紀錄先存在這台裝置，連上後自動儲存。'
   if (session.pending.length === 0) {
     return (
-      <FinishedRound title="這一輪做完了" aside={<OfflineReading />}>
+      <FinishedRound title="這一輪做完了">
         <IconLine Icon={CloudOff}>{saved}</IconLine>
+        <OfflineReading />
       </FinishedRound>
     )
   }
   if (isExtra) {
     const left = wordsPending(session)
     return (
-      <FinishedRound title="今天的份做完了" aside={<OfflineReading />}>
+      <FinishedRound title="今天的份做完了">
         <IconLine Icon={CloudOff}>{saved}</IconLine>
         <div className="pt-4">
           <ToStudy>接著學，還剩 {left} 個</ToStudy>
         </div>
+        <OfflineReading />
       </FinishedRound>
     )
   }

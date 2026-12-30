@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeMissed, describePlan, describeRecalledAgain, describeRecentGains, describeReturn, describeTomorrow, finishForecasts, looksBackToday, moreReviews, overcomeWords, type Summary, wordsLeft } from './summary'
+import { describeCatchingUp, describeBacklog, describeFirstWeek, describeLaterReviews, describeMissed, describePlan, describeRecalledAgain, describeRecentGains, describeReturn, describeTomorrow, finishForecasts, looksBackToday, moreReviews, overcomeWords, type Summary } from './summary'
 
 const base = { date: '2026-12-22', newPerDay: 10, daysToFinish: 9, notIntroduced: 100 } as Summary
 
@@ -58,11 +58,6 @@ test('a backlog says when it will be gone', () => {
   for (const daysToCatchUp of [undefined, 0, 10]) expect(describeCatchingUp({ ...base, daysToCatchUp })).toBe('其他的之後幾天會輪到。')
   expect(describeCatchingUp({ ...base, daysToCatchUp: 45 })).toBe('其他的之後會輪到，大約 1 個半月後就不會再積著。')
   expect(describeCatchingUp({ ...base, daysToCatchUp: 1095 })).toBe('其他的之後會輪到。')
-})
-
-test('the words left are told from halfway on', () => {
-  expect(wordsLeft({ ...base, wordCount: 1898, learnedCount: 948 })).toBe(0)
-  expect(wordsLeft({ ...base, wordCount: 1898, learnedCount: 1430 })).toBe(468)
 })
 
 test('gains are told over a month once there is one', () => {

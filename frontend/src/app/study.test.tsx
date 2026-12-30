@@ -199,36 +199,48 @@ test('the last words can be learned at once, even with reviews waiting', async (
   expect(requests.find(({ key }) => key === 'POST /api/extra-words')?.body).toEqual({ count: 26 })
 })
 
-test('after two weeks a finished round offers another way of asking first, and tells how many words are left', async () => {
-  const spoken = { ...word, audio: { start: 1.5, end: 2.5 } }
-  replies['GET /api/queue'] = [{ status: 200, body: { items: [{ mode: 'review', word: spoken, section, next: { recalled: 3, easy: 9 } }], learnedToday: 2, recalledToday: 3, spare: [], knownToday: 0 } }]
-  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsInRound: 0, reviewsDue: 0, newInRound: 0, toRecall: 0, activeDayCount: 40, wordCount: 20, learnedCount: 12 } }]
-  replies['PUT /api/words/7/reviews'] = [reviewed]
-  open('/study')
-  await screen.findByRole('heading', { name: 'refillable' })
-  await userEvent.keyboard(' 2')
-  expect(await screen.findByRole('radiogroup', { name: '複習時' })).toBeInTheDocument()
-  expect(screen.queryByRole('switch', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
-  expect(screen.getByText('今天學了 2 個新單字，想起 4 個單字。')).toBeInTheDocument()
-  expect(screen.getByText('全書還剩 8 個')).toBeInTheDocument()
-})
-
 function reopenFinishedRound(finished: Partial<typeof summary>) {
   localStorage.setItem('study-round', JSON.stringify({ day: studyDay(), value: { pending: [], spare: [], learned: 4, recalled: 41, known: 0 } }))
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsInRound: 0, reviewsDue: 0, newInRound: 0, toRecall: 0, ...finished } }]
   open('/study')
 }
 
-test('a finished round opens at the top with its counts, what tomorrow brings and one main way out', async () => {
+test('a finished round opens at the top with its counts and one way on', async () => {
   reopenFinishedRound({})
   const title = await screen.findByRole('heading', { name: '今天的份做完了' })
   expect(title).toHaveFocus()
   expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
   expect(screen.getByText('想起來').parentElement).toHaveTextContent('41想起來')
   expect(screen.getByText('其中新單字').parentElement).toHaveTextContent('4其中新單字')
-  expect(await screen.findByText('明天複習 2 個。')).toBeInTheDocument()
-  expect(screen.queryByRole('switch', { name: '新單字和看答案時，自動念發音' })).not.toBeInTheDocument()
+  expect(await screen.findByRole('progressbar', { name: '全書進度' })).toBeInTheDocument()
   expect(within(screen.getByRole('contentinfo')).getAllByRole('link').map((link) => link.textContent)).toEqual(['回到今天'])
+  expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: '還有時間的話' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /再學/ })).not.toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('link', { name: '回到今天' }))
+  expect(await screen.findByText('明天複習 2 個。')).toBeInTheDocument()
+})
+
+const portion = (name: string) => screen.getByText(name).closest('div')
+
+test('a finished round shows what today added to the whole book', async () => {
+  reopenFinishedRound({ learnedCount: 15, firmCount: 6, learnedToday: 4, firmToday: 2 })
+  expect(await screen.findByRole('progressbar', { name: '全書進度' })).toHaveAttribute('aria-valuenow', '15')
+  expect(portion('記牢')).toHaveTextContent('記牢6今天 +2')
+  expect(portion('還在複習')).toHaveTextContent('還在複習9今天 +4')
+  expect(portion('還沒學')).toHaveTextContent(/^還沒學5$/)
+})
+
+test('a day of reviews only shows the words that became firm, or no growth at all', async () => {
+  reopenFinishedRound({ learnedCount: 15, firmCount: 6, learnedToday: 0, firmToday: 1 })
+  await screen.findByRole('progressbar', { name: '全書進度' })
+  expect(screen.getAllByText(/^今天 \+/).map(({ textContent }) => textContent)).toEqual(['今天 +1'])
+  expect(portion('記牢')).toHaveTextContent('今天 +1')
+  cleanup()
+  reopenFinishedRound({ learnedCount: 15, firmCount: 6, learnedToday: 0, firmToday: 0 })
+  await screen.findByRole('progressbar', { name: '全書進度' })
+  expect(screen.queryByText(/^今天 \+/)).not.toBeInTheDocument()
 })
 
 test('finishing the whole book shows how many words it had', async () => {
@@ -236,7 +248,9 @@ test('finishing the whole book shows how many words it had', async () => {
   expect(await screen.findByRole('heading', { name: '整本書學完了' })).toBeInTheDocument()
   expect(screen.getByText('全書單字').parentElement).toHaveTextContent('1,200')
   expect(screen.getByText('今天學了 4 個新單字，想起 41 個單字。')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: '看記得多少' })).toHaveAttribute('href', '/calendar')
+  expect(await screen.findByText(/來了 40 天/)).toBeInTheDocument()
+  expect(screen.getByRole('progressbar', { name: '記牢的單字' })).toHaveAttribute('aria-valuenow', '12')
+  expect(screen.queryByText('還沒學')).not.toBeInTheDocument()
 })
 
 test('a double tap does not rate a word before its answer is seen', async () => {
@@ -669,19 +683,6 @@ test('a story opened from a card starts at the word and comes back to the open a
   expect(await screen.findByRole('button', { name: /想起來了/ })).toBeInTheDocument()
   expect(screen.getByText('還有 1 句').closest('details')).toHaveAttribute('open')
   expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce()
-})
-
-test('a day with many words known already points to picking them out at once', async () => {
-  const finished = (knownToday: number) => ({ status: 200, body: { items: [], learnedToday: 0, recalledToday: 1, spare: [], knownToday } })
-  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, roundFinished: true } }]
-  replies['GET /api/queue'] = [finished(2), finished(3)]
-  const { unmount } = open('/study')
-  expect(await screen.findByRole('heading', { name: '今天的份做完了' })).toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: '一次挑出早就會的單字' })).not.toBeInTheDocument()
-  unmount()
-  localStorage.clear()
-  open('/study')
-  expect(await screen.findByRole('link', { name: '一次挑出早就會的單字' })).toHaveAttribute('href', '/book/known')
 })
 
 test('a word asked again before the server answers offers the same two choices as after', async () => {

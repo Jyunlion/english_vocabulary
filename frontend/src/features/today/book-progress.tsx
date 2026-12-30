@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, ChevronDown, SlidersHorizontal, TrendingUp } from 'lucide-react'
+import { BookBar } from '@/components/book-bar'
 import { IconLine } from '@/components/icon-line'
-import { StackedBar } from '@/components/stacked-bar'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { minutesFor } from '@/lib/pace'
@@ -15,8 +15,6 @@ import { heroClass } from './hero-class'
 import { useShareTargetDate } from './use-exam-plan'
 
 export function BookProgress({ summary }: { summary: Summary }) {
-  const { learnedCount, wordCount } = summary
-  const firmCount = Math.min(summary.firmCount, learnedCount)
   const gains = describeRecentGains(summary)
   const timeLeft = describeTimeLeft(summary, targetDateOf(summary))
   return (
@@ -27,16 +25,7 @@ export function BookProgress({ summary }: { summary: Summary }) {
           {gains}
         </IconLine>
       )}
-      <StackedBar
-        label="全書進度"
-        max={wordCount}
-        value={learnedCount}
-        portions={[
-          { name: '記牢', count: firmCount },
-          { name: '還在複習', count: learnedCount - firmCount },
-          { name: '還沒學', count: wordCount - learnedCount },
-        ]}
-      />
+      <BookBar summary={summary} />
       {summary.newPerDay === 0 && summary.notIntroduced > 0 && <p className="mt-3">每天新單字設為 0 個，現在只複習。</p>}
       {timeLeft && (
         <IconLine Icon={CalendarDays} className="mt-3 font-bold">
@@ -49,22 +38,12 @@ export function BookProgress({ summary }: { summary: Summary }) {
 }
 
 export function FinishedBook({ summary, isHero = false }: { summary: Summary; isHero?: boolean }) {
-  const { learnedCount, wordCount } = summary
-  const firmCount = Math.min(summary.firmCount, learnedCount)
   return (
     <section ref={isHero ? fieldAtTop : undefined} className={isHero ? heroClass : undefined}>
       <h2 className={isHero ? 'text-3xl font-bold' : 'text-2xl font-bold'}>整本書學完了</h2>
       <p className="mt-2 text-lg">{describeJourney(summary)}</p>
       <div className="mt-4">
-        <StackedBar
-          label="記牢的單字"
-          max={wordCount}
-          value={firmCount}
-          portions={[
-            { name: '記牢', count: firmCount },
-            { name: '還在複習', count: wordCount - firmCount },
-          ]}
-        />
+        <BookBar summary={summary} />
       </div>
       <DailyAmount summary={summary} />
     </section>

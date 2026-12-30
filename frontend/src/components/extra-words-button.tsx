@@ -19,9 +19,9 @@ export function ExtraWordsButton({ summary, onAdded }: Props) {
     },
   })
   const left = summary.notIntroduced
-  const look = { variant: 'outline', className: 'h-auto min-h-14 w-full px-6 py-3 text-lg whitespace-normal sm:w-auto sm:px-8', disabled: add.isPending } as const
+  const look = { variant: 'outline', className: 'h-auto min-h-12 flex-1 px-3 py-2 text-base whitespace-normal', disabled: add.isPending } as const
   return (
-    <div className="w-full sm:w-auto">
+    <div className="flex-1 basis-36">
       <div className="flex flex-wrap gap-3">
         <Button {...look} onClick={() => add.mutate(Math.min(extraWordsStep, left))}>
           再學 {Math.min(extraWordsStep, left)} 個新單字

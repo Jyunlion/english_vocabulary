@@ -4,14 +4,13 @@ import { NextLink } from '@/components/next-link'
 import { Button } from '@/components/ui/button'
 import { fromToday } from '@/features/book/api'
 import type { Summary } from '@/lib/summary'
-import { cn } from '@/lib/utils'
 import { afterPassingOffer, firstNotPassed, keepPassedOffers, usePassedOffers, usePracticeOffers } from './practice-offers'
 
-export function PracticeOffer({ summary, isOnField = true }: { summary: Summary; isOnField?: boolean }) {
+export function PracticeOffer({ summary }: { summary: Summary }) {
   const offers = usePracticeOffers(summary)
   const passed = usePassedOffers()
 
-  if (!offers) return <div className={cn('min-h-36', isOnField && 'mt-7 min-h-48')} />
+  if (!offers) return <div className="min-h-30" />
   const offer = firstNotPassed(offers, passed)
   if (!offer) return null
 
@@ -20,9 +19,8 @@ export function PracticeOffer({ summary, isOnField = true }: { summary: Summary;
   }
 
   return (
-    <div className={cn(isOnField && 'mt-7 border-t border-foreground/20 pt-5')}>
-      <h2 className="font-bold">還有時間的話</h2>
-      <NextLink to={offer.to} state={{ ...fromToday, ...offer.state }} action={offer.action} lead={offer.lead} isOnField={isOnField} className="mt-2" />
+    <div>
+      <NextLink to={offer.to} state={{ ...fromToday, ...offer.state }} action={offer.action} lead={offer.lead} />
       {offers.length > 1 && (
         <div className="mt-2 -ml-3 flex flex-wrap">
           <Button variant="ghost" className="h-12 text-base" onClick={() => pass(offer.name)}>

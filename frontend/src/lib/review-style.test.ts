@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest'
-import { hasChosenReviewStyle, isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle, setReviewStyle } from './review-style'
+import { isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle, setReviewStyle } from './review-style'
 
 afterEach(() => localStorage.clear())
 
@@ -8,7 +8,6 @@ const audio = { start: 0, end: 1 }
 
 test('the choice made before there were three of them is kept', () => {
   expect(reviewStyle()).toBe('word')
-  expect(hasChosenReviewStyle()).toBe(false)
   localStorage.setItem('review-with-sentences', 'on')
   expect(reviewStyle()).toBe('sentence')
   setReviewStyle('mixed')

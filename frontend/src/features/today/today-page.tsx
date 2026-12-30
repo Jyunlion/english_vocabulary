@@ -30,6 +30,7 @@ import { BookProgress, FinishedBook } from './book-progress'
 import { ContentUpdate, UnfinishedImport } from './content-update'
 import { heroClass } from './hero-class'
 import { HomeScreenHint } from './home-screen-hint'
+import { MoreToDo } from './more-to-do'
 import { NextReading } from './next-reading'
 import { useOffersLoading } from './practice-offers'
 import { Preferences } from './preferences'
@@ -136,7 +137,7 @@ function Today({ summary, round, isOpening, onSignedOut }: TodayProps) {
         <Steady until={loading} className="space-y-7 lg:space-y-0">
           <div className="space-y-7 lg:col-span-full lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-14 lg:gap-y-7 lg:space-y-0">
             <div className="peer space-y-7 empty:hidden">
-              <NextReading summary={summary} />
+              {isRoundOver ? <MoreToDo summary={summary} /> : <NextReading summary={summary} />}
               {isUnfinished ? <UnfinishedImport /> : isOutdated && <ContentUpdate onDismiss={dismiss} />}
             </div>
             {summary.activeDayCount > 0 && (

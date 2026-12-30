@@ -150,6 +150,21 @@ test('extra words left for later do not undo a finished day', async () => {
   expect(await screen.findByRole('button', { name: '再學 5 個新單字' })).toBeInTheDocument()
 })
 
+test('what else can be done after the round is in one place', async () => {
+  const done = (knownToday: number) => ({ status: 200, body: { ...summary, reviewsDue: 18, reviewsInRound: 18, roundFinished: true, introducedToday: 10, reviewedToday: 40, pagesToday: [12], learnedToday: 7, knownToday } })
+  replies['GET /api/summary'] = [done(2)]
+  open('/')
+  const more = (await screen.findByRole('heading', { name: '還有時間的話' })).closest('section')!
+  expect(await within(more).findByRole('link', { name: '再複習 18 個' })).toBeInTheDocument()
+  expect(within(more).getByRole('button', { name: '再學 5 個新單字' })).toBeInTheDocument()
+  expect(within(more).getByRole('link', { name: /新單字在書本第 12 頁/ })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: '一次挑出早就會的單字' })).not.toBeInTheDocument()
+  cleanup()
+  replies['GET /api/summary'] = [done(3)]
+  open('/')
+  expect(await screen.findByRole('link', { name: '一次挑出早就會的單字' })).toHaveAttribute('href', '/book/known')
+})
+
 test('extra words left halfway do not undo a finished day either', async () => {
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 2, toRecall: 3, extraRound: true, introducedToday: 13, reviewedToday: 10 } }]
   open('/')
