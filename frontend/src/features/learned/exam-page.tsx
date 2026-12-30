@@ -12,14 +12,14 @@ import { Highlighted } from '@/components/word/highlighted'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
 import { fromToday, type StudiedWord } from '@/features/book/api'
 import { RoundHeader } from '@/features/study/round-header'
-import { studyDay, timeInStudyDay } from '@/lib/kept-today'
+import { studyDay } from '@/lib/kept-today'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { isProceedKey, useProceedKey } from '@/lib/shortcuts'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { cn } from '@/lib/utils'
 import { TranslationOnDemand } from '@/components/word/translation-on-demand'
-import { dayLabel } from './day-label'
+import { dayOfMoment, momentLabel } from './day-label'
 import { choose, drawQuestions, examSize, gainOverLast, goTo, keepExam, keptExam, learnedIn, learnedOnce, marked, nextPosition, rememberedBetween, startExam, unansweredIn, type Exam, type ExamResult, type Question } from './exam'
 import { useExamResults, useExamWords, useSubmitExam } from './exam-api'
 import { FilledField } from './filled-field'
@@ -177,10 +177,12 @@ function PastResults() {
   )
 }
 
-function takenAt({ id, date, submittedAt }: ExamResult, results: ExamResult[]) {
-  const day = dayLabel(date, studyDay())
-  const isOnlyThatDay = !results.some((other) => other.id !== id && other.date === date)
-  return isOnlyThatDay || !submittedAt ? day : `${day}${timeInStudyDay(new Date(submittedAt))}`
+function takenAt(result: ExamResult, results: ExamResult[]) {
+  const today = studyDay()
+  const momentOf = ({ date, submittedAt }: ExamResult) => ({ date, at: submittedAt ? new Date(submittedAt) : undefined })
+  const day = dayOfMoment(momentOf(result), today)
+  const isOnlyThatDay = !results.some((other) => other.id !== result.id && dayOfMoment(momentOf(other), today) === day)
+  return isOnlyThatDay ? day : momentLabel(momentOf(result), today)
 }
 
 type QuestionScreenProps = { exam: Exam; question: Question; onChanged: (exam: Exam) => void }
