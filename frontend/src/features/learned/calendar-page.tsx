@@ -6,6 +6,7 @@ import { BarRow } from '@/components/bar-row'
 import { NothingLearned } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
 import { RevealButton } from '@/components/reveal-button'
+import { RowLink } from '@/components/row-link'
 import { Steady } from '@/components/steady'
 import { Button } from '@/components/ui/button'
 import { studyDay } from '@/lib/kept-today'
@@ -32,6 +33,7 @@ import { daysOf, monthOf, monthTitle, neighborMonth, weekdays } from './months'
 
 const shownAtFirst = 12
 const mostListed = 16
+const storiesAtFirst = 5
 const columns = 'lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10 xl:gap-x-14'
 
 export function CalendarPage() {
@@ -286,20 +288,29 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
         <DayFigures figures={shown ? figuresOf(shown) : monthFigures(inMonth, readInMonth)} whenNone={shown ? '有來學習' : inMonth.length === 0 ? '沒有紀錄' : undefined} />
       </div>
       {readThen.length > 0 && (
-        <ul aria-label="這天讀完的短文" className="border-b">
-          {readThen.map(({ id, title, translation }) => (
-            <li key={id} className="border-t first:border-t-0">
-              <Link to={`/readings/${id}`} className="block py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-                <span lang="en" className="mr-2 font-bold">
-                  {title}
-                </span>
-                {translation}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <StoriesThen key={chosen?.date} stories={readThen} />
       )}
     </section>
+  )
+}
+
+function StoriesThen({ stories }: { stories: ReadingTitle[] }) {
+  const [showsAll, setShowsAll] = useState(stories.length <= storiesAtFirst + 1)
+  return (
+    <>
+      <ul aria-label="這天讀完的短文" className="border-t">
+        {(showsAll ? stories : stories.slice(0, storiesAtFirst)).map(({ id, title, translation }) => (
+          <li key={id}>
+            <RowLink to={`/readings/${id}`} note={translation}>
+              <span lang="en" className="font-bold">
+                {title}
+              </span>
+            </RowLink>
+          </li>
+        ))}
+      </ul>
+      {!showsAll && <RevealButton onClick={() => setShowsAll(true)}>看其他 {stories.length - storiesAtFirst} 篇</RevealButton>}
+    </>
   )
 }
 
