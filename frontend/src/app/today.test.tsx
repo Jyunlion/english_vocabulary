@@ -601,7 +601,7 @@ test('before an exam the page of learned words opens the questions about use, an
   replies['GET /api/summary'] = [{ status: 200, body: { ...summary, targetDate: '2099-06-01' } }]
   open('/')
   await userEvent.click(await screen.findByRole('link', { name: '練習' }))
-  expect(await screen.findByRole('link', { name: '上次答錯的，練習這 1 個' })).toBeVisible()
+  expect(await screen.findByRole('link', { name: '再考這 1 個上次答錯的用法題' })).toBeVisible()
   expect(await screen.findByRole('link', { name: '選詞性，練習這 1 個' })).toBeVisible()
 })
 
