@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import type { Figure } from '@/components/figures'
@@ -297,9 +298,16 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
 
 function StoriesThen({ stories }: { stories: ReadingTitle[] }) {
   const [showsAll, setShowsAll] = useState(stories.length <= storiesAtFirst + 1)
+  const list = useRef<HTMLUListElement>(null)
+
+  function showAll() {
+    flushSync(() => setShowsAll(true))
+    list.current?.querySelectorAll('a')[storiesAtFirst]?.focus({ preventScroll: true })
+  }
+
   return (
     <>
-      <ul aria-label="這天讀完的短文" className="border-t">
+      <ul ref={list} aria-label="這天讀完的短文" className="border-t">
         {(showsAll ? stories : stories.slice(0, storiesAtFirst)).map(({ id, title, translation }) => (
           <li key={id}>
             <RowLink to={`/readings/${id}`} note={translation}>
@@ -310,7 +318,7 @@ function StoriesThen({ stories }: { stories: ReadingTitle[] }) {
           </li>
         ))}
       </ul>
-      {!showsAll && <RevealButton onClick={() => setShowsAll(true)}>看其他 {stories.length - storiesAtFirst} 篇</RevealButton>}
+      {!showsAll && <RevealButton onClick={showAll}>看其他 {stories.length - storiesAtFirst} 篇</RevealButton>}
     </>
   )
 }

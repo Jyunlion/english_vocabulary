@@ -65,7 +65,7 @@ export function ExamPage() {
             label="小考進度"
             done={exam.questions.length - unansweredIn(exam).length}
             total={exam.questions.length}
-            remaining={exam.position < exam.questions.length ? `還剩 ${unansweredIn(exam).length} 題` : null}
+            remaining={progressText(exam)}
             onUndo={null}
           />
           {exam.position < exam.questions.length ? (
@@ -77,6 +77,11 @@ export function ExamPage() {
       )}
     </main>
   )
+}
+
+function progressText(exam: Exam) {
+  if (exam.position >= exam.questions.length) return null
+  return exam.hasSeenAll ? `第 ${exam.position + 1} 題` : `還剩 ${unansweredIn(exam).length} 題`
 }
 
 type Drawn = [questions: Question[], learnedCount: number, firmCount: number]
