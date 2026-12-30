@@ -69,7 +69,7 @@ function Contents() {
   const isEmpty = sections.data?.length === 0
   const hasContent = keptSummary()?.wordCount !== 0
   return (
-    <Steady until={loading} frame={hasContent && <BookFrame />}>
+    <Steady until={loading} frame={hasContent && <BookFrame sections={sections.data} />}>
       {!isEmpty && isWide && <WordTools />}
       <QueryState query={sections} frame={hasContent && <MapFrame />}>
         {(data) =>
