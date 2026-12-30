@@ -228,7 +228,7 @@ test('a tapped book word starts with the meaning it has in that sentence', async
   open('/readings/9')
   await userEvent.click(await screen.findByRole('button', { name: 'refillable' }))
   expect(await screen.findByText('可再裝的')).toBeInTheDocument()
-  expect(screen.getByText(/也有「免費續杯的」的意思/)).toBeInTheDocument()
+  expect(screen.getByText('其他意思：免費續杯的')).toBeInTheDocument()
 })
 
 test('practice after a pasted article asks the learned and the kept words, not the ones still to come', async () => {

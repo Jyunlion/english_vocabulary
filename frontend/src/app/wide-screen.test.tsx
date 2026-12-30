@@ -56,14 +56,45 @@ test('a word tapped inside an explanation takes its place, and closing goes back
   expect(lookups()).toEqual([below])
 })
 
-test('on a narrow screen a tapped word stays folded at the bottom', async () => {
+test('on a narrow screen one tap shows the meaning, the sound and the breakdown, and the rest opens on demand', async () => {
   offerStory()
+  replies['GET /api/words?q=refillable'] = [{ status: 200, body: { words: [{ ...word, ...learned, track: 1, audio: { start: 0, end: 1 } }], similar: false } }]
   open('/readings/9')
   await userEvent.click(await screen.findByRole('button', { name: 'refillable' }))
   const lookup = await screen.findByRole('region', { name: '查「refillable」' })
-  await within(lookup).findByText('可重新裝填的', { selector: 'summary span' })
   expect(lookup).toHaveClass('fixed')
+  expect(await within(lookup).findByText('可重新裝填的')).toBeVisible()
+  expect(within(lookup).getByRole('button', { name: '播放 refillable 的發音' })).toBeVisible()
+  expect(within(lookup).getByRole('list', { name: '構詞' })).toBeVisible()
   expect(lookup.querySelector('details')).not.toHaveAttribute('open')
+  await userEvent.click(within(lookup).getByText('例句和用法'))
+  expect(within(lookup).getByText(`[${word.pronunciations[0]}]`)).toBeVisible()
+})
+
+test('a related word is titled as tapped, with its own meaning first and the word it comes from below', async () => {
+  offerStory()
+  const synonym = { ...word, ...learned, id: 8, headword: 'reusable', via: { relation: 'synonym', term: 'refillable', partOfSpeech: '', meaning: '可再用的' } }
+  const derivative = { ...word, ...learned, headword: 'refill', via: { relation: 'derivative', term: 'refillable', partOfSpeech: '形', meaning: '能再裝滿的' } }
+  replies['GET /api/words?q=refillable'] = [{ status: 200, body: { words: [synonym, derivative], similar: false } }]
+  open('/readings/9')
+  await userEvent.click(await screen.findByRole('button', { name: 'refillable' }))
+  const lookup = await screen.findByRole('region', { name: '查「refillable」' })
+  expect(await within(lookup).findByText('能再裝滿的')).toBeVisible()
+  expect(within(lookup).getByRole('heading', { level: 2 })).toHaveTextContent('refillable')
+  expect(within(lookup).getByText('refill', { selector: 'strong' }).closest('p')).toHaveTextContent('refill 的衍生字')
+  expect(within(lookup).getByText('reusable').closest('summary')).toBeInTheDocument()
+})
+
+test('a word that cannot be taken apart, and is not learned yet, still says where it comes from', async () => {
+  offerStory()
+  replies['GET /api/words?q=refillable'] = [{ status: 200, body: { words: [{ ...word, ...learned, status: 'new', dueInDays: null, parts: null, origin: '從補充這件事來的' }], similar: false } }]
+  open('/readings/9')
+  await userEvent.click(await screen.findByRole('button', { name: 'refillable' }))
+  const lookup = await screen.findByRole('region', { name: '查「refillable」' })
+  expect(await within(lookup).findByText('從補充這件事來的')).toBeVisible()
+  expect(within(lookup).getByText('re-')).toBeVisible()
+  expect(within(lookup).queryByRole('list', { name: '構詞' })).not.toBeInTheDocument()
+  expect(within(lookup).getByText('還沒學')).toBeVisible()
 })
 
 test('search results lead with the words and keep the stories after them', async () => {

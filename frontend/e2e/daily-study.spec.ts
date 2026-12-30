@@ -201,7 +201,7 @@ test('content is imported, learned for a day and read in a story', async ({ page
   await page.waitForLoadState('networkidle')
   await context.setOffline(true)
   await page.getByRole('button', { name: 'samplea' }).click()
-  await expect(page.getByText('燈塔', { exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('region', { name: '查「samplea」' })).toContainText('燈塔')
   await expectAccessible(page)
   await page.getByRole('button', { name: '關閉' }).click()
   await page.getByRole('button', { name: '讀完了' }).click()
@@ -281,7 +281,7 @@ test('a text that was never opened can be read after reopening without a connect
   await page.getByRole('searchbox').fill('Later')
   await page.getByRole('link', { name: /Later Samples/ }).click()
   await page.getByRole('button', { name: 'samplec' }).click()
-  await expect(page.getByText('雨傘', { exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('region', { name: /^查「/ })).toContainText('雨傘')
 })
 
 async function expectLookupBesideText(page: Page, headword: string) {
@@ -311,7 +311,7 @@ test('an own article marks words from the book and can be deleted', async ({ pag
   await page.getByLabel('內文').fill(['There is a sampleb here.', 'We saw samplec there.', 'They took sampled home.'].map((sentence) => filler + sentence).join('\n\n'))
   await page.getByRole('button', { name: '存起來讀' }).click()
   await page.getByRole('button', { name: 'sampleb' }).click()
-  await expect(page.getByText('地毯', { exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('region', { name: '查「sampleb」' })).toContainText('地毯')
   await page.getByRole('region', { name: '查「sampleb」' }).locator('summary').click()
   await page.getByRole('button', { name: '關閉' }).click()
   await expect.poll(() => page.evaluate(() => Boolean(history.state?.isPanel))).toBe(false)
