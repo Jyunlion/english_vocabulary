@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
+import { expect, test, vi, onTestFinished } from 'vitest'
 import { section, word, summary, noRelatedTerms, replies, requests, changesSent, answersCounted, open, pastDoubleTap, followAnimations } from './app-test-kit'
 import { listeningPath, markDone } from '@/features/learned/kept-practice'
 import { keep } from '@/lib/kept-today'
@@ -359,18 +359,20 @@ test('a sentence never read before is completed with one of four words', async (
   expect(screen.getByText('還剩 3 個')).toBeInTheDocument()
 })
 
+const listedAffixes = [['re-', '再'], ['lum', '光'], ['port', '帶'], ['sub-', '下面'], ['tele-', '遠']].map(([affix, translation], index) => ({
+  affix,
+  translation,
+  variants: [],
+  meaning: `idea${'abcde'[index]}`,
+  sectionId: index + 1,
+  learned: index < 2,
+  timesForgotten: index,
+  isWaiting: index < 2,
+  sample: { headword: `sample${index}`, parts: [], senses: [{ partOfSpeech: '名', meaning: `例字${index}` }] },
+}))
+
 test('learned prefixes and roots are practised from the table until they are remembered', async () => {
-  const listed = [['re-', '再'], ['lum', '光'], ['port', '帶'], ['sub-', '下面'], ['tele-', '遠']].map(([affix, translation], index) => ({
-    affix,
-    translation,
-    variants: [],
-    meaning: `idea${'abcde'[index]}`,
-    sectionId: index + 1,
-    learned: index < 2,
-    timesForgotten: index,
-    isWaiting: index < 2,
-    sample: { headword: `sample${index}`, parts: [], senses: [{ partOfSpeech: '名', meaning: `例字${index}` }] },
-  }))
+  const listed = listedAffixes
   replies['GET /api/affixes'] = [{ status: 200, body: { affixes: listed } }]
   replies['PUT /api/affixes/re-/remembered'] = [{ status: 204 }]
   replies['DELETE /api/affixes/lum/remembered'] = [{ status: 204 }]
@@ -392,6 +394,21 @@ test('learned prefixes and roots are practised from the table until they are rem
   expect(await screen.findByRole('heading', { name: /一次就(記得|猜對)/ })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: '回到一覽表' })).toHaveAttribute('href', '/affixes')
   await waitFor(() => expect(changesSent().toSorted()).toEqual(['DELETE /api/affixes/lum/remembered', 'PUT /api/affixes/re-/remembered']))
+})
+
+test('an affix that does not fit is still explained by its example word beside the next button', async () => {
+  const parts = [{ form: 're', meaning: 'again', kind: 'prefix', translation: '再' }, { form: 'wrap', meaning: 'wrap', kind: 'root', translation: '包' }]
+  const listed = listedAffixes.map((affix) => ({ ...affix, sample: { ...affix.sample, headword: 'rewrap', parts } }))
+  replies['GET /api/affixes'] = [{ status: 200, body: { affixes: listed } }]
+  open('/practice/affixes')
+  await userEvent.click(await screen.findByRole('button', { name: /選意思/ }))
+  const places = vi.spyOn(Element.prototype, 'getBoundingClientRect')
+  onTestFinished(() => places.mockRestore())
+  places.mockImplementation(function (this: Element) {
+    return new DOMRect(0, this.matches('[data-key-piece]') ? 460 : 500, 300, 200)
+  })
+  await userEvent.keyboard('1')
+  expect(await screen.findByRole('button', { name: /^答(對|錯)了\s*rewrap：re 再 ＋ wrap 包$/ })).toBeInTheDocument()
 })
 
 test('tapping twice neither answers the next question nor skips the explanation', async () => {
@@ -1215,6 +1232,34 @@ test('a key piece below the screen starts beside the next button and is one tap 
   places.mockRestore()
   fireEvent.scroll(window)
   expect(screen.queryByRole('button', { name: /^答(對|錯)了/ })).not.toBeInTheDocument()
+})
+
+test('a key piece that is cut in half offers to go on reading until all of it is on the screen', async () => {
+  followAnimations(true)
+  await openPrepositionPractice()
+  await screen.findByRole('button', { name: 'into' })
+  const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined)
+  onTestFinished(() => scrollBy.mockRestore())
+  const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined)
+  let [verdictTop, pieceTop] = [350, 380]
+  const places = vi.spyOn(Element.prototype, 'getBoundingClientRect')
+  onTestFinished(() => places.mockRestore())
+  places.mockImplementation(function (this: Element) {
+    if (this.matches('[data-key-piece]')) return new DOMRect(0, pieceTop, 300, 200)
+    return new DOMRect(0, this.matches('[data-verdict]') ? verdictTop : 500, 300, 40)
+  })
+  await userEvent.keyboard('1')
+  const goOn = await screen.findByRole('button', { name: '繼續看' })
+  expect(screen.queryByRole('button', { name: /^答(對|錯)了/ })).not.toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(goOn)
+  expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole('status')])
+  verdictTop = 16
+  await userEvent.click(goOn)
+  expect(scrollBy).toHaveBeenCalledOnce()
+  pieceTop = 40
+  fireEvent.scroll(window)
+  expect(screen.queryByRole('button', { name: '繼續看' })).not.toBeInTheDocument()
 })
 
 const fullyKnown = {

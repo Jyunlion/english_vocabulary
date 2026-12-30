@@ -35,17 +35,17 @@ export function QuestionStage({ question, answers, explanation, isStacked = fals
   const holdsStill = explanation !== undefined
   return (
     <div className={cn('flex flex-1 flex-col overflow-x-clip', holdsStill && 'bg-field', !isStacked && 'sideways:grid sideways:grid-cols-2', !isStacked && holdsStill && 'sideways:grid-rows-[auto_1fr]')}>
-      <div className={cn('flex flex-1 flex-col sideways:contents', holdsStill && 'flex-none', holdsStill && !isStacked && 'min-h-[calc(100dvh-4.25rem-max(35dvh,13rem))]')}>
+      <div className={cn('flex flex-1 flex-col sideways:contents', holdsStill && 'flex-none', holdsStill && !isStacked && 'min-h-[calc(100dvh-4.25rem-max(35dvh,18rem))]')}>
         <section className={cn('@container flex min-w-0 flex-1 flex-col bg-field px-5 py-[clamp(0.75rem,2.8dvh,1.5rem)] before:flex-2 after:flex-3 sm:px-8', holdsStill && 'pb-1 sideways:self-start')}>{question}</section>
         <div className={cn('px-5 py-[clamp(0.625rem,2.3dvh,1.25rem)] sideways:col-start-2 sideways:row-start-1 sm:px-8', holdsStill ? 'sideways:row-span-2' : 'sideways:self-center')}>{answers}</div>
       </div>
-      {holdsStill && <div className={cn('flex-1 px-5 pt-4 pb-6 sideways:pt-1 sm:px-8', explanation ? 'arrives bg-background sideways:bg-transparent' : 'min-h-22')}>{explanation}</div>}
+      {holdsStill && <div className={cn('flex-1 px-5 pt-4 pb-6 compact:pt-2 sideways:pt-1 sm:px-8', explanation ? 'arrives bg-background sideways:bg-transparent' : 'min-h-22')}>{explanation}</div>}
     </div>
   )
 }
 
 export function QuestionLine({ className, children }: { className?: string; children: string }) {
-  return <span className={cn('mt-4 block text-lg text-muted-foreground short:mt-2', className)}>{children}</span>
+  return <span className={cn('mt-4 block text-lg text-muted-foreground compact:mt-2', className)}>{children}</span>
 }
 
 type SentenceHintProps = { sentence: Sentence; isShown: boolean; isAnswered: boolean; onShown: () => void }
@@ -138,14 +138,22 @@ export function AnswerOption({ index, lang, note, noteLang, result, onChosen, ch
   return <div className={cn(optionBox, 'bg-background shadow-xs dark:bg-input/30', result.isAnswer && 'border-foreground ring-1 ring-foreground', result.isChosen && !result.isAnswer && 'border-destructive')}>{content}</div>
 }
 
-export function NextFooter({ isRight, gist = '看說明', onNext, children = '下一個' }: { isRight: boolean; gist?: string; onNext: () => void; children?: string }) {
+type NextFooterProps = { isRight: boolean; gist?: string; onNext: () => void; children?: string }
+
+export function NextFooter({ isRight, gist = '看說明', onNext, children = '下一個' }: NextFooterProps) {
   const unlessDoubleTap = useDoubleTapGuard(null)
   const next = useRef<HTMLButtonElement>(null)
-  const isKeyPieceBelow = useIsKeyPieceBelow(next)
+  const keyPiece = useKeyPieceView(next)
   return (
-    <footer className={cn(roundFooter, isKeyPieceBelow && 'border-t')}>
-      {isKeyPieceBelow && (
-        <Button variant="ghost" className="-mt-1 mb-2 h-auto min-h-11 w-full py-1 text-base whitespace-normal has-[>svg]:px-0" onClick={unlessDoubleTap(scrollToVerdict)}>
+    <footer className={cn(roundFooter, keyPiece === 'below' ? 'border-t' : fadesWhatFollows, keyPiece === 'cut' && 'before:h-16')}>
+      {keyPiece === 'cut' && (
+        <Button variant="outline" className="absolute right-5 bottom-full h-11 rounded-full px-4 text-base sm:right-8 sideways:right-[calc(50%+1.25rem)]" onClick={unlessDoubleTap(readOn)}>
+          繼續看
+          <ChevronDown aria-hidden className="size-5" />
+        </Button>
+      )}
+      {keyPiece === 'below' && (
+        <Button variant="ghost" className="-mt-1 mb-2 h-auto min-h-11 w-full py-1 text-base whitespace-normal has-[>svg]:px-0" onClick={unlessDoubleTap(readOn)}>
           <VerdictMark isRight={isRight} />
           <span className="sr-only">{isRight ? '答對了' : '答錯了'}</span>
           <span className="min-w-0 line-clamp-2 flex-1 text-left leading-snug font-normal">{gist}</span>
@@ -159,25 +167,43 @@ export function NextFooter({ isRight, gist = '看說明', onNext, children = '�
   )
 }
 
-const readableStart = 40
+const fadesWhatFollows = 'before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-linear-to-t before:from-background before:to-transparent sideways:before:right-1/2 sideways:before:from-field'
+
+const worthReading = 88
+const verdictAtTop = 40
 
 function verdictShown() {
   return document.querySelector('[data-verdict]')
 }
 
-function scrollToVerdict() {
-  verdictShown()?.scrollIntoView({ block: 'start', behavior: canMove() ? 'smooth' : 'auto' })
+function readOn() {
+  const behavior = canMove() ? 'smooth' : 'auto'
+  const verdict = verdictShown()
+  if (verdict && verdict.getBoundingClientRect().top > verdictAtTop) verdict.scrollIntoView({ block: 'start', behavior })
+  else window.scrollBy({ top: window.innerHeight / 2, behavior })
 }
 
-function useIsKeyPieceBelow(next: RefObject<HTMLElement | null>) {
-  const [isBelow, setIsBelow] = useState(false)
+type KeyPieceView = 'whole' | 'cut' | 'below'
+
+function spaceAbove(next: Element) {
+  const { parentElement: footer } = next
+  return footer ? parseFloat(getComputedStyle(footer).paddingTop) || 0 : 0
+}
+
+function viewOf(piece: Element, next: Element): KeyPieceView {
+  const { top, bottom } = piece.getBoundingClientRect()
+  const end = next.getBoundingClientRect().top - spaceAbove(next)
+  if (bottom <= end + 1) return 'whole'
+  return end - top < worthReading ? 'below' : 'cut'
+}
+
+function useKeyPieceView(next: RefObject<HTMLElement | null>) {
+  const [view, setView] = useState<KeyPieceView>('whole')
 
   useLayoutEffect(() => {
     function measure() {
-      const [piece, button] = [document.querySelector('[data-key-piece]') ?? verdictShown(), next.current]
-      if (!piece || !button) return
-      const { top, height } = piece.getBoundingClientRect()
-      setIsBelow(top + Math.min(height, readableStart) > button.getBoundingClientRect().top)
+      const piece = document.querySelector('[data-key-piece]') ?? verdictShown()
+      if (piece && next.current) setView(viewOf(piece, next.current))
     }
     measure()
     window.addEventListener('scroll', measure, { passive: true })
@@ -188,5 +214,5 @@ function useIsKeyPieceBelow(next: RefObject<HTMLElement | null>) {
     }
   }, [next])
 
-  return isBelow
+  return view
 }
