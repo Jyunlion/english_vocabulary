@@ -132,7 +132,13 @@ type QueueItem struct {
 	DaysForgotten int           `json:"daysForgotten"`
 	ConfirmsKnown bool          `json:"confirmsKnown,omitempty"`
 	Postponed     bool          `json:"postponed,omitempty"`
+	Seen          string        `json:"seen,omitempty"`
 }
+
+const (
+	seenBeforeToday = "earlier"
+	seenToday       = "today"
+)
 
 type Introduction struct {
 	Translation string `json:"translation"`
@@ -145,13 +151,14 @@ type Reviewed struct {
 }
 
 type Queue struct {
-	Date          string      `json:"date"`
-	Items         []QueueItem `json:"items"`
-	Spare         []QueueItem `json:"spare"`
-	LearnedToday  int         `json:"learnedToday"`
-	RepeatedToday int         `json:"repeatedToday"`
-	RecalledToday int         `json:"recalledToday"`
-	KnownToday    int         `json:"knownToday"`
+	Date           string      `json:"date"`
+	Items          []QueueItem `json:"items"`
+	Spare          []QueueItem `json:"spare"`
+	LearnedToday   int         `json:"learnedToday"`
+	RepeatedToday  int         `json:"repeatedToday"`
+	MetBeforeToday int         `json:"metBeforeToday"`
+	RecalledToday  int         `json:"recalledToday"`
+	KnownToday     int         `json:"knownToday"`
 }
 
 type SectionProgress struct {
@@ -578,9 +585,16 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 	if err != nil {
 		return Queue{}, err
 	}
-	seenEarlier, seenToday := p.recallsByDay()
-	reviews := slices.Concat(spreadSections(seenEarlier, p.sections), p.roundReviews())
-	ids := slices.Concat(p.withNewWordsBetween(reviews), seenToday)
+	recallsFromEarlier, recallsFromToday := p.recallsByDay()
+	reviews := slices.Concat(spreadSections(recallsFromEarlier, p.sections), p.roundReviews())
+	ids := slices.Concat(p.withNewWordsBetween(reviews), recallsFromToday)
+	seen := make(map[int64]string, len(p.toRecall))
+	for _, id := range recallsFromEarlier {
+		seen[id] = seenBeforeToday
+	}
+	for _, id := range recallsFromToday {
+		seen[id] = seenToday
+	}
 	inRound := len(ids)
 	ids = append(ids, p.spare...)
 	var words []book.Word
@@ -617,7 +631,7 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 		word.MixUps = mixUpsMet(word, p.cards)
 		word.Story = storyInTurn(word, learnedThrough, reviewDays[word.ID])
 		section := sections[word.SectionID]
-		item := QueueItem{Mode: "review", Word: word, Section: section, MissedToday: misses[word.ID], DaysForgotten: daysForgotten[word.ID], Next: p.cards[word.ID].nextReview(p.today), ConfirmsKnown: known[word.ID] && reviewDays[word.ID] == 1, Postponed: p.postponed[word.ID]}
+		item := QueueItem{Mode: "review", Word: word, Section: section, MissedToday: misses[word.ID], DaysForgotten: daysForgotten[word.ID], Next: p.cards[word.ID].nextReview(p.today), ConfirmsKnown: known[word.ID] && reviewDays[word.ID] == 1, Postponed: p.postponed[word.ID], Seen: seen[word.ID]}
 		if _, isIntroduced := p.cards[word.ID]; !isIntroduced {
 			item.Mode = "learn"
 			if section.Part != book.AlphabeticalPart && word.ID == p.introducing(section) {
@@ -629,7 +643,7 @@ func (s *Service) queueOn(ctx context.Context, day time.Time) (Queue, error) {
 		}
 		items = append(items, item)
 	}
-	return Queue{Date: p.today.Format(time.DateOnly), Items: items[:inRound], Spare: items[inRound:], LearnedToday: p.counts.introduced - p.counts.repeats - p.counts.known, RepeatedToday: p.counts.repeats, RecalledToday: p.counts.recalled - p.counts.known, KnownToday: p.counts.known}, nil
+	return Queue{Date: p.today.Format(time.DateOnly), Items: items[:inRound], Spare: items[inRound:], LearnedToday: p.counts.introduced - p.counts.repeats - p.counts.known, RepeatedToday: p.counts.repeats, MetBeforeToday: p.counts.repeats + p.counts.carriedOver - len(recallsFromEarlier), RecalledToday: p.counts.recalled - p.counts.known, KnownToday: p.counts.known}, nil
 }
 
 func storyInTurn(word book.Word, learnedThrough, reviewDays int) *book.StorySentence {

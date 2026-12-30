@@ -402,14 +402,15 @@ test('a round that runs past four in the morning counts only what was done since
   vi.useRealTimers()
 })
 
-test('words seen the day before are said to be part of the new ones today', async () => {
-  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 } }], learnedToday: 3, recalledToday: 10, spare: [], knownToday: 0 }
-  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 0, introducedToday: 3, reviewedToday: 11, carriedOverToday: 7 } }]
+test('words seen the day before count as new ones of today, as they do in the book', async () => {
+  replies['GET /api/queue'][0].body = { items: [{ mode: 'review', word, section, next: { recalled: 3, easy: 9 }, seen: 'earlier' }], learnedToday: 3, metBeforeToday: 6, recalledToday: 10, spare: [], knownToday: 0 }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, reviewsDue: 0, reviewsInRound: 0, newInRound: 0, introducedToday: 3, reviewedToday: 11, carriedOverToday: 7, taughtToday: 10 } }]
   replies['PUT /api/words/7/reviews'] = [reviewed]
   open('/study')
   await screen.findByRole('heading', { name: 'refillable' })
   await userEvent.keyboard(' 2')
-  expect(await screen.findByText('有 7 個新單字之前看過，今天才回想')).toBeInTheDocument()
+  expect(screen.getByText('其中新單字').parentElement).toHaveTextContent('10其中新單字')
+  expect((await screen.findByText('還沒學')).closest('div')).toHaveTextContent('今天 −10')
 })
 
 test('a review asked by sound can show the word instead', async () => {

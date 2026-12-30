@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, CloudOff, History, Moon, RotateCcw, Sparkles, TrendingUp } from 'lucide-react'
+import { CalendarDays, CloudOff, Moon, RotateCcw, Sparkles, TrendingUp } from 'lucide-react'
 import { useLocation } from 'react-router'
 import { BookBar } from '@/components/book-bar'
 import { FinishHero } from '@/components/finish-hero'
@@ -36,6 +36,7 @@ import {
   progress,
   replacementFor,
   isLastTry,
+  newWordsIn,
   returnsIn,
   undoStep,
   withNextReview,
@@ -232,7 +233,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           onRated={(rating) => rated(current, rating)}
         />
       ) : (
-        <Finished learned={session.learned} recalled={session.recalled} known={session.known} hasPassedDayStart={(session.doneBefore ?? 0) > 0} onNextRound={onNextRound} />
+        <Finished learned={newWordsIn(session)} recalled={session.recalled} known={session.known} hasPassedDayStart={(session.doneBefore ?? 0) > 0} onNextRound={onNextRound} />
       )}
     </main>
   )
@@ -328,7 +329,6 @@ function Finished({ learned, recalled, known, hasPassedDayStart, onNextRound }: 
           {upToDate && !finishedBook && (
             <>
               {upToDate.sectionsFinished.length > 0 && <FinishedSections affixes={upToDate.sectionsFinished} />}
-              {learned > 0 && remaining === 0 && (upToDate.carriedOverToday ?? 0) > 0 && <IconLine Icon={History}>有 {upToDate.carriedOverToday} 個新單字之前看過，今天才回想</IconLine>}
               {missed && <IconLine Icon={RotateCcw}>{missed}</IconLine>}
               {praise}
               {firstWeek && <IconLine Icon={CalendarDays}>{firstWeek}</IconLine>}

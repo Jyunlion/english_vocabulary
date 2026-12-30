@@ -28,11 +28,22 @@ type Explained = { count: number; reason: string }
 type Amount = { count: number; name: string; mark?: ReactNode; reason?: string }
 
 export function RoundHero({ reviews, newWords, toRecall = 0, steps, done = 0, opening, laterReviews, usualNewWords, children }: RoundHeroProps) {
-  const spoken = [reviews > 0 && `複習 ${reviews} 個`, newWords > 0 && `學 ${newWords} 個新單字`, toRecall > 0 && `回想看過的 ${toRecall} 個`].filter(Boolean).join('，')
+  const isNewSeen = newWords === 0 && toRecall > 0
+  const newToday = newWords + toRecall
+  const spoken = [reviews > 0 && `複習 ${reviews} 個`, newWords > 0 && `學 ${newToday} 個新單字`, newWords > 0 && toRecall > 0 && `其中 ${toRecall} 個看過`, isNewSeen && `再想一次看過的新單字 ${toRecall} 個`].filter(Boolean).join('，')
   const amounts: Amount[] = [
     { count: reviews, name: '複習', ...(laterReviews && { mark: <ShareNow now={reviews} later={laterReviews.count} />, reason: laterReviews.reason }) },
-    { count: newWords, name: '新單字', ...(usualNewWords && { mark: <FewerThanUsual usual={usualNewWords.count} />, reason: usualNewWords.reason }) },
-    { count: toRecall, name: '再想一次' },
+    {
+      count: newToday,
+      name: '新單字',
+      mark: (usualNewWords || toRecall > 0) && (
+        <>
+          {usualNewWords && <FewerThanUsual usual={usualNewWords.count} />}
+          {toRecall > 0 && <span className={markLine}>{isNewSeen ? '看過，再想一次' : `其中 ${toRecall} 個看過`}</span>}
+        </>
+      ),
+      reason: usualNewWords?.reason,
+    },
   ].filter(({ count }) => count > 0)
   return (
     <section ref={fieldAtTop} className={cn(heroClass, 'lg:grid lg:grid-cols-2 lg:items-center lg:gap-x-14')}>
@@ -64,7 +75,7 @@ function Amounts({ amounts }: { amounts: Amount[] }) {
       <div className="grid auto-cols-[minmax(max-content,1fr)] grid-flow-col">
         {amounts.map((amount) => {
           const isOpen = amount.name === explained
-          const column = cn('block text-left not-first:border-l-2 not-first:border-foreground/20 not-first:pl-3 @max-[15rem]:not-first:pl-2 sm:not-first:pl-6', isAlone && 'flex items-end gap-3')
+          const column = cn('text-left not-first:border-l-2 not-first:border-foreground/20 not-first:pl-3 @max-[15rem]:not-first:pl-2 sm:not-first:pl-6', isAlone ? 'flex items-end gap-3' : 'flex flex-col justify-start')
           if (!amount.reason) {
             return (
               <div key={amount.name} aria-hidden className={column}>
@@ -88,14 +99,14 @@ function Amounts({ amounts }: { amounts: Amount[] }) {
   )
 }
 
-function AmountFigure({ count, name, mark, isAlone, isOpen }: Amount & { isAlone: boolean; isOpen?: boolean }) {
+function AmountFigure({ count, name, mark, reason, isAlone, isOpen }: Amount & { isAlone: boolean; isOpen?: boolean }) {
   return (
     <>
       <span className={cn('block leading-none font-bold tabular-nums', isAlone ? 'text-7xl lg:text-8xl' : 'text-[3.25rem] @max-[15rem]:text-[2.75rem] lg:text-6xl')}>{count}</span>
       <span className={cn('block', isAlone ? 'pb-2' : 'mt-2')}>
         <span className={cn('flex items-center gap-1 leading-none', isAlone && 'text-xl')}>
           {name}
-          {mark && <ChevronDown aria-hidden className={cn('size-4 shrink-0 @max-[15rem]:size-3', isOpen && 'rotate-180')} />}
+          {reason && <ChevronDown aria-hidden className={cn('size-4 shrink-0 @max-[15rem]:size-3', isOpen && 'rotate-180')} />}
         </span>
         {mark}
       </span>

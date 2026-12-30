@@ -58,7 +58,7 @@ export function TodayPage({ onSignedOut }: { onSignedOut: () => void }) {
   const kept = keptSummary()
   if (last?.round && !kept) return <WaitingRound session={last.round} />
   const shown = last?.round ? kept : last ? last.summary : summary.isError ? null : summary.data
-  const round = shown ? (last?.round ? roundIn(last.round, shown) : roundSince(shown, summary)) : undefined
+  const round = shown ? (last?.round ? roundIn(last.round) : roundSince(shown, summary)) : undefined
   return (
     <>
       {last && shown && isOffline && (
@@ -89,7 +89,7 @@ function roundSince(shown: Summary, { data, isFetching }: { data?: Summary; isFe
   const session = keptSession()
   if (!session || session.pending.length === 0) return undefined
   const done = shown.introducedToday + shown.reviewedToday - shown.knownToday
-  return session.learned + session.recalled + session.known > done ? roundIn(session, shown) : undefined
+  return session.learned + session.recalled + session.known > done ? roundIn(session) : undefined
 }
 
 function isToday(summary?: Summary): summary is Summary {

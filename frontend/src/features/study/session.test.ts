@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Section, Word } from '@/lib/book'
-import { addStep, afterKnown, afterLearning, afterPostponed, afterRating, continueFrom, placeAmongNew, progress, isLastTry, replacementFor, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Session, type Step } from './session'
+import { addStep, afterKnown, afterLearning, afterPostponed, afterRating, continueFrom, placeAmongNew, progress, isLastTry, newWordsIn, replacementFor, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Session, type Step } from './session'
 
 const next = { recalled: 2, easy: 8 }
 
@@ -26,6 +26,19 @@ test('each new word has its place among the new words of the day', () => {
   expect(placeAmongNew(session)).toEqual({ place: 1, total: 2 })
   expect(placeAmongNew(afterRating(afterLearning(session), 'recalled', ''))).toEqual({ place: 2, total: 2 })
   expect(placeAmongNew({ ...session, learned: 5 })).toEqual({ place: 6, total: 7 })
+})
+
+test('new words seen on an earlier day or on another page count as new once they are rated', () => {
+  const session = startSession({ date: '2026-03-05', items: [{ ...item(1, 'review'), seen: 'earlier' }, { ...item(2, 'review'), learnedOnPage: 5 }, item(3, 'learn'), item(4, 'review')], learnedToday: 1, metBeforeToday: 1, recalledToday: 2, spare: [], knownToday: 0 })
+  expect(placeAmongNew(session)).toEqual({ place: 3, total: 5 })
+  const forgotten = afterRating(session, 'forgot', 'a')
+  expect(newWordsIn(forgotten)).toBe(3)
+  const recalled = afterRating(forgotten, 'recalled', 'b')
+  expect(newWordsIn(recalled)).toBe(4)
+  const all = afterRating(afterRating(afterRating(afterLearning(recalled), 'recalled', 'c'), 'recalled', 'd'), 'recalled', 'e')
+  expect(all.pending).toEqual([])
+  expect(newWordsIn(all)).toBe(5)
+  expect(newWordsIn(undoStep(forgotten, { item: session.pending[0], rating: 'forgot', reviewPath: 'a' }))).toBe(2)
 })
 
 test('five new words in a row are followed by a few recalls while there are more to learn', () => {

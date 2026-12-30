@@ -417,7 +417,17 @@ func TestWordsNotYetRecalledTakeThePlaceOfNewWordsTheNextDay(t *testing.T) {
 	if got := f.summary(); got.ToRecall != 7 || got.NewInRound != 3 {
 		t.Fatalf("got %+v", got)
 	}
-	for _, item := range f.queue() {
+	opening := f.fullQueue()
+	seen := 0
+	for _, item := range opening.Items {
+		if item.Seen == "earlier" {
+			seen++
+		}
+	}
+	if seen != 7 || opening.MetBeforeToday != 0 {
+		t.Fatalf("%d words are marked as seen earlier, %d as already recalled", seen, opening.MetBeforeToday)
+	}
+	for _, item := range opening.Items {
 		if item.Mode == "learn" {
 			f.introduce(item.Word.ID)
 		}
@@ -426,6 +436,9 @@ func TestWordsNotYetRecalledTakeThePlaceOfNewWordsTheNextDay(t *testing.T) {
 	}
 	if got := f.summary(); got.ToRecall != 0 || got.NewInRound != 0 || got.CarriedOverToday != 7 {
 		t.Fatalf("new words came back after the recall: %+v", got)
+	}
+	if got := f.fullQueue(); got.LearnedToday+got.MetBeforeToday != 10 || f.summary().TaughtToday != 10 {
+		t.Fatalf("%d learned and %d met before, %d fewer words left in the book", got.LearnedToday, got.MetBeforeToday, f.summary().TaughtToday)
 	}
 	if err := f.service.AddExtraWords(context.Background(), 5); err != nil {
 		t.Fatal(err)
