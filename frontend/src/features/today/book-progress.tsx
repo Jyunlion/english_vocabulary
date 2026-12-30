@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type ReactNode, type ToggleEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, ChevronDown, SlidersHorizontal, TrendingUp } from 'lucide-react'
 import { BookBar } from '@/components/book-bar'
@@ -61,14 +61,21 @@ function DailyAmount({ summary }: { summary: Summary }) {
   })
   const [isOpen, setIsOpen] = useState(false)
   const [hasChosen, setHasChosen] = useState(false)
+  const [wasSuggested, setWasSuggested] = useState<boolean>()
   useShareTargetDate(summary)
   const { newPerDay, reviewsPerRound } = { ...summary, ...(save.isPending ? save.variables : {}) }
   const hasNewWords = summary.notIntroduced > 0
   const target = targetDateOf(summary)
   const smaller = smallerRound(summary)
-  const more = smaller || hasChosen ? null : moreReviews(summary)
+  const more = smaller || hasChosen || target > summary.date ? null : moreReviews(summary)
+
+  function toggle({ currentTarget }: ToggleEvent<HTMLDetailsElement>) {
+    if (currentTarget.open && !isOpen) setWasSuggested(more !== null)
+    setIsOpen(currentTarget.open)
+  }
+
   return (
-    <details className="group/fold @container mt-3 border-y" onToggle={(event) => setIsOpen(event.currentTarget.open)}>
+    <details className="group/fold @container mt-3 border-y" onToggle={toggle}>
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
         <span className="flex-1">
           {finishForecasts(summary).map((forecast, index) => (
@@ -80,8 +87,8 @@ function DailyAmount({ summary }: { summary: Summary }) {
               {!hasNewWords ? '調整每天的份' : target > summary.date ? `調整每天的份，看 ${shortDate(target, summary.date)} 前學不學得完` : '調整每天的份、填考試日期'}
             </span>
           </span>
-          {smaller && <span className="block pl-[1.825em]">可以改輕鬆一點</span>}
-          {more && <span className="block pl-[1.825em]">調多可以早 {more.saved}學完</span>}
+          {smaller && <span className="block pl-[1.825em] group-open/fold:hidden">可以改輕鬆一點</span>}
+          {more && <span className="block pl-[1.825em]">每天多複習 {more.reviewsPerRound - reviewsPerRound} 個，可以早 {more.saved}學完</span>}
         </span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
       </summary>
@@ -91,12 +98,7 @@ function DailyAmount({ summary }: { summary: Summary }) {
             每天大約 {minutesFor((smaller.reviewsPerRound ?? reviewsPerRound) + (smaller.newPerDay ?? newPerDay) * 2)} 分鐘，學完整本的時間差不多
           </Suggestion>
         )}
-        {more && (
-          <Suggestion change={{ reviewsPerRound: more.reviewsPerRound }} isSaving={save.isPending} onChange={save.mutate}>
-            大約早 {more.saved}學完
-          </Suggestion>
-        )}
-        <DailyChoices summary={summary} newPerDay={newPerDay} reviewsPerRound={reviewsPerRound} isOpen={isOpen} onChange={(change) => {
+        <DailyChoices summary={summary} newPerDay={newPerDay} reviewsPerRound={reviewsPerRound} isOpen={isOpen} suggestsReviews={wasSuggested ?? more !== null} onChange={(change) => {
             setHasChosen(true)
             save.mutate(change)
           }} />

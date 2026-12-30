@@ -18,6 +18,7 @@ import {
   daysUntil,
   describeChange,
   describeTarget,
+  differencesFrom,
   recentDaysPerWeek,
   shortDate,
   type Change,
@@ -37,6 +38,7 @@ type DailyChoicesProps = {
   newPerDay: number;
   reviewsPerRound: number;
   isOpen: boolean;
+  suggestsReviews: boolean;
   onChange: (change: Change) => void;
 };
 
@@ -45,6 +47,7 @@ export function DailyChoices({
   newPerDay,
   reviewsPerRound,
   isOpen,
+  suggestsReviews,
   onChange,
 }: DailyChoicesProps) {
   const { date } = summary;
@@ -88,10 +91,8 @@ export function DailyChoices({
   const heading = hasNewWords
     ? `${upcoming ? `${shortDate(upcoming, date)} 前學過` : "學完"}${attendance ? `（${attendance}）` : ""}`
     : undefined;
-  const outcomes = (counts: number[], found: Option[] = []) => {
-    const lasting = ({ days, learnedByTarget }: Option) =>
-      learnedByTarget ?? days;
-    const longest = Math.max(1, ...found.map(lasting));
+  const outcomes = (counts: number[], chosen: number, found: Option[] = []) => {
+    const differences = differencesFrom(chosen, found);
     return [...new Set([...counts, ...found.map(({ count }) => count)])]
       .toSorted((a, b) => a - b)
       .map((count) => {
@@ -100,7 +101,7 @@ export function DailyChoices({
           count,
           ...(option && {
             outcome: describeOption(option, date, upcoming),
-            share: lasting(option) / longest,
+            difference: differences.get(count),
           }),
         };
       });
@@ -112,10 +113,11 @@ export function DailyChoices({
         <AmountChoices
           name="new-per-day"
           title="每天新單字"
-          startsOpen
+          startsOpen={!suggestsReviews}
           heading={heading}
           choices={outcomes(
             [...newPerDayChoices, newPerDay],
+            newPerDay,
             options.data?.newPerDay,
           ).map((choice) => ({
             ...(choice.count === 0 && { outcome: "只複習" }),
@@ -132,9 +134,11 @@ export function DailyChoices({
       <AmountChoices
         name="reviews-per-round"
         title="每天最多複習"
+        startsOpen={suggestsReviews}
         heading={newPerDay > 0 ? heading : undefined}
         choices={outcomes(
           [...reviewsPerRoundChoices, reviewsPerRound],
+          reviewsPerRound,
           newPerDay > 0 ? options.data?.reviewsPerRound : undefined,
         ).map((choice) => ({
           ...choice,
@@ -239,14 +243,14 @@ function TargetVerdict({
 }: TargetVerdictProps) {
   return (
     <div className="py-4">
-      <p>{text}</p>
+      {text && <p className="mb-3">{text}</p>}
       {change && (
         <>
           <Button
-            className="mt-3 h-auto min-h-12 max-w-full py-2 text-base whitespace-normal"
+            className="h-auto min-h-12 max-w-full py-2 text-base whitespace-normal"
             onClick={() => onChange(change)}
           >
-            {describeChange(change)}
+            {describeChange(change)}，就學得完整本
           </Button>
           <p className="mt-2 text-muted-foreground">
             每天最多約 {minutesAfter(change)} 分鐘，現在是 {minutesNow} 分鐘
