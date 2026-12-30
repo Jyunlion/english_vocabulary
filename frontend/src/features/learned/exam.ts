@@ -1,4 +1,3 @@
-import type { Summary } from '@/lib/summary'
 import type { StudiedWord } from '@/features/book/api'
 import { allMeanings, type Option, type Word } from '@/lib/book'
 import { keep, kept } from '@/lib/kept-today'
@@ -13,7 +12,7 @@ const dayMs = 24 * 60 * 60 * 1000
 const storageKey = 'exam'
 
 export type Question = { wordId: number; headword: string; meaning: string; sentence: NonNullable<Word['newSentence']> | null; options: Option[] }
-export type Exam = { id: string; questions: Question[]; answers: (string | null)[]; position: number; hasSeenAll: boolean; submitted: boolean; scheduled: boolean; learnedCount?: number }
+export type Exam = { id: string; questions: Question[]; answers: (string | null)[]; position: number; hasSeenAll: boolean; submitted: boolean; scheduled: boolean; learnedCount?: number; firmCount?: number }
 export type ExamResult = { id: string; date: string; submittedAt?: string; correct: number; total: number }
 
 export const startsAnew = { startsAnew: true }
@@ -53,8 +52,8 @@ function withOptionsAmong(word: StudiedWord, pool: StudiedWord[]) {
   return asked.options ? asked : null
 }
 
-export function startExam(questions: Question[], learnedCount?: number): Exam {
-  return { learnedCount, id: createUUID(), questions, answers: questions.map(() => null), position: 0, hasSeenAll: false, submitted: false, scheduled: false }
+export function startExam(questions: Question[], learnedCount?: number, firmCount?: number): Exam {
+  return { learnedCount, firmCount, id: createUUID(), questions, answers: questions.map(() => null), position: 0, hasSeenAll: false, submitted: false, scheduled: false }
 }
 
 export function choose(exam: Exam, term: string): Exam {
@@ -98,12 +97,6 @@ export function rememberedBetween(correct: number, { questions, learnedCount = 0
   const highest = Math.floor((learnedCount - (total - correct)) / step) * step
   const [fewest, most] = [words(share - error), Math.min(highest, words(share + error))]
   return fewest > 0 && fewest < most ? { fewest, most } : null
-}
-
-const clearlyFewer = 0.1
-
-export function isFarBelow(share: number, { firmCount, learnedCount }: Pick<Summary, 'firmCount' | 'learnedCount'>) {
-  return share + clearlyFewer < firmCount / learnedCount
 }
 
 export function missedWordIds(exam: Exam | null) {

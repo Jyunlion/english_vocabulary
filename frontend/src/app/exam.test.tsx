@@ -192,3 +192,27 @@ test('an exam draws from the words another device has learned since the copy was
   open('/exam')
   expect(await screen.findByText(/今天剛學的先不考/)).toBeInTheDocument()
 })
+
+test('the result marks the estimate, the firm words and all distinct words on one bar', async () => {
+  const twin = { ...examWords[0], id: 900, status: 'firm' }
+  const words = examWords.map((item, index) => ({ ...item, status: index < 6 ? 'firm' : 'learning' }))
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [...words, twin], readings: [] } }]
+  replies['PUT /api/exam-results'] = [{ status: 204 }]
+  open('/exam')
+  await screen.findByRole('button', { name: '開始' })
+  await press('開始')
+  expect(keptExam()).toMatchObject({ learnedCount: words.length, firmCount: 6 })
+  cleanup()
+  const { questions } = keptExam()!
+  keepExam({ ...startExam(questions, 1000, 700), answers: questions.map(({ headword }, index) => (index < 10 ? headword : null)), submitted: true })
+  open('/exam')
+  expect(await screen.findByText('大約記得 390 到 610 個')).toBeInTheDocument()
+  expect(screen.getByText('記牢了 700 個')).toBeInTheDocument()
+  expect(screen.getByText('學過 1,000 個不同的單字')).toBeInTheDocument()
+  expect(screen.queryByText(/沒把握時/)).not.toBeInTheDocument()
+  cleanup()
+  keepExam({ ...keptExam()!, firmCount: 0 })
+  open('/exam')
+  expect(await screen.findByText('大約記得 390 到 610 個')).toBeInTheDocument()
+  expect(screen.queryByText(/^記牢了/)).not.toBeInTheDocument()
+})
