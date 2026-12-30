@@ -5,9 +5,9 @@ import type { UseClue } from './missed-uses'
 
 export type SingleClue = CardClue | 'choice' | 'fill-in' | 'beyond' | UseClue
 export type Clue = SingleClue | 'mixed' | 'missed-use' | 'mixed-use'
-type Step = { wordId: number; forgot: boolean; wasMissed: boolean; answerId?: string; use?: UseClue; isSettled?: boolean }
+export type Step = { wordId: number; forgot: boolean; wasMissed: boolean; answerId?: string; use?: UseClue; isSettled?: boolean }
 
-export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[]; missed: number[]; skipped?: number[]; steps: Step[]; title?: string; scheduled?: boolean; isRepeat?: boolean; asks?: Record<number, UseClue> }
+export type Practice = { clue: Clue | null; total: number; pending: StudiedWord[]; missed: number[]; skipped?: number[]; steps: Step[]; title?: string; scheduled?: boolean; isRepeat?: boolean; asks?: Record<number, UseClue>; helped?: number[] }
 type Stored = Omit<Practice, 'clue' | 'pending'> & { clue: Clue; pending: number[] }
 type AllStored = Record<string, Stored>
 
@@ -60,7 +60,7 @@ export function dropGoneWords(chosen: string, words: StudiedWord[]) {
 function withoutGone(practice: Stored, words: StudiedWord[]): Stored {
   const isHere = (id: number) => words.some((word) => word.id === id)
   const gone = new Set([...practice.pending, ...practice.missed].filter((id) => !isHere(id)))
-  return { ...practice, total: practice.total - gone.size, pending: practice.pending.filter(isHere), missed: practice.missed.filter(isHere) }
+  return { ...practice, total: practice.total - gone.size, pending: practice.pending.filter(isHere), missed: practice.missed.filter(isHere), ...(practice.helped && { helped: practice.helped.filter((id) => !gone.has(id)) }) }
 }
 
 export function wasPractised(chosen: string) {
@@ -82,6 +82,10 @@ function isFinished(practice?: Stored) {
 
 export function markDone(chosen: string) {
   keep(doneKey, [...new Set([...doneToday(), chosen])])
+}
+
+export function markNotDone(chosen: string) {
+  keep(doneKey, doneToday().filter((done) => done !== chosen))
 }
 
 export function doneToday() {
@@ -119,8 +123,11 @@ function lastClue() {
 }
 
 export function lastClueFirst<Choice extends { clue: Clue }>(choices: Choice[]): Choice[] {
-  const last = lastClue()
-  return [...choices.filter(({ clue }) => clue === last), ...choices.filter(({ clue }) => clue !== last)]
+  return clueFirst(lastClue(), choices)
+}
+
+export function clueFirst<Choice extends { clue: Clue }>(first: string | null, choices: Choice[]): Choice[] {
+  return [...choices.filter(({ clue }) => clue === first), ...choices.filter(({ clue }) => clue !== first)]
 }
 
 export function startPractice(words: StudiedWord[], clue: Clue | null = null): Practice {
@@ -146,6 +153,14 @@ export function answer(practice: Practice, forgot: boolean, { isLastTry = false,
     missed: forgot && !wasMissed ? [...practice.missed, current.id] : practice.missed,
     steps: [...practice.steps, { wordId: current.id, forgot, wasMissed, ...details }].slice(-mostSteps),
   }
+}
+
+export function withHelp(practice: Practice, wordId: number): Practice {
+  return { ...practice, helped: [...new Set([...(practice.helped ?? []), wordId])] }
+}
+
+export function guessedWithHelp({ helped = [], missed }: Practice) {
+  return helped.filter((id) => !missed.includes(id)).length
 }
 
 export function onlyThoseWith(material: (word: StudiedWord) => unknown, clue: SingleClue, practice: Practice): Practice {

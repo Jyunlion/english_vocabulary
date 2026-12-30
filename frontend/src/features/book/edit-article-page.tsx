@@ -6,6 +6,7 @@ import { QueryState } from '@/components/query-state'
 import { forgetCloze } from '@/features/learned/cloze'
 import { api } from '@/lib/api'
 import { useReading, type Reading } from './api'
+import { keepAfterAll } from './article-deletion'
 import { ArticleForm } from './article-form'
 
 export function EditArticlePage() {
@@ -28,6 +29,7 @@ function Editor({ reading: { id, title, paragraphs } }: { reading: Reading }) {
     mutationFn: () => api(`/readings/${id}`, 'PUT', draft),
     onSuccess: async () => {
       forgetCloze(id)
+      keepAfterAll(id)
       await Promise.all([queryClient.invalidateQueries({ queryKey: ['readings'] }), queryClient.invalidateQueries({ queryKey: ['sections'] })])
       await navigate(`/readings/${id}`, { replace: true })
     },

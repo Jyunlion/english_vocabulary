@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useLocation, useParams } from 'react-router'
-import { QueryState } from '@/components/query-state'
-import { learnedWords, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
+import { fromLearned, learnedFirst, learnedWords, useAffixes, useReading, useReadingWords, useSection, type SectionDetail, type StudiedWord } from '@/features/book/api'
 import { describePlace, pageLink, pagePath, usePage } from '@/features/book/place'
 import { savedIn, useSavedWords, waitingWords } from '@/features/book/saved-words'
-import { LeaveLink } from '@/features/study/leave-link'
+import { RoundFrame } from '@/features/study/round-frame'
+import { useIsRenewed } from '@/lib/copy-first'
 import { affixQuestions, affixRound } from './affix-practice'
 import { useBeyondWords } from './beyond-words'
 import { allLearned, chosenWords, firmKey, useLearned, useRelatedTerms } from './api'
@@ -24,17 +24,13 @@ const onlyClueOf: Record<string, Clue | undefined> = { 'near-synonyms': 'near-sy
 type RoundPageProps<T> = { query: UseQueryResult<T, Error>; isReady?: boolean; leaveTo: string; children: (data: T) => ReactNode }
 
 function RoundPage<T>({ query, isReady = true, leaveTo, children }: RoundPageProps<T>) {
+  const isRenewed = useIsRenewed(query)
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      {query.isSuccess && isReady ? (
+      {query.isSuccess && isRenewed && isReady ? (
         children(query.data)
       ) : (
-        <div className="px-5 py-6">
-          <LeaveLink to={leaveTo} />
-          <div className="mt-6">
-            <QueryState query={query}>{() => null}</QueryState>
-          </div>
-        </div>
+        <RoundFrame query={query} leaveTo={leaveTo} />
       )}
     </main>
   )
@@ -45,10 +41,15 @@ function useShowsFinished() {
   return state?.showsFinished
 }
 
+function useLeaveTo(usual: string) {
+  const state = useLocation().state as { from?: string } | null
+  return state?.from === fromLearned.from ? '/learned' : usual
+}
+
 export function PracticePage() {
   const { words: chosen = '' } = useParams()
   const learned = useLearned()
-  const leaveTo = chosen === 'week' ? '/calendar' : '/learned'
+  const leaveTo = useLeaveTo(chosen === 'week' ? '/calendar' : '/learned')
   return (
     <RoundPage query={learned} leaveTo={leaveTo}>
       {(days) => <PracticeRound key={chosen} chosen={chosen} words={chosenWords(days, chosen)} others={allLearned(days)} leaveTo={leaveTo} onlyClue={onlyClueOf[chosen] ?? null} />}
@@ -59,7 +60,7 @@ export function PracticePage() {
 export function RelatedTermsPage() {
   const terms = useRelatedTerms()
   return (
-    <RoundPage query={terms} isReady={terms.isFetchedAfterMount} leaveTo="/learned">
+    <RoundPage query={terms} leaveTo="/learned">
       {({ related }) => <PracticeRound chosen="related" words={related} />}
     </RoundPage>
   )
@@ -68,7 +69,7 @@ export function RelatedTermsPage() {
 export function BeyondWordsPage() {
   const beyond = useBeyondWords()
   return (
-    <RoundPage query={beyond} isReady={beyond.isFetchedAfterMount} leaveTo="/learned">
+    <RoundPage query={beyond} leaveTo="/learned">
       {({ words }) => <PracticeRound chosen="beyond" words={words} onlyClue="beyond" />}
     </RoundPage>
   )
@@ -76,9 +77,10 @@ export function BeyondWordsPage() {
 
 export function AffixPracticePage() {
   const affixes = useAffixes()
+  const leaveTo = useLeaveTo('/affixes')
   return (
-    <RoundPage query={affixes} isReady={affixes.isFetchedAfterMount} leaveTo="/affixes">
-      {(listed) => <PracticeRound chosen="affixes" words={affixRound(listed)} others={affixQuestions(listed)} leaveTo="/affixes" />}
+    <RoundPage query={affixes} leaveTo={leaveTo}>
+      {(listed) => <PracticeRound chosen="affixes" words={affixRound(listed)} others={affixQuestions(listed)} leaveTo={leaveTo} />}
     </RoundPage>
   )
 }
@@ -86,9 +88,10 @@ export function AffixPracticePage() {
 export function ExamPracticePage() {
   const words = useExamWords()
   const missed = missedWordIds(keptExam())
+  const leaveTo = useLeaveTo('/exam')
   return (
-    <RoundPage query={words} leaveTo="/exam">
-      {(asked) => <PracticeRound chosen="exam" words={asked.filter(({ id }) => missed.includes(id))} others={learnedOnce(asked)} leaveTo="/exam" />}
+    <RoundPage query={words} leaveTo={leaveTo}>
+      {(asked) => <PracticeRound chosen="exam" words={asked.filter(({ id }) => missed.includes(id))} others={learnedOnce(asked)} leaveTo={leaveTo} />}
     </RoundPage>
   )
 }
@@ -127,7 +130,7 @@ export function SavedWordsPage() {
   const saved = useSavedWords()
   const learned = useLearned()
   return (
-    <RoundPage query={saved} isReady={saved.isFetchedAfterMount && !learned.isPending} leaveTo="/learned">
+    <RoundPage query={saved} isReady={!learned.isPending} leaveTo="/learned">
       {(waiting) => <PracticeRound chosen="saved" words={waitingWords(waiting)} others={learned.data && allLearned(learned.data)} />}
     </RoundPage>
   )
@@ -142,14 +145,9 @@ export function ReadingPracticePage() {
   const isReady = !article.isPending && saved.isFetchedAfterMount
   return (
     <RoundPage query={words} isReady={isReady} leaveTo={reading}>
-      {(used) => <PracticeRound chosen={reading} words={[...learnedFirst(used), ...waitingWords(savedIn(article.data, saved.data))]} leaveTo={reading} />}
+      {(used) => <PracticeRound chosen={reading} name={article.data?.title} words={[...learnedFirst(used), ...waitingWords(savedIn(article.data, saved.data))]} leaveTo={reading} />}
     </RoundPage>
   )
-}
-
-function learnedFirst(words: StudiedWord[]) {
-  const learned = words.filter(({ status }) => status !== 'new')
-  return learned.length > 0 ? learned : words
 }
 
 export function SectionPracticePage() {

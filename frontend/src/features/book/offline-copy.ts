@@ -6,13 +6,16 @@ import { allowedTypos, typosBetween } from '@/lib/typos'
 import { copySavedOn, saveCopy, savedCopy, withFallback } from '@/lib/copies'
 import { baseForms } from '@/lib/glosses'
 import { studyDay } from '@/lib/kept-today'
+import { wholeWord } from '@/lib/word-forms'
 import { placeIn, wordsAt } from './place'
+import { isEpisode } from './stories'
+import type { UsingParagraph } from './using-sentences'
 import type { Reading, SearchResult, SearchResults, SectionDetail, SectionProgress, StudiedWord } from './api'
 
 type OfflineWord = SearchResult
 type OfflineReading = Reading & { wordIds: number[] }
 export type OfflineCopy = { content?: string; words: OfflineWord[]; readings: OfflineReading[] }
-type WordProgress = Pick<OfflineWord, 'id' | 'status' | 'known' | 'dueInDays' | 'mixUps'>
+type WordProgress = Pick<OfflineWord, 'id' | 'status' | 'known' | 'dueInDays' | 'firstTomorrow' | 'mixUps' | 'learnedElsewhere'>
 type ReadingProgress = Pick<OfflineReading, 'id' | 'finished' | 'gapsRight' | 'questionsRight' | 'gapsMissed' | 'questionsMissed' | 'missedOn' | 'finishedAt' | 'readSeconds' | 'liked'>
 type OfflineProgress = { content: string; progress: { words: WordProgress[]; readings: ReadingProgress[] } }
 
@@ -62,7 +65,7 @@ export function withProgress(copy: OfflineCopy, progress: OfflineProgress['progr
   const readings = new Map(progress.readings.map((reading) => [reading.id, reading]))
   return {
     ...copy,
-    words: copy.words.map((word) => ({ ...word, mixUps: undefined, ...words.get(word.id) })),
+    words: copy.words.map((word) => ({ ...word, firstTomorrow: undefined, mixUps: undefined, learnedElsewhere: undefined, ...words.get(word.id) })),
     readings: copy.readings.map((reading) => ({ ...reading, ...readings.get(reading.id) })),
   }
 }
@@ -151,6 +154,19 @@ function recognizableForms({ headword, related }: SearchResult) {
   return [name, ...terms.filter((term) => term.startsWith(name.slice(0, sharedOpening)))]
 }
 
+const mostUsingParagraphs = 4
+
+export function paragraphsUsing(readings: Pick<OfflineReading, 'id' | 'title' | 'translation' | 'own' | 'finished' | 'page' | 'paragraphs'>[], forms: string[]): UsingParagraph[] {
+  return readings
+    .filter((reading) => reading.finished || !isEpisode(reading))
+    .toSorted((a, b) => Number(b.own) - Number(a.own) || Number(b.finished) - Number(a.finished) || a.page - b.page || a.id - b.id)
+    .flatMap(({ id, title, paragraphs }) => {
+      const used = paragraphs.find(({ text }) => wholeWord(forms).test(text))
+      return used ? [{ readingId: id, title, text: used.text, translation: used.translation ?? '' }] : []
+    })
+    .slice(0, mostUsingParagraphs)
+}
+
 export function exampleWith({ examples }: Pick<StudiedWord, 'examples'>, typed: string) {
   return (examples ?? []).find(({ text }) => hasPhrase([text], typed.toLowerCase()))?.text
 }
@@ -175,20 +191,25 @@ function rankOf({ headword, senses, related, note, examples, pattern, collocatio
     name.startsWith(typed),
     name.includes(typed),
     terms.some((term) => hasWordStarting(term, typed)),
-    [...senses, ...(related ?? [])].some(({ meaning }) => meaning.includes(typed)),
+    senses.some(({ meaning }) => meaning.split(/[；，、]/).includes(typed)),
+    senses.some(({ meaning }) => meaning.includes(typed)),
+    (related ?? []).some(({ meaning }) => meaning.includes(typed)),
     note.toLowerCase().includes(typed),
     hasPhrase(phrases, typed),
   ]
   return matches.indexOf(true) + 1
 }
 
-function viaRelated({ headword, related }: SearchResult, typed: string, forms: string[]): Related | null {
+function viaRelated({ headword, senses, related }: SearchResult, typed: string, forms: string[]): Related | null {
   const name = headword.toLowerCase()
   if (forms.includes(name)) return null
   const exact = related?.find(({ term }) => forms.includes(term.toLowerCase()))
   if (exact) return exact
   if (name.includes(typed)) return null
-  return related?.find(({ term }) => hasWordStarting(term.toLowerCase(), typed)) ?? null
+  const started = related?.find(({ term }) => hasWordStarting(term.toLowerCase(), typed))
+  if (started) return started
+  if (senses.some(({ meaning }) => meaning.includes(typed))) return null
+  return related?.find(({ meaning }) => meaning.includes(typed)) ?? null
 }
 
 function hasWordStarting(term: string, typed: string) {

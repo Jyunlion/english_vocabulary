@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FoldSummary } from '@/components/fold-summary'
 import { Button } from '@/components/ui/button'
+import { copyText } from '@/lib/copy-text'
 import { useOutbox } from '@/lib/outbox'
 import { problemReport } from '@/lib/problems'
 
@@ -9,18 +10,9 @@ export function ProblemReport() {
   const [copied, setCopied] = useState<boolean | null>(null)
   const report = problemReport(waiting)
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(report)
-      setCopied(true)
-    } catch {
-      setCopied(false)
-    }
-  }
-
   return (
     <>
-      <Button variant="outline" className="h-12 text-base" onClick={() => void copy()}>
+      <Button variant="outline" className="h-12 text-base" onClick={async () => setCopied(await copyText(report))}>
         複製問題紀錄
       </Button>
       {copied !== null && (

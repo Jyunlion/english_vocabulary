@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+import { AnswerSpot } from '@/components/word/answer-spot'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { WordParts } from '@/components/word/word-parts'
 import { LetterSlots } from '@/components/word/letter-slots'
@@ -9,7 +11,7 @@ type Props = { term: string; origin: Origin; senses: Sense[] }
 export function RelatedPrompt({ term, origin, senses }: Props) {
   return (
     <div>
-      <Senses senses={senses} className="text-2xl leading-snug font-bold" />
+      <Senses senses={senses} className="text-[clamp(1.5rem,min(9vw,4.6dvh),3rem)] leading-snug font-bold text-balance sideways:text-xl" />
       <p className="mt-6 text-lg">
         <strong lang="en" className="text-xl">
           {origin.headword}
@@ -29,7 +31,9 @@ export function RelatedDetail({ term, origin, senses }: Props) {
   return (
     <div className="space-y-7">
       <div>
-        <Senses senses={senses} className="text-xl font-bold" />
+        <AnswerSpot>
+          <Senses senses={senses} className="text-xl font-bold" />
+        </AnswerSpot>
         <ReadAloudButton text={term} label="聽發音" />
       </div>
       <div>
@@ -44,7 +48,7 @@ export function RelatedDetail({ term, origin, senses }: Props) {
   )
 }
 
-export function RelatedOrigin({ term, origin }: Omit<Props, 'senses'>) {
+export function RelatedOrigin({ origin, children }: { origin: Origin; children: ReactNode }) {
   return (
     <div>
       <p className="text-lg">
@@ -55,7 +59,7 @@ export function RelatedOrigin({ term, origin }: Omit<Props, 'senses'>) {
         {shortMeaning(origin.senses)}
       </p>
       <OriginParts origin={origin} />
-      <ReadAloudButton text={term} label="聽發音" />
+      {children}
     </div>
   )
 }
@@ -64,8 +68,7 @@ function OriginParts({ origin: { headword, parts, origin } }: { origin: Origin }
   if (!parts?.length) return null
   return (
     <div className="mt-3">
-      <WordParts parts={parts} headword={headword} />
-      {origin && <p className="mt-4 leading-relaxed">{origin}</p>}
+      <WordParts parts={parts} headword={headword} origin={origin} />
     </div>
   )
 }

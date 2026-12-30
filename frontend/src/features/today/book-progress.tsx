@@ -1,101 +1,52 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type ReactNode, type ToggleEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, ChevronDown, Headphones, ListChecks, SlidersHorizontal, TrendingUp } from 'lucide-react'
-import { Link } from 'react-router'
+import { CalendarDays, ChevronDown, SlidersHorizontal, TrendingUp } from 'lucide-react'
+import { BookBar } from '@/components/book-bar'
 import { IconLine } from '@/components/icon-line'
-import { RowLink } from '@/components/row-link'
-import { StackedBar } from '@/components/stacked-bar'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { savedFirst } from '@/lib/outbox'
 import { minutesFor } from '@/lib/pace'
 import { targetDateOf } from '@/lib/target-date'
-import { describeJourney, describeRecentGains, finishForecasts, hasFinishedBook, moreReviews, type Summary } from '@/lib/summary'
-import { fromToday } from '@/features/book/api'
-import { listeningPath } from '@/features/learned/kept-practice'
+import { describeJourney, describeRecentGains, finishForecasts, moreReviews, type Summary } from '@/lib/summary'
 import { DailyChoices } from './daily-choices'
 import { describeChange, describeTimeLeft, shortDate, smallerRound, type Change } from './finish-target'
+import { fieldAtTop } from '@/lib/screen-top'
+import { heroClass } from './hero-class'
 import { useShareTargetDate } from './use-exam-plan'
 
 export function BookProgress({ summary }: { summary: Summary }) {
-  const { learnedCount, wordCount } = summary
-  const firmCount = Math.min(summary.firmCount, learnedCount)
-  if (hasFinishedBook(summary)) {
-    return (
-      <section className="bg-field px-5 py-8 sm:px-8">
-        <h2 className="text-3xl font-bold">整本書學完了</h2>
-        <p className="mt-3 text-lg">{describeJourney(summary)}</p>
-        <div className="mt-5">
-          <StackedBar
-            label="記牢的單字"
-            max={wordCount}
-            value={firmCount}
-            portions={[
-              { name: '記牢', count: firmCount },
-              { name: '還在複習', count: wordCount - firmCount },
-            ]}
-          />
-        </div>
-        <Button asChild variant="outline" className="mt-7 h-12 text-base">
-          <Link to="/learned">看記得多少</Link>
-        </Button>
-        <DailyAmount summary={summary} />
-      </section>
-    )
-  }
   const gains = describeRecentGains(summary)
   const timeLeft = describeTimeLeft(summary, targetDateOf(summary))
   return (
     <section>
-      <h2 className="text-xl font-bold">全書進度</h2>
-      <div className="mt-4">
-        <StackedBar
-          label="全書進度"
-          max={wordCount}
-          value={learnedCount}
-          portions={[
-            { name: '記牢', count: firmCount },
-            { name: '還在複習', count: learnedCount - firmCount },
-            { name: '還沒學', count: wordCount - learnedCount },
-          ]}
-        />
-      </div>
+      <h2 className={gains ? 'sr-only' : 'mb-2 text-lg font-bold'}>全書進度</h2>
       {gains && (
-        <IconLine Icon={TrendingUp} className="mt-3">
+        <IconLine Icon={TrendingUp} className="mb-2">
           {gains}
         </IconLine>
       )}
+      <BookBar summary={summary} />
       {summary.newPerDay === 0 && summary.notIntroduced > 0 && <p className="mt-3">每天新單字設為 0 個，現在只複習。</p>}
-      <dl className="mt-6 space-y-2 empty:hidden">
-        {finishForecasts(summary).map(({ finish, basis }, index) =>
-          index === 0 ? (
-            <div key={basis}>
-              <dt className="text-muted-foreground">預計學完（{basis}）</dt>
-              <dd className="text-2xl leading-tight font-bold">{finish}</dd>
-            </div>
-          ) : (
-            <div key={basis} className="flex flex-wrap justify-between gap-x-4">
-              <dt className="text-muted-foreground">{basis}</dt>
-              <dd>{finish}</dd>
-            </div>
-          ),
-        )}
-      </dl>
       {timeLeft && (
-        <IconLine Icon={CalendarDays} className="mt-4 font-bold">
+        <IconLine Icon={CalendarDays} className="mt-3 font-bold">
           {timeLeft}
         </IconLine>
       )}
       <DailyAmount summary={summary} />
-      {summary.notIntroduced < wordCount && (
-        <RowLink to="/learned" Icon={ListChecks}>
-          看學過的單字
-        </RowLink>
-      )}
-      {(summary.weekLearned ?? 0) > 0 && (
-        <RowLink to={listeningPath('recent')} state={{ ...fromToday, plays: true }} Icon={Headphones}>
-          用聽的複習最近學的
-        </RowLink>
-      )}
+    </section>
+  )
+}
+
+export function FinishedBook({ summary, isHero = false }: { summary: Summary; isHero?: boolean }) {
+  return (
+    <section ref={isHero ? fieldAtTop : undefined} className={isHero ? heroClass : undefined}>
+      <h2 className={isHero ? 'text-3xl font-bold' : 'text-2xl font-bold'}>整本書學完了</h2>
+      <p className="mt-2 text-lg">{describeJourney(summary)}</p>
+      <div className="mt-4">
+        <BookBar summary={summary} />
+      </div>
+      <DailyAmount summary={summary} />
     </section>
   )
 }
@@ -104,45 +55,52 @@ function DailyAmount({ summary }: { summary: Summary }) {
   const queryClient = useQueryClient()
   const save = useMutation({
     mutationFn: async ({ newPerDay, reviewsPerRound }: Change) => {
-      if (reviewsPerRound !== undefined) await api('/settings', 'PUT', { reviewsPerRound })
-      if (newPerDay !== undefined) await api('/settings', 'PUT', { newPerDay })
+      if (reviewsPerRound !== undefined) await savedFirst(() => api('/settings', 'PUT', { reviewsPerRound }))
+      if (newPerDay !== undefined) await savedFirst(() => api('/settings', 'PUT', { newPerDay }))
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['summary'] }),
   })
   const [isOpen, setIsOpen] = useState(false)
   const [hasChosen, setHasChosen] = useState(false)
+  const [wasSuggested, setWasSuggested] = useState<boolean>()
   useShareTargetDate(summary)
   const { newPerDay, reviewsPerRound } = { ...summary, ...(save.isPending ? save.variables : {}) }
   const hasNewWords = summary.notIntroduced > 0
   const target = targetDateOf(summary)
   const smaller = smallerRound(summary)
-  const more = smaller || hasChosen ? null : moreReviews(summary)
+  const more = smaller || hasChosen || target > summary.date ? null : moreReviews(summary)
+
+  function toggle({ currentTarget }: ToggleEvent<HTMLDetailsElement>) {
+    if (currentTarget.open && !isOpen) setWasSuggested(more !== null)
+    setIsOpen(currentTarget.open)
+  }
+
   return (
-    <details className="group/fold mt-5 border-y" onToggle={(event) => setIsOpen(event.currentTarget.open)}>
+    <details className="group/fold @container mt-3 border-y" onToggle={toggle}>
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <SlidersHorizontal aria-hidden className="size-5 shrink-0" />
         <span className="flex-1">
-          <span className="block group-open/fold:font-bold">{!hasNewWords ? '調整每天的份' : target > summary.date ? `調整每天的份，看 ${shortDate(target, summary.date)} 前學不學得完` : '調整每天的份、填考試日期'}</span>
-          <span className="block text-muted-foreground group-open/fold:hidden">
-            {hasNewWords && `每天新單字 ${newPerDay} 個，`}每天最多複習 {reviewsPerRound} 個
-            {smaller && '，可以改輕鬆一點'}
-            {more && `，調多可以早 ${more.saved}學完`}
+          {finishForecasts(summary).map((forecast, index) => (
+            <Forecast key={forecast.basis} {...forecast} isMain={index === 0} />
+          ))}
+          <span className="flex items-start gap-2.5 group-open/fold:font-bold">
+            <SlidersHorizontal aria-hidden className="mt-[0.2em] size-[1.2em] shrink-0" />
+            <span className="text-balance">
+              {!hasNewWords ? '調整每天的份' : target > summary.date ? `調整每天的份，看 ${shortDate(target, summary.date)} 前學不學得完` : '調整每天的份、填考試日期'}
+            </span>
           </span>
+          {summary.changesTomorrow && <span className="block pl-[1.825em]">明天開始照新的個數</span>}
+          {smaller && <span className="block pl-[1.825em] group-open/fold:hidden">可以改輕鬆一點</span>}
+          {more && <span className="block pl-[1.825em]">每天多複習 {more.reviewsPerRound - reviewsPerRound} 個，可以早 {more.saved}學完</span>}
         </span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
       </summary>
-      <div className="pt-2 pb-5">
+      <div className="pt-2">
         {smaller && (
           <Suggestion change={smaller} isSaving={save.isPending} onChange={save.mutate}>
             每天大約 {minutesFor((smaller.reviewsPerRound ?? reviewsPerRound) + (smaller.newPerDay ?? newPerDay) * 2)} 分鐘，學完整本的時間差不多
           </Suggestion>
         )}
-        {more && (
-          <Suggestion change={{ reviewsPerRound: more.reviewsPerRound }} isSaving={save.isPending} onChange={save.mutate}>
-            大約早 {more.saved}學完
-          </Suggestion>
-        )}
-        <DailyChoices summary={summary} newPerDay={newPerDay} reviewsPerRound={reviewsPerRound} isOpen={isOpen} onChange={(change) => {
+        <DailyChoices summary={summary} newPerDay={newPerDay} reviewsPerRound={reviewsPerRound} isOpen={isOpen} suggestsReviews={wasSuggested ?? more !== null} onChange={(change) => {
             setHasChosen(true)
             save.mutate(change)
           }} />
@@ -153,6 +111,23 @@ function DailyAmount({ summary }: { summary: Summary }) {
         )}
       </div>
     </details>
+  )
+}
+
+function Forecast({ finish, basis, isMain }: { finish: string; basis: string; isMain: boolean }) {
+  if (!isMain) {
+    return (
+      <span className="mb-1 flex flex-wrap gap-x-3 text-muted-foreground">
+        {basis}
+        <span>{finish}</span>
+      </span>
+    )
+  }
+  return (
+    <span className="mb-1 block">
+      <span className="block text-balance text-muted-foreground">預計學完（{basis}）</span>
+      <span className="block text-2xl leading-tight font-bold @max-[18rem]:text-xl">{finish}</span>
+    </span>
   )
 }
 

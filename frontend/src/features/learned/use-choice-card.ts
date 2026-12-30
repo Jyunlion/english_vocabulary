@@ -6,14 +6,15 @@ type ChoiceCardState = { terms: string[]; chosen: string | null; onChosen: (term
 export function useChoiceCard({ terms, chosen, onChosen, onNext }: ChoiceCardState) {
   const heading = useRef<HTMLHeadingElement>(null)
 
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true })
-    window.scrollTo(0, 0)
-  }, [])
+  const isAsking = chosen === null
 
   useEffect(() => {
-    if (chosen) window.scrollTo(0, document.documentElement.scrollHeight)
-  }, [chosen])
+    if (isAsking) heading.current?.focus({ preventScroll: true })
+  }, [isAsking])
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

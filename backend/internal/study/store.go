@@ -196,6 +196,20 @@ func (s *Store) settings(ctx context.Context) (settings, error) {
 	return saved, nil
 }
 
+func (s *Store) amountsOn(ctx context.Context, day time.Time) (amounts, error) {
+	var saved amounts
+	err := s.pool.QueryRow(ctx, `
+		SELECT new_per_day, reviews_per_round, amounts_changed_on,
+		       CASE WHEN kept_amounts_on = $1 THEN kept_new_per_day ELSE new_per_day END,
+		       CASE WHEN kept_amounts_on = $1 THEN kept_reviews_per_round ELSE reviews_per_round END
+		FROM study_settings`, day,
+	).Scan(&saved.chosen.newPerDay, &saved.chosen.reviewsPerRound, &saved.changedOn, &saved.onDay.newPerDay, &saved.onDay.reviewsPerRound)
+	if err != nil {
+		return amounts{}, fmt.Errorf("read the amounts of a day: %w", err)
+	}
+	return saved, nil
+}
+
 func (s *Store) examPlan(ctx context.Context) (examPlan, error) {
 	var saved examPlan
 	err := s.pool.QueryRow(ctx, `SELECT target_on, days_per_week FROM study_settings`).Scan(&saved.targetOn, &saved.daysPerWeek)
@@ -219,9 +233,30 @@ func (s *Store) setDaysPerWeek(ctx context.Context, count int) error {
 	return nil
 }
 
-func (s *Store) setReviewsPerRound(ctx context.Context, count int, today time.Time) error {
-	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET reviews_per_round = $1, amounts_changed_on = $2 WHERE reviews_per_round <> $1`, count, today); err != nil {
+type amount string
+
+const (
+	newPerDay       amount = "new_per_day"
+	reviewsPerRound amount = "reviews_per_round"
+)
+
+func (s *Store) setAmount(ctx context.Context, name amount, count int, today time.Time) error {
+	column := string(name)
+	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET `+column+` = $1, amounts_changed_on = $2, kept_amounts_on = NULL WHERE `+column+` <> $1`, count, today); err != nil {
 		return fmt.Errorf("save settings: %w", err)
+	}
+	return nil
+}
+
+func (s *Store) setAmountFromTomorrow(ctx context.Context, name amount, count int, today time.Time) error {
+	column := string(name)
+	_, err := s.pool.Exec(ctx, `
+		UPDATE study_settings SET `+column+` = $1, amounts_changed_on = $2::date + 1, kept_amounts_on = $2,
+			kept_new_per_day = CASE WHEN kept_amounts_on = $2 THEN kept_new_per_day ELSE new_per_day END,
+			kept_reviews_per_round = CASE WHEN kept_amounts_on = $2 THEN kept_reviews_per_round ELSE reviews_per_round END
+		WHERE `+column+` <> $1`, count, today)
+	if err != nil {
+		return fmt.Errorf("save settings from tomorrow: %w", err)
 	}
 	return nil
 }
@@ -271,13 +306,6 @@ func (s *Store) pages(ctx context.Context, query string, argument any) ([]int, e
 		return nil, fmt.Errorf("read pages: %w", err)
 	}
 	return pages, nil
-}
-
-func (s *Store) setNewPerDay(ctx context.Context, count int, today time.Time) error {
-	if _, err := s.pool.Exec(ctx, `UPDATE study_settings SET new_per_day = $1, amounts_changed_on = $2 WHERE new_per_day <> $1`, count, today); err != nil {
-		return fmt.Errorf("save settings: %w", err)
-	}
-	return nil
 }
 
 func (s *Store) extraWords(ctx context.Context, today time.Time) (int, error) {

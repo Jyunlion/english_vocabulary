@@ -12,10 +12,10 @@ export function usePassageLookup() {
   const [lookup, setLookup] = useState<Lookup | null>(null)
   const close = () => setLookup(null)
 
-  function withLookup(paragraph: Paragraph): ReactNode {
+  function withLookup(paragraph: Paragraph, shown = paragraph.text): ReactNode {
     return (
       <LookupText
-        paragraph={paragraph}
+        paragraph={{ ...paragraph, text: shown }}
         glosses={glosses}
         onLookup={(text, spelled) => setLookup({ text, tapped: { spelled, passage: paragraph } })}
         onPlainLookup={(text) => setLookup({ text, passage: paragraph })}

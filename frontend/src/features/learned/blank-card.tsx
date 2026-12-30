@@ -1,88 +1,83 @@
 import { useState, type ReactNode } from 'react'
-import { KeyHint } from '@/components/key-hint'
-import { Button } from '@/components/ui/button'
-import { Highlighted } from '@/components/word/highlighted'
 import { BlankedSentence } from '@/components/word/sentence-prompt'
-import { TranslationOnDemand } from '@/components/word/translation-on-demand'
 import type { Option } from '@/lib/book'
-import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
-import { AnsweredOption } from './choice-card'
+import { ChoiceStage } from './choice-stage'
 import { shuffled } from './kept-practice'
+import { KeptTranslation } from './kept-translation'
+import { AnswerOption, OptionList, OptionNotes, QuestionLine, SentenceHint } from './question-stage'
 import { useChoiceCard } from './use-choice-card'
 import { SpokenRightAnswer } from './right-answer'
-import { Verdict } from './verdict'
+import { KeyPiece, Verdict } from './verdict'
 
-export type BlankCardProps = { isLastTry: boolean; chosen: string | null; onChosen: (term: string) => void; onAnswered: (isRight: boolean) => void }
+export type BlankCardProps = { headword: string; isLastTry: boolean; chosen: string | null; onChosen: (term: string, isRight: boolean) => void; onAnswered: (isRight: boolean) => void }
 
 type Props = BlankCardProps & {
   sentence: { text: string; translation: string; focus: string[] }
   question: string
   options: Option[]
   answer: string
+  gist?: string
   areShort?: boolean
   prompt?: ReactNode
+  hint?: ReactNode
   children?: ReactNode
 }
 
-export function BlankCard({ sentence, question, options, answer, areShort = false, prompt, children, isLastTry, chosen, onChosen, onAnswered }: Props) {
+export function BlankCard({ headword, sentence, question, options, answer, gist, areShort = false, prompt, hint, children, isLastTry, chosen, onChosen, onAnswered }: Props) {
   const [shown] = useState(() => shuffled(options))
   const isRight = chosen === answer
-  const heading = useChoiceCard({ terms: shown.map(({ term }) => term), chosen, onChosen, onNext: () => onAnswered(isRight) })
-  const unlessDoubleTap = useDoubleTapGuard(chosen)
+  const toKeep = { text: sentence.text, translation: sentence.translation, source: headword }
+  const [showsTranslation, setShowsTranslation] = useState(false)
+  const terms = shown.map(({ term }) => term)
+  const choose = (term: string) => onChosen(term, term === answer)
+  const next = () => onAnswered(isRight)
+  const heading = useChoiceCard({ terms, chosen, onChosen: choose, onNext: next })
 
   return (
-    <>
-      <div className="flex-1 sideways:grid sideways:grid-cols-2 sideways:content-start">
-        <section className="min-w-0 bg-field px-5 py-8 sideways:py-4 sm:px-8">
-          {chosen ? (
-            <p lang="en" className="text-2xl leading-relaxed">
-              <Highlighted example={sentence} />
-            </p>
-          ) : (
-            (prompt ?? (
-              <>
-                <BlankedSentence example={sentence} />
-                <TranslationOnDemand>{sentence.translation}</TranslationOnDemand>
-              </>
-            ))
-          )}
-          <h1 ref={heading} tabIndex={-1} className="mt-6 text-xl leading-snug font-bold outline-none">
-            {question}
+    <ChoiceStage
+      question={
+        <>
+          {prompt ?? <BlankedSentence example={sentence} candidates={terms} isFilled={chosen !== null} />}
+          <h1 ref={heading} tabIndex={-1} className="outline-none">
+            <QuestionLine className={cn(prompt !== undefined && 'text-center')}>{question}</QuestionLine>
           </h1>
-        </section>
-        <ul className={cn('grid content-start gap-3 px-5 py-6 sideways:grid-cols-[minmax(0,1fr)] sideways:gap-2 sideways:py-3 sm:px-8', areShort ? 'grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] sm:grid-cols-2' : 'grid-cols-[minmax(0,1fr)]')}>
-          {shown.map(({ term, meaning }, index) => (
-            <li key={term}>
-              {chosen ? (
-                <AnsweredOption term={term} meaning={meaning} isAnswer={term === answer} isChosen={term === chosen} />
-              ) : (
-                <Button variant="outline" className="h-auto min-h-14 w-full justify-start px-5 py-3 sideways:min-h-12 sideways:py-2 text-left text-lg whitespace-normal" lang="en" onClick={unlessDoubleTap(() => onChosen(term))}>
-                  <KeyHint>{index + 1}</KeyHint>
-                  {term}
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-        {chosen && (
-          <div className="col-span-full px-5 pb-7 sideways:pt-4 sm:px-8">
-            <Verdict isRight={isRight} className="mb-3">
-              {isRight ? '答對了' : isLastTry ? '答錯了，明天再問一次' : '答錯了，等一下再問一次'}
+          {hint}
+          {!prompt && <SentenceHint sentence={toKeep} isShown={showsTranslation} isAnswered={chosen !== null} onShown={() => setShowsTranslation(true)} />}
+        </>
+      }
+      answers={
+        <OptionList terms={terms} areShort={areShort}>
+          {(term, index) => (
+            <AnswerOption index={index} lang="en" note={shown[index].meaning} result={chosen === null ? null : { isAnswer: term === answer, isChosen: term === chosen }} onChosen={() => choose(term)}>
+              {term}
+            </AnswerOption>
+          )}
+        </OptionList>
+      }
+      explanation={
+        chosen ? (
+          <>
+            <Verdict isRight={isRight} isAskedAgain={!isRight && !isLastTry} className="mb-2">
+              {isRight ? '答對了' : isLastTry ? '答錯了，明天再問一次' : '答錯了'}
             </Verdict>
             {!isRight && <SpokenRightAnswer term={answer} />}
-            {children}
-            <p className="mt-3 leading-relaxed text-muted-foreground">{sentence.translation}</p>
-          </div>
-        )}
-      </div>
-      {chosen && (
-        <footer className="sticky bottom-0 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
-          <Button className="h-14 w-full text-lg" onClick={unlessDoubleTap(() => onAnswered(isRight))}>
-            下一個
-          </Button>
-        </footer>
-      )}
-    </>
+            {prompt ? (
+              <KeyPiece>
+                {children}
+                <KeptTranslation sentence={toKeep} className="mt-2" />
+              </KeyPiece>
+            ) : (
+              children
+            )}
+            {!prompt && !showsTranslation && <p className="mt-3 leading-relaxed text-muted-foreground">{sentence.translation}</p>}
+            <OptionNotes notes={shown.map(({ term, meaning }) => ({ term, note: meaning }))} termLang="en" />
+          </>
+        ) : null
+      }
+      isRight={chosen === null ? null : isRight}
+      gist={gist}
+      onNext={next}
+    />
   )
 }

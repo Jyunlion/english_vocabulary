@@ -101,6 +101,12 @@ type settings struct {
 	reviewsPerRound int
 }
 
+type amounts struct {
+	onDay     settings
+	chosen    settings
+	changedOn *time.Time
+}
+
 type examPlan struct {
 	targetOn    *time.Time
 	daysPerWeek *int
@@ -126,6 +132,10 @@ func easedAfterBreak(goal, daysAway, backlog int) int {
 func studyDay(now time.Time, zone *time.Location) time.Time {
 	local := now.In(zone).Add(-dayStartHour * time.Hour)
 	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+func (c card) isPromised() bool {
+	return c.LastReviewedOn != nil && daysBetween(*c.LastReviewedOn, c.DueOn) <= promisedDays
 }
 
 func daysBetween(from, to time.Time) int {

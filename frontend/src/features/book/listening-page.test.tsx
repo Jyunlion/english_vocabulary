@@ -32,6 +32,7 @@ const pastDoubleTap = () => new Promise((resolve) => setTimeout(resolve, 450))
 const story = {
   id: 3,
   title: 'A Blue Pen',
+  translation: '一枝藍色的筆',
   paragraphs: [
     { text: 'My pen is blue. I like it.', translation: '我的筆是藍色的。我喜歡它。', focus: [] },
     { text: 'It fell under the desk.', translation: '它掉到書桌下。', focus: [] },
@@ -40,11 +41,11 @@ const story = {
   finished: true,
 }
 
-function open(path: string, state?: { from: string }) {
+function open(path: string, state?: { from: string }, reading: object = story) {
   window.scrollTo = vi.fn() as typeof window.scrollTo
   Element.prototype.scrollIntoView = vi.fn<typeof Element.prototype.scrollIntoView>()
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
-  queryClient.setQueryData(['readings', '3'], story)
+  queryClient.setQueryData(['readings', '3'], reading)
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[{ pathname: path, state }]}>
@@ -75,7 +76,7 @@ test('a story can be heard without seeing it, slower, and with the screen kept o
   act(() => spoken[2].onend?.())
   expect(screen.getByRole('button', { name: '從頭聽' })).toBeInTheDocument()
   expect(release).toHaveBeenCalledOnce()
-  await userEvent.click(screen.getByRole('button', { name: '念慢一點' }))
+  await userEvent.click(screen.getByRole('radio', { name: '慢一點' }))
   expect(spoken).toEqual([])
   await userEvent.click(screen.getByRole('button', { name: '聽這段，第 2 段' }))
   expect(spoken).toMatchObject([{ text: 'It fell under the desk.', rate: 0.7 }])
@@ -85,7 +86,7 @@ test('a story can be heard without seeing it, slower, and with the screen kept o
 })
 
 test('hearing the story comes first, then the questions do', async () => {
-  const [hear, answer] = [() => screen.getByRole('button', { name: '從頭聽' }), () => screen.getByRole('link', { name: '聽完了，做 1 題' })]
+  const [hear, answer] = [() => screen.getByRole('button', { name: '從頭聽' }), () => screen.getByRole('link', { name: '做 1 題' })]
   expect(hear()).toHaveAttribute('data-variant', 'default')
   expect(answer()).toHaveAttribute('data-variant', 'outline')
   await userEvent.click(hear())
@@ -98,7 +99,7 @@ test('hearing the story comes first, then the questions do', async () => {
 
 test('the questions after listening lead back to listening, not to the text', async () => {
   await userEvent.click(screen.getByRole('button', { name: '從頭聽' }))
-  await userEvent.click(screen.getByRole('link', { name: '聽完了，做 1 題' }))
+  await userEvent.click(screen.getByRole('link', { name: '做 1 題' }))
   expect(cancel).toHaveBeenCalled()
   expect(screen.getByRole('heading', { name: 'What color is the pen?' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('link', { name: '再聽一次' }))
@@ -108,7 +109,7 @@ test('the questions after listening lead back to listening, not to the text', as
 test('listening goes on from the paragraph where it stopped, even after leaving, and stays slow', async () => {
   await userEvent.click(screen.getByRole('button', { name: '從頭聽' }))
   act(() => spoken[2].onstart?.())
-  await userEvent.click(screen.getByRole('button', { name: '念慢一點' }))
+  await userEvent.click(screen.getByRole('radio', { name: '慢一點' }))
   expect(spoken).toMatchObject([{ text: 'It fell under the desk.', rate: 0.7 }])
   await userEvent.click(screen.getByRole('button', { name: '停止' }))
   expect(screen.getByRole('button', { name: '從頭聽' })).toBeInTheDocument()
@@ -121,7 +122,7 @@ test('listening goes on from the paragraph where it stopped, even after leaving,
 })
 
 test('questions begun by ear stay by ear from today, and what was missed can be heard again', async () => {
-  await userEvent.click(screen.getByRole('link', { name: '聽完了，做 1 題' }))
+  await userEvent.click(screen.getByRole('link', { name: '做 1 題' }))
   await pastDoubleTap()
   await userEvent.click(screen.getByRole('button', { name: /Red/ }))
   await userEvent.click(screen.getByRole('button', { name: '再聽這一段' }))
@@ -136,4 +137,17 @@ test('questions begun by ear stay by ear from today, and what was missed can be 
   cleanup()
   open('/readings/3/questions', { from: 'reading' })
   expect(screen.queryByRole('button', { name: '再聽這一段' })).not.toBeInTheDocument()
+})
+
+test('a dialogue shows who speaks and how long each line is, without its words', async () => {
+  cleanup()
+  const texts = ['Mia: Did the blue lamp and the small table arrive at the shop this morning?', 'Ben: Not yet.', 'Mia: Call them.']
+  open('/readings/3/listening', undefined, { ...story, translation: '等一盞燈（對話）', paragraphs: texts.map((text) => ({ text, translation: '', focus: [] })) })
+  const lines = screen.getAllByRole('listitem')
+  expect(lines.map((line) => line.querySelector('p')!.textContent)).toEqual(['Mia第 1 段', 'Ben第 2 段', 'Mia第 3 段'])
+  const [long, short] = lines.map((line) => Number(line.querySelector('[data-bars]')!.getAttribute('data-bars')))
+  expect(long).toBeGreaterThan(short * 3)
+  expect(document.body).not.toHaveTextContent(/lamp|Not yet/)
+  await userEvent.click(screen.getByRole('button', { name: '聽這段，第 2 段' }))
+  expect(screen.getByText('正在念').parentElement).toHaveTextContent('Ben第 2 段正在念')
 })

@@ -1,18 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient, type Query, type UseQueryResult } from '@tanstack/react-query'
-import { CloudOff, RotateCw, TriangleAlert, WifiOff } from 'lucide-react'
+import { CloudOff, RotateCw, SearchX, TriangleAlert, WifiOff } from 'lucide-react'
 import { Link } from 'react-router'
-import { IconLine } from '@/components/icon-line'
+import { StateField, stateButton } from '@/components/state-field'
 import { Button } from '@/components/ui/button'
 import { ApiError, isUnreachable } from '@/lib/api'
 import { forgetRounds } from '@/lib/kept-today'
 import { useReconnect } from '@/lib/use-reconnect'
+import { cn } from '@/lib/utils'
 
-type Props<T> = { query: UseQueryResult<T, Error>; children: (data: T) => ReactNode }
+type Props<T> = { query: UseQueryResult<T, Error>; fieldClass?: string; frame?: ReactNode; children: (data: T) => ReactNode }
 
 const slowAfterMs = 8000
 
-export function QueryState<T>({ query, children }: Props<T>) {
+export function QueryState<T>({ query, fieldClass, frame, children }: Props<T>) {
   const unreachable = query.isError && isUnreachable(query.error)
   const isGone = query.error instanceof ApiError && query.error.status === 404
   const isBroken = query.isError && !(query.error instanceof ApiError)
@@ -25,43 +26,58 @@ export function QueryState<T>({ query, children }: Props<T>) {
 
   if (query.isPending && query.fetchStatus === 'paused') {
     return (
-      <div role="status">
-        <IconLine Icon={WifiOff}>沒有網路，連上後會自動載入。</IconLine>
-      </div>
+      <StateField role="status" Icon={WifiOff} className={fieldClass} title="沒有網路，連上後會自動載入" />
     )
   }
   if (query.isPending) {
-    return (
-      <div role="status" className="delayed space-y-4">
-        <span className="sr-only">載入中</span>
-        <div className="h-40 bg-field" />
-        <div className="h-6 w-1/2 bg-muted" />
-        <SlowNotice />
-      </div>
-    )
+    return <Waiting fieldClass={fieldClass} frame={frame} />
   }
   if (query.isError) {
-    const problem = unreachable ? '現在連不上網站，連上後會自動載入。' : isBroken ? '這一頁打不開，評分過的單字都還在。' : query.error.message
+    const problem = unreachable ? '現在連不上網站，連上後會自動載入' : isBroken ? '這一頁打不開，評分過的單字都還在' : query.error.message
     return (
-      <div role="alert" className="mt-4 space-y-4">
-        <IconLine Icon={unreachable ? CloudOff : TriangleAlert}>{problem}</IconLine>
+      <StateField role="alert" Icon={unreachable ? CloudOff : isGone ? SearchX : TriangleAlert} className={fieldClass} title={problem}>
         {isGone ? (
-          <Button asChild variant="outline" size="lg" className="h-12">
-            <Link to="/">回今天</Link>
+          <Button asChild className={stateButton}>
+            <Link to="/">回到今天</Link>
           </Button>
         ) : (
-          <Button variant="outline" size="lg" className="h-12" onClick={retry}>
-            <RotateCw aria-hidden />
+          <Button className={stateButton} onClick={retry}>
+            <RotateCw aria-hidden className="size-5" />
             再試一次
           </Button>
         )}
-      </div>
+      </StateField>
     )
   }
   return children(query.data)
 }
 
-function SlowNotice() {
+export function Waiting({ fieldClass, frame, onLoadAgain }: { fieldClass?: string; frame?: ReactNode; onLoadAgain?: () => void }) {
+  const { isSlow, loadAgain } = useSlowNotice()
+  const again = (
+    <Button className={stateButton} onClick={onLoadAgain ?? (() => void loadAgain())}>
+      <RotateCw aria-hidden className="size-5" />
+      重新載入
+    </Button>
+  )
+  if (isSlow) {
+    return (
+      <StateField role="status" className={fieldClass} title="等得比平常久，網路可能不穩">
+        {again}
+      </StateField>
+    )
+  }
+  return (
+    <>
+      <p role="status" className="sr-only">
+        載入中
+      </p>
+      {frame ?? <div className={cn('delayed min-h-48 bg-field', fieldClass)} />}
+    </>
+  )
+}
+
+function useSlowNotice() {
   const queryClient = useQueryClient()
   const [attempt, setAttempt] = useState(0)
   const [isSlow, setSlow] = useState(false)
@@ -79,14 +95,5 @@ function SlowNotice() {
     await queryClient.refetchQueries(hanging)
   }
 
-  if (!isSlow) return null
-  return (
-    <div className="space-y-4">
-      <p>等得比平常久，網路可能不穩。</p>
-      <Button variant="outline" size="lg" className="h-12" onClick={() => void loadAgain()}>
-        <RotateCw aria-hidden />
-        重新載入
-      </Button>
-    </div>
-  )
+  return { isSlow, loadAgain }
 }

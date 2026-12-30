@@ -1,8 +1,10 @@
 import { cleanup, render } from '@testing-library/react'
-import { afterEach, beforeEach, expect, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, vi, onTestFinished } from 'vitest'
 import type { Section, Word } from '@/lib/book'
 import type { Summary } from '@/lib/summary'
+import { forgetKeptChoices } from '@/lib/use-kept-choice'
 import { App } from './app'
+import { loadLaterPages } from './load-later-pages'
 
 type Reply = { status: number; body?: unknown }
 
@@ -112,9 +114,28 @@ export const quizStory = {
   ],
 }
 
+export function followAnimations(prefersReducedMotion: boolean) {
+  const animate = vi.fn((_frames: unknown, options: KeyframeAnimationOptions) => options)
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: prefersReducedMotion && query.includes('reduced-motion'), addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  Object.assign(Element.prototype, { animate })
+  onTestFinished(() => {
+    Reflect.deleteProperty(Element.prototype, 'animate')
+    vi.unstubAllGlobals()
+  })
+  return animate
+}
+
+export function onWideScreen() {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(width >= 64rem)', addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  onTestFinished(() => void vi.unstubAllGlobals())
+}
+
 const noWords = [{ status: 200, body: { words: [] } }]
 
+beforeAll(loadLaterPages)
+
 beforeEach(() => {
+  forgetKeptChoices()
   requests = []
   replies = {
     'GET /api/session': [{ status: 204 }],
@@ -157,6 +178,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  sessionStorage.clear()
   vi.unstubAllGlobals()
   window.history.replaceState(null, '', '/')
 })

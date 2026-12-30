@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
-import { RefreshCw, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { RefreshCw, X, type LucideIcon } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { useReadings } from '@/features/book/api'
 import { forgetStarted, startedReading } from '@/features/book/reading-place'
 import { AwaitedEpisode } from '@/features/book/awaited-episode'
-import { afterPassing, episodeOf, isEpisode, keepPassedStories, missedPassage, nextStory, passedStories, suggestedStories } from '@/features/book/stories'
+import { afterPassing, isEpisode, keepPassedStories, missedPassage, nextStory, passedStories, suggestedKey, suggestedStories } from '@/features/book/stories'
 import { isAnswering } from '@/features/learned/kept-questions'
 import { forget, keep, kept } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
@@ -14,7 +14,6 @@ import { useIsEpisodeOffered } from './practice-offers'
 import { PassageLink, StoryLink } from './story-link'
 import { TodayPractices } from './today-practices'
 
-const suggestedKey = 'suggested-story'
 const passedEpisodeKey = 'passed-episode'
 const passedPassageKey = 'passed-passage'
 
@@ -47,7 +46,7 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
   const offered = (readings ?? []).filter(({ id }) => !isAnswering(id))
   const stories = suggestedStories(offered, summary).filter((story) => !isEpisode(story) || !(isEpisodeOffered || story.id === kept<number>(passedEpisodeKey)))
   const [startedId, setStartedId] = useState(startedReading)
-  const started = offered.find(({ id, finished }) => id === startedId && !finished)
+  const started = offered.find((story) => story.id === startedId && !story.finished && !(isEpisodeOffered && isEpisode(story)))
   const upcoming = nextStory(stories, passed)
   const suggested = upcoming && isEpisode(upcoming) ? upcoming : (stories.find(({ id }) => id === kept<number>(suggestedKey)) ?? upcoming)
   const next = started ?? suggested
@@ -60,38 +59,37 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
     if (keptId !== undefined) keep(suggestedKey, keptId)
   }, [keptId])
   const practices = <TodayPractices date={summary.date} />
-  const awaited = !isRoundOver && <AwaitedEpisode readings={readings ?? []} learnedThroughPage={summary.learnedThroughPage} className="mt-2" />
+  const awaited = !isRoundOver && <AwaitedEpisode readings={readings ?? []} learnedThroughPage={summary.learnedThroughPage} className="mt-3 text-muted-foreground" />
   if (redo) {
     return (
-      <div className="space-y-10">
+      <>
         {practices}
-        <section>
-          <h2 className="text-xl font-bold">之前錯的，再做一次</h2>
-          <PassageLink passage={redo} />
-          <div className="mt-2 flex flex-wrap items-center gap-x-4">
-            <Button
-              variant="ghost"
-              className="-ml-3 h-11 text-base text-muted-foreground"
-              onClick={() => {
-                keep(passedPassageKey, redo.id)
-                setPassedPassage(redo.id)
-              }}
-            >
-              <X aria-hidden className="size-5" />
-              今天先不做
-            </Button>
-          </div>
+        <div>
+          <PassageLink
+            passage={redo}
+            other={
+              <PassButton
+                Icon={X}
+                onClick={() => {
+                  keep(passedPassageKey, redo.id)
+                  setPassedPassage(redo.id)
+                }}
+              >
+                今天先不做
+              </PassButton>
+            }
+          />
           {awaited}
-        </section>
-      </div>
+        </div>
+      </>
     )
   }
   if (!next || (isEpisodeOffered && !started)) {
     return (
-      <div className="space-y-2">
+      <>
         {practices}
         {awaited}
-      </div>
+      </>
     )
   }
   function pass() {
@@ -108,21 +106,31 @@ function ReadingChoice({ summary, isRoundOver, isEpisodeOffered }: { summary: Su
     setPassed(later)
   }
   return (
-    <div className="space-y-10">
+    <>
       {practices}
-      <section>
-        <h2 className="text-xl font-bold">{started ? '上次還沒讀完的' : isEpisode(next) ? `連載小說，第 ${episodeOf(next)} 集` : '用學過的單字讀一篇短文'}</h2>
-        <StoryLink story={next} resumes={started !== undefined} />
-        <div className="mt-2 flex flex-wrap items-center gap-x-4">
-          {(started || stories.length > 1) && (
-            <Button variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground" onClick={pass}>
-              {started ? <X aria-hidden className="size-5" /> : <RefreshCw aria-hidden className="size-4.5" />}
-              {started ? '先不讀這篇' : '換一篇'}
-            </Button>
-          )}
-        </div>
+      <div>
+        <StoryLink
+          story={next}
+          resumes={started !== undefined}
+          other={
+            (started || stories.length > 1) && (
+              <PassButton Icon={started ? X : RefreshCw} onClick={pass}>
+                {started ? '先不讀這篇' : '換一篇'}
+              </PassButton>
+            )
+          }
+        />
         {awaited}
-      </section>
-    </div>
+      </div>
+    </>
+  )
+}
+
+function PassButton({ Icon, onClick, children }: { Icon: LucideIcon; onClick: () => void; children: ReactNode }) {
+  return (
+    <Button variant="ghost" className="-mx-3 h-12 text-base text-muted-foreground" onClick={onClick}>
+      <Icon aria-hidden className="size-4.5" />
+      {children}
+    </Button>
   )
 }

@@ -1,61 +1,90 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Link } from 'react-router'
-import { BackLink } from '@/components/back-link'
-import { Figures, type Figure } from '@/components/figures'
-import { EmptyState } from '@/components/empty-state'
+import { Link, useLocation } from 'react-router'
+import type { Figure } from '@/components/figures'
+import { BarRow } from '@/components/bar-row'
+import { NothingLearned } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
+import { RevealButton } from '@/components/reveal-button'
+import { RowLink } from '@/components/row-link'
 import { Steady } from '@/components/steady'
 import { Button } from '@/components/ui/button'
-import { api } from '@/lib/api'
-import { withCopy } from '@/lib/copies'
-import { savedFirst } from '@/lib/outbox'
 import { studyDay } from '@/lib/kept-today'
+import { useLookup } from '@/lib/lookup'
+import { keptSummary, useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
+import { BookFrame, CalendarFrame } from './calendar-frame'
 import { useReadings, type ReadingTitle } from '@/features/book/api'
 import { finishedIn, readingSpeed, wordsIn } from '@/features/book/reading-record'
-import { dayLabel } from './day-label'
+import { BookShare } from './book-share'
+import { dayLabel, dayOfMoment } from './day-label'
+import { momentOf } from './exam'
+import { busyAmount, shadeOf, shades } from './day-shade'
+import { daysWithStories } from './days-with-stories'
 import { useExamResults } from './exam-api'
 import { practiceLeft } from './kept-practice'
-import { forgottenLatelyTotal, practiceForgottenLately, useLearned, type Learned } from './api'
-import { RecallShare } from './recall-summary'
+import { useHistory, useLearned, useRelatedTerms, type ForgottenWord, type History, type Learned, type StudiedDay } from './api'
+import { useBeyondWords } from './beyond-words'
+import { RecallRow } from './recall-summary'
+import { FigureLine, recordFigure, RecordRow, recordRow } from './record-row'
+import { useSyncedUses } from './synced-uses'
+import { allStandings } from './use-results'
 import { UseStandings } from './use-standings'
-import { daysOf, monthOf, monthTitle, neighborMonth } from './months'
+import { daysOf, monthOf, monthTitle, neighborMonth, weekdays } from './months'
 
-type StudiedDay = { date: string; learned: number; known?: number; reviewed: number; practiced?: number; read?: number }
-type History = { today: string; days: StudiedDay[] }
-
-const weekdays = ['日', '一', '二', '三', '四', '五', '六']
+const shownAtFirst = 12
+const mostListed = 16
+const storiesAtFirst = 5
+const columns = 'lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10 xl:gap-x-14'
 
 export function CalendarPage() {
-  const history = useQuery({
-    queryKey: ['learned', 'history'],
-    queryFn: () => withCopy<History>('/history', { load: () => savedFirst(() => api<History>('/history')) }),
-    networkMode: 'always',
-  })
+  const history = useHistory()
   const learned = useLearned()
   const readings = useReadings()
-  const loading = [history, learned, readings]
+  const { data: summary = keptSummary() } = useSummary()
+  const loading = [history, learned, readings, useExamResults(), useRelatedTerms(), useBeyondWords()]
+  const hasLearned = summary?.learnedCount !== 0
+  const opensRecall = (useLocation().state as { opensRecall?: boolean } | null)?.opensRecall
+  const recall = useRef<HTMLDetailsElement>(null)
+  const isLoaded = !loading.some(({ isPending }) => isPending)
+  useEffect(() => {
+    if (opensRecall && isLoaded) recall.current?.scrollIntoView({ block: 'nearest' })
+  }, [opensRecall, isLoaded])
   return (
     <>
-      <BackLink to="/" label="今天" />
-      <h1 className="mb-6 text-3xl font-bold">學習紀錄</h1>
-      <Steady until={loading}>
-        <QueryState query={history}>{(data) => (data.days.length === 0 ? <EmptyState to="/study" action="開始學">還沒有學習紀錄</EmptyState> : <Calendar {...data} readings={readings.data ?? []} />)}</QueryState>
-        {learned.isSuccess && (
-          <>
-            <div className="mt-10 empty:hidden">
-              <RecallShare {...learned.data} />
+      <h1 className="mb-6 text-3xl font-bold lg:leading-12">學習紀錄</h1>
+      <Steady until={loading} frame={hasLearned && <WholeFrame />}>
+        <div className={cn(history.data?.days.length !== 0 && columns)}>
+          {summary ? hasLearned && <BookShare summary={summary} /> : <BookFrame />}
+          <QueryState query={history} frame={hasLearned && <CalendarFrame />}>
+            {({ today, days: recorded }) => {
+              const days = daysWithStories(recorded, readings.data)
+              return days.length === 0 ? <NothingLearned hasWords={summary?.wordCount !== 0}>還沒有學習紀錄</NothingLearned> : <Calendar today={today} days={days} readings={readings.data ?? []} />
+            }}
+          </QueryState>
+          {learned.isSuccess && (
+            <div className="mt-6 border-t empty:hidden lg:mt-0">
+              <RecallRow {...learned.data} startsOpen={opensRecall} ref={recall} />
+              <ForgottenLately words={learned.data.forgottenLately} />
+              <AffixesLately sections={learned.data.sectionsLately} />
               <ReadingTotal readings={readings.data ?? []} />
               <LastExam />
-              <UseStandings />
+              <Standings />
             </div>
-            <LastSevenDays learned={learned.data} />
-          </>
-        )}
+          )}
+        </div>
       </Steady>
     </>
+  )
+}
+
+function WholeFrame() {
+  return (
+    <div className={columns}>
+      <BookFrame />
+      <CalendarFrame />
+    </div>
   )
 }
 
@@ -64,80 +93,123 @@ function ReadingTotal({ readings }: { readings: ReadingTitle[] }) {
   if (finished.length === 0) return null
   const words = wordsIn(finished)
   const speed = readingSpeed(finished)
-  const figures = [{ count: finished.length, name: '篇短文' }, { count: words, name: '字' }, ...(speed ? [{ count: speed.now, name: speed.before ? `字／分鐘（之前 ${speed.before}）` : '字／分鐘' }] : [])]
-  const spoken = `讀完 ${finished.length} 篇短文，約 ${words.toLocaleString()} 字${speed ? `，每分鐘約 ${speed.now} 字` : ''}`
+  const before = speed?.before !== undefined && speed.now >= speed.before ? speed.before : null
   return (
-    <section className="mb-8">
-      <h2 className="mb-3 font-bold">一共讀完</h2>
-      <Figures isSmall spoken={spoken} figures={figures} />
-    </section>
+    <RecordRow name="readings" title="一共讀完的短文" figure={words > 0 ? `約 ${words.toLocaleString('en-US')} 字` : undefined}>
+      <FigureLine name="篇數" figure={`${finished.length} 篇`} />
+      {speed && before === null && <FigureLine name="每分鐘字數" figure={`約 ${speed.now} 字`} />}
+      {speed && before !== null && (
+        <div className="space-y-1">
+          <BarRow name="每分鐘字數" value={speed.now} max={speed.now} figure={speed.now} />
+          <div className="text-muted-foreground">
+            <BarRow name="之前" value={before} max={speed.now} figure={before} />
+          </div>
+        </div>
+      )}
+    </RecordRow>
   )
 }
 
 function LastExam() {
   const { data: [last] = [] } = useExamResults()
   if (!last) return null
+  const taken = dayOfMoment(momentOf(last), studyDay())
   return (
-    <Link to="/exam" className="mb-8 flex min-h-14 items-center gap-3 border-y py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-      <span className="flex-1">
-        <span className="block font-bold">小考成績</span>
-        <span className="text-muted-foreground">{dayLabel(last.date, studyDay())}</span>
-      </span>
+    <Link to="/exam" className={cn(recordRow, 'border-b')}>
       <span className="sr-only">
-        {last.total} 題答對 {last.correct} 題
+        小考成績，{taken}，{last.total} 題答對 {last.correct} 題
       </span>
-      <span aria-hidden className="text-2xl font-bold tabular-nums">
-        {last.correct}
-        <span className="text-lg font-normal"> / {last.total}</span>
+      <span aria-hidden className="flex flex-1 flex-wrap gap-x-3">
+        小考成績 <span className="text-muted-foreground">{taken}</span>
+      </span>
+      <span aria-hidden className={recordFigure}>
+        {last.correct} / {last.total}
       </span>
       <ChevronRight aria-hidden className="size-5 shrink-0" />
     </Link>
   )
 }
 
-function LastSevenDays({ learned }: { learned: Learned }) {
-  const { sectionsLately, forgottenLately } = learned
-  if (sectionsLately.length + forgottenLately.length === 0) return null
+function Standings() {
+  useSyncedUses()
+  const { data: terms } = useRelatedTerms()
+  const { data: beyond } = useBeyondWords()
+  const kinds = allStandings(1).length
+  const guessed = beyond?.guessed ?? 0
+  const remembered = terms?.remembered ?? 0
+  if (kinds + guessed + remembered === 0) return null
+  const size = terms ? terms.size.derivatives + terms.size.synonyms : 0
+  return (
+    <RecordRow name="standings" title="各種練習的成績">
+      <UseStandings />
+      {remembered > 0 && <BarRow name="記得的衍生字、同義字" value={remembered} max={size} figure={`${remembered} / ${size}`} />}
+      {guessed > 0 && <FigureLine name="猜對過的書外字" figure={`${guessed} 個`} />}
+    </RecordRow>
+  )
+}
+
+function mergedAffixes(sections: Learned['sectionsLately']) {
+  const merged = new Map<string, Learned['sectionsLately'][number]>()
+  for (const section of sections) {
+    const same = merged.get(section.affix)
+    merged.set(section.affix, same ? { ...same, count: same.count + section.count } : section)
+  }
+  return [...merged.values()]
+}
+
+function AffixesLately({ sections }: { sections: Learned['sectionsLately'] }) {
+  if (sections.length === 0) return null
+  const affixes = mergedAffixes(sections)
+  return (
+    <RecordRow name="affixes" title="最近 7 天學的字首字根" figure={`${affixes.length} 個`}>
+      <ul className="flex flex-wrap gap-2">
+        {affixes.map(({ id, affix, count }) => (
+          <li key={id}>
+            <Link to={`/book/${id}`} className="flex min-h-11 items-center gap-2 border px-3 outline-none hover:border-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
+              <span lang="en" className="text-lg">
+                {affix}
+              </span>
+              <span className="sr-only">新學 {count} 個</span>
+              <span aria-hidden className="text-muted-foreground tabular-nums">
+                {count}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </RecordRow>
+  )
+}
+
+function ForgottenLately({ words }: { words: ForgottenWord[] }) {
+  if (words.length === 0) return null
   const left = practiceLeft('week')
   return (
-    <section className="mt-10">
-      <h2 className="text-2xl font-bold">最近 7 天</h2>
-      {sectionsLately.length > 0 && (
-        <>
-          <h3 className="mt-5 text-lg font-bold">學了哪些字首字根</h3>
-          <ul className="mt-2 border-t">
-            {sectionsLately.map(({ id, affix, count }) => (
-              <li key={id} className="border-b">
-                <Link to={`/book/${id}`} className="flex min-h-12 items-center justify-between gap-4 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-                  <span lang="en" className="text-lg">
-                    {affix}
-                  </span>
-                  <span className="flex items-center gap-2 text-muted-foreground">
-                    新學 {count} 個
-                    <ChevronRight aria-hidden className="size-5 shrink-0" />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {forgottenLately.length > 0 && (
-        <>
-          <h3 className="mt-7 flex items-baseline justify-between text-lg font-bold">
-            忘過的單字 <span className="text-base font-normal text-muted-foreground">{forgottenLatelyTotal(learned)} 個</span>
-          </h3>
-          <ul lang="en" className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-lg">
-            {forgottenLately.map(({ id, headword }) => (
-              <li key={id}>{headword}</li>
-            ))}
-          </ul>
-          <Button asChild variant="outline" className="mt-4 h-12 text-base">
-            <Link to="/practice/week">{left > 0 ? `接著練，還剩 ${left} 個` : practiceForgottenLately(learned)}</Link>
-          </Button>
-        </>
-      )}
-    </section>
+    <RecordRow name="forgotten" title="最近 7 天忘過的單字" figure={`${words.length} 個`}>
+      <ForgottenList words={words} />
+      <Button asChild variant="outline" className="h-12 text-base">
+        <Link to="/practice/week">{left > 0 ? `接著練，還剩 ${left} 個` : `練習這 ${words.length} 個`}</Link>
+      </Button>
+    </RecordRow>
+  )
+}
+
+function ForgottenList({ words }: { words: ForgottenWord[] }) {
+  const lookUp = useLookup()
+  const [showsAll, setShowsAll] = useState(words.length <= mostListed)
+  return (
+    <>
+      <ul lang="en" className="flex flex-wrap gap-x-5">
+        {(showsAll ? words : words.slice(0, shownAtFirst)).map(({ id, headword }) => (
+          <li key={id}>
+            <button type="button" className="min-h-11 text-lg underline decoration-1 underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" onClick={() => lookUp?.(headword)}>
+              {headword}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {!showsAll && <RevealButton onClick={() => setShowsAll(true)}>看其他 {words.length - shownAtFirst} 個</RevealButton>}
+    </>
   )
 }
 
@@ -146,6 +218,7 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
   const [chosen, setChosen] = useState<StudiedDay | null>(null)
   const [pointed, setPointed] = useState<StudiedDay | null>(null)
   const shown = pointed ?? chosen
+  const busy = busyAmount(days)
   const studied = new Map(days.map((day) => [day.date, day]))
   const inMonth = days.filter(({ date }) => monthOf(date) === month)
   const { blanks, dates } = daysOf(month)
@@ -160,24 +233,24 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
   }
 
   return (
-    <section>
+    <section className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="icon" className="size-11" aria-label="上個月" disabled={month <= monthOf(days[0].date)} onClick={() => show(neighborMonth(month, -1))}>
           <ChevronLeft className="size-6" />
         </Button>
-        <h2 aria-live="polite" className="text-xl font-bold">
+        <h2 aria-live="polite" className="text-xl font-bold whitespace-nowrap max-[22rem]:text-lg">
           {monthTitle(month)}
         </h2>
         <Button variant="ghost" size="icon" className="size-11" aria-label="下個月" disabled={month >= monthOf(today)} onClick={() => show(neighborMonth(month, 1))}>
           <ChevronRight className="size-6" />
         </Button>
       </div>
-      <div aria-hidden className="mt-3 grid grid-cols-7 text-center text-muted-foreground">
+      <div aria-hidden className="mt-3 grid grid-cols-7 max-[22rem]:-mx-4 text-center text-muted-foreground">
         {weekdays.map((weekday) => (
           <span key={weekday}>{weekday}</span>
         ))}
       </div>
-      <ol className="mt-2 grid grid-cols-7 gap-1">
+      <ol className="mt-2 grid grid-cols-7 gap-1 max-[22rem]:-mx-4 max-[22rem]:gap-0">
         {dates.map((date, index) => {
           const day = studied.get(date)
           const number = Number(date.slice(-2))
@@ -189,8 +262,9 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
                   aria-pressed={chosen?.date === date}
                   aria-label={`${number} 日，${describe(day)}`}
                   className={cn(
-                    'h-11 w-full bg-foreground hover:opacity-85 font-bold text-background tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                    chosen?.date === date && 'outline-3 outline-offset-2 outline-foreground',
+                    'h-11 w-full font-bold tabular-nums outline-none hover:ring-2 hover:ring-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                    date === today ? 'border-2 border-foreground' : 'max-[22rem]:border-2 max-[22rem]:border-background',
+                    chosen?.date === date ? 'bg-primary text-primary-foreground' : shades[shadeOf(day, busy) - 1],
                   )}
                   onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setPointed(day)}
                   onPointerLeave={() => setPointed(null)}
@@ -207,28 +281,58 @@ function Calendar({ today, days, readings }: History & { readings: ReadingTitle[
           )
         })}
       </ol>
-      <div role="status" className="mt-6 bg-field px-5 py-4">
-        <p aria-hidden className="mb-3 font-bold">
+      <div role="status" className="mt-5 min-h-16">
+        <p aria-hidden className="flex flex-wrap justify-between gap-x-4 font-bold">
           {shown ? dayLabel(shown.date, today) : `${Number(month.slice(5))} 月`}
+          {!shown && inMonth.length > 0 && <span>來了 {inMonth.length} 天</span>}
         </p>
-        <Figures isSmall spoken={chosen ? `${dayLabel(chosen.date, today)}${describe(chosen)}。` : describeMonth(inMonth, readInMonth, monthName)} figures={shown ? figuresOf(shown) : monthFigures(inMonth, readInMonth)} />
-        {inMonth.length === 0 && <p aria-hidden>沒有紀錄</p>}
+        <p className="sr-only">{chosen ? `${dayLabel(chosen.date, today)}${describe(chosen)}。` : describeMonth(inMonth, readInMonth, monthName)}</p>
+        <DayFigures figures={shown ? figuresOf(shown) : monthFigures(inMonth, readInMonth)} whenNone={shown ? '有來學習' : inMonth.length === 0 ? '沒有紀錄' : undefined} />
       </div>
       {readThen.length > 0 && (
-        <ul aria-label="這天讀完的短文" className="border-b">
-          {readThen.map(({ id, title, translation }) => (
-            <li key={id} className="border-t first:border-t-0">
-              <Link to={`/readings/${id}`} className="block py-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-                <span lang="en" className="mr-2 font-bold">
-                  {title}
-                </span>
-                {translation}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <StoriesThen key={chosen?.date} stories={readThen} />
       )}
     </section>
+  )
+}
+
+function StoriesThen({ stories }: { stories: ReadingTitle[] }) {
+  const [showsAll, setShowsAll] = useState(stories.length <= storiesAtFirst + 1)
+  const list = useRef<HTMLUListElement>(null)
+
+  function showAll() {
+    flushSync(() => setShowsAll(true))
+    list.current?.querySelectorAll('a')[storiesAtFirst]?.focus({ preventScroll: true })
+  }
+
+  return (
+    <>
+      <ul ref={list} aria-label="這天讀完的短文" className="border-t">
+        {(showsAll ? stories : stories.slice(0, storiesAtFirst)).map(({ id, title, translation }) => (
+          <li key={id}>
+            <RowLink to={`/readings/${id}`} note={translation}>
+              <span lang="en" className="font-bold">
+                {title}
+              </span>
+            </RowLink>
+          </li>
+        ))}
+      </ul>
+      {!showsAll && <RevealButton onClick={showAll}>看其他 {stories.length - storiesAtFirst} 篇</RevealButton>}
+    </>
+  )
+}
+
+function DayFigures({ figures, whenNone }: { figures: Figure[]; whenNone?: string }) {
+  if (figures.length === 0) return whenNone && <p aria-hidden className="mt-2 text-muted-foreground">{whenNone}</p>
+  return (
+    <ul aria-hidden className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+      {figures.map(({ name, count }) => (
+        <li key={name} className="whitespace-nowrap text-muted-foreground">
+          {name} <span className="font-bold text-foreground tabular-nums">{count.toLocaleString('en-US')}</span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -247,8 +351,7 @@ function totalOf(days: StudiedDay[], part: 'learned' | 'known' | 'reviewed') {
 }
 
 function monthFigures(days: StudiedDay[], read: ReadingTitle[]): Figure[] {
-  if (days.length === 0) return []
-  return [{ count: days.length, name: '學習日' }, ...figuresOf({ learned: totalOf(days, 'learned'), known: totalOf(days, 'known'), reviewed: totalOf(days, 'reviewed'), read: read.length })]
+  return figuresOf({ learned: totalOf(days, 'learned'), known: totalOf(days, 'known'), reviewed: totalOf(days, 'reviewed'), read: read.length })
 }
 
 function describe({ learned, known = 0, reviewed, practiced = 0, read = 0 }: StudiedDay) {

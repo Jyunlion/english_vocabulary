@@ -66,10 +66,10 @@ test('on a later day the playlist starts over, but can go on from where it was',
   keep('listening', { chosen: 'recent', wordId: 2 }, '2020-01-01')
   open([3, 1, 2])
   expect(await screen.findByRole('heading', { name: 'word-3' })).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '接著上次聽到的第 3 個播放' }))
+  await userEvent.click(screen.getByRole('button', { name: '接著聽，還剩 1 個' }))
   expect(screen.getByRole('heading', { name: 'word-2' })).toBeInTheDocument()
   expect(played.map(({ track }) => track)).toEqual([2])
-  expect(screen.queryByRole('button', { name: /接著上次/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /接著聽/ })).not.toBeInTheDocument()
 })
 
 test('without the site, words whose sound is not on the device are skipped', async () => {

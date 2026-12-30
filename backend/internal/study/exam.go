@@ -26,10 +26,11 @@ type ExamResult struct {
 }
 
 type ListedExamResult struct {
-	ID      uuid.UUID `json:"id"`
-	Date    string    `json:"date"`
-	Correct int       `json:"correct"`
-	Total   int       `json:"total"`
+	ID          uuid.UUID `json:"id"`
+	Date        string    `json:"date"`
+	SubmittedAt string    `json:"submittedAt"`
+	Correct     int       `json:"correct"`
+	Total       int       `json:"total"`
 }
 
 func (r ExamResult) valid() bool {
@@ -47,7 +48,7 @@ func (s *Service) SaveExamResult(ctx context.Context, id uuid.UUID, correct, tot
 
 func (s *Service) ExamResults(ctx context.Context) ([]ListedExamResult, error) {
 	rows, err := s.store.pool.Query(ctx, `
-		SELECT id, to_char(taken_on, 'YYYY-MM-DD'), correct, total
+		SELECT id, to_char(taken_on, 'YYYY-MM-DD'), to_char(submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), correct, total
 		FROM exam_results ORDER BY taken_on DESC, submitted_at DESC, id LIMIT $1`, listedExamResults)
 	if err != nil {
 		return nil, fmt.Errorf("list exam results: %w", err)

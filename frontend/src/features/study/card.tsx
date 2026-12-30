@@ -4,6 +4,7 @@ import { IconLine } from '@/components/icon-line'
 import { KeyHint } from '@/components/key-hint'
 import { Button } from '@/components/ui/button'
 import { AffixDetail } from '@/components/word/affix-detail'
+import { AnswerSpot } from '@/components/word/answer-spot'
 import { RelatedDetail, RelatedPrompt } from '@/components/word/related-prompt'
 import { PartsPrompt } from '@/components/word/parts-prompt'
 import { SavedDetail } from '@/components/word/saved-detail'
@@ -21,6 +22,7 @@ import { useClipPlayer } from '@/lib/use-clip-player'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { cn } from '@/lib/utils'
 import { AffixIntroduction } from './affix-introduction'
+import { useOpening } from './use-opening'
 import type { QueueItem, Rating } from './session'
 
 export type Choice = { value: Rating; label: string; shortcut: string; hint?: string | null }
@@ -33,6 +35,7 @@ type CardProps = {
   startRevealed: boolean
   clue?: Clue
   withSentence?: boolean
+  fillsScreen?: boolean
   onShowWord?: () => void
   onLearned: () => void
   onKnown?: () => void
@@ -44,10 +47,12 @@ function exampleWithFocus({ examples }: QueueItem['word']) {
   return examples.find(({ focus }) => focus && focus.length > 0) ?? null
 }
 
-export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, onShowWord, onLearned, onKnown, onPostponed, onRated }: CardProps) {
+export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, fillsScreen = false, onShowWord, onLearned, onKnown, onPostponed, onRated }: CardProps) {
   const { word, section, mode, introduction, learnedOnPage, daysForgotten, confirmsKnown } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const heading = useRef<HTMLHeadingElement>(null)
+  const field = useRef<HTMLElement>(null)
+  const rememberLayout = useOpening(field, revealed)
   const player = useClipPlayer()
   const newSentence = clue === 'new-sentence' || (withSentence && mode === 'review') ? word.newSentence : null
   const context = withSentence && !revealed ? (newSentence ?? exampleWithFocus(word)) : null
@@ -58,12 +63,25 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
   const asksParts = clue === 'parts' && !revealed
   const hidesHeading = Boolean(asksParts || sentence || sound)
 
+  const asksForWord = clue === 'parts' || Boolean(asked) || (clue === 'sound' && Boolean(word.audio))
+  const isOpened = revealed && !startRevealed && mode === 'review'
+
+  const isFront = fillsScreen && !revealed
+
   const isIntroduced = (mode === 'learn' || Boolean(learnedOnPage)) && Boolean(introduction)
   const isStarting = section?.part === 1
 
   const hasOwnDetail = Boolean(word.relatedTo || word.listedAffix || word.isSaved)
 
+  const hasParts = Boolean(word.parts?.length)
+  const origin = hasOwnDetail ? null : word.origin
+
   const unlessDoubleTap = useDoubleTapGuard(revealed)
+
+  function reveal() {
+    if (fillsScreen) rememberLayout()
+    setRevealed(true)
+  }
 
   const { play } = player
   useEffect(() => {
@@ -76,12 +94,18 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
   }, [])
 
   useEffect(() => {
+    if (!isOpened) return
+    const answer = asksForWord ? heading.current : document.querySelector<HTMLElement>('[data-answer]')
+    answer?.focus({ preventScroll: true })
+  }, [isOpened, asksForWord])
+
+  useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
       if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) return
       if (isProceedKey(event)) {
         event.preventDefault()
-        if (!revealed) setRevealed(true)
+        if (!revealed) reveal()
         else if (mode === 'learn') onLearned()
       }
       if (event.key.toLowerCase() === 'p' && word.audio && !sentence && !asksParts) void player.play(word.track, word.audio)
@@ -93,9 +117,25 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
     return () => window.removeEventListener('keydown', onKeyDown)
   })
 
+  const actions = (
+    <>
+      {mode === 'learn' && onPostponed && (
+        <Button variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground" onClick={unlessDoubleTap(onPostponed)}>
+          <ArrowDownToLine aria-hidden className="size-5" />
+          放到最後再學
+        </Button>
+      )}
+      {!word.isSaved && !word.listedAffix && (
+        <IconLine Icon={BookOpen} className="min-h-11 items-center text-muted-foreground">
+          第 {word.page} 頁{section && <span lang="en" className="ml-3">{section.affix}</span>}
+        </IconLine>
+      )}
+    </>
+  )
+
   return (
     <>
-      <div className={cn('flex-1', revealed && 'sideways:grid sideways:grid-cols-2 sideways:content-start')}>
+      <div className={cn('above-footer flex-1', fillsScreen && 'flex flex-col', revealed && 'sideways:grid sideways:grid-cols-2 sideways:content-start')}>
         {isIntroduced && section && introduction ? (
           <div className="col-span-full">
             <AffixIntroduction section={section} introduction={introduction} />
@@ -103,9 +143,18 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
         ) : null}
         {learnedOnPage ? <IconLine Icon={BookOpen} className="col-span-full px-5 pb-4 text-muted-foreground sm:px-8">第 {learnedOnPage} 頁學過，書裡又出現一次</IconLine> : null}
         {confirmsKnown && <IconLine Icon={ListChecks} className="col-span-full px-5 pb-4 text-muted-foreground sm:px-8">早就會了的，確認一次</IconLine>}
-        <section className="min-w-0 space-y-5 bg-field px-5 py-6 sideways:space-y-3 sideways:py-3 sm:px-8">
+        <section
+          ref={field}
+          className={cn(
+            'min-w-0 bg-field px-5 sideways:space-y-3 sideways:py-3 sm:px-8',
+            fillsScreen && revealed ? 'space-y-3.5 pt-2 pb-3.5' : 'space-y-5 pt-6 pb-5',
+            fillsScreen && '@container relative isolate',
+            isFront && 'flex flex-1 flex-col before:flex-2 after:flex-3',
+          )}
+        >
+          {fillsScreen && <span data-cover aria-hidden className="absolute inset-0 -z-10 m-0 origin-top-left bg-field" />}
           {sentence && <SentencePrompt example={sentence} />}
-          {sound && <SoundPrompt player={player} track={word.track} clip={sound} onShowWord={onShowWord} />}
+          {sound && <SoundPrompt player={player} track={word.track} clip={sound} onShowWord={onShowWord} isLarge={fillsScreen} />}
           {hidesHeading && (
             <h1 ref={heading} tabIndex={-1} className="sr-only">
               想想是哪個單字
@@ -114,21 +163,32 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
           {asksParts && (word.relatedTo ? <RelatedPrompt term={word.headword} origin={word.relatedTo} senses={word.senses} /> : <PartsPrompt word={word} />)}
           {!hidesHeading && (
             <>
-              {mode === 'learn' && !isIntroduced && <p className="mb-3 w-fit bg-foreground px-2 py-0.5 text-sm font-bold text-background sideways:mb-1">新單字</p>}
-              <WordHeading ref={heading} word={word} player={player} offersAutoPlay />
-              {revealed && !hasOwnDetail && <Meaning senses={word.senses} />}
-              {revealed && <WordParts parts={word.parts} headword={word.headword} />}
+              <WordHeading ref={heading} word={word} player={player} offersAutoPlay size={isFront ? 'front' : fillsScreen ? 'fitted' : undefined} />
+              {revealed && !hasOwnDetail && (
+                <AnswerSpot>
+                  <Meaning senses={word.senses} isLarge={fillsScreen} />
+                </AnswerSpot>
+              )}
+              {revealed && (hasParts || origin) && (
+                <div data-opens="parts">
+                  <WordParts parts={word.parts} headword={word.headword} origin={origin ?? undefined} storyClassName="text-lg sideways:text-base" />
+                </div>
+              )}
               {context && (
-                <p lang="en" className="text-xl leading-relaxed">
+                <p lang="en" className={cn('text-xl leading-relaxed', fillsScreen && 'text-2xl [@media(max-height:40rem)]:text-xl sideways:text-lg sideways:leading-normal')}>
                   <Highlighted example={context} />
                 </p>
               )}
-              {!revealed && <p className={cn('text-xl font-bold', !context && 'min-h-15 sm:min-h-16')}>是什麼意思？</p>}
+              {!revealed && (
+                <p data-opens="meaning" className={fillsScreen ? 'text-lg text-muted-foreground' : cn('text-xl font-bold', !context && 'min-h-15 sm:min-h-16')}>
+                  是什麼意思？
+                </p>
+              )}
             </>
           )}
         </section>
         {revealed && (
-          <div className={cn('min-w-0 space-y-7 px-5 py-7 sideways:py-4 sm:px-8', isIntroduced && isStarting && 'shows-lookups')}>
+          <div className={cn('min-w-0 space-y-3.5 px-5 pt-3.5 pb-2 sideways:py-4 sm:px-8', isIntroduced && isStarting && 'shows-lookups')}>
             {word.relatedTo ? (
               <RelatedDetail term={word.headword} origin={word.relatedTo} senses={word.senses} />
             ) : word.listedAffix ? (
@@ -136,31 +196,23 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
             ) : word.isSaved ? (
               <SavedDetail word={word} />
             ) : (
-              <WordDetail word={word} player={player} newSentence={newSentence} daysForgotten={daysForgotten} hintsLookups={isIntroduced && isStarting} />
+              <WordDetail word={word} player={player} newSentence={newSentence} daysForgotten={daysForgotten} hintsLookups={isIntroduced && isStarting}>
+                {actions}
+              </WordDetail>
             )}
-            {mode === 'learn' && onPostponed && (
-              <Button variant="ghost" className="-ml-3 h-11 text-base text-muted-foreground" onClick={unlessDoubleTap(onPostponed)}>
-                <ArrowDownToLine aria-hidden className="size-5" />
-                放到最後再學
-              </Button>
-            )}
+            {hasOwnDetail && actions}
             {isIntroduced && isStarting && <WordPartsGuide opens="first-time" />}
-            {!word.isSaved && !word.listedAffix && (
-              <IconLine Icon={BookOpen} className="text-muted-foreground">
-                第 {word.page} 頁{section && <span lang="en" className="ml-3">{section.affix}</span>}
-              </IconLine>
-            )}
           </div>
         )}
       </div>
-      <footer className="sticky bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-linear-to-t before:from-background before:to-transparent px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
+      <footer className={cn('sticky bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-linear-to-t before:to-transparent px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8', fillsScreen && 'z-2', isFront ? 'before:from-field' : 'before:from-background')}>
         {player.failure && (
           <p role="alert" className="mb-3 text-destructive">
             {player.failure}
           </p>
         )}
         {!revealed && (
-          <Button className="h-14 w-full text-lg" onClick={unlessDoubleTap(() => setRevealed(true))}>
+          <Button className={cn('w-full text-lg', fillsScreen ? 'h-16 sideways:h-12' : 'h-14')} onClick={unlessDoubleTap(reveal)}>
             看答案
             <KeyHint>空白鍵</KeyHint>
           </Button>

@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import type { ReadingTitle } from './api'
-import { readingSpeed, describeReadingTime, detailsOf, finishedIn, latestFirst, wordsIn } from './reading-record'
+import { readingFigures, readingSpeed, describeReadingTime, detailsOf, finishedIn, latestFirst, wordsIn } from './reading-record'
 
 beforeEach(() => localStorage.setItem('time-zone', 'Asia/Taipei'))
 
@@ -29,4 +29,13 @@ test('reading speed waits for five timed stories, then is compared with the ones
   expect(readingSpeed(timed(4, () => 204))).toBeNull()
   expect(readingSpeed(timed(5, () => 204))).toEqual({ now: 60 })
   expect(readingSpeed(timed(16, (index) => (index < 6 ? 306 : 204)))).toEqual({ now: 60, before: 40 })
+})
+
+test('the words, the time and the speed after a story belong together', () => {
+  const read = (wordCount: number, readSeconds: number) => readingFigures({ wordCount, readSeconds }).map(({ count, name }) => `${count} ${name}`)
+  expect(read(170, 39)).toEqual(['170 字', '39 秒', '262 字／分鐘'])
+  expect(read(200, 89)).toEqual(['200 字', '89 秒', '135 字／分鐘'])
+  expect(read(200, 150)).toEqual(['200 字', '2.5 分鐘', '80 字／分鐘'])
+  expect(read(300, 185)).toEqual(['300 字', '3 分鐘', '97 字／分鐘'])
+  expect(describeReadingTime({ wordCount: 170, readSeconds: 39 })).toBe('約 170 字，讀了大約 39 秒，每分鐘約 262 字。')
 })

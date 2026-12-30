@@ -44,7 +44,7 @@ export function forgetKept() {
 }
 
 export function forgetRounds() {
-  for (const key of ['summary', 'study-round', 'tomorrow-round', 'undo-steps', 'open-card', 'listening', 'heard-reading', 'exam']) localStorage.removeItem(key)
+  for (const key of ['summary', 'study-round', 'tomorrow-round', 'undo-steps', 'open-card', 'listening', 'heard-reading', 'exam', 'practice-tiles', 'asked-tomorrow']) localStorage.removeItem(key)
   void forgetCopies()
 }
 
@@ -52,6 +52,14 @@ export function studyDay(now = new Date()) {
   const wall = wallClock(now, localStorage.getItem(zoneKey) ?? undefined)
   wall.setUTCHours(wall.getUTCHours() - dayStartHour)
   return wall.toISOString().slice(0, 10)
+}
+
+export function calendarDay(at: Date) {
+  return wallClock(at, localStorage.getItem(zoneKey) ?? undefined).toISOString().slice(0, 10)
+}
+
+export function clockTime(at: Date) {
+  return at.toLocaleTimeString('en-GB', { timeZone: localStorage.getItem(zoneKey) ?? undefined, hour: '2-digit', minute: '2-digit' })
 }
 
 const earlyHours = 2

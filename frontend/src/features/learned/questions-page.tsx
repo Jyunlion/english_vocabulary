@@ -1,63 +1,65 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { BookOpen } from 'lucide-react'
+import { BookOpen, Headphones } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { FoldSummary } from '@/components/fold-summary'
 import { EmptyState } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
-import { KeyHint } from '@/components/key-hint'
 import { ScoreTitle } from '@/components/score-title'
 import { RevealButton } from '@/components/reveal-button'
 import { Button } from '@/components/ui/button'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
-import { fromListening, fromReading, useMarkFinished, useReading, type Paragraph, type Question } from '@/features/book/api'
+import { fromListening, fromReading, useMarkFinished, useReading, type Paragraph, type Question, type Reading } from '@/features/book/api'
+import { sheetsOf } from '@/features/book/genre'
+import { GenrePassage } from '@/features/book/genre-passage'
 import { isEasy, isEpisode } from '@/features/book/stories'
 import { usePassageLookup } from '@/features/book/use-passage-lookup'
 import { LeaveLink } from '@/features/study/leave-link'
 import { RoundHeader } from '@/features/study/round-header'
 import { saveLater } from '@/lib/outbox'
-import { isProceedKey } from '@/lib/shortcuts'
 import { useStopwatch } from '@/lib/use-stopwatch'
 import { readingRate, readsSlowly, slowRate } from '@/lib/use-read-aloud'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
+import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { useWayBack } from '@/lib/use-way-back'
 import { cn } from '@/lib/utils'
 import { createUUID } from '@/lib/uuid'
-import { AnsweredOption } from './choice-card'
+import { ChoiceStage } from './choice-stage'
+import { FilledField } from './filled-field'
 import { answerPath, readingPath } from './kept-practice'
 import { isAnswerOption, keepAttempt, keptAttempt, missedQuestions, moveOn, optionsOf, pick, startAttempt, undoPick, type Attempt } from './kept-questions'
+import { AnswerOption, FinishedLink, footerButton, OptionList, roundFooter } from './question-stage'
 import { RedoNotice } from './redo-notice'
 import { saveReadingAnswer } from './reading-answers'
 import { TimeSpent } from './time-spent'
 import { RightAnswer, SpokenRightAnswer, WrongAnswer } from './right-answer'
-import { Verdict } from './verdict'
+import { useChoiceCard } from './use-choice-card'
+import { KeyPiece, Verdict } from './verdict'
+
+const spaceAboveEvidence = 16
 
 export function QuestionsPage() {
   const { readingId = '' } = useParams()
   const reading = useReading(readingId)
   const leaveTo = readingPath(readingId)
   const { state } = useLocation() as { state: { from?: string } | null }
-  const { id, paragraphs = [], questions = [], finished = false, translation = '' } = reading.data ?? {}
+  const { id, questions = [] } = reading.data ?? {}
   const isListening = state?.from === fromListening.from || (state?.from !== fromReading.from && id !== undefined && keptAttempt(id, questions.length)?.isByEar === true)
+  if (reading.data && questions.length > 0) return <Quiz key={JSON.stringify(questions)} reading={reading.data} questions={questions} isListening={isListening} leaveTo={leaveTo} />
   return (
-    <main className={cn('mx-auto flex min-h-dvh max-w-2xl flex-col', !isListening && 'lg:max-w-6xl')}>
-      {id && questions.length > 0 ? (
-        <Quiz key={JSON.stringify(questions)} readingId={id} questions={questions} paragraphs={paragraphs} isFinished={finished} isListening={isListening} isForPleasure={isEasy({ translation }) || isEpisode({ translation })} leaveTo={leaveTo} />
-      ) : (
-        <div className="px-5 py-6">
-          <LeaveLink to={leaveTo} />
-          <div className="mt-6">
-            <QueryState query={reading}>{() => <EmptyState to={leaveTo} action="回到短文">這篇沒有閱讀測驗</EmptyState>}</QueryState>
-          </div>
-        </div>
-      )}
+    <main className="mx-auto min-h-dvh max-w-2xl px-5 py-6">
+      <LeaveLink to={leaveTo} />
+      <div className="mt-6">
+        <QueryState query={reading}>{() => <EmptyState to={leaveTo} action="回到短文">這篇沒有閱讀測驗</EmptyState>}</QueryState>
+      </div>
     </main>
   )
 }
 
-type QuizProps = { readingId: number; questions: Question[]; paragraphs: Paragraph[]; isFinished: boolean; isListening: boolean; isForPleasure: boolean; leaveTo: string }
+type QuizProps = { reading: Reading; questions: Question[]; isListening: boolean; leaveTo: string }
 
-function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isForPleasure, leaveTo }: QuizProps) {
+function Quiz({ reading, questions, isListening, leaveTo }: QuizProps) {
+  const { id: readingId, paragraphs, finished: isFinished } = reading
   const [attempt, setAttempt] = useState(() => keptAttempt(readingId, questions.length) ?? startAttempt(questions))
   const [turn, setTurn] = useState(0)
   const [showsPassage, setShowsPassage] = useState(false)
@@ -71,6 +73,7 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isFor
   const total = questions.length
   const left = total - answers.length
   const question = questions.at(current)
+  const isAnswered = answers.length > current
 
   function update(next: Attempt) {
     setAttempt(next)
@@ -97,35 +100,41 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isFor
   }
 
   return (
-    <>
+    <main className={cn('mx-auto flex min-h-dvh max-w-2xl flex-col', question && 'sideways:max-w-4xl', question && !isListening && 'lg:max-w-6xl')}>
       <RoundHeader
         leaveTo={leaveTo}
         label="測驗進度"
         done={answers.length}
         total={total}
-        remaining={left > 0 ? `還剩 ${left} 題` : null}
+        remaining={question ? `還剩 ${left} 題` : null}
         onUndo={answers.length > 0 ? undo : null}
-      />
+        holdsUndoPlace={question !== undefined}
+      >
+        {question && !isListening && (
+          <Button variant="ghost" className="h-11 text-base lg:hidden" aria-expanded={showsPassage} onClick={() => setShowsPassage(!showsPassage)}>
+            <BookOpen aria-hidden className="size-5" />
+            {showsPassage ? '收起短文' : '看短文'}
+          </Button>
+        )}
+        {question && isListening && (
+          <Button asChild variant="ghost" className="h-11 text-base">
+            <Link to={`${leaveTo}/listening`}>
+              <Headphones aria-hidden className="size-5" />
+              再聽一次
+            </Link>
+          </Button>
+        )}
+      </RoundHeader>
       {question ? (
-        <BesidePassage paragraphs={isListening ? null : paragraphs} isOpen={showsPassage} renderText={answers.length > current ? withLookup : ({ text }) => text}>
-          {!isListening && (
-            <Button variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3 lg:hidden" aria-expanded={showsPassage} onClick={() => setShowsPassage(!showsPassage)}>
-              <BookOpen aria-hidden className="size-5" />
-              {showsPassage ? '收起短文' : '看短文'}
-            </Button>
-          )}
-          {isListening && (
-            <Button asChild variant="ghost" className="mr-1 mb-1 h-11 self-end text-base sm:mr-3">
-              <Link to={`${leaveTo}/listening`}>再聽一次</Link>
-            </Button>
-          )}
+        <BesidePassage reading={isListening ? null : reading} isOpen={showsPassage} evidence={isAnswered ? question.paragraph - 1 : null} renderText={isAnswered ? withLookup : (_, shown) => shown}>
           <QuestionCard
             key={turn}
             question={question}
             order={orders[current]}
-            evidence={paragraphs[question.paragraph - 1] && withLookup(paragraphs[question.paragraph - 1])}
+            evidence={!showsPassage && paragraphs[question.paragraph - 1] && withLookup(paragraphs[question.paragraph - 1])}
             heard={isListening ? <HeardParagraph texts={texts} question={question} /> : null}
             isPassageBeside={!isListening}
+            isPassageOpen={!isListening && showsPassage}
             chosen={answers.at(current)?.option ?? null}
             isLast={current === total - 1}
             onChosen={choose}
@@ -133,10 +142,10 @@ function Quiz({ readingId, questions, paragraphs, isFinished, isListening, isFor
           />
         </BesidePassage>
       ) : (
-        <Result total={total} seconds={isListening ? undefined : attempt.seconds} isForPleasure={isForPleasure} missed={missedQuestions(attempt, questions)} texts={texts} isListening={isListening} leaveTo={leaveTo} onRepeat={() => show({ ...startAttempt(questions), isAgain: true, isByEar: isListening })} />
+        <Result total={total} seconds={isListening ? undefined : attempt.seconds} isForPleasure={isEasy(reading) || isEpisode(reading)} missed={missedQuestions(attempt, questions)} texts={texts} isListening={isListening} leaveTo={leaveTo} onRepeat={() => show({ ...startAttempt(questions), isAgain: true, isByEar: isListening })} />
       )}
       {lookupPanel}
-    </>
+    </main>
   )
 }
 
@@ -145,16 +154,41 @@ function HeardParagraph({ texts, question }: { texts: string[]; question: Questi
   return text ? <ReadAloudButton text={text} within={texts} label="再聽這一段" rate={readsSlowly() ? slowRate : readingRate} /> : null
 }
 
-function BesidePassage({ paragraphs, isOpen, renderText, children }: { paragraphs: Paragraph[] | null; isOpen: boolean; renderText: (paragraph: Paragraph) => ReactNode; children: ReactNode }) {
-  if (!paragraphs) return children
+type BesidePassageProps = { reading: Reading | null; isOpen: boolean; evidence: number | null; renderText: (paragraph: Paragraph, shown: string) => ReactNode; children: ReactNode }
+
+function BesidePassage({ reading, isOpen, evidence, renderText, children }: BesidePassageProps) {
+  const passage = useRef<HTMLElement>(null)
+
+  useLayoutEffect(() => {
+    const [panel, answering] = [passage.current, passage.current?.querySelector('[aria-current]')]
+    if (!panel || !answering) return
+    const [shown, wanted] = [panel.getBoundingClientRect(), answering.getBoundingClientRect()]
+    if (wanted.top < shown.top || wanted.bottom > Math.min(shown.bottom, window.innerHeight)) panel.scrollTop += wanted.top - shown.top - spaceAboveEvidence
+  }, [evidence, isOpen])
+
+  if (!reading) return children
+  const { paragraphs } = reading
   return (
-    <div className="flex flex-1 flex-col lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
-      <section aria-label="短文" tabIndex={0} lang="en" className={cn('sticky top-0 z-10 max-h-[45dvh] space-y-5 overflow-y-auto overscroll-contain border-b-4 border-foreground bg-background px-5 pt-3 pb-5 text-lg leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-8 lg:block lg:max-h-dvh lg:border-b-0 lg:px-8 lg:pt-0 lg:pb-10', !isOpen && 'hidden')}>
-        {paragraphs.map((paragraph, index) => (
-          <p key={index}>{renderText(paragraph)}</p>
-        ))}
+    <div className={cn('flex flex-1 flex-col lg:grid lg:grid-cols-2', isOpen && 'sideways:grid sideways:grid-cols-2')}>
+      <section
+        ref={passage}
+        aria-label="短文"
+        tabIndex={0}
+        lang="en"
+        className={cn(
+          'sticky top-0 z-10 max-h-[45dvh] self-stretch overflow-y-auto overscroll-contain border-b-4 border-foreground bg-background px-5 pb-5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-8 sideways:max-h-dvh sideways:self-start sideways:border-b-0 lg:block lg:max-h-[calc(100dvh-4.25rem)] lg:self-start lg:border-b-0 lg:pb-10',
+          !isOpen && 'hidden',
+        )}
+      >
+        <GenrePassage
+          sheets={sheetsOf(reading)}
+          texts={paragraphs.map(({ text }) => text)}
+          evidence={evidence}
+          textClass={() => 'leading-relaxed'}
+          renderText={(index, { start, end }) => renderText(paragraphs[index], paragraphs[index].text.slice(start, end))}
+        />
       </section>
-      <div className="flex flex-1 flex-col">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </div>
   )
 }
@@ -165,86 +199,54 @@ type QuestionCardProps = {
   evidence?: ReactNode
   heard: ReactNode
   isPassageBeside: boolean
+  isPassageOpen: boolean
   chosen: number | null
   isLast: boolean
   onChosen: (option: number) => void
   onNext: () => void
 }
 
-function QuestionCard({ question, order, evidence, heard, isPassageBeside, chosen, isLast, onChosen, onNext }: QuestionCardProps) {
+function QuestionCard({ question, order, evidence, heard, isPassageBeside, isPassageOpen, chosen, isLast, onChosen, onNext }: QuestionCardProps) {
   const options = optionsOf(question, order)
-  const isAnswered = chosen !== null
-  const isRight = options.some(({ option, isAnswer }) => isAnswer && option === chosen)
-  const heading = useRef<HTMLHeadingElement>(null)
-  const status = useRef<HTMLParagraphElement>(null)
+  const terms = options.map(({ text }) => text)
+  const picked = options.find(({ option }) => option === chosen)
+  const isAnswered = picked !== undefined
   const evidenceText = useRef<HTMLParagraphElement>(null)
   const [showsEvidence, setShowsEvidence] = useState(false)
-  const unlessDoubleTap = useDoubleTapGuard(isAnswered)
-
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true })
-    window.scrollTo(0, 0)
-  }, [])
-
-  useEffect(() => {
-    if (!isAnswered) return
-    status.current?.focus({ preventScroll: true })
-    window.scrollTo(0, document.documentElement.scrollHeight)
-    status.current?.scrollIntoView({ block: 'nearest' })
-  }, [isAnswered])
+  const choose = (term: string) => onChosen(options[terms.indexOf(term)].option)
+  const heading = useChoiceCard({ terms, chosen: picked?.text ?? null, onChosen: choose, onNext })
 
   useEffect(() => {
     evidenceText.current?.scrollIntoView({ block: 'nearest' })
   }, [showsEvidence])
 
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
-      const picked = order[Number(event.key) - 1]
-      if (!isAnswered && picked !== undefined) onChosen(picked)
-      if (isAnswered && isProceedKey(event)) {
-        event.preventDefault()
-        onNext()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  })
-
   return (
-    <>
-      <div className="flex-1">
-        <section className="bg-field px-5 py-8 sm:px-8">
-          <h1 ref={heading} tabIndex={-1} lang="en" className="text-xl leading-snug font-bold break-words outline-none">
-            {question.question}
-          </h1>
-        </section>
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 px-5 py-6 sm:px-8">
-          {options.map(({ option, text, isAnswer }, index) => (
-            <li key={option}>
-              {isAnswered ? (
-                <AnsweredOption term={text} meaning="" isAnswer={isAnswer} isChosen={option === chosen} />
-              ) : (
-                <Button
-                  variant="outline"
-                  className="h-auto min-h-14 w-full justify-start px-5 py-3 text-left text-lg whitespace-normal"
-                  lang="en"
-                  onClick={unlessDoubleTap(() => onChosen(option))}
-                >
-                  <KeyHint>{index + 1}</KeyHint>
-                  <span className="min-w-0 break-words">{text}</span>
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-        {isAnswered && (
-          <div className="px-5 pb-7 sm:px-8">
-            <Verdict ref={status} isRight={isRight} className="scroll-mt-4">
-              {isRight ? '答對了' : '答錯了'}
+    <ChoiceStage
+      isStacked={isPassageOpen}
+      question={
+        <h1 ref={heading} tabIndex={-1} lang="en" className="min-w-0 text-2xl leading-snug font-bold wrap-break-word outline-none @max-[16rem]:text-xl sm:text-3xl sideways:text-2xl">
+          {question.question}
+        </h1>
+      }
+      answers={
+        <OptionList terms={terms}>
+          {(term, index) => (
+            <AnswerOption index={index} lang="en" result={picked ? { isAnswer: options[index].isAnswer, isChosen: term === picked.text } : null} onChosen={() => choose(term)}>
+              {term}
+            </AnswerOption>
+          )}
+        </OptionList>
+      }
+      explanation={
+        isAnswered ? (
+          <>
+            <Verdict isRight={picked.isAnswer} className={isPassageOpen ? 'scroll-mt-[calc(45dvh+1rem)] sideways:scroll-mt-4 lg:scroll-mt-4' : undefined}>
+              {picked.isAnswer ? '答對了' : '答錯了'}
             </Verdict>
-            {!isRight && <SpokenRightAnswer term={question.answer} />}
-            <p className="mt-3 text-lg leading-relaxed">{question.explanation}</p>
+            {!picked.isAnswer && <SpokenRightAnswer term={question.answer} />}
+            <KeyPiece className="mt-2">
+              <p className="text-lg leading-relaxed">{question.explanation}</p>
+            </KeyPiece>
             {heard}
             {evidence && (
               <RevealButton isOpen={showsEvidence} className={cn('mt-2', isPassageBeside && 'lg:hidden')} onClick={() => setShowsEvidence(!showsEvidence)}>
@@ -252,21 +254,18 @@ function QuestionCard({ question, order, evidence, heard, isPassageBeside, chose
               </RevealButton>
             )}
             {showsEvidence && evidence && (
-              <p ref={evidenceText} lang="en" className="mt-2 scroll-mt-4 scroll-mb-28 text-lg leading-relaxed break-words">
+              <p ref={evidenceText} lang="en" className={cn('mt-2 scroll-mt-4 scroll-mb-28 text-lg leading-relaxed break-words', isPassageBeside && 'lg:hidden')}>
                 {evidence}
               </p>
             )}
-          </div>
-        )}
-      </div>
-      {isAnswered && (
-        <footer className="sticky bottom-0 bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
-          <Button className="h-14 w-full text-lg" onClick={unlessDoubleTap(onNext)}>
-            {isLast ? '看結果' : '下一題'}
-          </Button>
-        </footer>
-      )}
-    </>
+          </>
+        ) : null
+      }
+      isRight={picked?.isAnswer ?? null}
+      gist={question.explanation}
+      next={isLast ? '看結果' : '下一題'}
+      onNext={onNext}
+    />
   )
 }
 
@@ -286,21 +285,19 @@ type ResultProps = { total: number; isForPleasure: boolean; seconds?: number; mi
 
 function Result({ total, isForPleasure, seconds, missed, texts, isListening, leaveTo, onRepeat }: ResultProps) {
   const goBack = useWayBack(leaveTo)
-  const heading = useRef<HTMLHeadingElement>(null)
+  const heading = useTopOfScreen()
   const unlessDoubleTap = useDoubleTapGuard(total)
 
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true })
-    window.scrollTo(0, 0)
-  }, [])
-
   return (
-    <section className="mx-5 mt-6 mb-10 bg-field px-5 py-10 sm:mx-8 sm:px-8">
-      <ScoreTitle ref={heading} right={total - missed.length} total={total} unit="題" />
-      <TimeSpent seconds={seconds} count={total} unit="題" isForPleasure={isForPleasure} />
+    <>
+      <FilledField>
+        <ScoreTitle ref={heading} right={total - missed.length} total={total} unit="題" />
+        <TimeSpent seconds={seconds} count={total} unit="題" isForPleasure={isForPleasure} />
+      </FilledField>
       {missed.length > 0 && (
-        <>
-          <ul className="mt-6 divide-y border-y border-foreground/20">
+        <section className="px-5 py-6 sm:px-8">
+          <h2 className="mb-2 font-bold">答錯的 {missed.length} 題</h2>
+          <ul className="divide-y border-y">
             {missed.map(({ question: missedQuestion, chosen }) => (
               <li key={missedQuestion.question} className="py-3">
                 <p lang="en" className="text-lg break-words">
@@ -316,16 +313,16 @@ function Result({ total, isForPleasure, seconds, missed, texts, isListening, lea
             ))}
           </ul>
           <RedoNotice />
-        </>
+        </section>
       )}
-      <div className="mt-7 flex flex-wrap gap-3">
-        <Button asChild className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal">
-          <Link to={leaveTo} onClick={goBack}>回到短文</Link>
-        </Button>
-        <Button variant="outline" className="h-auto min-h-14 max-w-full px-8 py-3 text-lg whitespace-normal" onClick={unlessDoubleTap(onRepeat)}>
+      <footer className={cn(roundFooter, 'flex flex-wrap gap-3')}>
+        <Button variant="outline" className={footerButton} onClick={unlessDoubleTap(onRepeat)}>
           再做一次
         </Button>
-      </div>
-    </section>
+        <FinishedLink to={leaveTo} variant="default" onClick={goBack}>
+          回到短文
+        </FinishedLink>
+      </footer>
+    </>
   )
 }

@@ -1,28 +1,25 @@
 import { Bookmark } from 'lucide-react'
 import { RowLink } from '@/components/row-link'
-import { KeepSentenceButton } from '@/components/word/keep-sentence-button'
 import { translatedSentences } from '@/lib/matched-sentences'
+import { cn } from '@/lib/utils'
 import type { Paragraph } from './api'
-import { useKeptSentences } from './kept-sentences'
+import { useKeptSentences, useKeptToggle, type Sentence } from './kept-sentences'
 
 function bringIntoView(element: HTMLElement | null) {
   element?.scrollIntoView({ block: 'nearest' })
 }
 
-export function ParagraphSentences({ paragraph, source }: { paragraph: Paragraph; source: string }) {
+export function ParagraphSentences({ paragraphs, source }: { paragraphs: Paragraph[]; source: string }) {
   const { data: kept = [] } = useKeptSentences()
-  const sentences = translatedSentences(paragraph)
+  const sentences = paragraphs.flatMap(translatedSentences)
   const hasKept = sentences.some(({ text }) => kept.some((sentence) => text.includes(sentence.text)))
   return (
     <div ref={bringIntoView} className="mt-2 mb-4 ml-4 scroll-my-4">
       <h3 className="py-2 font-bold">要留哪一句？</h3>
       <ul className="border-t">
         {sentences.map(({ text, translation }) => (
-          <li key={text} className="flex items-start gap-1 border-b py-3 last:border-b-0">
-            <p lang="en" className="min-w-0 flex-1 text-lg leading-relaxed wrap-anywhere">
-              {text}
-            </p>
-            <KeepSentenceButton sentence={{ text, translation, source }} className="-mt-1.5 -mr-2" />
+          <li key={text} className="border-b last:border-b-0">
+            <SentenceToKeep sentence={{ text, translation, source }} />
           </li>
         ))}
       </ul>
@@ -32,5 +29,24 @@ export function ParagraphSentences({ paragraph, source }: { paragraph: Paragraph
         </RowLink>
       )}
     </div>
+  )
+}
+
+function SentenceToKeep({ sentence }: { sentence: Sentence }) {
+  const { isKept, toggle } = useKeptToggle(sentence)
+  return (
+    <button
+      type="button"
+      aria-pressed={isKept}
+      disabled={!toggle}
+      className={cn('flex min-h-12 w-full items-start gap-3 px-3 py-3 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50', isKept ? 'bg-field' : 'enabled:hover:bg-muted')}
+      onClick={toggle ?? undefined}
+    >
+      <span lang="en" className="min-w-0 flex-1 text-lg leading-relaxed wrap-anywhere">
+        {sentence.text}
+      </span>
+      <span className="sr-only">，留下這一句</span>
+      {toggle && <Bookmark aria-hidden className={cn('mt-1 size-5 shrink-0', isKept && 'fill-current')} />}
+    </button>
   )
 }

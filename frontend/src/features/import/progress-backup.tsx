@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { ChevronDown, Cloud, Download, History, Upload } from 'lucide-react'
+import { ChevronDown, Download, History, Upload } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { IconLine } from '@/components/icon-line'
+import { Figures } from '@/components/figures'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { readBackup, type BackupFile } from '@/lib/backup-file'
 import { studyDay } from '@/lib/kept-today'
 import { dayLabel } from '@/features/learned/day-label'
 import { useSavedBackup } from '@/lib/device-backup'
+import { cn } from '@/lib/utils'
 
-export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
+export function ProgressBackup({ learnedCount, isMain }: { learnedCount: number; isMain: boolean }) {
   const queryClient = useQueryClient()
   const picker = useRef<HTMLInputElement>(null)
   const question = useRef<HTMLDivElement>(null)
@@ -52,9 +53,13 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
 
   const error = unreadable ? '這不是學習進度的備份檔。單字檔和音檔請在「匯入內容」按「選擇檔案」。' : restore.error?.message
   return (
-    <section>
+    <section className={cn(isMain && '-mx-5 bg-field px-5 pt-5 pb-2 sm:mx-0 sm:px-8')}>
       <h2 className="text-xl font-bold">備份學習進度</h2>
-      <IconLine Icon={Cloud} className="mt-3 text-muted-foreground">進度已經存在網站，換手機登入就看得到</IconLine>
+      {learnedCount > 0 && (
+        <div className="mt-3">
+          <Figures isSmall spoken={`現在學過 ${learnedCount} 個單字`} figures={[{ count: learnedCount, name: '學過的單字' }]} />
+        </div>
+      )}
       <input
         ref={picker}
         type="file"
@@ -64,8 +69,8 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
         tabIndex={-1}
         onChange={(event) => void choose(event)}
       />
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Button asChild variant="outline" className="h-12 text-base">
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Button asChild variant={isMain ? 'default' : 'outline'} className="h-12 text-base">
           <a href="/api/backup" download onClick={() => setDownloaded(true)}>
             <Download aria-hidden className="size-5" />
             下載備份
@@ -77,8 +82,8 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
           下載到這台裝置了，檔名是 vocabulary-progress 加今天的日期
         </p>
       )}
-      <details className="group/fold mt-6 border-y">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <details className="group/fold mt-4 border-t border-foreground/15">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <History aria-hidden className="size-5 shrink-0" />
           <span className="flex-1 group-open/fold:font-bold">換回以前的進度</span>
           <ChevronDown aria-hidden className="size-5 shrink-0 group-open/fold:rotate-180" />
@@ -102,7 +107,7 @@ export function ProgressBackup({ learnedCount }: { learnedCount: number }) {
         </div>
       </details>
       {backup && (
-        <div ref={question} className="mt-6 scroll-mb-6 bg-field px-5 py-6">
+        <div ref={question} className="my-4 scroll-mb-6 border-2 border-foreground bg-background px-5 py-5">
           <p>
             {backup.createdAt.toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })} 的備份，學過 {backup.learnedCount}{' '}
             個單字。

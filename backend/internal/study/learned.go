@@ -52,7 +52,6 @@ type Learned struct {
 	Collocations    []WordProgress   `json:"collocations"`
 	FirmWords       []WordProgress   `json:"firmWords"`
 	ForgottenLately []ForgottenWord  `json:"forgottenLately"`
-	ForgottenCount  int              `json:"forgottenLatelyCount"`
 	SectionsLately  []LearnedSection `json:"sectionsLately"`
 	Recall          Recall           `json:"recall"`
 	RecallBefore    Recall           `json:"recallBefore"`
@@ -112,8 +111,6 @@ func (s *Service) Learned(ctx context.Context) (Learned, error) {
 		return Learned{}, err
 	}
 	cards := standings.cards
-	learned.ForgottenCount = len(lately)
-	lately = lately[:min(len(lately), oftenForgottenLimit)]
 	ids := make([]int64, 0, len(recent)+len(often))
 	for _, word := range recent {
 		ids = append(ids, word.WordID)
@@ -273,8 +270,8 @@ func (s *Store) forgottenSince(ctx context.Context, since time.Time, limit int) 
 	rows, err := s.pool.Query(ctx, `
 		SELECT min(word_id), count(DISTINCT reviewed_on)
 		FROM reviews JOIN words ON words.id = word_id
-		WHERE rating = 'forgot' AND reviewed_on >= $1 AND prior_last_reviewed_on < reviewed_on
-		GROUP BY lower(headword) ORDER BY count(DISTINCT reviewed_on) DESC, max(reviewed_at) DESC
+		WHERE rating = 'forgot' AND reviewed_on >= $1
+		GROUP BY lower(headword) ORDER BY max(reviewed_at) DESC
 		LIMIT $2`, since, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list recently forgotten words: %w", err)
@@ -286,7 +283,7 @@ func (s *Store) headwordsForgottenSince(ctx context.Context, since time.Time) ([
 	rows, err := s.pool.Query(ctx, `
 		SELECT DISTINCT lower(headword)
 		FROM reviews JOIN words ON words.id = word_id
-		WHERE rating = 'forgot' AND reviewed_on >= $1 AND prior_last_reviewed_on < reviewed_on`, since)
+		WHERE rating = 'forgot' AND reviewed_on >= $1`, since)
 	if err != nil {
 		return nil, fmt.Errorf("list headwords forgotten lately: %w", err)
 	}

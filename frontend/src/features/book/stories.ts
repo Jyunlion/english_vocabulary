@@ -38,6 +38,15 @@ export function suggestedStories(readings: ReadingTitle[], { learnedThroughPage,
   return [...(episode && episode.page <= learnedThroughPage ? [episode] : []), ...stories.toSorted((a, b) => Number(comesFirst(b)) - Number(comesFirst(a)))]
 }
 
+export const suggestedKey = 'suggested-story'
+
+export function storyToRead(readings: ReadingTitle[], summary: Parameters<typeof suggestedStories>[1]) {
+  const stories = suggestedStories(readings, summary)
+  const upcoming: ReadingTitle | undefined = nextStory(stories, passedStories())
+  if (!upcoming || isEpisode(upcoming)) return upcoming
+  return stories.find(({ id }) => id === kept<number>(suggestedKey)) ?? upcoming
+}
+
 const easyEnding = '（簡單）'
 export const serialTitle = '連載小說'
 const serialEnding = '（連載）'
@@ -116,19 +125,14 @@ export function splitByKind(stories: ReadingTitle[]) {
     { title: serialTitle, stories: stories.filter(isEpisode).toSorted((a, b) => episodeOf(a) - episodeOf(b)) },
     { title: '簡單的短文', stories: stories.filter(isEasy) },
     { title: '對話', note: '可以先用聽的', stories: stories.filter(isDialogue) },
-    { title: '自己要寫的信和報告', note: '道歉、催款、請假，改幾個字就能用', stories: stories.filter(isModel), isModel: true },
-    { title: '信件與公告', note: '英文考試常考', stories: stories.filter((story) => isFromWork(story) && !isDialogue(story) && !isModel(story)) },
+    { title: '自己要寫的信和報告', note: '道歉、催款、請假，改幾個字就能用', stories: stories.filter(isModel), isModel: true, isForWork: true },
+    { title: '信件與公告', note: '工作會用，考試常考', stories: stories.filter((story) => isFromWork(story) && !isDialogue(story) && !isModel(story)), isForWork: true },
     { title: '延伸短文', stories: stories.filter((story) => !isEasy(story) && !isFromWork(story) && !isEpisode(story)) },
   ]
 }
 
 export function exercisesIn({ questionCount = 0, gapCount = 0 }: Pick<ReadingTitle, 'questionCount' | 'gapCount'>) {
   return [questionCount > 0 && `閱讀測驗 ${questionCount} 題`, gapCount > 0 && `段落填空 ${gapCount} 格`].filter(Boolean).join('、')
-}
-
-export function scoredExercisesIn({ questionCount = 0, gapCount = 0, questionsRight = null, gapsRight = null }: ReadingTitle) {
-  const scored = (right: number | null, unit: string) => (right === null ? '' : `（第一次對 ${right} ${unit}）`)
-  return [questionCount > 0 && `閱讀測驗 ${questionCount} 題${scored(questionsRight, '題')}`, gapCount > 0 && `段落填空 ${gapCount} 格${scored(gapsRight, '格')}`].filter(Boolean).join('、')
 }
 
 const fewestShared = 2
@@ -157,6 +161,13 @@ export function storiesNamed(readings: ReadingTitle[], text: string) {
   const typed = text.trim().toLowerCase()
   if (typed.length < 2) return []
   return readings.filter((story) => story.finished || !isEpisode(story)).filter(({ title, translation }) => ` ${title.toLowerCase()}`.includes(` ${typed}`) || translation.includes(typed))
+}
+
+const workTopics = ['商業', '工作', '職場', '上班', '公司', '商務', '辦公室', 'business', 'work', 'office']
+
+export function storyKindsNamed(readings: ReadingTitle[], text: string) {
+  if (!workTopics.includes(text.trim().toLowerCase())) return []
+  return splitByKind(readings.filter(({ extra }) => extra)).filter(({ stories, isForWork }) => isForWork && stories.length > 0)
 }
 
 export function rankedPassages(passages: StoryPassage[], readings: ReadingTitle[], learnedThroughPage: number) {

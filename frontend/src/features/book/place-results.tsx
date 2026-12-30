@@ -8,6 +8,7 @@ import { practiceLeft } from '@/features/learned/kept-practice'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { learnedWords, searchQuery } from './api'
 import { describePlace, pageLink, pagePath, type Place } from './place'
+import { WordColumns } from './word-columns'
 import { WordItem } from './word-item'
 
 export function PlaceResults({ text, place }: { text: string; place: Place }) {
@@ -36,13 +37,9 @@ export function PlaceResults({ text, place }: { text: string; place: Place }) {
               </div>
             )}
             {words.length > 0 && (
-              <ul className="mt-4 border-t">
-                {words.map((word) => (
-                  <li key={word.id} className="border-b">
-                    <WordItem word={word} affix={word.affix} player={player} />
-                  </li>
-                ))}
-              </ul>
+              <WordColumns words={words} className="mt-4">
+                {(word) => <WordItem word={word} affix={word.affix} part={word.part} player={player} />}
+              </WordColumns>
             )}
             {place.kind === 'page' && (
               <nav aria-label="翻頁" className="mt-4 flex justify-between">
@@ -51,7 +48,7 @@ export function PlaceResults({ text, place }: { text: string; place: Place }) {
               </nav>
             )}
             {player.failure && (
-              <p role="alert" className="sticky bottom-0 bg-background py-4 text-destructive">
+              <p role="alert" className="sticky bottom-(--bottom-nav,0px) bg-background py-4 text-destructive">
                 {player.failure}
               </p>
             )}

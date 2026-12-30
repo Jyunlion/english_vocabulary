@@ -1,15 +1,15 @@
-import { useId, useState } from 'react'
-import { Label } from '@/components/ui/label'
+import { useState } from 'react'
+import { ChoiceCells, type Choice } from '@/components/choice-cells'
 import { setTextSize, textSize, type TextSize } from '@/lib/text-size'
+import { cn } from '@/lib/utils'
 
-const sizes: { value: TextSize; label: string }[] = [
-  { value: 'normal', label: '一般' },
-  { value: 'large', label: '大一點' },
-  { value: 'largest', label: '最大' },
+const sizes: Choice<TextSize>[] = [
+  { value: 'normal', label: '一般', className: 'whitespace-nowrap text-base' },
+  { value: 'large', label: '大一點', className: 'whitespace-nowrap text-lg' },
+  { value: 'largest', label: '最大', className: 'whitespace-nowrap text-xl' },
 ]
 
-export function TextSizeSelect() {
-  const id = useId()
+export function TextSizeSelect({ className }: { className?: string }) {
   const [chosen, setChosen] = useState(textSize)
 
   function choose(size: TextSize) {
@@ -18,22 +18,9 @@ export function TextSizeSelect() {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <Label htmlFor={id} className="text-base font-normal">
-        字的大小
-      </Label>
-      <select
-        id={id}
-        className="h-11 max-w-full border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        value={chosen}
-        onChange={(event) => choose(event.target.value as TextSize)}
-      >
-        {sizes.map(({ value, label }) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
+    <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1', className)}>
+      <span aria-hidden>字的大小</span>
+      <ChoiceCells label="字的大小" className="flex *:px-2 sm:*:px-3" choices={sizes} chosen={chosen} onChoose={choose} />
     </div>
   )
 }

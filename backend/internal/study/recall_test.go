@@ -82,6 +82,125 @@ func TestSummaryCountsWhatWasGainedInTheLastWeek(t *testing.T) {
 	}
 }
 
+func TestSummaryTellsWhatTodayAddedToTheBook(t *testing.T) {
+	f := newFixture(t, 4)
+	ids := []int64{}
+	for _, item := range f.queue() {
+		ids = append(ids, item.Word.ID)
+	}
+	expect := func(when string, learned, firm int) {
+		t.Helper()
+		if got := f.summary(); got.LearnedToday != learned || got.FirmToday != firm {
+			t.Fatalf("got %d learned and %d firm %s", got.LearnedToday, got.FirmToday, when)
+		}
+	}
+	f.introduce(ids[0])
+	f.introduce(ids[1])
+	expect("before anything was recalled", 0, 0)
+	f.review(ids[0], study.Forgot)
+	f.review(ids[0], study.Recalled)
+	expect("after the first recall", 1, 0)
+	f.now = f.now.AddDate(0, 0, 1)
+	expect("the next morning", 0, 0)
+	f.review(ids[1], study.Recalled)
+	expect("after recalling a word seen the day before", 1, 0)
+	for f.summary().FirmCount == 0 {
+		f.now = f.now.AddDate(0, 0, 14)
+		f.review(ids[0], study.Recalled)
+	}
+	expect("on the day a word became firm", 0, 1)
+	f.now = f.now.AddDate(0, 0, 60)
+	f.review(ids[0], study.Recalled)
+	expect("when a firm word stayed firm", 0, 0)
+}
+
+func TestTodaysChangesMatchTheFiguresOfTheBook(t *testing.T) {
+	f := newFixture(t, 12)
+	names := f.queue()
+	for _, item := range names[:3] {
+		f.introduce(item.Word.ID)
+		f.review(item.Word.ID, study.Recalled)
+	}
+	for f.summary().FirmCount < 3 {
+		f.now = f.now.AddDate(0, 0, 14)
+		for _, item := range names[:3] {
+			f.review(item.Word.ID, study.Recalled)
+		}
+	}
+	f.now = f.now.AddDate(0, 0, 60)
+	morning := f.summary()
+	f.review(names[0].Word.ID, study.Forgot)
+	f.introduce(names[3].Word.ID)
+	f.review(names[3].Word.ID, study.Recalled)
+	f.introduce(names[4].Word.ID)
+	evening := f.summary()
+	if evening.FirmCount >= morning.FirmCount || evening.FirmChange != evening.FirmCount-morning.FirmCount {
+		t.Fatalf("firm words went from %d to %d, reported as %d", morning.FirmCount, evening.FirmCount, evening.FirmChange)
+	}
+	if evening.TaughtToday != 1 || evening.TaughtToday != evening.LearnedCount-morning.LearnedCount {
+		t.Fatalf("learned words went from %d to %d, reported as %d", morning.LearnedCount, evening.LearnedCount, evening.TaughtToday)
+	}
+}
+
+func TestWordsSetAsideForTomorrowCountInTodaysChange(t *testing.T) {
+	ctx := context.Background()
+	f, first, second := newRepeatFixture(t)
+	f.review(second.Word.ID, study.Recalled)
+	for f.summary().FirmCount < 2 {
+		f.now = f.now.AddDate(0, 0, 14)
+		f.review(first.Word.ID, study.Recalled)
+	}
+	expectChange := func(when string, firmInTheMorning, want int) {
+		t.Helper()
+		got := f.summary()
+		if got.FirmChange != want || got.FirmCount-firmInTheMorning != want || got.TaughtToday != 0 {
+			t.Fatalf("%s: firm words went from %d to %d, reported as %d", when, firmInTheMorning, got.FirmCount, got.FirmChange)
+		}
+	}
+	setAside := func() {
+		t.Helper()
+		if err := f.service.ReviewByTomorrow(ctx, []int64{first.Word.ID}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.now = f.now.AddDate(0, 0, 1)
+	setAside()
+	expectChange("without a review that day", 2, -2)
+	if err := f.service.Restore(ctx, f.backup()); err != nil {
+		t.Fatal(err)
+	}
+	expectChange("after a restore", 2, -2)
+	f.now = f.now.AddDate(0, 0, 1)
+	expectChange("the next morning", 0, 0)
+	f.review(first.Word.ID, study.Recalled)
+	setAside()
+	expectChange("when it was weak already", 0, 0)
+}
+
+func TestWhatTodayAddedMatchesTheBookWhenAWordIsRepeatedOnAnotherPage(t *testing.T) {
+	f, first, second := newRepeatFixture(t)
+	ids := []int64{second.Word.ID, first.Word.ID, first.Word.ID, first.Word.ID, first.Word.ID}
+	for _, id := range ids {
+		before := f.summary()
+		reviewed := f.review(id, study.Recalled)
+		after := f.summary()
+		firm := after.FirmCount - before.FirmCount
+		learned := after.LearnedCount - before.LearnedCount - firm
+		if after.FirmChange != firm || after.TaughtToday != after.LearnedCount-before.LearnedCount {
+			t.Fatalf("got a change of %d firm and %d learned words", after.FirmChange, after.TaughtToday)
+		}
+		if after.FirmToday != firm || after.LearnedToday != max(learned, 0) {
+			t.Fatalf("got %d learned and %d firm, the book went from %d and %d to %d and %d", after.LearnedToday, after.FirmToday, before.LearnedCount, before.FirmCount, after.LearnedCount, after.FirmCount)
+		}
+		for f.now.Format(time.DateOnly) < reviewed.DueOn {
+			f.now = f.now.AddDate(0, 0, 1)
+		}
+	}
+	if f.summary().FirmCount != 2 {
+		t.Fatalf("got %d firm words", f.summary().FirmCount)
+	}
+}
+
 func TestUpcomingCountsUnfinishedReviewsForTomorrow(t *testing.T) {
 	f := newFixture(t, 2)
 	waiting, recalled := f.queue()[0].Word.ID, f.queue()[1].Word.ID

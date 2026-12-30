@@ -1,4 +1,5 @@
 const awayLongEnoughMs = 10 * 60_000
+const reloadedKey = 'reloaded-from-version'
 
 export function reloadIntoNewVersion(reload = () => location.reload()) {
   let hiddenAt = 0
@@ -14,8 +15,20 @@ export function reloadIntoNewVersion(reload = () => location.reload()) {
   })
 }
 
+export function reloadOnce(reload = () => location.reload()) {
+  const running = runningScript() ?? ''
+  if (sessionStorage.getItem(reloadedKey) === running) return false
+  sessionStorage.setItem(reloadedKey, running)
+  reload()
+  return true
+}
+
+function runningScript() {
+  return document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.getAttribute('src')
+}
+
 async function hasNewVersion() {
-  const running = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.getAttribute('src')
+  const running = runningScript()
   if (!running) return false
   try {
     const response = await fetch('/', { cache: 'no-cache' })

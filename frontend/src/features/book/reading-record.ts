@@ -26,17 +26,35 @@ function about(count: number) {
   return Math.round(count / roundedTo) * roundedTo
 }
 
-function lengthOf({ wordCount = 0 }: Pick<ReadingTitle, 'wordCount'>) {
-  return wordCount > 0 ? `約 ${Math.max(roundedTo, about(wordCount))} 字` : ''
+export function roundedWords({ wordCount = 0 }: Pick<ReadingTitle, 'wordCount'>) {
+  return wordCount > 0 ? Math.max(roundedTo, about(wordCount)) : 0
+}
+
+const longestOfSteps = [120, 200]
+
+export function lengthStep(words: number) {
+  return 1 + longestOfSteps.filter((longest) => words > longest).length
+}
+
+function lengthOf(reading: Pick<ReadingTitle, 'wordCount'>) {
+  const words = roundedWords(reading)
+  return words > 0 ? `約 ${words} 字` : ''
 }
 
 export function detailsOf(reading: ReadingTitle, exercises: string) {
   return [lengthOf(reading), exercises && `有${exercises}`].filter(Boolean).join('，')
 }
 
+const longestInSeconds = 90
+
+function timeSpent(seconds: number) {
+  return seconds < longestInSeconds ? { count: seconds, name: '秒' } : { count: Math.round(seconds / 30) / 2, name: '分鐘' }
+}
+
 export function describeReadingTime({ wordCount = 0, readSeconds }: Pick<ReadingTitle, 'wordCount' | 'readSeconds'>) {
   if (!readSeconds || wordCount === 0) return null
-  return `約 ${about(wordCount)} 字，讀了大約 ${Math.max(1, Math.round(readSeconds / 60))} 分鐘，每分鐘約 ${wordsPerMinute(wordCount, readSeconds)} 字。`
+  const { count, name } = timeSpent(readSeconds)
+  return `約 ${about(wordCount)} 字，讀了大約 ${count} ${name}，每分鐘約 ${wordsPerMinute(wordCount, readSeconds)} 字。`
 }
 
 function middleOf(speeds: number[]) {
@@ -55,7 +73,7 @@ export function readingFigures({ wordCount = 0, readSeconds }: Pick<ReadingTitle
   if (!readSeconds) return []
   return [
     { count: about(wordCount), name: '字' },
-    { count: Math.max(1, Math.round(readSeconds / 60)), name: '分鐘' },
+    timeSpent(readSeconds),
     { count: wordsPerMinute(wordCount, readSeconds), name: '字／分鐘' },
   ]
 }

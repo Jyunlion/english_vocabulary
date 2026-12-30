@@ -323,6 +323,11 @@ func TestKeptSentencesAreListedUntilDropped(t *testing.T) {
 		t.Fatalf("got %s", got)
 	}
 	c.expect(http.StatusNoContent, "DELETE", path, "")
+	c.expect(http.StatusNoContent, "PUT", path, `{"text":"Top up the tank.","keptAt":"2020-03-01T08:00:00Z"}`)
+	if got := c.expect(http.StatusOK, "GET", "/api/kept-sentences", "").Body.String(); !strings.Contains(got, "2020-03-01T") {
+		t.Fatalf("a sentence put back lost its date: %s", got)
+	}
+	c.expect(http.StatusNoContent, "DELETE", path, "")
 	if got := c.expect(http.StatusOK, "GET", "/api/kept-sentences", "").Body.String(); !strings.Contains(got, `"sentences":[]`) {
 		t.Fatalf("got %s", got)
 	}
@@ -499,6 +504,48 @@ func TestTextIsCompressedButAudioIsNot(t *testing.T) {
 	audio := c.do("GET", "/api/audio/1", "", "Accept-Encoding", "gzip", "Range", "bytes=2-4")
 	if audio.Code != http.StatusPartialContent || audio.Header().Get("Content-Encoding") != "" || audio.Body.String() != "345" {
 		t.Fatalf("got %d %v", audio.Code, audio.Header())
+	}
+}
+
+func TestAssetsAreServedInTheSmallestFormTheBrowserReads(t *testing.T) {
+	c := newClient(t)
+	assets := filepath.Join(c.staticDir, "assets")
+	if err := os.Mkdir(assets, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for name, content := range map[string]string{"app-1.js": "let plain", "app-1.js.br": "brotli", "app-1.js.gz": "gzipped", "font-1.woff2": "font"} {
+		if err := os.WriteFile(filepath.Join(assets, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, want := range []struct{ path, accepts, encoding, body string }{
+		{"/assets/app-1.js", "gzip, deflate, br, zstd", "br", "brotli"},
+		{"/assets/app-1.js", "gzip, br;q=0", "gzip", "gzipped"},
+		{"/assets/app-1.js", "GZIP; q=0.5", "gzip", "gzipped"},
+		{"/assets/app-1.js", "", "", "let plain"},
+		{"/assets/font-1.woff2", "gzip, br", "", "font"},
+	} {
+		response := c.do("GET", want.path, "", "Accept-Encoding", want.accepts)
+		header := response.Header()
+		if response.Code != http.StatusOK || header.Get("Content-Encoding") != want.encoding || response.Body.String() != want.body {
+			t.Errorf("%+v: got %d %v %q", want, response.Code, header, response.Body)
+		}
+		if vary := header.Values("Vary"); !slices.Equal(vary, []string{"Accept-Encoding"}) || !strings.Contains(header.Get("Cache-Control"), "immutable") {
+			t.Errorf("%+v: got %v", want, header)
+		}
+		if strings.HasSuffix(want.path, ".js") && !strings.HasPrefix(header.Get("Content-Type"), "text/javascript") {
+			t.Errorf("%+v: got %v", want, header)
+		}
+	}
+	etag := c.do("GET", "/assets/app-1.js", "", "Accept-Encoding", "br").Header().Get("ETag")
+	if again := c.do("GET", "/assets/app-1.js", "", "Accept-Encoding", "br", "If-None-Match", etag); again.Code != http.StatusNotModified {
+		t.Errorf("same form: got %d", again.Code)
+	}
+	if other := c.do("GET", "/assets/app-1.js", "", "Accept-Encoding", "gzip", "If-None-Match", etag); other.Code != http.StatusOK {
+		t.Errorf("other form: got %d", other.Code)
+	}
+	if missing := c.do("GET", "/assets/app-0.js", "", "Accept-Encoding", "br"); missing.Code != http.StatusNotFound || missing.Header().Get("Cache-Control") != "" {
+		t.Errorf("missing file: got %d %v", missing.Code, missing.Header())
 	}
 }
 

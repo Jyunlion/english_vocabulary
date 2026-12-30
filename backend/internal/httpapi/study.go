@@ -174,14 +174,15 @@ func (h studyHandler) keepSentence(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Text        string `json:"text"`
-		Translation string `json:"translation"`
-		Source      string `json:"source"`
+		Text        string    `json:"text"`
+		Translation string    `json:"translation"`
+		Source      string    `json:"source"`
+		KeptAt      time.Time `json:"keptAt"`
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
-	sentence := study.KeptSentence{ID: id, Text: body.Text, Translation: body.Translation, Source: body.Source}
+	sentence := study.KeptSentence{ID: id, Text: body.Text, Translation: body.Translation, Source: body.Source, KeptAt: body.KeptAt}
 	if err := h.study.KeepSentence(r.Context(), sentence); err != nil {
 		writeStudyError(w, r, err)
 		return

@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
 import { RevealButton } from '@/components/reveal-button'
 import { QueryState } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { AddPair } from '@/components/word/add-pair'
 import type { Word } from '@/lib/book'
+import { breakdownOf } from '@/lib/breakdown'
+import { BookReading } from './book-reading'
 import { useLookup } from '@/lib/lookup'
 import { usePairing } from '@/lib/use-pairing'
 import { cn } from '@/lib/utils'
@@ -17,12 +19,36 @@ type Member = { id: number; headword: string; meaning: string; learned: boolean 
 type Family = { form: string; kind: 'prefix' | 'root'; meaning: string; translation: string; words: Member[] }
 type RelatedWords = { families: Family[]; lookalikes: Member[]; paired: Member[] }
 
+function FamilyMeaning({ word, family: { form, meaning, translation } }: { word: Word; family: Family }) {
+  const onlyInBook = breakdownOf(word).book.filter((part) => part.form === form && part.meaning === meaning)
+  if (onlyInBook.length > 0) return <BookReading parts={onlyInBook} hidesForms />
+  return (
+    <>
+      <span lang="en">{meaning}</span>
+      {translation && <span className="ml-2">{translation}</span>}
+    </>
+  )
+}
+
+function sharedParts({ parts }: Word) {
+  return (parts ?? []).filter(({ kind }) => kind !== 'suffix')
+}
+
 export function WordFamilies({ word }: { word: Word }) {
   const [opened, setOpened] = useState(false)
   return (
-    <details className="group/family border-y" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <span className="flex-1 group-open/family:font-bold">同字根、容易搞混的單字</span>
+    <details className="group/family" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <span className="flex flex-1 flex-wrap items-baseline gap-x-3">
+          <span className="group-open/family:font-bold">同字根、容易搞混的單字</span>
+          <span lang="en" className="flex gap-2 font-bold group-open/family:hidden">
+            {sharedParts(word).map(({ form, kind }) => (
+              <span key={`${kind}-${form}`} className={kind === 'prefix' ? 'text-prefix' : 'text-root-part'}>
+                {form}
+              </span>
+            ))}
+          </span>
+        </span>
         <ChevronDown aria-hidden className="size-5 shrink-0 group-open/family:rotate-180" />
       </summary>
       {opened && <Families word={word} />}
@@ -69,16 +95,15 @@ function Families({ word }: { word: Word }) {
             )}
             <AddPair word={word} paired={paired.map(({ id }) => id)} />
             {families.length + lookalikes.length === 0 && <p>書裡沒有同字根或容易搞混的單字。</p>}
-            {families.map(({ form, kind, meaning, translation, words }) => (
-              <section key={`${kind}-${form}`}>
+            {families.map((family) => (
+              <section key={`${family.kind}-${family.form}`}>
                 <h2>
-                  <span lang="en" className={cn('mr-2 text-xl font-bold', kind === 'prefix' ? 'text-prefix' : 'text-root-part')}>
-                    {kind === 'prefix' ? `${form}-` : form}
+                  <span lang="en" className={cn('mr-2 text-xl font-bold', family.kind === 'prefix' ? 'text-prefix' : 'text-root-part')}>
+                    {family.kind === 'prefix' ? `${family.form}-` : family.form}
                   </span>
-                  <span lang="en">{meaning}</span>
-                  {translation && <span className="ml-2">{translation}</span>}
+                  <FamilyMeaning word={word} family={family} />
                 </h2>
-                <Members words={words} />
+                <Members words={family.words} />
               </section>
             ))}
             {families.length > 0 && lookalikes.length === 0 && <p>書裡沒有拼法很像的單字。</p>}
@@ -119,6 +144,7 @@ function Members({ words, onRemove }: { words: Member[]; onRemove?: (member: Mem
             </button>
             {onRemove && (
               <Button variant="ghost" className="h-11 shrink-0 px-3 text-base" aria-label={`拿掉 ${member.headword}`} onClick={() => onRemove(member)}>
+                <X aria-hidden />
                 拿掉
               </Button>
             )}

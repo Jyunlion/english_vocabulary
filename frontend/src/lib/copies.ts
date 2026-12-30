@@ -5,6 +5,8 @@ const cacheName = 'content-copies'
 const savedOnHeader = 'X-Saved-On'
 const slowNetworkMs = 4000
 
+let timesForgotten = 0
+
 export async function saveCopy(path: string, value: unknown, day = studyDay()) {
   if (!('caches' in window)) return
   const cache = await caches.open(cacheName)
@@ -21,14 +23,16 @@ export async function copySavedOn(path: string) {
 }
 
 export async function forgetCopies() {
+  timesForgotten += 1
   if ('caches' in window) await caches.delete(cacheName)
 }
 
 type Sources<T> = { load?: () => Promise<T>; otherwise?: () => Promise<T | undefined> }
 
 export async function withCopy<T>(path: string, { load = () => api<T>(path), otherwise }: Sources<T> = {}): Promise<T> {
+  const askedBefore = timesForgotten
   const fresh = load().then((value) => {
-    void saveCopy(path, value).catch(() => undefined)
+    if (askedBefore === timesForgotten) void saveCopy(path, value).catch(() => undefined)
     return value
   })
   const copy = async () => (await savedCopy<T>(path)) ?? (await otherwise?.())

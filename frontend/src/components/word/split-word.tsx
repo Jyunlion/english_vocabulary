@@ -9,8 +9,7 @@ export function SplitWord({ word }: { word: string }) {
       <h3 className="mb-3 text-base">
         把 <strong lang="en">{split.headword}</strong> 拆開來看：
       </h3>
-      <WordParts parts={split.parts} headword={split.headword} />
-      <p className="mt-3 leading-relaxed">{split.origin}</p>
+      <WordParts parts={split.parts} headword={split.headword} origin={split.origin} />
     </div>
   )
 }

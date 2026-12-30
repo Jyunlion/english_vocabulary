@@ -4,10 +4,14 @@ const sharedCacheName = 'shared-article'
 const sharePath = '/articles/shared'
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(fetch('/', { cache: 'no-cache' }).then(saveShell).then(() => self.skipWaiting()))
+  event.waitUntil(saveApp().then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'save-app') event.waitUntil(saveApp().catch(() => undefined))
+})
 
 self.addEventListener('fetch', (event) => {
   const { request } = event
@@ -34,9 +38,8 @@ async function openPage(event) {
   const loading = fetch(event.request)
   if (!saved) return loading
   const fresh = loading.then((response) => (response.ok ? response : saved))
-  event.waitUntil(fresh.then((response) => (response === saved ? undefined : saveShell(response.clone()))).catch(() => undefined))
   const slow = new Promise((resolve) => setTimeout(() => resolve(saved), slowNetworkMs))
-  return Promise.race([fresh, slow]).then((response) => response.clone()).catch(() => saved)
+  return Promise.race([fresh, slow]).catch(() => saved)
 }
 
 async function openAsset(event) {
@@ -50,14 +53,14 @@ async function openAsset(event) {
   return response
 }
 
-async function saveShell(response) {
+async function saveApp() {
+  const response = await fetch('/', { cache: 'no-cache' })
   if (!response.ok) throw new Error(`app shell: ${response.status}`)
   const html = await response.text()
-  const saved = await caches.match('/', { cacheName })
-  if (saved && (await saved.text()) === html) return
   const cache = await caches.open(cacheName)
-  const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(([, path]) => path)
-  await cache.addAll(assets)
+  const assets = [...new Set(html.match(/\/assets\/[\w.-]+/g))]
+  const saved = new Set((await cache.keys()).map((request) => new URL(request.url).pathname))
+  await cache.addAll(assets.filter((path) => !saved.has(path)))
   const headers = new Headers(response.headers)
   headers.delete('Content-Encoding')
   headers.delete('Content-Length')

@@ -1,4 +1,5 @@
-import { describePlan, everyDay, finishDate, type Summary } from '@/lib/summary'
+import { describePlan, everyDay, farthestProjectedDay, finishDate, roughly, soonCaughtUp, type Summary } from '@/lib/summary'
+import type { Difference } from './amount-choices'
 
 const msPerDay = 86_400_000
 const fewestDaysForPace = 14
@@ -15,11 +16,54 @@ export function recentDaysPerWeek(attendance: Attendance) {
   return exact && Math.max(1, Math.round(exact))
 }
 
-export type Option = { count: number; days: number; learnedByTarget?: number }
+export type Option = { count: number; days: number; learnedByTarget?: number; daysToCatchUp?: number }
 type Pair = { newPerDay: number; reviewsPerRound: number }
 export type FinishOptions = { newPerDay: Option[]; reviewsPerRound: Option[]; both?: Pair & { days: number } }
 
 export type Change = Partial<Pair>
+
+const fewestDaysApart = 4
+
+export function differencesFrom(chosen: number, options: Option[]) {
+  const now = options.find(({ count }) => count === chosen)
+  if (!now) return new Map<number, Difference>()
+  const inWords = now.learnedByTarget !== undefined
+  const amountOf = ({ days, learnedByTarget = 0 }: Option) => (inWords ? learnedByTarget : days)
+  const apart = options.map((option) => ({ option, by: amountOf(option) - amountOf(now) })).filter(({ by }) => Math.abs(by) >= (inWords ? 1 : fewestDaysApart))
+  const farthest = Math.max(1, ...apart.map(({ by }) => Math.abs(by)))
+  return new Map(
+    apart.map(({ option, by }): [number, Difference] => {
+      const isCounted = inWords || (option.days < farthestProjectedDay && now.days < farthestProjectedDay)
+      const text = inWords ? `${by > 0 ? '多' : '少'} ${Math.abs(by)} 個` : `${by > 0 ? '晚' : '早'} ${roughly(Math.abs(by))}`
+      return [option.count, { isMore: by > 0, share: Math.abs(by) / farthest, ...(isCounted && { text }) }]
+    }),
+  )
+}
+
+const fewestAlike = 3
+const fewestDaysSaved = 30
+
+export type ReviewLimit = { from: number; wider: { reviewsPerRound: number; saved?: string; days: number } }
+
+export function reviewLimit({ newPerDay, reviewsPerRound }: FinishOptions, reviewsNow: number): ReviewLimit | undefined {
+  const last = newPerDay.at(-1)
+  const now = reviewsPerRound.find(({ count }) => count === reviewsNow)
+  if (!last || !now) return undefined
+  const from = newPerDay.findLastIndex(({ days }) => Math.abs(days - last.days) >= fewestDaysApart) + 1
+  const wider = reviewsPerRound.find(({ count, days }) => count > reviewsNow && days > 0 && now.days - days >= fewestDaysSaved)
+  if (newPerDay.length - from < fewestAlike || !wider) return undefined
+  return { from: newPerDay[from].count, wider: { reviewsPerRound: wider.count, days: wider.days, ...(now.days < farthestProjectedDay && { saved: roughly(now.days - wider.days) }) } }
+}
+
+export function backlogOutcomes(options: Option[]) {
+  const isWaiting = options.some(({ daysToCatchUp = 0 }) => daysToCatchUp > soonCaughtUp)
+  return new Map(options.flatMap(({ count, daysToCatchUp }): [number, string][] => (isWaiting && daysToCatchUp !== undefined ? [[count, describeCaughtUp(daysToCatchUp)]] : [])))
+}
+
+function describeCaughtUp(days: number) {
+  if (days >= farthestProjectedDay) return '累積的補不完'
+  return days <= soonCaughtUp ? '累積的幾天就補完' : `累積的 ${roughly(days)}後補完`
+}
 
 export function describeChange({ newPerDay, reviewsPerRound }: Change) {
   return [newPerDay !== undefined && `每天新單字改成 ${newPerDay} 個`, reviewsPerRound !== undefined && `複習最多改成 ${reviewsPerRound} 個`].filter(Boolean).join('、')
@@ -57,7 +101,7 @@ export function describeTarget({ newPerDay, reviewsPerRound, both }: FinishOptio
 }
 
 function inTime(left: string, change: Change) {
-  return { text: `${left}${describeChange(change)}，就學得完整本。`, change }
+  return { text: left, change }
 }
 
 const fewDaysLate = 45

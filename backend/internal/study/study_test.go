@@ -417,7 +417,17 @@ func TestWordsNotYetRecalledTakeThePlaceOfNewWordsTheNextDay(t *testing.T) {
 	if got := f.summary(); got.ToRecall != 7 || got.NewInRound != 3 {
 		t.Fatalf("got %+v", got)
 	}
-	for _, item := range f.queue() {
+	opening := f.fullQueue()
+	seen := 0
+	for _, item := range opening.Items {
+		if item.Seen == "earlier" {
+			seen++
+		}
+	}
+	if seen != 7 || opening.MetBeforeToday != 0 {
+		t.Fatalf("%d words are marked as seen earlier, %d as already recalled", seen, opening.MetBeforeToday)
+	}
+	for _, item := range opening.Items {
 		if item.Mode == "learn" {
 			f.introduce(item.Word.ID)
 		}
@@ -426,6 +436,9 @@ func TestWordsNotYetRecalledTakeThePlaceOfNewWordsTheNextDay(t *testing.T) {
 	}
 	if got := f.summary(); got.ToRecall != 0 || got.NewInRound != 0 || got.CarriedOverToday != 7 {
 		t.Fatalf("new words came back after the recall: %+v", got)
+	}
+	if got := f.fullQueue(); got.LearnedToday+got.MetBeforeToday != 10 || f.summary().TaughtToday != 10 {
+		t.Fatalf("%d learned and %d met before, %d fewer words left in the book", got.LearnedToday, got.MetBeforeToday, f.summary().TaughtToday)
 	}
 	if err := f.service.AddExtraWords(context.Background(), 5); err != nil {
 		t.Fatal(err)
@@ -1093,6 +1106,39 @@ func TestFinishOptionsIncludeTheChosenAmounts(t *testing.T) {
 	}
 	if !slices.Equal(counts, []int{5, 8, 10, 15, 20, 30}) || options.NewPerDay[1].Days != f.summary().DaysToFinish {
 		t.Fatalf("got %+v", options.NewPerDay)
+	}
+}
+
+func TestFinishOptionsTellWhenTheBacklogIsGone(t *testing.T) {
+	f := newFixture(t, 200)
+	for _, set := range []func(context.Context, int) error{f.service.SetNewPerDay, f.service.SetReviewsPerRound} {
+		if err := set(context.Background(), 50); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range 3 {
+		for _, item := range f.queue() {
+			f.introduce(item.Word.ID)
+			f.review(item.Word.ID, study.Recalled)
+		}
+		f.now = f.now.AddDate(0, 0, 1)
+	}
+	f.now = f.now.AddDate(0, 0, 60)
+	if err := f.service.SetReviewsPerRound(context.Background(), 20); err != nil {
+		t.Fatal(err)
+	}
+	for _, daysPerWeek := range []float64{7, 2} {
+		options, err := f.service.FinishOptions(context.Background(), daysPerWeek, time.Time{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		slow, fast := options.ReviewsPerRound[0].DaysToCatchUp, options.ReviewsPerRound[3].DaysToCatchUp
+		if slow == nil || fast == nil || *slow != f.summary().DaysToCatchUp || *fast >= *slow || *slow < 3 {
+			t.Fatalf("got %+v, the summary says %d", options.ReviewsPerRound, f.summary().DaysToCatchUp)
+		}
+		if options.NewPerDay[0].DaysToCatchUp != nil {
+			t.Fatalf("got %+v", options.NewPerDay)
+		}
 	}
 }
 

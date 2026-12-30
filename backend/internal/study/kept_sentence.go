@@ -44,9 +44,12 @@ func (s *Service) KeepSentence(ctx context.Context, sentence KeptSentence) error
 	if !sentence.valid() {
 		return ErrInvalidKeptSentence
 	}
+	if now := s.now(); sentence.KeptAt.IsZero() || sentence.KeptAt.After(now) {
+		sentence.KeptAt = now
+	}
 	_, err := s.store.pool.Exec(ctx, `
 		INSERT INTO kept_sentences (id, text, translation, source, kept_at) VALUES ($1, $2, $3, $4, $5)
-		ON CONFLICT DO NOTHING`, sentence.ID, sentence.Text, sentence.Translation, sentence.Source, s.now())
+		ON CONFLICT DO NOTHING`, sentence.ID, sentence.Text, sentence.Translation, sentence.Source, sentence.KeptAt)
 	if err != nil {
 		return fmt.Errorf("keep sentence: %w", err)
 	}

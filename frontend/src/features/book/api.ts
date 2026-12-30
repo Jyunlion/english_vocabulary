@@ -1,19 +1,22 @@
-import { useEffect } from 'react'
+import { useCallback } from 'react'
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
-import { savedCopy, withCopy, withFallback } from '@/lib/copies'
+import { api, ApiError } from '@/lib/api'
+import { withCopy, withFallback } from '@/lib/copies'
+import { copyFirst } from '@/lib/copy-first'
 import { isWaiting, savedFirst, saveLater, waitingBody, waitingMethod } from '@/lib/outbox'
+import { isDeletionWaiting, useDeletedArticles } from './article-deletion'
 import { offlineReading, offlineReadingWords, offlineSearch, offlineSection } from './offline-copy'
+import { withShownParagraphs } from './shown-paragraphs'
 import type { AffixDetail, Related, Section, Word } from '@/lib/book'
 
-export type SectionProgress = Section & { wordCount: number; learnedCount: number; firmCount: number }
+export type SectionProgress = Section & { wordCount: number; learnedCount: number; firmCount: number; laterCount?: number }
 type WordStatus = 'new' | 'learning' | 'firm'
-export type StudiedWord = Word & { status: WordStatus; known: boolean; dueInDays: number | null; postponed?: boolean }
+export type StudiedWord = Word & { status: WordStatus; known: boolean; dueInDays: number | null; firstTomorrow?: boolean; postponed?: boolean; learnedElsewhere?: boolean }
 
 export const postponementPath = (wordId: number) => `/words/${wordId}/postponement`
 export type ReadingWord = StudiedWord & { forgottenLately?: boolean }
 export type SectionDetail = Section & { words: StudiedWord[] }
-export type SearchResult = StudiedWord & { affix: string; via: Related | null }
+export type SearchResult = StudiedWord & { affix: string; part?: number; via: Related | null }
 export type StoryPassage = { readingId: number; text: string; translation: string }
 export type SearchResults = { words: SearchResult[]; similar: boolean; passages?: StoryPassage[] }
 export type ReadingTitle = { id: number; title: string; translation: string; page: number; extra: boolean; own: boolean; finished: boolean; gapCount?: number; questionCount?: number; gapsRight?: number | null; questionsRight?: number | null; gapsMissed?: number; questionsMissed?: number; missedOn?: string | null; forgottenCount?: number; wordsLeft?: number; wordCount?: number; opening?: string; finishedAt?: string | null; readSeconds?: number | null; liked?: boolean }
@@ -32,18 +35,25 @@ export type ListedAffix = AffixDetail & {
   isWaiting?: boolean
 }
 
+const shortlyKeptMs = 5 * 60_000
+
 export function searchQuery(text: string) {
   return queryOptions({
     queryKey: ['sections', 'search', text],
     queryFn: () => withFallback(api<SearchResults>(`/words?q=${encodeURIComponent(text)}`), () => offlineSearch(text)),
+    gcTime: shortlyKeptMs,
     networkMode: 'always',
   })
 }
 
+const wordsIn = ({ words }: { words: SearchResult[] }) => words
+
+export const postponedFirst = copyFirst(['sections', 'postponed'], '/postponed-words', wordsIn)
+
 export function usePostponedWords() {
   return useQuery({
     queryKey: ['sections', 'postponed'],
-    queryFn: async () => (await withCopy<{ words: SearchResult[] }>('/postponed-words', { load: () => savedFirst(() => api<{ words: SearchResult[] }>('/postponed-words')) })).words,
+    queryFn: async () => wordsIn(await withCopy<{ words: SearchResult[] }>('/postponed-words', { load: () => savedFirst(() => api<{ words: SearchResult[] }>('/postponed-words')) })),
     networkMode: 'always',
   })
 }
@@ -52,10 +62,14 @@ export function lookupText(focus: string) {
   return focus.toLowerCase()
 }
 
+const sectionsIn = ({ sections }: { sections: SectionProgress[] }) => sections
+
+export const sectionsFirst = copyFirst(['sections'], '/sections', sectionsIn)
+
 export function useSections() {
   return useQuery({
     queryKey: ['sections'],
-    queryFn: async () => (await withCopy<{ sections: SectionProgress[] }>('/sections')).sections,
+    queryFn: async () => sectionsIn(await withCopy<{ sections: SectionProgress[] }>('/sections')),
     networkMode: 'always',
   })
 }
@@ -64,13 +78,16 @@ export function rememberedAffixPath(affix: string) {
   return `/affixes/${encodeURIComponent(affix)}/remembered`
 }
 
+function affixesIn({ affixes }: { affixes: ListedAffix[] }) {
+  return affixes.map((affix) => (isWaiting(rememberedAffixPath(affix.affix)) ? { ...affix, isWaiting: false } : affix))
+}
+
+export const affixesFirst = copyFirst(['affixes'], '/affixes', affixesIn)
+
 export function useAffixes() {
   return useQuery({
     queryKey: ['affixes'],
-    queryFn: async () => {
-      const { affixes } = await withCopy<{ affixes: ListedAffix[] }>('/affixes', { load: () => savedFirst(() => api<{ affixes: ListedAffix[] }>('/affixes')) })
-      return affixes.map((affix) => (isWaiting(rememberedAffixPath(affix.affix)) ? { ...affix, isWaiting: false } : affix))
-    },
+    queryFn: async () => affixesIn(await withCopy<{ affixes: ListedAffix[] }>('/affixes', { load: () => savedFirst(() => api<{ affixes: ListedAffix[] }>('/affixes')) })),
     networkMode: 'always',
   })
 }
@@ -90,32 +107,39 @@ export type ReadingOrigin = { from?: string; focus?: string; resumes?: boolean }
 export const fromListening = { from: 'listening' }
 export const fromReading = { from: 'reading' }
 
-export function useReadings(isWanted = true) {
-  useKeptReadings(isWanted)
+const readingsIn = ({ readings }: { readings: ReadingTitle[] }) => readings.filter(({ id }) => !isDeletionWaiting(id)).map(withWaitingChanges)
+
+export const readingsFirst = copyFirst(['readings'], '/readings', readingsIn)
+
+function useListedReadings(isWanted: boolean, isListed: (reading: ReadingTitle) => boolean) {
   return useQuery({
     enabled: isWanted,
     queryKey: ['readings'],
-    queryFn: async () => (await withCopy<{ readings: ReadingTitle[] }>('/readings')).readings.map(withWaitingChanges),
+    queryFn: async () => readingsIn(await withCopy<{ readings: ReadingTitle[] }>('/readings')),
+    select: useCallback((readings: ReadingTitle[]) => readings.filter(isListed), [isListed]),
     networkMode: 'always',
   })
 }
 
-function useKeptReadings(isWanted: boolean) {
-  const queryClient = useQueryClient()
-  useEffect(() => {
-    const isLoaded = () => queryClient.getQueryData(['readings']) !== undefined
-    if (!isWanted || isLoaded()) return
-    void savedCopy<{ readings: ReadingTitle[] }>('/readings').then(
-      (copy) => copy && !isLoaded() && queryClient.setQueryData(['readings'], copy.readings.map(withWaitingChanges), { updatedAt: 0 }),
-      () => undefined,
-    )
-  }, [queryClient, isWanted])
+export function useReadings(isWanted = true) {
+  const deleted = useDeletedArticles()
+  return useListedReadings(isWanted, useCallback(({ id }) => !deleted.has(id), [deleted]))
+}
+
+export function useDeletedReadings() {
+  const deleted = useDeletedArticles()
+  const { data = [] } = useListedReadings(true, useCallback(({ id }) => deleted.has(id), [deleted]))
+  return data
 }
 
 export function useReading(id: string) {
   return useQuery({
     queryKey: ['readings', id],
-    queryFn: async () => withWaitingChanges(await withCopy<Reading>(`/readings/${id}`, { otherwise: () => offlineReading(id) })),
+    queryFn: async () => {
+      if (isDeletionWaiting(Number(id))) throw new ApiError(404, '這篇文章已經刪除')
+      return withWaitingChanges(await withCopy<Reading>(`/readings/${id}`, { otherwise: () => offlineReading(id) }))
+    },
+    select: withShownParagraphs,
     networkMode: 'always',
   })
 }
@@ -126,6 +150,7 @@ export function useReadingWords(id: string, isWanted = true) {
     queryKey: ['readings', id, 'words'],
     queryFn: async () => (await withCopy<{ words: ReadingWord[] }>(`/readings/${id}/words`, { otherwise: () => offlineReadingWords(id) })).words,
     staleTime: Infinity,
+    gcTime: shortlyKeptMs,
     networkMode: 'always',
   })
 }
@@ -170,6 +195,11 @@ function withWaitingChanges<T extends ReadingTitle>(reading: T): T {
 
 export function useSection(id: string) {
   return useQuery({ queryKey: ['sections', id], queryFn: () => withCopy<SectionDetail>(`/sections/${id}`, { otherwise: () => offlineSection(id) }), networkMode: 'always' })
+}
+
+export function learnedFirst(words: StudiedWord[]) {
+  const learned = words.filter(({ status }) => status !== 'new')
+  return learned.length > 0 ? learned : words
 }
 
 export function learnedWords<T extends StudiedWord>({ words }: { words: T[] }) {

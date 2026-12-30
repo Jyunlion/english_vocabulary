@@ -52,6 +52,7 @@ type FinishOption struct {
 	Count           int  `json:"count"`
 	Days            int  `json:"days"`
 	LearnedByTarget *int `json:"learnedByTarget,omitempty"`
+	DaysToCatchUp   *int `json:"daysToCatchUp,omitempty"`
 }
 
 type FinishOptions struct {
@@ -100,7 +101,11 @@ func (s *Service) FinishOptions(ctx context.Context, daysPerWeek float64, target
 	for _, count := range withChosen(reviewsPerRoundOptions, current.settings.reviewsPerRound) {
 		other := current
 		other.settings.reviewsPerRound = count
-		options.ReviewsPerRound = append(options.ReviewsPerRound, other.option(count, words))
+		option := other.option(count, words)
+		other.attendance, other.effort = 1, effort{}
+		catchUp := other.forecast().daysToCatchUp
+		option.DaysToCatchUp = &catchUp
+		options.ReviewsPerRound = append(options.ReviewsPerRound, option)
 	}
 	finishesInTime := func(option FinishOption) bool { return option.Days > 0 && option.Days < current.target }
 	if current.target > 0 && !slices.ContainsFunc(slices.Concat(options.NewPerDay, options.ReviewsPerRound), finishesInTime) {
@@ -113,18 +118,16 @@ func (s *Service) atRecentPace(ctx context.Context, p plan, projected projection
 	var recalls []dailyRecall
 	var known map[int64]bool
 	var studyDays []time.Time
-	var amountsChangedOn *time.Time
 	err := concurrent.Run(ctx,
 		concurrent.IntoWith(&recalls, s.store.dailyRecalls, p.today.AddDate(0, 0, -paceDays)),
 		concurrent.Into(&known, s.store.knownWordIDs),
 		concurrent.Into(&studyDays, s.store.studyDays),
-		concurrent.Into(&amountsChangedOn, s.store.amountsChangedOn),
 	)
 	if err != nil {
 		return projection{}, err
 	}
 	active, days := recentAttendance(studyDays, p.today)
-	recent := p.recentEffort(recalls, known, studyDays, amountsChangedOn)
+	recent := p.recentEffort(recalls, known, studyDays)
 	if days >= enoughPaceDays && active > 0 && (active < days || recent.unfinishedDays > 0) {
 		projected.attendance, projected.effort = float64(active)/float64(days), recent
 	}
@@ -182,7 +185,7 @@ func (p projection) option(count, words int) FinishOption {
 }
 
 func (s *Service) projection(ctx context.Context, p plan) (projection, error) {
-	projected := projection{today: p.today, settings: p.settings, reviewsNow: p.reviewsExpected(), newNow: len(p.newWords), attendance: 1}
+	projected := projection{today: p.today, settings: p.chosen, reviewsNow: p.reviewsExpected(), newNow: len(p.newWords), attendance: 1}
 	var known map[int64]bool
 	err := concurrent.Run(ctx,
 		func(ctx context.Context) (err error) {
@@ -377,7 +380,7 @@ func mostForgotten(cards []card, today time.Time, limit int) (indexes []int, due
 			continue
 		}
 		dueCount++
-		waiting := waitingCard{index: i, isPromised: daysBetween(*cards[i].LastReviewedOn, cards[i].DueOn) <= promisedDays, overdue: cards[i].overdue(today)}
+		waiting := waitingCard{index: i, isPromised: cards[i].isPromised(), overdue: cards[i].overdue(today)}
 		if place, _ := slices.BinarySearchFunc(first, waiting, compareUrgency); place < limit {
 			first = slices.Insert(first, place, waiting)
 			first = first[:min(len(first), limit)]

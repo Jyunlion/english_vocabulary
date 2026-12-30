@@ -21,14 +21,6 @@ export function reviewStyle(): ReviewStyle {
   }
 }
 
-export function hasChosenReviewStyle() {
-  try {
-    return localStorage.getItem(storageKey) !== null
-  } catch {
-    return true
-  }
-}
-
 export function setReviewStyle(style: ReviewStyle) {
   forget(quietKey)
   try {

@@ -1,3 +1,4 @@
+import { AnswerSpot } from '@/components/word/answer-spot'
 import { Highlighted } from '@/components/word/highlighted'
 import { ReadAloudButton } from '@/components/word/read-aloud-button'
 import { allMeanings, type Word } from '@/lib/book'
@@ -6,7 +7,9 @@ export function SavedDetail({ word: { headword, senses, examples } }: { word: Wo
   return (
     <div className="space-y-7">
       <div>
-        <p className="text-xl font-bold">{allMeanings(senses)}</p>
+        <AnswerSpot>
+          <p className="text-xl font-bold">{allMeanings(senses)}</p>
+        </AnswerSpot>
         <ReadAloudButton text={headword} label="聽發音" />
       </div>
       {examples.map((example) => (

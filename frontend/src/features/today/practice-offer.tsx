@@ -1,5 +1,6 @@
-import { ChevronRight, LayoutList, RefreshCw } from 'lucide-react'
+import { LayoutList, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router'
+import { NextLink } from '@/components/next-link'
 import { Button } from '@/components/ui/button'
 import { fromToday } from '@/features/book/api'
 import type { Summary } from '@/lib/summary'
@@ -9,7 +10,7 @@ export function PracticeOffer({ summary }: { summary: Summary }) {
   const offers = usePracticeOffers(summary)
   const passed = usePassedOffers()
 
-  if (!offers) return <div className="mt-7 min-h-48" />
+  if (!offers) return <div className="min-h-30" />
   const offer = firstNotPassed(offers, passed)
   if (!offer) return null
 
@@ -18,15 +19,8 @@ export function PracticeOffer({ summary }: { summary: Summary }) {
   }
 
   return (
-    <div className="mt-7 border-t border-foreground/20 pt-5">
-      <h2 className="font-bold">還有時間的話</h2>
-      <Link to={offer.to} state={fromToday} className="mt-2 flex min-h-16 items-center gap-3 border-y border-foreground/20 py-3 outline-none hover:bg-background/50 focus-visible:ring-[3px] focus-visible:ring-ring/50">
-        <span className="flex-1">
-          <span className="block font-bold">{offer.action}</span>
-          <span className="block text-base">{offer.lead}</span>
-        </span>
-        <ChevronRight aria-hidden className="size-5 shrink-0" />
-      </Link>
+    <div>
+      <NextLink to={offer.to} state={{ ...fromToday, ...offer.state }} action={offer.action} lead={offer.lead} />
       {offers.length > 1 && (
         <div className="mt-2 -ml-3 flex flex-wrap">
           <Button variant="ghost" className="h-12 text-base" onClick={() => pass(offer.name)}>

@@ -5,30 +5,36 @@ import { useParams } from 'react-router'
 import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
 import { api } from '@/lib/api'
+import { usePageTitle } from '@/lib/page-title'
+import { useIsWide } from '@/lib/use-is-wide'
 import { cn } from '@/lib/utils'
 import type { Guide } from './api'
 
 export function GuidePage() {
   const { guideId } = useParams()
+  const isWide = useIsWide()
   const guide = useQuery({ queryKey: ['guides', guideId], queryFn: () => api<Guide>(`/guides/${guideId}`) })
+  usePageTitle(guide.data?.title)
   return (
     <>
       <BackLink to="/book" label="全書" />
       <QueryState query={guide}>
         {({ id, title, summary, pages }) => (
-          <article>
-            <h1 className="text-3xl font-bold">{title}</h1>
-            {summary.length > 0 && (
-              <section className="mt-6 bg-field px-5 py-6 sm:px-8">
-                <h2 className="text-xl font-bold">重點</h2>
-                <ul className="mt-4 divide-y divide-foreground/20 border-y border-foreground/20 text-lg leading-relaxed">
-                  {summary.map((point) => (
-                    <li key={point} className="py-4">{point}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            <section className="mt-10">
+          <article className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-x-10 xl:grid-cols-[22rem_minmax(0,1fr)] xl:gap-x-14">
+            <div>
+              <h1 className="text-3xl leading-tight font-bold text-balance">{title}</h1>
+              {summary.length > 0 && (
+                <section aria-label="重點" tabIndex={isWide ? 0 : undefined} className="-mx-5 mt-5 bg-field px-5 py-5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:mx-0 sm:px-8 lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:px-6">
+                  <h2 className="text-xl font-bold">重點</h2>
+                  <ul className="mt-2 list-disc space-y-2 pl-5 text-lg leading-normal marker:text-muted-foreground">
+                    {summary.map((point) => (
+                      <li key={point}>{point}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+            <section className="mt-10 lg:mt-0">
               <h2 className="text-xl font-bold">原書頁面</h2>
               {pages.map(({ number, width, height }) => (
                 <PageImage

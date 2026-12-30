@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import type { SearchResult } from './api'
 import type { OfflineCopy } from './offline-copy'
-import { searchWords, similarWords, withProgress } from './offline-copy'
+import { paragraphsUsing, searchWords, similarWords, withProgress } from './offline-copy'
 
 function word(id: number, headword: string, more: Partial<SearchResult> = {}) {
   return { id, headword, senses: [{ partOfSpeech: '名', meaning: `意思${id}` }], related: [], note: '', ...more } as SearchResult
@@ -36,6 +36,14 @@ test('a phrase is found by any of its words', () => {
 test('words are found by a Chinese meaning', () => {
   expect(searchWords(words, '水壺').map(({ headword }) => headword)).toEqual(['kettle'])
   expect(searchWords(words, '沒有')).toEqual([])
+})
+
+test('a Chinese meaning finds the closest first, and names the related word that has it', () => {
+  const meaning = (id: number, headword: string, text: string, more: Partial<SearchResult> = {}) => word(id, headword, { senses: [{ partOfSpeech: '動', meaning: text }], ...more })
+  const derived = meaning(1, 'aloof', '冷淡的', { related: [{ relation: 'synonym', term: 'far', partOfSpeech: '', meaning: '遠的' }, { relation: 'derivative', term: 'borrowing', partOfSpeech: '', meaning: '借用' }] })
+  const found = searchWords([derived, meaning(2, 'almost', '借用品'), meaning(3, 'exact', '租；借用')], '借用')
+  expect(found.map(({ headword }) => headword)).toEqual(['exact', 'almost', 'aloof'])
+  expect(found.map(({ via }) => via?.term)).toEqual([undefined, undefined, 'borrowing'])
 })
 
 test('a misspelled word finds the closest ones', () => {
@@ -76,4 +84,18 @@ test('a page, a track or a phrase from the book finds its words', () => {
   expect(found("don't mind")).toEqual(['bridge'])
   expect(found('Old stone bridge')).toEqual(['bridge'])
   expect(found('stone')).toEqual([])
+})
+
+test('paragraphs using a word come in the order of the site: own articles, then finished stories, then by page', () => {
+  const reading = (id: number, page: number, text: string, more = {}) => ({ id, page, title: `Story ${id}`, translation: '短文', own: false, finished: false, paragraphs: [{ text: 'It rained.', translation: '下雨了。', focus: [] }, { text, translation: '中文。', focus: [] }], ...more })
+  const readings = [
+    reading(1, 1, 'We postponed it.', { translation: '第 1 集（連載）' }),
+    reading(2, 9, 'They postpone it.'),
+    reading(3, 2, 'She Postponed it.'),
+    reading(4, 1, 'The outpostponed is no word.'),
+    reading(5, 20, 'I postpone it.', { finished: true }),
+    reading(6, 99, 'Please postpone it.', { own: true }),
+  ]
+  expect(paragraphsUsing(readings, ['postpone', 'postponed']).map(({ readingId }) => readingId)).toEqual([6, 5, 3, 2])
+  expect(paragraphsUsing(readings, ['postponed'])).toEqual([{ readingId: 3, title: 'Story 3', text: 'She Postponed it.', translation: '中文。' }])
 })

@@ -19,6 +19,16 @@ export function keptArticleDraft(): ArticleDraft | null {
   }
 }
 
+const longestHeading = 100
+const notHeading = /[.,;:，。]$|^(dear|hi|hello|hey)\b|^\w+: /i
+
+export function withPasted(draft: ArticleDraft, pasted: string): ArticleDraft {
+  const text = pasted.replaceAll('\r\n', '\n').trim()
+  const [heading, rest] = /^([^\n]+)\n[^\S\n]*\n+([\s\S]+)$/.exec(text)?.slice(1).map((piece) => piece.trim()) ?? []
+  const isHeading = draft.title.trim() === '' && heading && heading.length <= longestHeading && /[a-z]/i.test(heading) && !notHeading.test(heading)
+  return isHeading ? { title: heading, text: rest } : { title: draft.title, text }
+}
+
 type Shared = { title: string; text: string; url: string }
 
 const sharedCacheName = 'shared-article'

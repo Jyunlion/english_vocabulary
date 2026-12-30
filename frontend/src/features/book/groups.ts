@@ -1,6 +1,8 @@
 import type { SectionProgress } from './api'
 
-export type Group = { part: number; title: string; sections: SectionProgress[]; wordCount: number; learnedCount: number }
+export type Progress = { wordCount: number; learnedCount: number }
+export type Group = Progress & { part: number; title: string; sections: SectionProgress[] }
+export type Part = Progress & { part: number; kind: string; groups: Group[] }
 
 export function groupSections(sections: SectionProgress[]) {
   const groups: Group[] = []
@@ -17,8 +19,59 @@ export function groupSections(sections: SectionProgress[]) {
   return groups
 }
 
+function hasNewWords({ sections }: Group) {
+  return sections.some(({ learnedCount, laterCount = 0, wordCount }) => learnedCount + laterCount < wordCount)
+}
+
 export function currentGroup(groups: Group[]) {
-  return groups.find((group) => group.learnedCount < group.wordCount) ?? groups.at(-1)
+  return groups.find(hasNewWords) ?? groups.find((group) => group.learnedCount < group.wordCount) ?? groups.at(-1)
+}
+
+export function groupParts(groups: Group[]): Part[] {
+  return [...new Set(groups.map(({ part }) => part))].map((part) => {
+    const inPart = groups.filter((group) => group.part === part)
+    const kinds = new Set(inPart.map(({ title }) => tileLabel(title).kind).filter(Boolean))
+    return {
+      part,
+      kind: kinds.size === 1 ? [...kinds][0] : '',
+      groups: inPart,
+      wordCount: inPart.reduce((sum, { wordCount }) => sum + wordCount, 0),
+      learnedCount: inPart.reduce((sum, { learnedCount }) => sum + learnedCount, 0),
+    }
+  })
+}
+
+export type Fold = { name: string; kind: 'part' | 'finished' | 'ahead'; groups: Group[] }
+
+export function holds({ groups }: Fold, key: string | null) {
+  return groups.some((group) => groupKey(group) === key)
+}
+
+const fewestToFold = 4
+const nextInSight = 2
+
+export function foldsOf({ part, groups }: Part, studying?: Group): Fold[] {
+  const name = `part-${part}`
+  if (part !== studying?.part) return [{ name, kind: 'part', groups }]
+  const place = groups.indexOf(studying)
+  const finished = groups.slice(0, place).filter(({ learnedCount, wordCount }) => learnedCount >= wordCount)
+  const ahead = groups.slice(place + 1 + nextInSight).filter(({ learnedCount }) => learnedCount === 0)
+  const folds: Fold[] = [
+    { name, kind: 'finished', groups: finished },
+    { name: `${name}-ahead`, kind: 'ahead', groups: ahead },
+  ]
+  return folds.filter(({ groups }) => groups.length >= fewestToFold)
+}
+
+const meaningGroup = /^表示(.+)的(字首|字根|字尾)(.*)$/
+
+export function tileLabel(title: string) {
+  const [, meaning, kind = '', rest] = meaningGroup.exec(title) ?? []
+  return { name: meaning ? meaning.replaceAll(/[「」]/g, '') + rest : title, kind }
+}
+
+export function spokenProgress({ learnedCount, wordCount }: Progress) {
+  return `學過 ${learnedCount}，共 ${wordCount} 個`
 }
 
 export function groupKey({ part, title }: Pick<Group, 'part' | 'title'>) {

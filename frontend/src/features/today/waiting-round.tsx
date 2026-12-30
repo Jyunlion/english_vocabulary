@@ -2,11 +2,12 @@ import type { ReactNode } from 'react'
 import { BookOpen, CloudOff, ListChecks } from 'lucide-react'
 import { IconLine } from '@/components/icon-line'
 import { RowLink } from '@/components/row-link'
-import { stepsLeft, wordsPending, type Session } from '@/features/study/session'
+import { wordsPending, type Session } from '@/features/study/session'
 import { studyDay } from '@/lib/kept-today'
 import { useOutbox, waitingText } from '@/lib/outbox'
 import { FinishedRound, ToStudy } from './assignment'
 import { RoundHero } from './round-hero'
+import { roundIn } from './round-in'
 import { UnfinishedStory } from './story-link'
 import { TodayPractices } from './today-practices'
 
@@ -15,9 +16,8 @@ export function WaitingRound({ session }: { session: Session }) {
 }
 
 function SessionHero({ session, title, children }: { session: Session; title?: string; children?: ReactNode }) {
-  const newWords = session.pending.filter(({ mode }) => mode === 'learn').length
   return (
-    <RoundHero opening={title} reviews={session.pending.length - newWords} newWords={newWords} steps={stepsLeft(session)} done={session.learned + session.recalled + session.known}>
+    <RoundHero opening={title} {...roundIn(session)}>
       {children}
     </RoundHero>
   )
@@ -27,7 +27,7 @@ type OfflineRoundProps = { session: Session; isExtra: boolean }
 
 export function OfflineRound(props: OfflineRoundProps) {
   return (
-    <div className="space-y-10">
+    <div className="space-y-7 lg:grid lg:grid-cols-2 lg:gap-x-14 lg:gap-y-9 lg:space-y-0">
       <OfflineRoundState {...props} />
       <TodayPractices date={studyDay()} />
       <UnfinishedStory />
@@ -72,7 +72,7 @@ function OfflineReading() {
         讀短文或查單字
       </RowLink>
       <RowLink to="/learned" Icon={ListChecks} className="border-foreground/20">
-        看學過的單字
+        練習學過的單字
       </RowLink>
     </div>
   )

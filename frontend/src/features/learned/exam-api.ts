@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { everyWord } from '@/features/book/offline-copy'
 import { api } from '@/lib/api'
 import { withCopy } from '@/lib/copies'
+import { copyFirst } from '@/lib/copy-first'
 import { studyDay } from '@/lib/kept-today'
 import { saveLater, savedFirst, waitingUnder } from '@/lib/outbox'
 import { examSize, learnedIn, learnedOnce, marked, type Exam, type ExamResult } from './exam'
@@ -19,14 +20,15 @@ export function useExamWords(isWanted = true, fewest = 0) {
   })
 }
 
+const resultsIn = ({ results }: { results: ExamResult[] }) => withWaiting(results)
+
+export const examResultsFirst = copyFirst(['exam-results'], path, resultsIn)
+
 export function useExamResults(isWanted = true) {
   return useQuery({
     enabled: isWanted,
     queryKey: ['exam-results'],
-    queryFn: async () => {
-      const { results } = await withCopy<{ results: ExamResult[] }>(path, { load: () => savedFirst(() => api<{ results: ExamResult[] }>(path)) })
-      return withWaiting(results)
-    },
+    queryFn: async () => resultsIn(await withCopy<{ results: ExamResult[] }>(path, { load: () => savedFirst(() => api<{ results: ExamResult[] }>(path)) })),
     networkMode: 'always',
   })
 }

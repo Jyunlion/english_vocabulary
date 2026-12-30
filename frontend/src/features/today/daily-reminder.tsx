@@ -1,11 +1,14 @@
 import { useState } from 'react'
-import { Bell, CalendarCheck } from 'lucide-react'
+import { CalendarCheck } from 'lucide-react'
+import { cellFrame, cellInput, choiceCell } from '@/components/choice-cells'
 import { IconLine } from '@/components/icon-line'
+import { PickedField } from '@/components/picked-field'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { isApplePhone } from '@/lib/home-screen'
+import { cn } from '@/lib/utils'
+import { SettingFold } from './setting-row'
 
-export const preferencesId = 'preferences'
 const timeInputId = 'reminder-time'
 const halfHour = 30
 const timeKey = 'reminder-time'
@@ -52,31 +55,13 @@ function describe({ time, days }: Reminder) {
   return `每週${week.flatMap(({ name, code }) => (days.includes(code) ? [name] : [])).join('、')} ${time}`
 }
 
-export function ReminderLink() {
-  const [isSet] = useState(() => rememberedReminder() !== null)
-  if (isSet) return null
-  return (
-    <Button variant="ghost" className="h-11 text-base text-muted-foreground" onClick={showReminder}>
-      <Bell aria-hidden className="size-5" />
-      每天提醒我
-    </Button>
-  )
-}
-
-function showReminder() {
-  const preferences = document.getElementById(preferencesId)
-  if (preferences instanceof HTMLDetailsElement) preferences.open = true
-  const time = document.getElementById(timeInputId)
-  time?.scrollIntoView({ block: 'center' })
-  time?.focus({ preventScroll: true })
-}
-
 export function DailyReminder() {
   const [previous] = useState(rememberedReminder)
   const [suggested] = useState(() => previous?.time ?? thisHalfHour())
   const [time, setTime] = useState(suggested)
   const [days, setDays] = useState(previous?.days ?? everyDay)
   const [added, setAdded] = useState<Reminder | null>(null)
+  const shown = added ?? previous
   const isEveryDay = days.length === week.length
 
   function toggle(code: string) {
@@ -85,28 +70,23 @@ export function DailyReminder() {
   }
 
   return (
-    <div className="mb-4">
+    <SettingFold title="每天提醒" value={shown ? describe(shown) : '還沒設'}>
       <div className="flex flex-wrap items-center gap-3">
         <Label htmlFor={timeInputId} className="text-base font-normal">
           提醒我
         </Label>
-        <input
-          id={timeInputId}
-          type="time"
-          required
-          className="h-11 border bg-background px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          value={time}
-          onChange={(event) => setTime(event.target.value || suggested)}
-        />
+        <PickedField id={timeInputId} type="time" required value={time} shown={time} onChange={(chosen) => setTime(chosen || suggested)} />
       </div>
-      <fieldset className="mt-3 flex flex-wrap gap-1">
+      <fieldset className="@container mt-3">
         <legend className="mb-1">星期幾提醒</legend>
+        <div className={cn(cellFrame, 'grid grid-cols-4 @min-[19.5rem]:grid-cols-7')}>
         {week.map(({ name, code }) => (
-          <label key={code} className="relative flex size-11 items-center justify-center border has-checked:bg-primary has-checked:font-bold has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50">
-            <input type="checkbox" aria-label={`星期${name}`} className="absolute inset-0 opacity-0" checked={days.includes(code)} onChange={() => toggle(code)} />
+          <label key={code} className={cn(choiceCell, code === 'SU' && 'col-span-2 @min-[19.5rem]:col-span-1')}>
+            <input type="checkbox" aria-label={`星期${name}`} className={cellInput} checked={days.includes(code)} onChange={() => toggle(code)} />
             {name}
           </label>
         ))}
+        </div>
       </fieldset>
       <Button asChild variant="outline" className="mt-3 h-11 text-base">
         <a
@@ -121,7 +101,7 @@ export function DailyReminder() {
       </Button>
       {!added && previous && (
         <IconLine Icon={CalendarCheck} className="mt-3">
-          {describe(previous)}，要改或取消到行事曆
+          要改或取消到行事曆
         </IconLine>
       )}
       {added && (
@@ -134,6 +114,6 @@ export function DailyReminder() {
           </ol>
         </div>
       )}
-    </div>
+    </SettingFold>
   )
 }

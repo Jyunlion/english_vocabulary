@@ -1,10 +1,15 @@
 import { fromLearned, fromStudy, fromToday } from '@/features/book/api'
 
-const underToday = ['/learned', '/calendar', '/import']
-const originsUnderToday: unknown[] = [fromLearned.from, fromStudy.from, fromToday.from]
+export type NavPath = '/' | '/book' | '/learned' | '/calendar'
 
-export function navSection(pathname: string, state: unknown) {
-  if (pathname === '/' || underToday.includes(pathname)) return '/'
+const ownPages: Record<string, NavPath> = { '/': '/', '/import': '/', '/learned': '/learned', '/calendar': '/calendar' }
+const origins: [unknown, NavPath][] = [
+  [fromToday.from, '/'],
+  [fromStudy.from, '/'],
+  [fromLearned.from, '/learned'],
+]
+
+export function navSection(pathname: string, state: unknown): NavPath {
   const origin = (state as { from?: unknown } | null)?.from
-  return originsUnderToday.includes(origin) ? '/' : '/book'
+  return ownPages[pathname] ?? origins.find(([from]) => from === origin)?.[1] ?? '/book'
 }

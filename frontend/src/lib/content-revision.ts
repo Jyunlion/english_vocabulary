@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { saveCopy } from '@/lib/copies'
+import { copyFirst } from '@/lib/copy-first'
 
 export type LastImport = { glossCount: number; importedAt: string | null; unfinished?: boolean }
 
@@ -16,8 +18,18 @@ function rememberSeen() {
   }
 }
 
+const path = '/imports'
+
+export const lastImportFirst = copyFirst(['imports'], path, (lastImport: LastImport) => lastImport)
+
+async function fetchLastImport() {
+  const lastImport = await api<LastImport>(path)
+  void saveCopy(path, lastImport).catch(() => undefined)
+  return lastImport
+}
+
 export function useLastImport() {
-  return useQuery({ queryKey: ['imports'], queryFn: () => api<LastImport>('/imports') })
+  return useQuery({ queryKey: ['imports'], queryFn: fetchLastImport })
 }
 
 export function useOutdatedContent() {

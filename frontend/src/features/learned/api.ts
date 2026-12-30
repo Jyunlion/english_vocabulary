@@ -3,8 +3,10 @@ import type { StudiedWord } from '@/features/book/api'
 import { api } from '@/lib/api'
 import { shortMeaning, type Option } from '@/lib/book'
 import { withCopy } from '@/lib/copies'
+import { copyFirst } from '@/lib/copy-first'
 import { isWaiting, savedFirst } from '@/lib/outbox'
 import type { FirstWeek } from '@/lib/summary'
+import { rememberAskedTomorrow } from './asked-tomorrow'
 import { relatedTermsOf } from './related-terms'
 
 export const firmKey = 'firm'
@@ -22,7 +24,6 @@ export type Learned = {
   wordForms?: StudiedWord[]
   firmWords?: StudiedWord[]
   forgottenLately: ForgottenWord[]
-  forgottenLatelyCount?: number
   sectionsLately: { id: number; affix: string; count: number }[]
   recall: { reviewed: number; remembered: number }
   recallBefore: { reviewed: number; remembered: number }
@@ -30,15 +31,6 @@ export type Learned = {
   firmCount: number
   firstWeek?: FirstWeek
   upcoming: { date: string; count: number }[]
-}
-
-export function forgottenLatelyTotal({ forgottenLately = [], forgottenLatelyCount = 0 }: Pick<Learned, 'forgottenLately' | 'forgottenLatelyCount'>) {
-  return Math.max(forgottenLatelyCount, forgottenLately.length)
-}
-
-export function practiceForgottenLately(learned: Pick<Learned, 'forgottenLately' | 'forgottenLatelyCount'>) {
-  const { length } = learned.forgottenLately
-  return forgottenLatelyTotal(learned) > length ? `練習最常忘的 ${length} 個` : `練習這 ${length} 個`
 }
 
 export function chosenWords({ days, oftenForgotten, forgottenLately, lookalikes, nearSynonyms, patterns, collocations, wordForms, firmWords }: Learned, chosen: string): StudiedWord[] {
@@ -84,14 +76,17 @@ function optionsAmong({ headword, senses }: StudiedWord, wrong: Option[]) {
   return explained.map(({ term, senses }) => ({ term, meaning: shortMeaning(senses) }))
 }
 
+function relatedTermsIn({ terms, words, choices = {}, nextChoices = {}, ...counts }: WaitingTerms) {
+  const related = relatedTermsOf(words).filter(({ headword }) => terms.includes(headword) && !isWaiting(relatedTermPath(headword))).map((term) => withOptions(term, choices[term.headword], nextChoices[term.headword]))
+  return { ...counts, related }
+}
+
+export const relatedTermsFirst = copyFirst(['related-terms'], '/related-terms', relatedTermsIn)
+
 export function useRelatedTerms(enabled = true) {
   return useQuery({
     queryKey: ['related-terms'],
-    queryFn: async () => {
-      const { terms, words, choices = {}, nextChoices = {}, ...counts } = await withCopy<WaitingTerms>('/related-terms', { load: () => savedFirst(() => api<WaitingTerms>('/related-terms')) })
-      const related = relatedTermsOf(words).filter(({ headword }) => terms.includes(headword) && !isWaiting(relatedTermPath(headword))).map((term) => withOptions(term, choices[term.headword], nextChoices[term.headword]))
-      return { ...counts, related }
-    },
+    queryFn: async () => relatedTermsIn(await withCopy<WaitingTerms>('/related-terms', { load: () => savedFirst(() => api<WaitingTerms>('/related-terms')) })),
     enabled,
     networkMode: 'always',
   })
@@ -101,7 +96,8 @@ export function useReviewTomorrow(onScheduled: () => void) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (wordIds: number[]) => api('/reviews/tomorrow', 'POST', { wordIds }),
-    onSuccess: () => {
+    onSuccess: (_, wordIds) => {
+      rememberAskedTomorrow(wordIds)
       onScheduled()
       void queryClient.invalidateQueries({ queryKey: ['summary'] })
       void queryClient.invalidateQueries({ queryKey: ['sections'] })
@@ -109,10 +105,25 @@ export function useReviewTomorrow(onScheduled: () => void) {
   })
 }
 
+export const learnedFirst = copyFirst(['learned'], '/learned', (learned: Learned) => learned, { onlyToday: true })
+
 export function useLearned() {
   return useQuery({
     queryKey: ['learned'],
     queryFn: () => withCopy<Learned>('/learned', { load: () => savedFirst(() => api<Learned>('/learned')) }),
+    networkMode: 'always',
+  })
+}
+
+export type StudiedDay = { date: string; learned: number; known?: number; reviewed: number; practiced?: number; read?: number }
+export type History = { today: string; days: StudiedDay[] }
+
+export const historyFirst = copyFirst(['learned', 'history'], '/history', (history: History) => history, { onlyToday: true })
+
+export function useHistory() {
+  return useQuery({
+    queryKey: ['learned', 'history'],
+    queryFn: () => withCopy<History>('/history', { load: () => savedFirst(() => api<History>('/history')) }),
     networkMode: 'always',
   })
 }

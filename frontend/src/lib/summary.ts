@@ -37,6 +37,9 @@ export type Summary = {
   startedOn: string
   activeDayCount: number
   firmCount: number
+  learnedToday?: number
+  firmChange?: number
+  taughtToday?: number
   weekLearned?: number
   weekFirm?: number
   repeatsLeft?: number
@@ -57,6 +60,7 @@ export type Summary = {
   daysToCatchUp?: number
   targetDate?: string
   daysPerWeek?: number
+  changesTomorrow?: boolean
   finished?: { date: string; activeDays: number; steadyReviews: number }
 }
 
@@ -85,10 +89,6 @@ export function hasFinishedBook({ wordCount, learnedCount }: Summary) {
   return wordCount > 0 && learnedCount === wordCount
 }
 
-export function wordsLeft({ wordCount, learnedCount }: Summary) {
-  return learnedCount * 2 >= wordCount ? wordCount - learnedCount : 0
-}
-
 export function finishedToday({ date, finished }: Summary) {
   return finished?.date === date
 }
@@ -104,10 +104,6 @@ function fullDate(date: string) {
 
 export function describeJourney({ startedOn, activeDayCount, finished }: Summary) {
   return finished ? `${fullDate(startedOn)}開始，${fullDate(finished.date)}學完，來了 ${finished.activeDays} 天` : `${fullDate(startedOn)}開始，來了 ${activeDayCount} 天`
-}
-
-export function describeWeek({ weekFirm = 0 }: Summary) {
-  return listGains(7, 0, weekFirm)
 }
 
 const daysPerMonth = 30
@@ -171,8 +167,9 @@ export function describeLaterReviews({ date, finished, reviewsPerRound }: Summar
   return `複習會越來越少，照推算兩三個月後每天大約 ${finished.steadyReviews} 個。`
 }
 
-export function describeTomorrow({ dueTomorrow, reviewsPerRound }: Summary) {
-  if (dueTomorrow === 0) return '學過的單字快忘記時會再出現。'
+export function describeTomorrow({ dueTomorrow, reviewsPerRound, notIntroduced, newGoal }: Summary) {
+  const newTomorrow = Math.min(newGoal, notIntroduced)
+  if (dueTomorrow === 0) return newTomorrow > 0 ? `明天學 ${newTomorrow} 個新單字。` : '學過的單字快忘記時會再出現。'
   if (dueTomorrow <= reviewsPerRound) return `明天複習 ${dueTomorrow} 個。`
   return `明天要複習的有 ${dueTomorrow} 個，先問最容易忘的 ${reviewsPerRound} 個。`
 }
@@ -183,7 +180,7 @@ function describeFewerNewWords({ extraWordsPaused, newGoal, newPerDay }: Summary
   return `每天仍有 ${newGoal} 個新單字，先不再多加。`
 }
 
-const fewDays = 10
+export const soonCaughtUp = 10
 const mostReviewsPerRound = 50
 
 const oftenUnfinished = 0.25
@@ -193,14 +190,14 @@ function canDoMoreReviews({ reviewsPerRound, activeLately = 0, unfinishedLately 
 }
 
 export function describeCatchingUp({ daysToCatchUp }: Summary) {
-  if (daysToCatchUp === undefined || daysToCatchUp <= fewDays) return '其他的之後幾天會輪到。'
+  if (daysToCatchUp === undefined || daysToCatchUp <= soonCaughtUp) return '其他的之後幾天會輪到。'
   if (daysToCatchUp >= farthestProjectedDay) return '其他的之後會輪到。'
   return `其他的之後會輪到，大約 ${roughly(daysToCatchUp)}後就不會再積著。`
 }
 
 const mostDaysByHalfMonth = 180
 
-function roughly(days: number) {
+export function roughly(days: number) {
   if (days < 45) return `${Math.round(days / 7)} 個星期`
   const halfMonths = Math.round(days / 15)
   return halfMonths % 2 === 0 || days > mostDaysByHalfMonth ? `${Math.round(days / 30)} 個月` : `${Math.floor(halfMonths / 2)} 個半月`
@@ -211,7 +208,7 @@ export function canLearnMore(summary: Summary) {
 }
 
 export const everyDay = 7
-const farthestProjectedDay = 1095
+export const farthestProjectedDay = 1095
 const daysPerYear = 365
 const nearlyAsPlanned = 0.9
 
@@ -229,14 +226,28 @@ export function finishForecasts(summary: Summary): Forecast[] {
   return daysPerWeek === undefined ? [lately] : [planned, lately]
 }
 
+const beyondForecast = '三年以上'
+
+export function nearestForecast(summary: Summary) {
+  return finishForecasts(summary).find(({ finish }) => finish !== beyondForecast)
+}
+
 function isAlmostAsPlanned({ daysToFinish, daysToFinishAtPace }: Summary) {
   return daysToFinishAtPace !== daysToFinish && daysToFinishAtPace < farthestProjectedDay
 }
 
-function finishAtRecentPace({ date, daysToFinish, daysToFinishAtPace }: Summary) {
-  if (daysToFinishAtPace >= farthestProjectedDay) return null
-  if (Math.min(daysToFinish, daysToFinishAtPace) >= Math.max(daysToFinish, daysToFinishAtPace) * nearlyAsPlanned) return null
-  return roughFinish(date, daysToFinishAtPace)
+function finishAtRecentPace(summary: Summary) {
+  return differsFromPlan(summary) ? roughFinish(summary.date, summary.daysToFinishAtPace) : null
+}
+
+function differsFromPlan({ daysToFinish, daysToFinishAtPace }: Summary) {
+  if (daysToFinishAtPace >= farthestProjectedDay) return false
+  return Math.min(daysToFinish, daysToFinishAtPace) < Math.max(daysToFinish, daysToFinishAtPace) * nearlyAsPlanned
+}
+
+export function finishAsForecast(summary: Summary, daysLater: number, isAtRecentPace: boolean) {
+  if (isAtRecentPace && differsFromPlan(summary) && daysLater < farthestProjectedDay) return roughFinish(summary.date, daysLater)
+  return finishDate(summary.date, daysLater)
 }
 
 const fewestDaysSaved = 30
@@ -279,7 +290,7 @@ function dayAfter(date: string, days: number) {
 }
 
 export function finishDate(date: string, daysLater: number) {
-  return daysLater >= farthestProjectedDay ? '三年以上' : partOfMonth(date, daysLater)
+  return daysLater >= farthestProjectedDay ? beyondForecast : partOfMonth(date, daysLater)
 }
 
 function partOfMonth(date: string, daysLater: number) {

@@ -3,13 +3,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { EmptyState } from '@/components/empty-state'
 import { QueryState } from '@/components/query-state'
-import { useMarkFinished, useReading, type Gap, type Paragraph } from '@/features/book/api'
+import { useMarkFinished, useReading, type Gap, type Reading } from '@/features/book/api'
+import { sheetsOf } from '@/features/book/genre'
 import { LeaveLink } from '@/features/study/leave-link'
-import { RoundHeader } from '@/features/study/round-header'
 import { saveLater } from '@/lib/outbox'
 import { useStopwatch } from '@/lib/use-stopwatch'
-import { BlankFilling, BlankResult } from './blank-filling'
-import { emptyPlaces } from './blanks'
+import { BlankFilling, BlankResult, FillingRound } from './blank-filling'
 import { fillGap, keepGaps, keptGaps, piecesOf, startGaps, type GapAttempt } from './gaps'
 import { answerPath, readingPath } from './kept-practice'
 import { saveReadingAnswer } from './reading-answers'
@@ -20,32 +19,28 @@ export function GapsPage() {
   const { readingId = '' } = useParams()
   const reading = useReading(readingId)
   const leaveTo = readingPath(readingId)
-  const { id, paragraphs = [], gaps = [], finished = false } = reading.data ?? {}
+  const { paragraphs, gaps = [] } = reading.data ?? {}
+  if (reading.data && gaps.length > 0) return <Gaps key={JSON.stringify([paragraphs, gaps])} reading={reading.data} gaps={gaps} leaveTo={leaveTo} />
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      {id && gaps.length > 0 ? (
-        <Gaps key={JSON.stringify([paragraphs, gaps])} readingId={id} paragraphs={paragraphs} gaps={gaps} isFinished={finished} leaveTo={leaveTo} />
-      ) : (
-        <div className="px-5 py-6">
-          <LeaveLink to={leaveTo} />
-          <div className="mt-6">
-            <QueryState query={reading}>{() => <EmptyState to={leaveTo} action="回到短文">這篇沒有段落填空</EmptyState>}</QueryState>
-          </div>
-        </div>
-      )}
+    <main className="mx-auto min-h-dvh max-w-2xl px-5 py-6">
+      <LeaveLink to={leaveTo} />
+      <div className="mt-6">
+        <QueryState query={reading}>{() => <EmptyState to={leaveTo} action="回到短文">這篇沒有段落填空</EmptyState>}</QueryState>
+      </div>
     </main>
   )
 }
 
-type GapsProps = { readingId: number; paragraphs: Paragraph[]; gaps: Gap[]; isFinished: boolean; leaveTo: string }
+type GapsProps = { reading: Reading; gaps: Gap[]; leaveTo: string }
 
-function Gaps({ readingId, paragraphs, gaps, isFinished, leaveTo }: GapsProps) {
+function Gaps({ reading, gaps, leaveTo }: GapsProps) {
+  const { id: readingId, paragraphs, finished: isFinished } = reading
   const [attempt, setAttempt] = useState(() => keptGaps(readingId, gaps) ?? startGaps(gaps))
   const markFinished = useMarkFinished()
   const queryClient = useQueryClient()
   const takeSeconds = useStopwatch(!attempt.checked)
   const pieces = piecesOf(paragraphs, gaps)
-  const left = attempt.checked ? 0 : emptyPlaces(attempt.answers).length
+  const sheets = sheetsOf(reading)
 
   function withTime(): GapAttempt {
     return { ...attempt, seconds: (attempt.seconds ?? 0) + takeSeconds() }
@@ -69,16 +64,12 @@ function Gaps({ readingId, paragraphs, gaps, isFinished, leaveTo }: GapsProps) {
   }
 
   return (
-    <>
-      <RoundHeader leaveTo={leaveTo} label="填空進度" done={gaps.length - left} total={gaps.length} remaining={left > 0 ? `還剩 ${left} 格` : null} onUndo={null} />
+    <FillingRound leaveTo={leaveTo} answers={attempt.answers} isChecked={attempt.checked}>
       {attempt.checked ? (
         <BlankResult
-          hint={
-            <>
-              <TimeSpent seconds={attempt.seconds} count={gaps.length} unit="格" />
-              {attempt.answers.some((chosen, index) => chosen !== gaps[index].answer) && <RedoNotice />}
-            </>
-          }
+          timeSpent={<TimeSpent seconds={attempt.seconds} count={gaps.length} unit="格" />}
+          whatNext={<RedoNotice />}
+          sheets={sheets}
           paragraphs={pieces.map((part, index) => ({ pieces: part, translation: paragraphs[index].translation, notes: <Explanations gaps={gaps} paragraph={index + 1} /> }))}
           right={gaps.map(({ answer }) => answer)}
           chosen={attempt.answers}
@@ -88,6 +79,7 @@ function Gaps({ readingId, paragraphs, gaps, isFinished, leaveTo }: GapsProps) {
       ) : (
         <BlankFilling
           title="段落填空"
+          sheets={sheets}
           paragraphs={pieces}
           answers={attempt.answers}
           optionsOf={(gap) => attempt.options[gap].map((form) => ({ value: form, form }))}
@@ -95,7 +87,7 @@ function Gaps({ readingId, paragraphs, gaps, isFinished, leaveTo }: GapsProps) {
           onChecked={check}
         />
       )}
-    </>
+    </FillingRound>
   )
 }
 

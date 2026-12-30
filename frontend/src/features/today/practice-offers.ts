@@ -8,26 +8,29 @@ import { affixRound } from '@/features/learned/affix-practice'
 import { useBeyondWords } from '@/features/learned/beyond-words'
 import { chosenWords, firmKey, useLearned, useRelatedTerms } from '@/features/learned/api'
 import { canListen } from '@/features/learned/clips'
-import { examSize, isExamDue, keptExam } from '@/features/learned/exam'
+import { examSize, isExamDue, keptExam, startsAnew } from '@/features/learned/exam'
 import { useExamResults } from '@/features/learned/exam-api'
 import { doneToday, listeningPath, practiceLeft } from '@/features/learned/kept-practice'
 import { listeningCount, listeningKey } from '@/features/learned/listening-words'
 import { canMixUses, mixedSize, mixedUsesKey, weakestInMix } from '@/features/learned/mixed-uses'
+import { isAnswering } from '@/features/learned/kept-questions'
 import { missedUseCount } from '@/features/learned/missed-uses'
 import { useSyncedUses } from '@/features/learned/synced-uses'
 import { standingsByUse, usePaths } from '@/features/learned/use-results'
 import { isAutoPlayOn } from '@/lib/auto-play'
+import { isCopyBeingRenewed } from '@/lib/copy-first'
 import { keep, kept } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
 import type { Summary } from '@/lib/summary'
 import { isPreparingExam } from '@/lib/target-date'
 import type { Loading } from '@/lib/use-settled'
 
-export type Offer = { name: string; lead: string; action: string; to: string }
+export type Offer = { name: string; lead: string; action: string; to: string; state?: object }
 
 const storageKey = 'passed-offers'
 const passListeners = new Set<() => void>()
 const episodeOffer = 'episode'
+const readingOffers = [episodeOffer, 'work-reading']
 const fewestForUses = 30
 const fewestBeyond = 3
 const playlistPath = listeningPath('recent')
@@ -39,14 +42,14 @@ const daysBetweenFirm = 3
 const fewestFirm = 5
 const sameWhenRepeated = [playlistPath, 'forgotten', 'word-forms', 'patterns', 'collocations', 'near-synonyms', listeningKey, mixedUsesKey, 'beyond', firmKey]
 
-const offerSources = ['saved-words', 'related-terms', 'beyond-words', 'affixes', 'learned', 'exam-results', 'use-answers', 'readings']
+const renewedSources = ['saved-words', 'related-terms', 'beyond-words', 'affixes', 'learned', 'exam-results', 'use-answers']
 
 export function useOffersLoading(): Loading {
-  const loadingCount = useIsFetching({ predicate: ({ queryKey, state }) => state.status === 'pending' && offerSources.includes(String(queryKey[0])) })
+  const loadingCount = useIsFetching({ predicate: ({ queryKey, state }) => (renewedSources.includes(String(queryKey[0])) ? state.dataUpdatedAt === 0 : queryKey[0] === 'readings' && state.status === 'pending') })
   return { isPending: loadingCount > 0, fetchStatus: loadingCount > 0 ? 'fetching' : 'idle' }
 }
 
-export function usePracticeOffers({ forgottenCount, learnedCount, learnedThroughPage, date, targetDate }: Summary): Offer[] | null {
+export function usePracticeOffers({ forgottenCount, learnedCount, learnedThroughPage, date, targetDate }: Summary, { showsCopies = false } = {}): Offer[] | null {
   const { waiting } = useOutbox()
   const canTakeExam = learnedCount >= examSize
   const saved = useSavedWords()
@@ -57,7 +60,9 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
   const results = useExamResults(canTakeExam)
   const syncedUses = useSyncedUses()
   const readings = useReadings()
-  if ([saved, related, beyond, affixes, learned, results, syncedUses, readings].some(({ isLoading }) => isLoading)) return null
+  const sources = [saved, related, beyond, affixes, learned, results]
+  if ([readings, ...sources].some(({ isLoading }) => isLoading)) return null
+  if (!showsCopies && (syncedUses.isLoading || sources.some(isCopyBeingRenewed))) return null
 
   const savedCount = waitingWords(saved.data ?? []).length
   const affixCount = affixRound(affixes.data ?? []).length
@@ -125,7 +130,14 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     ...(isDialogue(letter) && isAutoPlayOn() ? { action: '用聽的', to: `/readings/${letter.id}/listening` } : { action: '讀這一篇', to: `/readings/${letter.id}` }),
   }
 
-  const reading = episode !== undefined && episode.page <= learnedThroughPage && episode.id !== startedReading() && { name: episodeOffer, lead: episode.translation, action: `讀第 ${episodeOf(episode)} 集`, to: `/readings/${episode.id}` }
+  const isEpisodeStarted = episode !== undefined && episode.id === startedReading()
+  const reading = episode !== undefined && episode.page <= learnedThroughPage && !isAnswering(episode.id) && {
+    name: episodeOffer,
+    lead: episode.translation,
+    action: `${isEpisodeStarted ? '接著讀' : '讀'}第 ${episodeOf(episode)} 集`,
+    to: `/readings/${episode.id}`,
+    state: { resumes: isEpisodeStarted },
+  }
 
   const offers = [
     !isPreparing && reading,
@@ -145,7 +157,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     savedCount > 0 && { name: 'saved', lead: '自己收的單字', action: `練這 ${savedCount} 個`, to: '/practice/saved' },
     forgottenCount > 0 && { name: 'forgotten', lead: '忘記過不只一天', action: `練常忘的 ${forgottenCount} 個`, to: '/practice/forgotten' },
     !isFirmFirst && recalling,
-    isExamOffered && !hasStartedExam && { name: 'exam', lead: '想知道還記得多少？', action: `小考 ${examSize} 題`, to: '/exam' },
+    isExamOffered && !hasStartedExam && { name: 'exam', lead: '想知道還記得多少？', action: `小考 ${examSize} 題`, to: '/exam', state: startsAnew },
     !isGuessingFirst && guessed > 0 && guessing,
     !isPreparing && !isMixFirst && mixed,
     !isPreparing && working,
@@ -175,6 +187,10 @@ export function useIsEpisodeOffered(summary: Summary) {
   const offers = usePracticeOffers(summary)
   const passed = usePassedOffers()
   return firstNotPassed(offers ?? [], passed)?.name === episodeOffer
+}
+
+export function isReadingOffer(name: string) {
+  return readingOffers.includes(name)
 }
 
 export function firstNotPassed(offers: Offer[], passed: string[]) {

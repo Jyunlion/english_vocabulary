@@ -123,13 +123,25 @@ export function splitByFocus({ text, focus }: Marked) {
     .map((piece) => ({ text: piece, isFocus: focus.includes(piece) }))
 }
 
+const onlyArticle = /^\s*(?:an?|the)?\s*$/i
+
 export function splitByMarks({ text, focus, underlines = [] }: Marked) {
   const edges = [0, ...underlines.flatMap(({ start, end }) => [start, end]), text.length]
-  return edges.slice(1).flatMap((end, index) => splitByFocus({ text: text.slice(edges[index], end), focus }).map((piece) => ({ ...piece, isUnderlined: index % 2 === 1 })).filter(({ text }) => text !== ''))
+  return edges.slice(1).flatMap((end, index) => {
+    const pieces = splitByFocus({ text: text.slice(edges[index], end), focus }).filter(({ text }) => text !== '')
+    const isUnderlined = index % 2 === 1
+    return pieces.map((piece) => ({ ...piece, isUnderlined, isInPhrase: isUnderlined && pieces.some(({ isFocus }) => isFocus) && pieces.some(({ text, isFocus }) => !isFocus && !onlyArticle.test(text)) }))
+  })
+}
+
+export function articleBeforeBlank(text: string) {
+  const article = /\b(an?) $/i.exec(text)?.[1]
+  return article ? { before: text.slice(0, -article.length - 1), article, hidden: `${article[0]}(n)` } : null
 }
 
 export function hideArticle(textBeforeBlank: string) {
-  return textBeforeBlank.replace(/\b(an?) $/i, (article) => `${article[0]}(n) `)
+  const found = articleBeforeBlank(textBeforeBlank)
+  return found ? `${found.before}${found.hidden} ` : textBeforeBlank
 }
 
 export function splitTrailingMarks(text: string) {
@@ -139,4 +151,8 @@ export function splitTrailingMarks(text: string) {
 
 function escapePattern(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+export function partsGist(parts: WordPart[] | null) {
+  return parts?.map(({ form, meaning, translation = meaning }) => (translation === form ? form : `${form} ${translation}`)).join(' ＋ ') || undefined
 }
