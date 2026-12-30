@@ -163,7 +163,7 @@ function Playlist({ chosen, words, leaveTo, plays = false }: { chosen: string; w
         label="播放進度"
         done={position}
         total={audible.length}
-        remaining={current ? `第 ${position + 1} 個，共 ${audible.length} 個` : null}
+        remaining={current ? `還剩 ${audible.length - position} 個` : null}
         onUndo={null}
       />
       {current ? (
@@ -177,7 +177,7 @@ function Playlist({ chosen, words, leaveTo, plays = false }: { chosen: string; w
             )}
             {earlier > 0 && !playing && (
               <Button variant="outline" className="mx-auto mb-3 flex h-auto min-h-11 max-w-full px-4 py-2 text-base whitespace-normal" onClick={() => playAnew(earlier)}>
-                接著上次聽到的第 {earlier + 1} 個播放
+                接著聽，還剩 {audible.length - earlier} 個
               </Button>
             )}
             <div className="flex items-center justify-center gap-8">

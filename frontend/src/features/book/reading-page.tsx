@@ -369,7 +369,7 @@ function FinishReading({ reading, onLookup, secondsSpent, onFinished }: FinishRe
           <ForgottenWords readingId={reading.id} title="再看一眼這兩週忘過的：" onLookup={onLookup} withMeanings className="mt-4" />
           <div className="mt-6 flex flex-wrap items-center gap-3 short:mt-3">
             <Button asChild variant={state?.from === fromStudy.from ? 'outline' : 'default'} className="h-14 min-w-40 flex-1 text-lg sm:flex-none">
-              <Link to="/">回今天</Link>
+              <Link to="/">回到今天</Link>
             </Button>
             <LikeButton reading={reading} />
           </div>

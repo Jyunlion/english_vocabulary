@@ -84,7 +84,7 @@ function Amounts({ amounts }: { amounts: Amount[] }) {
             )
           }
           return (
-            <button key={amount.name} type="button" aria-label={`${amount.name} ${amount.count} 個的原因`} aria-expanded={isOpen} className={cn(column, 'cursor-pointer outline-none hover:bg-background/50 focus-visible:ring-[3px] focus-visible:ring-ring/50')} onClick={() => setExplained(isOpen ? undefined : amount.name)}>
+            <button key={amount.name} type="button" aria-label={`${amount.count} ${amount.name}，看原因`} aria-expanded={isOpen} className={cn(column, 'cursor-pointer outline-none hover:bg-background/50 focus-visible:ring-[3px] focus-visible:ring-ring/50')} onClick={() => setExplained(isOpen ? undefined : amount.name)}>
               <AmountFigure {...amount} isAlone={isAlone} isOpen={isOpen} />
             </button>
           )

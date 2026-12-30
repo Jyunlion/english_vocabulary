@@ -65,7 +65,7 @@ export function ExamPage() {
             label="小考進度"
             done={exam.questions.length - unansweredIn(exam).length}
             total={exam.questions.length}
-            remaining={exam.position < exam.questions.length ? `第 ${exam.position + 1} 題，共 ${exam.questions.length} 題` : null}
+            remaining={exam.position < exam.questions.length ? `還剩 ${unansweredIn(exam).length} 題` : null}
             onUndo={null}
           />
           {exam.position < exam.questions.length ? (
@@ -299,7 +299,7 @@ function HandInScreen({ exam, onChanged, onHandedIn }: { exam: Exam; onChanged: 
                   <Button
                     variant="outline"
                     className={cn('h-12 w-full text-base tabular-nums', isEmpty ? 'border-2 border-dashed border-foreground' : 'border-transparent bg-foreground/15 shadow-none')}
-                    aria-label={`第 ${position + 1} 題，${isEmpty ? '還沒答' : '答了，可以改'}`}
+                    aria-label={`${position + 1}，${isEmpty ? '還沒答' : '答了，可以改'}`}
                     onClick={unlessDoubleTap(() => onChanged(goTo(exam, position)))}
                   >
                     {position + 1}
@@ -442,7 +442,7 @@ function RememberedRange({ fewest, most, learnedCount, firmCount }: RememberedRa
         </div>
         {firmCount > 0 && (
           <LabelAt from={firm} to={firm} className="pt-3">
-            記牢了 {firmCount.toLocaleString('en-US')} 個不同的單字
+            記牢了 {firmCount.toLocaleString('en-US')} 個
           </LabelAt>
         )}
         <span aria-hidden className="absolute top-0 right-0 -bottom-2 w-0.5 bg-foreground" />

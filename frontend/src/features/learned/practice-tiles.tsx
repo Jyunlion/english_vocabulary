@@ -197,7 +197,7 @@ function ViewSwitch({ title, showsLists, onSwitch }: ViewSwitchProps) {
           key={label}
           type="button"
           aria-pressed={isShown}
-          aria-label={`${title}的${label}`}
+          aria-label={`${label}，${title}`}
           className={cn(focused, 'relative -ml-px flex min-h-11 items-center gap-1.5 border px-3 first:ml-0', isShown ? selected : 'text-muted-foreground hover:bg-muted hover:text-foreground')}
           onClick={isShown ? undefined : onSwitch}
         >
@@ -228,7 +228,6 @@ function ListTile({ set, isOpen, onToggle }: { set: PracticeSet; isOpen: boolean
       <h3 className="contents">
         <button type="button" aria-expanded={isOpen} aria-controls={isOpen ? panelId : undefined} className={cn(cell, focused, tileRow, 'text-left hover:z-10 hover:border-foreground', isOpen && opened, isOpen && 'font-bold')} onClick={onToggle}>
           <span className="flex-1">
-            <span className="sr-only">看</span>
             {set.title}
           </span>
           <span className="sr-only">，{figure} 個</span>

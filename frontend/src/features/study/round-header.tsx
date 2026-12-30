@@ -30,12 +30,13 @@ const narrow = {
 export function RoundHeader({ leaveTo = '/', label, done, total, remaining, undoLabel = '復原', onUndo, holdsUndoPlace = false, children }: RoundHeaderProps) {
   useRoundShortcuts(leaveTo, onUndo)
   const isCrowded = total > 0 && Boolean(remaining)
+  const isAlone = !remaining && !onUndo && !holdsUndoPlace && !children
   return (
     <header ref={fieldAtTop} className={roundHeader}>
       <LeaveLink to={leaveTo} />
       {isCrowded && <span aria-hidden data-row-break className={cn('order-1 hidden basis-full', narrow.break)} />}
       <div className={cn('flex flex-[1_1_0.5rem]', isCrowded && narrow.progress)}>
-        {total > 0 && <progress className="book-progress" aria-label={label} max={total} value={done} />}
+        {total > 0 && <progress className={cn('book-progress', isAlone && 'mr-2 sm:mr-3')} aria-label={label} max={total} value={done} />}
       </div>
       {remaining && <p className="shrink-0 px-2 tabular-nums max-[22rem]:px-0">{remaining}</p>}
       {!onUndo && holdsUndoPlace && (

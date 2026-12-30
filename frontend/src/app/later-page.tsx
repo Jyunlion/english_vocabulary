@@ -59,7 +59,7 @@ function MissingPages() {
           </Button>
         )}
         <Button asChild variant="outline" className={stateButton}>
-          <Link to="/">回今天</Link>
+          <Link to="/">回到今天</Link>
         </Button>
       </div>
     </StateField>

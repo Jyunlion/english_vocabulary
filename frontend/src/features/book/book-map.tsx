@@ -174,7 +174,6 @@ function PartRow({ part, isUnfolded, onToggle }: FoldRowProps & { part: Part }) 
 
 function FoldRow({ fold: { kind, groups }, isUnfolded, onToggle }: FoldRowProps) {
   const isFinished = kind === 'finished'
-  const Icon = isFinished ? Check : CircleDashed
   return (
     <li className="col-span-full grid">
       <button
@@ -183,7 +182,7 @@ function FoldRow({ fold: { kind, groups }, isUnfolded, onToggle }: FoldRowProps)
         onClick={(event) => onToggle(event.currentTarget)}
         className={cn(tileCell, 'flex min-h-12 items-center gap-2 px-2 text-left hover:z-10 hover:border-foreground', isFinished && 'bg-field')}
       >
-        <Icon aria-hidden strokeWidth={isFinished ? 3 : 2} className="size-4" />
+        {isFinished ? <DoneMark /> : <CircleDashed aria-hidden className="size-5 shrink-0" />}
         <span className="flex-1">
           {isFinished ? '學完的' : '還沒開始的'} {groups.length} 類
         </span>
