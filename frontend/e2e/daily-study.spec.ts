@@ -314,9 +314,17 @@ test('derivatives picked without a connection are remembered afterwards', async 
   await expect(page.getByText(new RegExp(`^記得的衍生字、同義字${derivatives.length} / `))).toBeVisible({ timeout: 40_000 })
 })
 
+async function expectSavedForOffline(page: Page) {
+  await expect.poll(() => page.evaluate(async () => {
+    const saved = await (await caches.open('app-shell')).keys()
+    const isComplete = saved.some(({ url }) => url.includes('/assets/later-pages')) && saved.some(({ url }) => new URL(url).pathname === '/')
+    return isComplete && Boolean(await caches.match('/copies/offline-copy'))
+  })).toBe(true)
+}
+
 test('a text that was never opened can be read after reopening without a connection', async ({ page }) => {
   await expect(page.getByRole('link', { name: '全書' })).toBeVisible()
-  await expect.poll(() => page.evaluate(async () => Boolean(await caches.match('/copies/offline-copy')))).toBe(true)
+  await expectSavedForOffline(page)
   await page.route('**/api/**', (route) => route.abort('internetdisconnected'))
   await page.goto('/book?q=samplec')
   await expect(page.getByText('找到 1 個單字。')).toBeVisible()
@@ -329,11 +337,7 @@ test('a text that was never opened can be read after reopening without a connect
 test('every page opens after reopening without a connection', async ({ page, context, browserName }) => {
   test.skip(browserName === 'webkit', 'Playwright cannot reopen a page offline in WebKit')
   await expect(page.getByRole('link', { name: '全書' })).toBeVisible()
-  await expect.poll(() => page.evaluate(async () => {
-    const saved = await (await caches.open('app-shell')).keys()
-    const isComplete = saved.some(({ url }) => url.includes('/assets/later-pages')) && saved.some(({ url }) => new URL(url).pathname === '/')
-    return isComplete && Boolean(await caches.match('/copies/offline-copy'))
-  })).toBe(true)
+  await expectSavedForOffline(page)
   await context.setOffline(true)
   for (const [path, heading] of [['/book', '全書'], ['/learned', '練習'], ['/calendar', '學習紀錄'], ['/affixes', '字首字根一覽表'], ['/import', '匯入與備份']]) {
     await page.goto(path)
