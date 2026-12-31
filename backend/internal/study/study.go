@@ -797,23 +797,33 @@ func (s *Service) Section(ctx context.Context, id int64) (SectionDetail, error) 
 }
 
 func (s *Service) Search(ctx context.Context, text string) (SearchResults, error) {
-	ids, err := s.book.Search(ctx, text, searchLimit)
+	var found SearchResults
+	err := concurrent.Run(ctx,
+		func(ctx context.Context) (err error) {
+			found.Words, found.Similar, err = s.searchWords(ctx, text)
+			return err
+		},
+		concurrent.IntoWith(&found.Passages, s.book.Passages, text),
+	)
 	if err != nil {
 		return SearchResults{}, err
 	}
-	similar := false
+	return found, nil
+}
+
+func (s *Service) searchWords(ctx context.Context, text string) (words []SearchResult, similar bool, err error) {
+	ids, err := s.book.Search(ctx, text, searchLimit)
+	if err != nil {
+		return nil, false, err
+	}
 	if len(ids) == 0 {
 		if ids, err = s.book.Similar(ctx, text); err != nil {
-			return SearchResults{}, err
+			return nil, false, err
 		}
 		similar = len(ids) > 0
 	}
-	words, err := s.searchResults(ctx, text, ids)
-	if err != nil {
-		return SearchResults{}, err
-	}
-	passages, err := s.book.Passages(ctx, text)
-	return SearchResults{Words: words, Similar: similar, Passages: passages}, err
+	words, err = s.searchResults(ctx, text, ids)
+	return words, similar, err
 }
 
 type ReadingTitle struct {

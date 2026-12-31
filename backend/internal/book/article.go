@@ -57,16 +57,29 @@ func (a Article) Validate() error {
 	return err
 }
 
-func AddArticle(ctx context.Context, tx pgx.Tx, article Article) (int64, error) {
+const insertArticle = `
+	INSERT INTO readings (title, translation, page, is_own, paragraphs)
+	VALUES ($1, '', $2, true, $3) ON CONFLICT (title) DO NOTHING RETURNING id`
+
+func AddMissingArticles(ctx context.Context, tx pgx.Tx, articles []Article) error {
+	batch := &pgx.Batch{}
+	for _, article := range articles {
+		paragraphs, err := article.paragraphs()
+		if err != nil {
+			return err
+		}
+		batch.Queue(insertArticle, article.Title, ownArticlePage, paragraphs)
+	}
+	return tx.SendBatch(ctx, batch).Close()
+}
+
+func addArticle(ctx context.Context, tx pgx.Tx, article Article) (int64, error) {
 	paragraphs, err := article.paragraphs()
 	if err != nil {
 		return 0, err
 	}
 	var id int64
-	err = tx.QueryRow(ctx, `
-		INSERT INTO readings (title, translation, page, is_own, paragraphs)
-		VALUES ($1, '', $2, true, $3) ON CONFLICT (title) DO NOTHING RETURNING id`,
-		article.Title, ownArticlePage, paragraphs).Scan(&id)
+	err = tx.QueryRow(ctx, insertArticle, article.Title, ownArticlePage, paragraphs).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, ErrTitleTaken
 	}
@@ -87,7 +100,7 @@ func (s *Store) AddArticle(ctx context.Context, article Article) (int64, error) 
 func (s *Store) addTitled(ctx context.Context, article Article) (int64, error) {
 	var id int64
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		id, err = AddArticle(ctx, tx, article)
+		id, err = addArticle(ctx, tx, article)
 		return err
 	})
 	return id, err
