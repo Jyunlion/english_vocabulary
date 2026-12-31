@@ -1332,6 +1332,25 @@ test('words that are firm are asked in Chinese for the English word', async () =
   expect(screen.queryByText('refillable')).not.toBeInTheDocument()
 })
 
+test('a firm word not recalled in English is only listed, with nothing promised for later', async () => {
+  const firmWords = [{ ...word, status: 'learning', known: false, dueInDays: 60 }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [], firmWords } }]
+  open('/practice/firm')
+  await screen.findByRole('button', { name: /看答案/ })
+  await userEvent.keyboard(' 1')
+  expect(await screen.findByText('再問 1 個')).toBeInTheDocument()
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByRole('heading', { name: '還不熟的 1 個' })).toBeInTheDocument()
+  expect(screen.queryByText(/上次答錯的/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /明天複習/ })).not.toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '再練這 1 個' }))
+  await screen.findByRole('button', { name: /看答案/ })
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByRole('heading', { name: /一次就記得/ })).toBeInTheDocument()
+  expect(screen.queryByText('剛看過答案，這次不算')).not.toBeInTheDocument()
+})
+
 test('ten mixed questions keep their kinds when left halfway', async () => {
   const wordForm = { text: 'They refilled it quickly.', translation: '很快。', focus: ['quickly'], reason: '理由。', forms: ['quickly', 'quick', 'quickness', 'quicken'].map((term) => ({ term, partOfSpeech: '副', meaning: '快' })) }
   const learned = Array.from({ length: 10 }, (_, place) => ({ ...word, id: 20 + place, status: 'learning', known: false, dueInDays: 7, pattern: wordPattern, wordForm }))
