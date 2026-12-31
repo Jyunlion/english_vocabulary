@@ -152,6 +152,16 @@ test('restoring a backup asks first, then replaces the progress', async () => {
   expect(await screen.findByText('已還原學習進度。')).toBeInTheDocument()
 })
 
+test.each([[0, null], [3, '有 3 篇短文還沒匯入，匯入後請再還原一次同一份備份。']])('a restore that misses %i readings says what to do', async (missingReadings, advice) => {
+  replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
+  replies['PUT /api/backup'] = [{ status: 200, body: { missingReadings } }]
+  open('/import')
+  const backup = { version: 1, createdAt: '2026-03-09T04:00:00Z', newPerDay: 10, cards: [] }
+  await userEvent.upload(await screen.findByLabelText('備份檔'), new File([JSON.stringify(backup)], 'progress.json', { type: 'application/json' }))
+  await userEvent.click(await screen.findByRole('button', { name: '還原' }))
+  expect((await screen.findByText(/^已還原學習進度。/)).textContent).toBe(`已還原學習進度。${advice ?? ''}`)
+})
+
 test('an expired session returns to sign in', async () => {
   replies['GET /api/queue'] = [{ status: 401, body: { detail: '登入已過期。' } }]
   open('/study')

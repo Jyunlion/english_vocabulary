@@ -40,7 +40,7 @@ func (h studyHandler) restore(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusUnprocessableEntity, "這不是學習進度的備份檔，進度沒有變動。")
 		return
 	}
-	err := h.study.Restore(r.Context(), backup)
+	missingReadings, err := h.study.Restore(r.Context(), backup)
 	var missing study.MissingWordsError
 	switch {
 	case errors.Is(err, study.ErrInvalidBackup):
@@ -51,6 +51,6 @@ func (h studyHandler) restore(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		writeInternalError(w, r, err)
 	default:
-		w.WriteHeader(http.StatusNoContent)
+		writeJSON(w, http.StatusOK, map[string]int{"missingReadings": missingReadings})
 	}
 }

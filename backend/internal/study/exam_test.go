@@ -89,7 +89,7 @@ func TestBackupKeepsExamResults(t *testing.T) {
 	target.submitExam(uuid.New(), 3)
 	restore := func(want []study.ListedExamResult) {
 		t.Helper()
-		if err := target.service.Restore(context.Background(), backup); err != nil {
+		if _, err := target.service.Restore(context.Background(), backup); err != nil {
 			t.Fatal(err)
 		}
 		if got := target.examResults(); !slices.Equal(got, want) {
@@ -104,7 +104,7 @@ func TestBackupKeepsExamResults(t *testing.T) {
 
 	backup = source.backup()
 	backup.ExamResults = append(backup.ExamResults, backup.ExamResults[0])
-	if err := target.service.Restore(context.Background(), backup); !errors.Is(err, study.ErrInvalidBackup) {
+	if _, err := target.service.Restore(context.Background(), backup); !errors.Is(err, study.ErrInvalidBackup) {
 		t.Fatalf("a repeated exam: got %v", err)
 	}
 }

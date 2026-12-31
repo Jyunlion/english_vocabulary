@@ -29,14 +29,14 @@ func TestExamPlanIsKeptAndRestored(t *testing.T) {
 	if summary := f.summary(); summary.TargetDate != "" {
 		t.Fatalf("the cleared target is still %q", summary.TargetDate)
 	}
-	if err := f.service.Restore(ctx, backup); err != nil {
+	if _, err := f.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	if summary := f.summary(); summary.TargetDate != "2027-03-14" || summary.DaysPerWeek != 4 {
 		t.Fatalf("restored the plan %q, %d", summary.TargetDate, summary.DaysPerWeek)
 	}
 	backup.TargetOn, backup.DaysPerWeek = nil, nil
-	if err := f.service.Restore(ctx, backup); err != nil {
+	if _, err := f.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	if summary := f.summary(); summary.TargetDate != "2027-03-14" || summary.DaysPerWeek != 4 {

@@ -125,7 +125,7 @@ func TestBackupKeepsUseAnswers(t *testing.T) {
 	target.answerUse(target.queue()[0].Word.ID, "word-form", false)
 	target.giveQuestions()
 	for range 2 {
-		if err := target.service.Restore(context.Background(), backup); err != nil {
+		if _, err := target.service.Restore(context.Background(), backup); err != nil {
 			t.Fatal(err)
 		}
 		got := target.useAnswers()
@@ -136,7 +136,7 @@ func TestBackupKeepsUseAnswers(t *testing.T) {
 	}
 	backup = source.backup()
 	backup.UseAnswers = append(backup.UseAnswers, backup.UseAnswers[0])
-	if err := target.service.Restore(context.Background(), backup); !errors.Is(err, study.ErrInvalidBackup) {
+	if _, err := target.service.Restore(context.Background(), backup); !errors.Is(err, study.ErrInvalidBackup) {
 		t.Fatalf("a repeated answer: got %v", err)
 	}
 }
@@ -294,7 +294,7 @@ func TestMissedReadingAnswerWaitsUntilItIsRightOnALaterDay(t *testing.T) {
 	if got, want := f.useAnswers().Results["reading-question"], []bool{false, true}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
-	if err := f.service.Restore(context.Background(), f.backup()); err != nil {
+	if _, err := f.service.Restore(context.Background(), f.backup()); err != nil {
 		t.Fatal(err)
 	}
 	missed(0, 1, "2026-03-13")
@@ -307,7 +307,7 @@ func TestBackupKeepsReadingAnswers(t *testing.T) {
 	target.answerReading(other, "reading-question", 1, false)
 	backup := source.backup()
 	for range 2 {
-		if err := target.service.Restore(context.Background(), backup); err != nil {
+		if _, err := target.service.Restore(context.Background(), backup); err != nil {
 			t.Fatal(err)
 		}
 		if got, want := target.useAnswers().Results, map[string][]bool{"passage-gap": {true}}; !reflect.DeepEqual(got, want) {
@@ -317,7 +317,7 @@ func TestBackupKeepsReadingAnswers(t *testing.T) {
 	}
 	backup = source.backup()
 	backup.ReadingAnswers = append(backup.ReadingAnswers, backup.ReadingAnswers[0])
-	if err := target.service.Restore(context.Background(), backup); !errors.Is(err, study.ErrInvalidBackup) {
+	if _, err := target.service.Restore(context.Background(), backup); !errors.Is(err, study.ErrInvalidBackup) {
 		t.Fatalf("a repeated answer: got %v", err)
 	}
 }
@@ -330,7 +330,7 @@ func TestAnswersByEarAreScoredApart(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string][]bool{"reading-question": {true}, "heard-question": {false}}
-	if err := f.service.Restore(context.Background(), f.backup()); err != nil {
+	if _, err := f.service.Restore(context.Background(), f.backup()); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.useAnswers().Results; !reflect.DeepEqual(got, want) {

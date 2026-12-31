@@ -19,18 +19,18 @@ func TestBackupKeepsKeptSentences(t *testing.T) {
 		}
 	}
 	backup := source.backup()
-	if err := target.service.Restore(ctx, backup); err != nil {
+	if _, err := target.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	if got := target.backup().KeptSentences; len(got) != 2 || !reflect.DeepEqual(got, backup.KeptSentences) {
 		t.Fatalf("got %+v", got)
 	}
 	backup.KeptSentences[1].Text = backup.KeptSentences[0].Text
-	if err := target.service.Restore(ctx, backup); err == nil {
+	if _, err := target.service.Restore(ctx, backup); err == nil {
 		t.Fatal("the same sentence was restored twice")
 	}
 	backup.KeptSentences = nil
-	if err := target.service.Restore(ctx, backup); err != nil {
+	if _, err := target.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	if got := target.backup().KeptSentences; len(got) != 2 {

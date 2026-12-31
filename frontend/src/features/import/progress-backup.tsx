@@ -19,7 +19,7 @@ export function ProgressBackup({ learnedCount, isMain }: { learnedCount: number;
   const [downloaded, setDownloaded] = useState(false)
   const [unreadable, setUnreadable] = useState(false)
   const restore = useMutation({
-    mutationFn: ({ file }: BackupFile) => api('/backup', 'PUT', file),
+    mutationFn: ({ file }: BackupFile) => api<{ missingReadings: number }>('/backup', 'PUT', file),
     onSuccess: () => {
       setBackup(null)
       for (const key of ['summary', 'sections', 'readings', 'learned', 'exam-results']) void queryClient.invalidateQueries({ queryKey: [key] })
@@ -135,7 +135,7 @@ export function ProgressBackup({ learnedCount, isMain }: { learnedCount: number;
       )}
       {restore.isSuccess && (
         <p role="status" className="mt-4">
-          已還原學習進度。
+          已還原學習進度。{(restore.data?.missingReadings ?? 0) > 0 && `有 ${restore.data.missingReadings} 篇短文還沒匯入，匯入後請再還原一次同一份備份。`}
         </p>
       )}
     </section>

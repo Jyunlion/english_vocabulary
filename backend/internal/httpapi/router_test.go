@@ -369,7 +369,9 @@ func TestBackupRoundTrip(t *testing.T) {
 	if disposition := saved.Header().Get("Content-Disposition"); !strings.HasPrefix(disposition, "attachment;") {
 		t.Fatalf("got %q", disposition)
 	}
-	c.expect(http.StatusNoContent, "PUT", "/api/backup", saved.Body.String())
+	if got := c.expect(http.StatusOK, "PUT", "/api/backup", saved.Body.String()).Body.String(); !strings.Contains(got, `"missingReadings":0`) {
+		t.Fatalf("got %s", got)
+	}
 	c.expect(http.StatusConflict, "PUT", "/api/backup", strings.Replace(saved.Body.String(), "alpha", "gamma", 1))
 	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/backup", booktest.JSON("unlockable", "root"))
 	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/backup", `{"version":2}`)

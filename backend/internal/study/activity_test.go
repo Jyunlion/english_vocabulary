@@ -165,14 +165,14 @@ func TestBackupKeepsActivities(t *testing.T) {
 	source, target := newFixture(t, 1), newFixture(t, 1)
 	source.practice(uuid.New())
 	backup := source.backup()
-	if err := target.service.Restore(context.Background(), backup); err != nil {
+	if _, err := target.service.Restore(context.Background(), backup); err != nil {
 		t.Fatal(err)
 	}
 	if got := target.summary().ActiveDayCount; got != 1 {
 		t.Fatalf("got %d", got)
 	}
 	backup.Activities = append(backup.Activities, backup.Activities[0])
-	if err := target.service.Restore(context.Background(), backup); err == nil {
+	if _, err := target.service.Restore(context.Background(), backup); err == nil {
 		t.Fatal("a repeated activity was accepted")
 	}
 }

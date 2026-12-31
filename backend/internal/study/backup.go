@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 	"unicode/utf8"
 
@@ -193,14 +194,15 @@ func (s *Service) AutomaticBackup(ctx context.Context) (Backup, error) {
 	return backup, nil
 }
 
-func (s *Service) Restore(ctx context.Context, backup Backup) error {
+func (s *Service) Restore(ctx context.Context, backup Backup) (missingReadings int, err error) {
 	if err := backup.validate(); err != nil {
-		return err
+		return 0, err
 	}
-	if err := s.store.restore(ctx, backup, s.Today()); err != nil {
-		return err
+	missingReadings, err = s.store.restore(ctx, backup, s.Today())
+	if err != nil {
+		return 0, err
 	}
-	return s.store.setLastBackupOn(ctx, s.Today())
+	return missingReadings, s.store.setLastBackupOn(ctx, s.Today())
 }
 
 func (s *Store) backup(ctx context.Context) (Backup, error) {
@@ -326,8 +328,8 @@ func (s *Store) setLastBackupOn(ctx context.Context, day time.Time) error {
 	return nil
 }
 
-func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) error {
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) (missingReadings int, err error) {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `LOCK TABLE cards, reviews IN EXCLUSIVE MODE`); err != nil {
 			return err
 		}
@@ -401,6 +403,9 @@ func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) err
 		if err := replaceArticles(ctx, tx, backup.Articles); err != nil {
 			return err
 		}
+		if missingReadings, err = countMissing(ctx, tx, backup.readingTitles()); err != nil {
+			return err
+		}
 		if err := restoreReadingAnswers(ctx, tx, backup.ReadingAnswers); err != nil {
 			return err
 		}
@@ -426,9 +431,28 @@ func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) err
 		return err
 	})
 	if err != nil {
-		return fmt.Errorf("restore backup: %w", err)
+		return 0, fmt.Errorf("restore backup: %w", err)
 	}
-	return nil
+	return missingReadings, nil
+}
+
+func (b Backup) readingTitles() []string {
+	titles := slices.Clone(b.LikedReadings)
+	for _, reading := range b.Readings {
+		titles = append(titles, reading.Title)
+	}
+	for _, answer := range b.ReadingAnswers {
+		titles = append(titles, answer.Title)
+	}
+	return titles
+}
+
+func countMissing(ctx context.Context, tx pgx.Tx, titles []string) (int, error) {
+	var missing int
+	err := tx.QueryRow(ctx, `
+		SELECT count(DISTINCT wanted) FROM unnest($1::text[]) wanted
+		WHERE wanted NOT IN (SELECT title FROM readings)`, titles).Scan(&missing)
+	return missing, err
 }
 
 func replaceArticles(ctx context.Context, tx pgx.Tx, articles []book.Article) error {

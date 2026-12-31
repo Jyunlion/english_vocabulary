@@ -121,7 +121,7 @@ func TestABackupRemembersKnownWords(t *testing.T) {
 	if err := f.service.ReviewByTomorrow(ctx, []int64{word.ID}); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.service.Restore(ctx, backup); err != nil {
+	if _, err := f.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.standing(word.Headword); !got.Known {
