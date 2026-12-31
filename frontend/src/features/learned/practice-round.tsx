@@ -148,18 +148,18 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
   }
 
   function rate(word: StudiedWord, forgot: boolean) {
-    noteRemembered(word, forgot)
-    show(count(word, forgot))
-  }
-
-  function noteRemembered(word: StudiedWord, forgot: boolean) {
-    const remembered = rememberedPath(word)
-    if (remembered && forgot) saveLater(remembered, 'DELETE')
-    if (remembered && !forgot && !practice.isRepeat && !practice.missed.includes(word.id)) saveLater(remembered, 'PUT')
-  }
-
-  function count(word: StudiedWord, forgot: boolean): Practice {
     const answerId = createUUID()
+    noteRemembered(word, forgot, answerId)
+    show(count(word, forgot, answerId))
+  }
+
+  function noteRemembered(word: StudiedWord, forgot: boolean, answerId: string) {
+    const remembered = rememberedPath(word)
+    const isCounted = forgot || (!practice.isRepeat && !practice.missed.includes(word.id))
+    if (remembered && isCounted) saveLater(remembered, forgot ? 'DELETE' : 'PUT', undefined, undefined, { 'Answer-Id': answerId })
+  }
+
+  function count(word: StudiedWord, forgot: boolean, answerId: string): Practice {
     const use = isUseClue(asked) ? asked : undefined
     const isFirstTry = use !== undefined && !practice.missed.includes(word.id)
     if (isFirstTry) saveLater(`${useAnswersPath}/${answerId}`, 'PUT', { wordId: word.id, clue: use, isRight: !forgot })
@@ -178,8 +178,9 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
   }
 
   function pick(word: StudiedWord, term: string, isRight: boolean) {
-    hold(() => noteRemembered(word, !isRight))
-    setPicked({ term, isRight, asking: { asked, isAskedAgain }, next: count(word, !isRight) })
+    const answerId = createUUID()
+    hold(() => noteRemembered(word, !isRight, answerId))
+    setPicked({ term, isRight, asking: { asked, isAskedAgain }, next: count(word, !isRight, answerId) })
   }
 
   function answering(word: StudiedWord) {
@@ -222,7 +223,8 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
   function takeBackRemembered(step?: Step) {
     const word = words.find(({ id }) => id === step?.wordId)
     const remembered = word && rememberedPath(word)
-    if (remembered && !practice.isRepeat && !step?.forgot && !step?.wasMissed) saveLater(remembered, 'DELETE')
+    const wasCounted = step?.forgot || (!practice.isRepeat && !step?.wasMissed)
+    if (remembered && step?.answerId && wasCounted) saveLater(remembered, 'DELETE', undefined, undefined, { 'Undo-Answer': step.answerId })
   }
 
   function takeBack(step: Step | undefined, { pending, isRepeat }: Practice) {

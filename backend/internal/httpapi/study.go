@@ -133,7 +133,27 @@ func (h studyHandler) splitWords(w http.ResponseWriter, r *http.Request) {
 
 func (h studyHandler) term(change func(ctx context.Context, term string) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if err := change(r.Context(), r.PathValue("term")); err != nil {
+		ctx := r.Context()
+		if id, err := uuid.Parse(r.Header.Get("Answer-Id")); err == nil {
+			ctx = study.ForAnswer(ctx, id)
+		}
+		if err := change(ctx, r.PathValue("term")); err != nil {
+			writeStudyError(w, r, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (h studyHandler) forget(forget func(ctx context.Context, term string) error) http.HandlerFunc {
+	forgetTerm := h.term(forget)
+	return func(w http.ResponseWriter, r *http.Request) {
+		undone, err := uuid.Parse(r.Header.Get("Undo-Answer"))
+		if err != nil {
+			forgetTerm(w, r)
+			return
+		}
+		if err := h.study.UndoRemembered(r.Context(), undone); err != nil {
 			writeStudyError(w, r, err)
 			return
 		}

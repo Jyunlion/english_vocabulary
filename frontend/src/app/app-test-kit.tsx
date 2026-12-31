@@ -70,7 +70,7 @@ export const reviewed = { status: 200, body: { dueOn: '2026-03-13', next: { reca
 
 export let replies: Record<string, Reply[]>
 
-export let requests: { key: string; body: unknown }[]
+export let requests: { key: string; body: unknown; headers: Headers }[]
 
 const practiceAnswers = /\/api\/(practice|use|reading)-answers\//
 
@@ -167,7 +167,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? 'GET'
     const key = `${method} ${url.replace(/(reviews|known|practice-answers|use-answers|reading-answers|exam-results|kept-sentences)\/.+/, '$1')}`
-    requests.push({ key: `${method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body })
+    requests.push({ key: `${method} ${url}`, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body, headers: new Headers(init.headers) })
     const queue = replies[key] ?? (/^GET .+\/readings\/\d+\/words$/.test(key) ? noWords : undefined)
     if (!queue) throw new Error(`unexpected request ${key}`)
     const reply = queue.length > 1 ? queue.shift()! : queue[0]
