@@ -39,7 +39,7 @@ export function tryAgain() {
 function startLoading(): Loading {
   const finished = import('./later-pages').then(show, (error: unknown) => {
     recordProblem('頁面下載不完整', error)
-    show(isWanted ? 'missing' : undefined)
+    show(isWanted || pages === 'missing' ? 'missing' : undefined)
   })
   return { finished, soon: Promise.race([finished, new Promise<void>((resolve) => setTimeout(resolve, keepLastPageMs))]) }
 }
