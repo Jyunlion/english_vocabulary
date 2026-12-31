@@ -14,12 +14,18 @@ import (
 
 const foreignKeyViolation = "23503"
 
+const firstRecalledOnDay = `
+	EXISTS (
+		SELECT 1 FROM reviews
+		WHERE reviews.word_id = cards.word_id AND reviewed_on = $1::date
+		  AND prior_due_on IS NOT NULL AND prior_last_reviewed_on IS NULL)`
+
 const countCarriedOver = `
-	(SELECT count(*) FROM cards WHERE introduced_on < $1::date AND (
-		last_reviewed_on IS NULL OR EXISTS (
-			SELECT 1 FROM reviews
-			WHERE reviews.word_id = cards.word_id AND reviewed_on = $1::date
-			  AND prior_due_on IS NOT NULL AND prior_last_reviewed_on IS NULL)))`
+	(SELECT count(*) FROM cards WHERE introduced_on < $1::date AND NOT already_known AND (
+		last_reviewed_on IS NULL OR ` + firstRecalledOnDay + `))`
+
+const countKnownAfterSeenEarlier = `
+	(SELECT count(*) FROM cards WHERE introduced_on < $1::date AND already_known AND ` + firstRecalledOnDay + `)`
 
 const bornFromReview = `
 	coalesce((SELECT prior_last_reviewed_on IS NOT NULL FROM reviews
@@ -34,13 +40,14 @@ func NewStore(pool *pgxpool.Pool) *Store {
 }
 
 type dayCounts struct {
-	introduced  int
-	reviewed    int
-	recalled    int
-	carriedOver int
-	reviewsDone int
-	repeats     int
-	known       int
+	introduced       int
+	reviewed         int
+	recalled         int
+	carriedOver      int
+	reviewsDone      int
+	repeats          int
+	known            int
+	knownSeenEarlier int
 }
 
 func (s *Store) cards(ctx context.Context) (map[int64]card, error) {
@@ -175,11 +182,14 @@ func (s *Store) countsOn(ctx context.Context, day time.Time) (dayCounts, error) 
 		           SELECT 1 FROM reviews
 		           WHERE reviews.word_id = cards.word_id AND reviewed_on = $1 AND prior_last_reviewed_on < $1)),
 		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND `+bornFromReview+`),
-		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND already_known)`, day, Forgot,
-	).Scan(&counts.introduced, &counts.reviewed, &counts.recalled, &counts.carriedOver, &counts.reviewsDone, &counts.repeats, &counts.known)
+		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND already_known),
+		       `+countKnownAfterSeenEarlier, day, Forgot,
+	).Scan(&counts.introduced, &counts.reviewed, &counts.recalled, &counts.carriedOver, &counts.reviewsDone, &counts.repeats, &counts.known, &counts.knownSeenEarlier)
 	if err != nil {
 		return counts, fmt.Errorf("count day: %w", err)
 	}
+	counts.introduced += counts.knownSeenEarlier
+	counts.known += counts.knownSeenEarlier
 	return counts, nil
 }
 

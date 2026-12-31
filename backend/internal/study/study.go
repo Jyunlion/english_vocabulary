@@ -255,7 +255,7 @@ func (s *Service) plan(ctx context.Context, day time.Time) (plan, error) {
 			p.reviews = append(p.reviews, id)
 		}
 	}
-	unseen := p.counts.introduced - len(p.cards)
+	unseen := p.counts.introduced - p.counts.knownSeenEarlier - len(p.cards)
 	for _, section := range p.sections {
 		unseen += len(section.WordIDs)
 	}
