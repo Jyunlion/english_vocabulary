@@ -15,7 +15,7 @@ export function FoundParts({ groups, sections }: { groups: Group[]; sections: Se
       <h2 className="sr-only">字首、字根、字尾</h2>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(9.5rem,100%),1fr))] pr-px pb-px">
         {groups.map((group) => (
-          <PartTile key={groupKey(group)} to={groupLink({ part: group.part, group: group.title })} place={`Part ${group.part}，${group.sections.length} 組`} progress={group}>
+          <PartTile key={groupKey(group)} to={groupLink({ part: group.part, group: group.title })} place={`Part ${group.part}，${group.sections.length} 組`} progress={group} className="max-sm:col-span-full">
             <b className="text-lg leading-snug">{group.title}</b>
           </PartTile>
         ))}
@@ -34,10 +34,10 @@ export function FoundParts({ groups, sections }: { groups: Group[]; sections: Se
   )
 }
 
-function PartTile({ to, place, progress, children }: { to: string; place: string; progress: Progress; children: ReactNode }) {
+function PartTile({ to, place, progress, className, children }: { to: string; place: string; progress: Progress; className?: string; children: ReactNode }) {
   const { learnedCount, wordCount } = progress
   return (
-    <li className="grid">
+    <li className={cn('grid', className)}>
       <Link to={to} className="relative isolate -mr-px -mb-px flex min-h-14 items-center gap-2 border px-3 py-1.5 outline-none hover:z-10 hover:border-foreground focus-visible:z-20 focus-visible:ring-[3px] focus-visible:ring-ring/50">
         <span aria-hidden className="absolute inset-y-0 left-0 -z-10 bg-field" style={{ width: `${(100 * learnedCount) / Math.max(1, wordCount)}%` }} />
         <span className="min-w-0 flex-1">

@@ -125,6 +125,19 @@ test('two exams on one day are told apart by their time', async () => {
   expect(listed[2]).toBe('2026 年 2 月 20 日（五），20 題答對 9 題')
 })
 
+test('the start of an exam waits for the earlier scores, so nothing moves when they arrive', async () => {
+  replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords, readings: [] } }]
+  replies['GET /api/exam-results'] = [{ status: 200, body: { results: [{ id: 'before', date: '2026-03-01', correct: 12, total: 20 }] } }]
+  const answer = window.fetch
+  vi.stubGlobal('fetch', async (...request: Parameters<typeof fetch>) => {
+    if (String(request[0]).endsWith('/exam-results')) await new Promise((resolve) => setTimeout(resolve, 200))
+    return answer(...request)
+  })
+  open('/exam')
+  await screen.findByRole('button', { name: '開始' })
+  expect(screen.getByRole('heading', { name: '之前的成績' })).toBeInTheDocument()
+})
+
 test('an exam is not offered before twenty words are learned', async () => {
   replies['GET /api/offline-copy'] = [{ status: 200, body: { words: examWords.map((item, index) => ({ ...item, status: index < 19 ? 'learning' : 'new' })), readings: [] } }]
   open('/exam')

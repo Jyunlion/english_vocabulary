@@ -449,6 +449,7 @@ test('someone who studied before an update is told once what is new', async () =
   open('/')
   expect(await screen.findByRole('heading', { name: '網站更新了' })).toBeInTheDocument()
   await userEvent.click(screen.getByText('網站更新了'))
+  expect(screen.getByRole('heading', { name: '進度都還在，這次更新了：' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: '練習改成看圖就能選' })).toHaveAttribute('href', '/learned')
   await userEvent.click(screen.getByRole('button', { name: '收起更新通知' }))
   expect(screen.queryByRole('heading', { name: /網站更新了/ })).not.toBeInTheDocument()

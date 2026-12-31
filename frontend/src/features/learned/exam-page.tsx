@@ -16,6 +16,7 @@ import { studyDay } from '@/lib/kept-today'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { isProceedKey, useProceedKey } from '@/lib/shortcuts'
 import { useDoubleTap, useDoubleTapGuard } from '@/lib/use-double-tap'
+import { useSettled } from '@/lib/use-settled'
 import { useTopOfScreen } from '@/lib/use-top-of-screen'
 import { cn } from '@/lib/utils'
 import { TranslationOnDemand } from '@/components/word/translation-on-demand'
@@ -91,14 +92,16 @@ function StartScreen({ leaveTo, onStart, onReopened }: StartScreenProps) {
   const { data: summary = keptSummary(), isLoading, failureCount } = useSummary()
   const isCountKnown = Boolean(summary) || !isLoading || failureCount > 0
   const words = useExamWords(isCountKnown, summary?.learnedCount)
+  const areResultsSettled = useSettled([useExamResults()])
+  const isLoadingOffer = words.isPending ? words.failureCount === 0 : !areResultsSettled
   return (
     <>
       <RoundHeader leaveTo={leaveTo} label="小考進度" done={0} total={0} remaining={null} onUndo={null} />
-      {words.data ? (
+      {words.data && areResultsSettled ? (
         <Offer words={words.data} onStart={onStart} onReopened={onReopened} />
       ) : (
         <FilledField>
-          <ExamTitle />
+          <ExamTitle className={isLoadingOffer ? 'opacity-0' : undefined} />
           <QueryState query={words}>{() => null}</QueryState>
         </FilledField>
       )}
@@ -106,8 +109,8 @@ function StartScreen({ leaveTo, onStart, onReopened }: StartScreenProps) {
   )
 }
 
-function ExamTitle() {
-  return <h1 className="text-3xl font-bold">小考</h1>
+function ExamTitle({ className }: { className?: string }) {
+  return <h1 className={cn('text-3xl font-bold', className)}>小考</h1>
 }
 
 function Offer({ words, onStart, onReopened }: Omit<StartScreenProps, 'leaveTo'> & { words: StudiedWord[] }) {

@@ -100,7 +100,7 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
     { clue: 'word', kind: '自己想', label: areAffixes ? '看拼法，想意思' : '看英文，想意思', isOffered: true },
     { clue: 'mixed', kind: '混著問', label: '每個單字換一種問法', isOffered: has(fillIn) },
     { clue: 'choice', kind: '四選一', label: '選意思', isOffered: has(({ options }) => options) },
-    { clue: 'parts', kind: '自己想', label: areRelatedTerms ? '看中文和相關的單字，想這個字' : areSaved ? '看中文，想單字' : '看中文和構詞，想單字', isOffered: !areAffixes },
+    { clue: 'parts', kind: '自己想', label: areRelatedTerms ? '看中文和相關字，想單字' : areSaved ? '看中文，想單字' : '看中文和構詞，想單字', isOffered: !areAffixes },
     { clue: 'sentence', kind: '自己想', label: '看例句，想單字', isOffered: !areRelatedTerms && has(({ examples }) => examples.length > 0) },
     { clue: 'fill-in', kind: '四選一', label: '填進沒讀過的句子', isOffered: has(fillIn) },
     { clue: 'preposition', kind: '四選一', label: '選介系詞', count: howMany(({ pattern }) => pattern), isOffered: has(({ pattern }) => pattern) },
