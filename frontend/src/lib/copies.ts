@@ -3,14 +3,17 @@ import { studyDay } from '@/lib/kept-today'
 
 const cacheName = 'content-copies'
 const savedOnHeader = 'X-Saved-On'
+const askedAtHeader = 'X-Asked-At'
 const slowNetworkMs = 4000
+
+export const offlineCopyPath = '/offline-copy'
 
 let timesForgotten = 0
 
-export async function saveCopy(path: string, value: unknown, day = studyDay()) {
+export async function saveCopy(path: string, value: unknown, day = studyDay(), askedAt = Date.now()) {
   if (!('caches' in window)) return
   const cache = await caches.open(cacheName)
-  await cache.put(keyOf(path), new Response(JSON.stringify(value), { headers: { [savedOnHeader]: day } }))
+  await cache.put(keyOf(path), new Response(JSON.stringify(value), { headers: { [savedOnHeader]: day, [askedAtHeader]: String(askedAt) } }))
 }
 
 export async function savedCopy<T>(path: string) {
@@ -31,11 +34,15 @@ type Sources<T> = { load?: () => Promise<T>; otherwise?: () => Promise<T | undef
 
 export async function withCopy<T>(path: string, { load = () => api<T>(path), otherwise }: Sources<T> = {}): Promise<T> {
   const askedBefore = timesForgotten
+  const askedAt = Date.now()
   const fresh = load().then((value) => {
-    if (askedBefore === timesForgotten) void saveCopy(path, value).catch(() => undefined)
+    if (askedBefore === timesForgotten) void saveCopy(path, value, studyDay(), askedAt).catch(() => undefined)
     return value
   })
-  const copy = async () => (await savedCopy<T>(path)) ?? (await otherwise?.())
+  const copy = async () => {
+    const isOutdated = otherwise !== undefined && (await isOlderThanOfflineCopy(path))
+    return (isOutdated ? await otherwise() : undefined) ?? (await savedCopy<T>(path)) ?? (await otherwise?.())
+  }
   return withFallback(fresh, copy)
 }
 
@@ -53,6 +60,21 @@ export async function withFallback<T>(fresh: Promise<T>, copy: () => Promise<T |
   } finally {
     window.clearTimeout(timer)
   }
+}
+
+async function isOlderThanOfflineCopy(path: string) {
+  const [page, everything] = await Promise.all([find(path), find(offlineCopyPath)])
+  if (!page || !everything) return false
+  const gap = askedAtOf(everything) - askedAtOf(page)
+  return gap > 0 || (gap === 0 && savedOnOf(everything) > savedOnOf(page))
+}
+
+function askedAtOf({ headers }: Response) {
+  return Number(headers.get(askedAtHeader) ?? 0)
+}
+
+function savedOnOf({ headers }: Response) {
+  return headers.get(savedOnHeader) ?? ''
 }
 
 async function find(path: string) {
