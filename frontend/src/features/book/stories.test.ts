@@ -114,5 +114,5 @@ test('sentences from own articles and letters come first, and unread episodes st
 test('letters to write yourself are kept apart from the ones exams use', () => {
   const readings = [{ ...story(1, 9), translation: '晚到（道歉信）' }, { ...story(2, 5), translation: '停水（公告）' }, { ...story(3, 2), translation: '藥局（對話）' }]
   const shown = splitByKind(readings).flatMap(({ title, stories }) => (stories.length > 0 ? [[title, stories.map(({ id }) => id)]] : []))
-  expect(shown).toEqual([['對話', [3]], ['自己要寫的信和報告', [1]], ['信件與公告', [2]]])
+  expect(shown).toEqual([['對話', [3]], ['要寫的信和報告', [1]], ['信件與公告', [2]]])
 })

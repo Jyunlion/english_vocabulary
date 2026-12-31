@@ -9,7 +9,7 @@ export function SiteUpdate({ summary }: { summary: Summary }) {
   if (!isNew) return null
   return (
     <NoteLine Icon={Sparkles} title="網站更新了" dismissLabel="收起更新通知" onDismiss={dismiss}>
-      <h3 className="text-muted-foreground">進度都還在，這些搬到這裡：</h3>
+      <h3 className="text-muted-foreground">進度都還在，這次更新了：</h3>
       <ul className="divide-y">
         {siteNews.map(({ text, to }) => (
           <li key={to}>
