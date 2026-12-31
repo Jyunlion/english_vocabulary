@@ -3,7 +3,7 @@ import { api } from '@/lib/api'
 import type { Related } from '@/lib/book'
 import { byCloseness, chineseCharacters, closestMeaning } from '@/lib/similar-meanings'
 import { allowedTypos, typosBetween } from '@/lib/typos'
-import { copySavedOn, saveCopy, savedCopy, withFallback } from '@/lib/copies'
+import { copySavedOn, offlineCopyPath as path, saveCopy, savedCopy, withFallback } from '@/lib/copies'
 import { baseForms } from '@/lib/glosses'
 import { studyDay } from '@/lib/kept-today'
 import { wholeWord } from '@/lib/word-forms'
@@ -19,7 +19,6 @@ type WordProgress = Pick<OfflineWord, 'id' | 'status' | 'known' | 'dueInDays' | 
 type ReadingProgress = Pick<OfflineReading, 'id' | 'finished' | 'gapsRight' | 'questionsRight' | 'gapsMissed' | 'questionsMissed' | 'missedOn' | 'finishedAt' | 'readSeconds' | 'liked'>
 type OfflineProgress = { content: string; progress: { words: WordProgress[]; readings: ReadingProgress[] } }
 
-const path = '/offline-copy'
 const listPaths = ['/sections', '/affixes', '/learned', '/related-terms', '/beyond-words', '/split-words', '/history', '/saved-words', '/kept-sentences', '/exam-results']
 const mostResults = 100
 const mostSimilar = 5
@@ -39,17 +38,19 @@ export function useOfflineCopy(isReady: boolean) {
 async function keepOfflineCopy() {
   const today = studyDay()
   if ((await copySavedOn(path)) === today) return today
+  const askedAt = Date.now()
   const copy = await freshCopy()
   await Promise.all(listPaths.map(async (list) => {
     if ((await copySavedOn(list)) !== today) await saveCopy(list, await api(list), today)
   }))
-  await saveCopy(path, copy, today)
+  await saveCopy(path, copy, today, askedAt)
   return today
 }
 
 export async function renewOfflineCopy() {
+  const askedAt = Date.now()
   const copy = await freshCopy()
-  await saveCopy(path, copy).catch(() => undefined)
+  await saveCopy(path, copy, studyDay(), askedAt).catch(() => undefined)
   return copy
 }
 
