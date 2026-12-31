@@ -13,7 +13,11 @@ export function startSession({ items, learnedToday, recalledToday, spare, knownT
 }
 
 export function onNewDay(session: Session): Session {
-  return { ...session, learned: 0, metBefore: 0, recalled: 0, known: 0, doneBefore: doneIn(session) }
+  return { ...session, pending: session.pending.map(asOfNewDay), learned: 0, metBefore: 0, recalled: 0, known: 0, doneBefore: doneIn(session) }
+}
+
+function asOfNewDay(item: QueueItem): QueueItem {
+  return { ...item, missedToday: 0, seen: item.seen && 'earlier' }
 }
 
 function doneIn({ learned, recalled, known, doneBefore = 0 }: Session) {

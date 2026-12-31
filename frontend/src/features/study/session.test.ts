@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Section, Word } from '@/lib/book'
-import { addStep, afterKnown, afterLearning, afterPostponed, afterRating, continueFrom, placeAmongNew, progress, isLastTry, newWordsIn, replacementFor, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Session, type Step } from './session'
+import { addStep, afterKnown, afterLearning, afterPostponed, afterRating, continueFrom, placeAmongNew, progress, isLastTry, newWordsIn, onNewDay, replacementFor, returnsIn, startSession, stepsLeft, undoStep, withNextReview, type QueueItem, type Session, type Step } from './session'
 
 const next = { recalled: 2, easy: 8 }
 
@@ -164,4 +164,11 @@ test('a postponed word makes room for another, which introduces the affix instea
   expect(undone.pending.map(({ word }) => word.id)).toEqual([1, 3])
   expect(undone.spare.map(({ word }) => word.id)).toEqual([2])
   expect(undone.learned).toBe(0)
+})
+
+test('a new day starts the tries over and counts words seen the day before as met before', () => {
+  const session = onNewDay(start({ ...item(1, 'review'), missedToday: 2 }, { ...item(2, 'review'), seen: 'today' }, item(3, 'review')))
+  expect(isLastTry(session.pending[0])).toBe(false)
+  expect(afterRating(session, 'forgot', '').pending.map(({ word }) => word.id)).toEqual([2, 3, 1])
+  expect(session.pending.map(({ seen }) => seen)).toEqual([undefined, 'earlier', undefined])
 })
