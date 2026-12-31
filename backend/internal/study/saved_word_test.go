@@ -72,7 +72,7 @@ func TestBackupKeepsSavedWords(t *testing.T) {
 		t.Fatal(err)
 	}
 	backup := source.backup()
-	if err := target.service.Restore(context.Background(), backup); err != nil {
+	if _, err := target.service.Restore(context.Background(), backup); err != nil {
 		t.Fatal(err)
 	}
 	if got := target.backup().SavedWords; len(got) != 2 || !reflect.DeepEqual(got, backup.SavedWords) {

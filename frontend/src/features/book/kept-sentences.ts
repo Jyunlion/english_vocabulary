@@ -11,7 +11,7 @@ export type KeptSentence = Sentence & { id: string; keptAt?: string }
 
 const queryKey = ['kept-sentences']
 const path = '/kept-sentences'
-export const longestKept = 1000
+const longestKept = 1000
 
 const sentencesIn = ({ sentences }: { sentences: KeptSentence[] }) => withWaitingSentences(sentences)
 

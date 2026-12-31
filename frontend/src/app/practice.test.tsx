@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi, onTestFinished } from 'vitest'
-import { section, word, summary, noRelatedTerms, replies, requests, changesSent, answersCounted, open, pastDoubleTap, followAnimations } from './app-test-kit'
+import { section, word, summary, noRelatedTerms, replies, requests, changesSent, answersCounted, open, pastDoubleTap, followAnimations, quizStory } from './app-test-kit'
 import { doneToday as practicesDone, listeningPath, markDone } from '@/features/learned/kept-practice'
 import { keep } from '@/lib/kept-today'
 
@@ -157,6 +157,20 @@ test('only the unsure words that are not already set for tomorrow are offered', 
   await userEvent.click(screen.getByRole('button', { name: '明天複習其他 1 個' }))
   expect(await screen.findByText('明天會先複習這幾個')).toBeInTheDocument()
   expect(requests.find(({ key }) => key === 'POST /api/reviews/tomorrow')?.body).toEqual({ wordIds: [8] })
+})
+
+test('words of a text that are not learned yet are not promised for tomorrow', async () => {
+  const unlearned = { ...word, status: 'new', known: false, dueInDays: null }
+  replies['GET /api/readings/4'] = [{ status: 200, body: { ...quizStory, id: 4, questions: [] } }]
+  replies['GET /api/readings/4/words'] = [{ status: 200, body: { words: [unlearned] } }]
+  open('/readings/4/practice')
+  await userEvent.click(await screen.findByRole('button', { name: /^看英文，想意思/ }))
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 1')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByRole('heading', { name: '還不熟的 1 個' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /明天複習/ })).not.toBeInTheDocument()
 })
 
 test('a finished practice shows what was remembered and leads to another group', async () => {
@@ -496,7 +510,12 @@ test('taking back an answer kept in the background leaves the word waiting, not 
   hidePage()
   await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
   cleanup()
-  await waitFor(() => expect(changesSent()).toEqual([`PUT ${path}`, `DELETE ${path}`, `DELETE ${path}`]))
+  await waitFor(() => expect(changesSent()).toEqual([`PUT ${path}`, `DELETE ${path}`, `DELETE ${path}`, `DELETE ${path}`]))
+  const sent = requests.filter(({ key }) => key.endsWith(path)).map(({ headers }) => [headers.get('Answer-Id'), headers.get('Undo-Answer')])
+  const [[remembered], , [forgotten]] = sent
+  expect([remembered, forgotten]).toEqual([expect.any(String), expect.any(String)])
+  expect(remembered).not.toBe(forgotten)
+  expect(sent).toEqual([[remembered, null], [null, remembered], [forgotten, null], [null, forgotten]])
 })
 
 test('an affix that does not fit is still explained by its example word beside the next button', async () => {

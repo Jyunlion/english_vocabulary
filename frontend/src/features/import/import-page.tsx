@@ -142,9 +142,10 @@ function Uploader({ tracks, isFirstImport, isMain, isUnfinished, importedAt }: U
     const savedHashes = new Map(tracks.map(({ track, hash }) => [track, hash]))
     const { signal } = leaving.current
     const hasWords = uploads.some(({ kind }) => kind !== 'audio')
-    let hasFailed = false
+    const needsRecord = hasWords || run?.ending === 'unrecorded'
+    let hasFailedWords = false
     await runUploads(uploads, savedHashes, signal, (upload, outcome) => {
-      hasFailed ||= outcome.status === 'failed'
+      hasFailedWords ||= outcome.status === 'failed' && upload.kind === 'words'
       setRun((previous) => {
         if (!previous) return previous
         const next = { ...previous, finished: previous.finished + 1 }
@@ -170,7 +171,7 @@ function Uploader({ tracks, isFirstImport, isMain, isUnfinished, importedAt }: U
         return next
       })
     })
-    const isRecorded = !hasWords || hasFailed || signal.aborted || (await recordFinished())
+    const isRecorded = !needsRecord || hasFailedWords || signal.aborted || (await recordFinished())
     if (hasWords) await forgetOldGlosses()
     setRun((previous) => previous && { ...previous, ending: isRecorded ? 'recorded' : 'unrecorded' })
     for (const key of ['summary', 'sections', 'readings', 'affixes', 'guides', 'audio', 'imports', 'glosses']) void queryClient.invalidateQueries({ queryKey: [key] })

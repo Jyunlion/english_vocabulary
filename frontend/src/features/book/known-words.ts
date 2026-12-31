@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { dropFromTomorrow } from '@/features/study/kept-session'
 import { api } from '@/lib/api'
 import type { Sense, Word } from '@/lib/book'
-import { savedCopy, saveCopy, withFallback } from '@/lib/copies'
+import { copyKeeper, savedCopy, withFallback } from '@/lib/copies'
 import { savedFirst, saveLater, waitingUnder } from '@/lib/outbox'
 import { createUUID } from '@/lib/uuid'
 import type { StudiedWord } from './api'
@@ -27,13 +28,14 @@ export function useUnlearnedWords() {
 }
 
 async function loadUnlearnedWords() {
+  const keepCopy = copyKeeper()
   const { words } = await api<{ words: UnlearnedWord[] }>(path)
-  keepUnlearnedWords(words)
+  keepUnlearnedWords(words, keepCopy)
   return words
 }
 
-export function keepUnlearnedWords(words: UnlearnedWord[]) {
-  void saveCopy(path, { words }).catch(() => undefined)
+export function keepUnlearnedWords(words: UnlearnedWord[], keepCopy = copyKeeper()) {
+  void keepCopy(path, { words }).catch(() => undefined)
 }
 
 async function offlineUnlearnedWords() {
@@ -70,9 +72,10 @@ export function useMarkKnown() {
   const queryClient = useQueryClient()
   const refresh = () => changedQueries.forEach((key) => void queryClient.invalidateQueries({ queryKey: [key] }))
   return {
-    mark(wordId: number) {
+    mark({ id, headword }: Pick<UnlearnedWord, 'id' | 'headword'>) {
       const reviewId = createUUID()
-      saveLater(`/words/${wordId}/known/${reviewId}`, 'PUT', undefined, refresh)
+      saveLater(`/words/${id}/known/${reviewId}`, 'PUT', undefined, refresh)
+      dropFromTomorrow(headword)
       return reviewId
     },
     unmark: (wordId: number, reviewId: string) => saveLater(`/words/${wordId}/reviews/${reviewId}`, 'DELETE', undefined, refresh),

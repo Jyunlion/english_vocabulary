@@ -31,6 +31,18 @@ export function keptBefore<T>(key: string): T | null {
   }
 }
 
+export function changeKept<T>(key: string, change: (value: T) => T | null) {
+  try {
+    const stored = JSON.parse(localStorage.getItem(key) ?? 'null') as Kept<T> | null
+    if (!stored) return
+    const value = change(stored.value)
+    if (value) keep(key, value, stored.day)
+    else forget(key)
+  } catch {
+    forget(key)
+  }
+}
+
 export function forget(key: string) {
   localStorage.removeItem(key)
 }
@@ -40,6 +52,7 @@ export function forgetKept() {
   localStorage.removeItem('missed-uses')
   localStorage.removeItem('use-results')
   localStorage.removeItem('use-sentences')
+  localStorage.removeItem('passage-gaps')
   forgetRounds()
 }
 

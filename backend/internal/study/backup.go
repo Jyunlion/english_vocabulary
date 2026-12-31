@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 	"unicode/utf8"
 
@@ -71,6 +72,7 @@ type BackupCard struct {
 	Difficulty     float64        `json:"difficulty"`
 	LastReviewedOn *time.Time     `json:"lastReviewedOn"`
 	AlreadyKnown   bool           `json:"alreadyKnown"`
+	WantedOn       *time.Time     `json:"wantedOn,omitempty"`
 	Reviews        []BackupReview `json:"reviews"`
 }
 
@@ -83,6 +85,7 @@ type BackupReview struct {
 	PriorStability      *float64   `json:"priorStability"`
 	PriorDifficulty     *float64   `json:"priorDifficulty"`
 	PriorLastReviewedOn *time.Time `json:"priorLastReviewedOn"`
+	IsLate              bool       `json:"isLate,omitempty"`
 }
 
 func (b Backup) validate() error {
@@ -192,14 +195,15 @@ func (s *Service) AutomaticBackup(ctx context.Context) (Backup, error) {
 	return backup, nil
 }
 
-func (s *Service) Restore(ctx context.Context, backup Backup) error {
+func (s *Service) Restore(ctx context.Context, backup Backup) (missingReadings int, err error) {
 	if err := backup.validate(); err != nil {
-		return err
+		return 0, err
 	}
-	if err := s.store.restore(ctx, backup, s.Today()); err != nil {
-		return err
+	missingReadings, err = s.store.restore(ctx, backup, s.Today())
+	if err != nil {
+		return 0, err
 	}
-	return s.store.setLastBackupOn(ctx, s.Today())
+	return missingReadings, s.store.setLastBackupOn(ctx, s.Today())
 }
 
 func (s *Store) backup(ctx context.Context) (Backup, error) {
@@ -212,7 +216,7 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		positions := map[int64]int{}
 		rows, err := tx.Query(ctx, `
 			SELECT c.word_id, s.part, s.group_title, s.affix, w.headword,
-			       c.introduced_on, c.due_on, c.stability, c.difficulty, c.last_reviewed_on, c.already_known
+			       c.introduced_on, c.due_on, c.stability, c.difficulty, c.last_reviewed_on, c.already_known, c.wanted_on
 			FROM cards c JOIN words w ON w.id = c.word_id JOIN sections s ON s.id = w.section_id
 			ORDER BY c.introduced_on, c.word_id`)
 		if err != nil {
@@ -221,7 +225,7 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		var wordID int64
 		var c BackupCard
 		_, err = pgx.ForEachRow(rows, []any{&wordID, &c.Part, &c.Group, &c.Affix, &c.Headword,
-			&c.IntroducedOn, &c.DueOn, &c.Stability, &c.Difficulty, &c.LastReviewedOn, &c.AlreadyKnown}, func() error {
+			&c.IntroducedOn, &c.DueOn, &c.Stability, &c.Difficulty, &c.LastReviewedOn, &c.AlreadyKnown, &c.WantedOn}, func() error {
 			positions[wordID] = len(backup.Cards)
 			c.Reviews = []BackupReview{}
 			backup.Cards = append(backup.Cards, c)
@@ -232,14 +236,14 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		}
 		rows, err = tx.Query(ctx, `
 			SELECT word_id, id, rating, reviewed_on, reviewed_at,
-			       prior_due_on, prior_stability, prior_difficulty, prior_last_reviewed_on
+			       prior_due_on, prior_stability, prior_difficulty, prior_last_reviewed_on, is_late
 			FROM reviews ORDER BY reviewed_at, id`)
 		if err != nil {
 			return err
 		}
 		var r BackupReview
 		_, err = pgx.ForEachRow(rows, []any{&wordID, &r.ID, &r.Rating, &r.ReviewedOn, &r.ReviewedAt,
-			&r.PriorDueOn, &r.PriorStability, &r.PriorDifficulty, &r.PriorLastReviewedOn}, func() error {
+			&r.PriorDueOn, &r.PriorStability, &r.PriorDifficulty, &r.PriorLastReviewedOn, &r.IsLate}, func() error {
 			card := &backup.Cards[positions[wordID]]
 			card.Reviews = append(card.Reviews, r)
 			return nil
@@ -325,8 +329,8 @@ func (s *Store) setLastBackupOn(ctx context.Context, day time.Time) error {
 	return nil
 }
 
-func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) error {
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) (missingReadings int, err error) {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `LOCK TABLE cards, reviews IN EXCLUSIVE MODE`); err != nil {
 			return err
 		}
@@ -343,29 +347,29 @@ func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) err
 				missing++
 				continue
 			}
-			cards = append(cards, []any{id, c.IntroducedOn, c.DueOn, c.Stability, c.Difficulty, c.LastReviewedOn, c.AlreadyKnown})
+			cards = append(cards, []any{id, c.IntroducedOn, c.DueOn, c.Stability, c.Difficulty, c.LastReviewedOn, c.AlreadyKnown, c.WantedOn})
 			for _, r := range c.Reviews {
 				reviews = append(reviews, []any{r.ID, id, string(r.Rating), r.ReviewedOn, r.ReviewedAt,
-					r.PriorDueOn, r.PriorStability, r.PriorDifficulty, r.PriorLastReviewedOn})
+					r.PriorDueOn, r.PriorStability, r.PriorDifficulty, r.PriorLastReviewedOn, r.IsLate})
 			}
 		}
 		if missing > 0 {
 			return MissingWordsError{Count: missing}
 		}
-		for _, clear := range []string{`DELETE FROM reviews`, `DELETE FROM cards`} {
+		for _, clear := range []string{`DELETE FROM reviews`, `DELETE FROM cards`, `DELETE FROM remembered_changes`} {
 			if _, err := tx.Exec(ctx, clear); err != nil {
 				return err
 			}
 		}
 		_, err = tx.CopyFrom(ctx, pgx.Identifier{"cards"},
-			[]string{"word_id", "introduced_on", "due_on", "stability", "difficulty", "last_reviewed_on", "already_known"},
+			[]string{"word_id", "introduced_on", "due_on", "stability", "difficulty", "last_reviewed_on", "already_known", "wanted_on"},
 			pgx.CopyFromRows(cards))
 		if err != nil {
 			return err
 		}
 		_, err = tx.CopyFrom(ctx, pgx.Identifier{"reviews"},
 			[]string{"id", "word_id", "rating", "reviewed_on", "reviewed_at",
-				"prior_due_on", "prior_stability", "prior_difficulty", "prior_last_reviewed_on"},
+				"prior_due_on", "prior_stability", "prior_difficulty", "prior_last_reviewed_on", "is_late"},
 			pgx.CopyFromRows(reviews))
 		if err != nil {
 			return err
@@ -400,6 +404,9 @@ func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) err
 		if err := replaceArticles(ctx, tx, backup.Articles); err != nil {
 			return err
 		}
+		if missingReadings, err = countMissing(ctx, tx, backup.readingTitles()); err != nil {
+			return err
+		}
 		if err := restoreReadingAnswers(ctx, tx, backup.ReadingAnswers); err != nil {
 			return err
 		}
@@ -425,9 +432,28 @@ func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) err
 		return err
 	})
 	if err != nil {
-		return fmt.Errorf("restore backup: %w", err)
+		return 0, fmt.Errorf("restore backup: %w", err)
 	}
-	return nil
+	return missingReadings, nil
+}
+
+func (b Backup) readingTitles() []string {
+	titles := slices.Clone(b.LikedReadings)
+	for _, reading := range b.Readings {
+		titles = append(titles, reading.Title)
+	}
+	for _, answer := range b.ReadingAnswers {
+		titles = append(titles, answer.Title)
+	}
+	return titles
+}
+
+func countMissing(ctx context.Context, tx pgx.Tx, titles []string) (int, error) {
+	var missing int
+	err := tx.QueryRow(ctx, `
+		SELECT count(DISTINCT wanted) FROM unnest($1::text[]) wanted
+		WHERE wanted NOT IN (SELECT title FROM readings)`, titles).Scan(&missing)
+	return missing, err
 }
 
 func replaceArticles(ctx context.Context, tx pgx.Tx, articles []book.Article) error {
@@ -437,12 +463,7 @@ func replaceArticles(ctx context.Context, tx pgx.Tx, articles []book.Article) er
 	if _, err := tx.Exec(ctx, `DELETE FROM readings WHERE is_own`); err != nil {
 		return err
 	}
-	for _, article := range articles {
-		if _, err := book.AddArticle(ctx, tx, article); err != nil && !errors.Is(err, book.ErrTitleTaken) {
-			return err
-		}
-	}
-	return nil
+	return book.AddMissingArticles(ctx, tx, articles)
 }
 
 func wordIDsByKey(ctx context.Context, tx pgx.Tx) (map[WordKey]int64, error) {

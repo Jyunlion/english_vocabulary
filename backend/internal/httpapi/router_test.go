@@ -112,7 +112,10 @@ func TestSignOutEndsSession(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
 	c.expect(http.StatusNoContent, "GET", "/api/session", "")
-	c.expect(http.StatusNoContent, "DELETE", "/api/session", "")
+	signedOut := c.expect(http.StatusNoContent, "DELETE", "/api/session", "")
+	if cleared := signedOut.Header().Get("Clear-Site-Data"); cleared != `"cache"` {
+		t.Fatalf("audio and pages stay in the browser: %q", cleared)
+	}
 	c.expect(http.StatusUnauthorized, "GET", "/api/session", "")
 }
 
@@ -137,6 +140,30 @@ func TestSignInAttemptsAreLimited(t *testing.T) {
 		c.expect(http.StatusUnauthorized, "POST", "/api/session", `{"password":"wrong"}`)
 	}
 	c.expect(http.StatusTooManyRequests, "POST", "/api/session", `{"password":"`+password+`"}`)
+}
+
+func TestSomeoneElsesAttemptsDoNotBlockTheOwner(t *testing.T) {
+	c := newClient(t)
+	attempt := func(forwarded, given string) int {
+		return c.do("POST", "/api/session", `{"password":"`+given+`"}`, "X-Forwarded-For", forwarded).Code
+	}
+	for i := range 5 {
+		if code := attempt(fmt.Sprintf("192.0.2.%d, 198.51.100.7", i), "wrong"); code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d: got %d", i, code)
+		}
+	}
+	if code := attempt("203.0.113.5, 198.51.100.7", "wrong"); code != http.StatusTooManyRequests {
+		t.Fatalf("an address the visitor made up reset the limit: got %d", code)
+	}
+	if code := attempt("203.0.113.5", password); code != http.StatusNoContent {
+		t.Fatalf("the owner was blocked: got %d", code)
+	}
+	for i := range 5 {
+		attempt(fmt.Sprintf("2001:db8:1:2::%d", i), "wrong")
+	}
+	if code := attempt("2001:db8:1:2::9", "wrong"); code != http.StatusTooManyRequests {
+		t.Fatalf("another address in the same network reset the limit: got %d", code)
+	}
 }
 
 func TestStudyFlow(t *testing.T) {
@@ -310,6 +337,28 @@ func TestSavedWordsAreListedUntilRemoved(t *testing.T) {
 	}
 }
 
+func TestAnUndoneAnswerPutsBackWhatWasRemembered(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	path := "/api/saved-words/top%20up"
+	c.expect(http.StatusNoContent, "PUT", path, `{"meaning":"加滿"}`)
+	send := func(method, header, answer, want string) {
+		t.Helper()
+		if response := c.do(method, path+"/remembered", "", header, answer); response.Code != http.StatusNoContent {
+			t.Fatalf("got %d", response.Code)
+		}
+		if got := c.expect(http.StatusOK, "GET", "/api/saved-words", "").Body.String(); !strings.Contains(got, want) {
+			t.Fatalf("got %s, want %s", got, want)
+		}
+	}
+	remembered, forgotten := uuid.NewString(), uuid.NewString()
+	send("PUT", "Answer-Id", remembered, `"times":1`)
+	send("DELETE", "Answer-Id", forgotten, `"times":0`)
+	send("DELETE", "Undo-Answer", forgotten, `"times":1`)
+	send("DELETE", "Undo-Answer", forgotten, `"times":1`)
+	send("DELETE", "Answer-Id", "", `"times":0`)
+}
+
 func TestKeptSentencesAreListedUntilDropped(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
@@ -342,7 +391,9 @@ func TestBackupRoundTrip(t *testing.T) {
 	if disposition := saved.Header().Get("Content-Disposition"); !strings.HasPrefix(disposition, "attachment;") {
 		t.Fatalf("got %q", disposition)
 	}
-	c.expect(http.StatusNoContent, "PUT", "/api/backup", saved.Body.String())
+	if got := c.expect(http.StatusOK, "PUT", "/api/backup", saved.Body.String()).Body.String(); !strings.Contains(got, `"missingReadings":0`) {
+		t.Fatalf("got %s", got)
+	}
 	c.expect(http.StatusConflict, "PUT", "/api/backup", strings.Replace(saved.Body.String(), "alpha", "gamma", 1))
 	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/backup", booktest.JSON("unlockable", "root"))
 	c.expect(http.StatusUnprocessableEntity, "PUT", "/api/backup", `{"version":2}`)

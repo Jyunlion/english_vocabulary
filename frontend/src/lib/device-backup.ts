@@ -9,6 +9,8 @@ const key = '/device-backup'
 const daysBetween = 7
 const dayMs = 24 * 60 * 60 * 1000
 
+let timesForgotten = 0
+
 export function useDeviceBackup(isReady: boolean) {
   useQuery({
     queryKey: ['device-backup', 'renewed', studyDay()],
@@ -37,16 +39,18 @@ export async function deviceBackup() {
 
 export async function renewDeviceBackup() {
   if (!('caches' in window)) return false
+  const askedBefore = timesForgotten
   const last = await deviceBackup()
   if (last && Date.now() - last.createdAt.getTime() < daysBetween * dayMs) return false
   const text = JSON.stringify(await api('/backup?automatic=true'))
   const next = await readBackup(new File([text], 'device-backup.json'))
-  if (!next || next.learnedCount < (last?.learnedCount ?? 0)) return false
+  if (askedBefore !== timesForgotten || !next || next.learnedCount < (last?.learnedCount ?? 0)) return false
   const cache = await caches.open(cacheName)
   await cache.put(key, new Response(text))
   return true
 }
 
 export async function forgetDeviceBackup() {
+  timesForgotten += 1
   if ('caches' in window) await caches.delete(cacheName)
 }

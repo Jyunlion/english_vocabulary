@@ -3,14 +3,27 @@ import { studyDay } from '@/lib/kept-today'
 
 const cacheName = 'content-copies'
 const savedOnHeader = 'X-Saved-On'
+const askedAtHeader = 'X-Asked-At'
 const slowNetworkMs = 4000
+
+export const offlineCopyPath = '/offline-copy'
 
 let timesForgotten = 0
 
-export async function saveCopy(path: string, value: unknown, day = studyDay()) {
+export async function saveCopy(path: string, value: unknown, day = studyDay(), askedAt = Date.now()) {
   if (!('caches' in window)) return
+  const saved = await find(path)
+  if (saved && askedAtOf(saved) > askedAt && askedAtOf(saved) <= Date.now()) return
   const cache = await caches.open(cacheName)
-  await cache.put(keyOf(path), new Response(JSON.stringify(value), { headers: { [savedOnHeader]: day } }))
+  await cache.put(keyOf(path), new Response(JSON.stringify(value), { headers: { [savedOnHeader]: day, [askedAtHeader]: String(askedAt) } }))
+}
+
+export function copyKeeper() {
+  const askedBefore = timesForgotten
+  const askedAt = Date.now()
+  return async (path: string, value: unknown, day = studyDay()) => {
+    if (askedBefore === timesForgotten) await saveCopy(path, value, day, askedAt)
+  }
 }
 
 export async function savedCopy<T>(path: string) {
@@ -22,6 +35,12 @@ export async function copySavedOn(path: string) {
   return (await find(path))?.headers.get(savedOnHeader)
 }
 
+export async function forgetCopy(path: string) {
+  if (!('caches' in window)) return
+  const cache = await caches.open(cacheName)
+  await cache.delete(keyOf(path))
+}
+
 export async function forgetCopies() {
   timesForgotten += 1
   if ('caches' in window) await caches.delete(cacheName)
@@ -30,12 +49,15 @@ export async function forgetCopies() {
 type Sources<T> = { load?: () => Promise<T>; otherwise?: () => Promise<T | undefined> }
 
 export async function withCopy<T>(path: string, { load = () => api<T>(path), otherwise }: Sources<T> = {}): Promise<T> {
-  const askedBefore = timesForgotten
+  const keepCopy = copyKeeper()
   const fresh = load().then((value) => {
-    if (askedBefore === timesForgotten) void saveCopy(path, value).catch(() => undefined)
+    void keepCopy(path, value).catch(() => undefined)
     return value
   })
-  const copy = async () => (await savedCopy<T>(path)) ?? (await otherwise?.())
+  const copy = async () => {
+    const isOutdated = otherwise !== undefined && (await isOlderThanOfflineCopy(path))
+    return (isOutdated ? await otherwise() : undefined) ?? (await savedCopy<T>(path)) ?? (await otherwise?.())
+  }
   return withFallback(fresh, copy)
 }
 
@@ -53,6 +75,21 @@ export async function withFallback<T>(fresh: Promise<T>, copy: () => Promise<T |
   } finally {
     window.clearTimeout(timer)
   }
+}
+
+async function isOlderThanOfflineCopy(path: string) {
+  const [page, everything] = await Promise.all([find(path), find(offlineCopyPath)])
+  if (!page || !everything) return false
+  const gap = askedAtOf(everything) - askedAtOf(page)
+  return gap > 0 || (gap === 0 && savedOnOf(everything) > savedOnOf(page))
+}
+
+function askedAtOf({ headers }: Response) {
+  return Number(headers.get(askedAtHeader) ?? 0)
+}
+
+function savedOnOf({ headers }: Response) {
+  return headers.get(savedOnHeader) ?? ''
 }
 
 async function find(path: string) {

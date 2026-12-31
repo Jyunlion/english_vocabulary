@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { everyWord } from '@/features/book/offline-copy'
 import { api } from '@/lib/api'
@@ -10,9 +11,10 @@ import { examSize, learnedIn, learnedOnce, marked, type Exam, type ExamResult } 
 const path = '/exam-results'
 
 export function useExamWords(isWanted = true, fewest = 0) {
+  const [day] = useState(() => studyDay())
   return useQuery({
     enabled: isWanted,
-    queryKey: ['exam-words', studyDay(), fewest],
+    queryKey: ['exam-words', day, fewest],
     queryFn: () => everyWord((words) => learnedOnce(words).length >= examSize && learnedIn(words) >= fewest),
     staleTime: Infinity,
     gcTime: 0,
@@ -34,10 +36,10 @@ export function useExamResults(isWanted = true) {
 }
 
 function withWaiting(results: ExamResult[]) {
-  const waiting = waitingUnder(path).map(({ path: waitingPath, body }) => ({
+  const waiting = waitingUnder(path).map(({ path: waitingPath, body, day = studyDay() }) => ({
     ...(body as Pick<ExamResult, 'correct' | 'total'>),
     id: waitingPath.slice(path.length + 1),
-    date: studyDay(),
+    date: day,
   }))
   return [...waiting.toReversed().filter(({ id }) => results.every((result) => result.id !== id)), ...results]
 }

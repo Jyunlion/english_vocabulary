@@ -51,21 +51,21 @@ func TestBackupKeepsNotes(t *testing.T) {
 	f.setNote(id, "mine")
 	backup := f.backup()
 	f.setNote(id, "later")
-	if err := f.service.Restore(ctx, backup); err != nil {
+	if _, err := f.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	if again := f.backup(); len(again.Notes) != 1 || again.Notes[0] != backup.Notes[0] || again.Notes[0].Text != "mine" {
 		t.Fatalf("got %+v", again.Notes)
 	}
 	backup.Notes = nil
-	if err := f.service.Restore(ctx, backup); err != nil {
+	if _, err := f.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	if again := f.backup(); len(again.Notes) != 1 {
 		t.Fatalf("got %+v", again.Notes)
 	}
 	backup.Notes = []study.BackupNote{{Text: ""}}
-	if err := f.service.Restore(ctx, backup); !errors.Is(err, study.ErrInvalidBackup) {
+	if _, err := f.service.Restore(ctx, backup); !errors.Is(err, study.ErrInvalidBackup) {
 		t.Fatalf("got %v", err)
 	}
 }

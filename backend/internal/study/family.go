@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/book"
+	"github.com/Jyunlion/english_vocabulary/backend/internal/concurrent"
 )
 
 type Family struct {
@@ -33,29 +34,26 @@ type RelatedWords struct {
 }
 
 func (s *Service) RelatedWords(ctx context.Context, wordID int64) (RelatedWords, error) {
-	families, err := s.store.families(ctx, wordID)
-	if err != nil {
-		return RelatedWords{}, err
-	}
-	ids, err := s.book.Lookalikes(ctx, wordID)
+	var families []Family
+	var lookalikes []int64
+	var pairs [][2]int64
+	err := concurrent.Run(ctx,
+		concurrent.IntoWith(&families, s.store.families, wordID),
+		concurrent.IntoWith(&lookalikes, s.book.Lookalikes, wordID),
+		concurrent.Into(&pairs, s.store.pairs))
 	if errors.Is(err, book.ErrNotFound) {
 		return RelatedWords{}, ErrNotFound
 	}
 	if err != nil {
 		return RelatedWords{}, err
 	}
-	pairs, err := s.store.pairs(ctx)
-	if err != nil {
-		return RelatedWords{}, err
-	}
 	partners := partnersOf(wordID, pairs)
-	paired, err := s.store.members(ctx, partners)
-	if err != nil {
-		return RelatedWords{}, err
-	}
-	ids = slices.DeleteFunc(ids, func(id int64) bool { return slices.Contains(partners, id) })
-	lookalikes, err := s.store.members(ctx, ids)
-	return RelatedWords{Families: families, Lookalikes: lookalikes, Paired: paired}, err
+	lookalikes = slices.DeleteFunc(lookalikes, func(id int64) bool { return slices.Contains(partners, id) })
+	related := RelatedWords{Families: families}
+	err = concurrent.Run(ctx,
+		concurrent.IntoWith(&related.Paired, s.store.members, partners),
+		concurrent.IntoWith(&related.Lookalikes, s.store.members, lookalikes))
+	return related, err
 }
 
 func (s *Store) members(ctx context.Context, ids []int64) ([]FamilyMember, error) {
@@ -106,13 +104,19 @@ func (s *Store) families(ctx context.Context, wordID int64) ([]Family, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read parts of word %d: %w", wordID, err)
 	}
+	found := make([][]FamilyMember, len(parts))
+	searches := make([]concurrent.Task, len(parts))
+	for i, part := range parts {
+		searches[i] = concurrent.Into(&found[i], func(ctx context.Context) ([]FamilyMember, error) {
+			return s.familyMembers(ctx, wordID, part)
+		})
+	}
+	if err := concurrent.Run(ctx, searches...); err != nil {
+		return nil, err
+	}
 	families := []Family{}
-	for _, part := range parts {
-		members, err := s.familyMembers(ctx, wordID, part)
-		if err != nil {
-			return nil, err
-		}
-		if len(members) > 0 {
+	for i, part := range parts {
+		if members := found[i]; len(members) > 0 {
 			families = append(families, Family{Form: part.Form, Kind: part.Kind, Meaning: part.Meaning, Translation: part.Translation, Words: members})
 		}
 	}

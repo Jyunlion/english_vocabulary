@@ -108,6 +108,7 @@ func restorePairs(ctx context.Context, tx pgx.Tx, pairs []BackupPair, wordIDs ma
 		return err
 	}
 	missing := 0
+	batch := &pgx.Batch{}
 	for i, pair := range pairs {
 		first, hasFirst := wordIDs[pair.First]
 		second, hasSecond := wordIDs[pair.Second]
@@ -115,16 +116,13 @@ func restorePairs(ctx context.Context, tx pgx.Tx, pairs []BackupPair, wordIDs ma
 			missing++
 			continue
 		}
-		_, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO word_pairs (first_id, second_id, created_at)
 			VALUES (LEAST($1::bigint, $2), GREATEST($1::bigint, $2), now() + $3 * interval '1 microsecond')
 			ON CONFLICT DO NOTHING`, first, second, i)
-		if err != nil {
-			return err
-		}
 	}
 	if missing > 0 {
 		return MissingWordsError{Count: missing}
 	}
-	return nil
+	return tx.SendBatch(ctx, batch).Close()
 }

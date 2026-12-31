@@ -125,6 +125,45 @@ test('an import counts as done only after the server has written it down', async
   expect(requests.filter(({ key }) => key === 'POST /api/imports/finished')).toHaveLength(3)
 })
 
+const imported = { status: 200, body: { wordCount: 1, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 0, patternCount: 0, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, mixUpCount: 0, originCount: 0, usageNoteCount: 0, glossCount: 0, frequencyCount: 0 } }
+const refused = { status: 503, body: { detail: '暫時沒有回應。' } }
+const sent = { status: 204 }
+
+test.each([
+  { name: 'only the audio failed', files: ['a.json', '001.mp3'], words: [imported], audio: [refused, sent], afterFirst: 1, afterRetry: 1 },
+  { name: 'both failed', files: ['a.json', '001.mp3'], words: [refused, imported], audio: [refused, sent], afterFirst: 0, afterRetry: 1 },
+  { name: 'one of the word files failed', files: ['a.json', 'b.json'], words: [refused, imported], audio: [sent], afterFirst: 0, afterRetry: 1 },
+  { name: 'the word file failed twice', files: ['a.json', '001.mp3'], words: [refused], audio: [refused, sent], afterFirst: 0, afterRetry: 0 },
+])('an import is written down once every word file is sent: $name', async ({ files, words, audio, afterFirst, afterRetry }) => {
+  replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
+  replies['POST /api/imports'] = [...words]
+  replies['PUT /api/audio/1'] = [...audio]
+  replies['POST /api/imports/finished'] = [sent]
+  const timesWrittenDown = () => requests.filter(({ key }) => key === 'POST /api/imports/finished').length
+  open('/import')
+  await userEvent.upload(await screen.findByLabelText('單字檔和音檔'), files.map((name) => new File([name], name)))
+  const again = await screen.findByRole('button', { name: '重試這些檔案' })
+  expect(timesWrittenDown()).toBe(afterFirst)
+  await userEvent.click(again)
+  await vi.waitFor(() => expect(screen.queryByText('先不要離開這個畫面')).not.toBeInTheDocument())
+  expect(timesWrittenDown()).toBe(afterRetry)
+})
+
+test('an import that could not be written down is written down when its audio is sent again', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  onTestFinished(() => void vi.useRealTimers())
+  replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
+  replies['POST /api/imports'] = [imported]
+  replies['PUT /api/audio/1'] = [refused, sent]
+  replies['POST /api/imports/finished'] = [refused, refused, refused, sent]
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  open('/import')
+  await user.upload(await screen.findByLabelText('單字檔和音檔'), ['a.json', '001.mp3'].map((name) => new File([name], name)))
+  await vi.advanceTimersByTimeAsync(5000)
+  await user.click(await screen.findByRole('button', { name: '重試這些檔案' }))
+  await vi.waitFor(() => expect(requests.filter(({ key }) => key === 'POST /api/imports/finished')).toHaveLength(4))
+})
+
 test('a file with only usage notes is told apart from an empty import', async () => {
   replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
   replies['POST /api/imports/finished'] = [{ status: 204 }]
@@ -150,6 +189,16 @@ test('restoring a backup asks first, then replaces the progress', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('還沒匯入')
   await userEvent.click(screen.getByRole('button', { name: '還原' }))
   expect(await screen.findByText('已還原學習進度。')).toBeInTheDocument()
+})
+
+test.each([[0, null], [3, '有 3 篇短文還沒匯入，匯入後請再還原一次同一份備份。']])('a restore that misses %i readings says what to do', async (missingReadings, advice) => {
+  replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
+  replies['PUT /api/backup'] = [{ status: 200, body: { missingReadings } }]
+  open('/import')
+  const backup = { version: 1, createdAt: '2026-03-09T04:00:00Z', newPerDay: 10, cards: [] }
+  await userEvent.upload(await screen.findByLabelText('備份檔'), new File([JSON.stringify(backup)], 'progress.json', { type: 'application/json' }))
+  await userEvent.click(await screen.findByRole('button', { name: '還原' }))
+  expect((await screen.findByText(/^已還原學習進度。/)).textContent).toBe(`已還原學習進度。${advice ?? ''}`)
 })
 
 test('an expired session returns to sign in', async () => {
@@ -450,7 +499,7 @@ test('someone who studied before an update is told once what is new', async () =
   expect(await screen.findByRole('heading', { name: '網站更新了' })).toBeInTheDocument()
   await userEvent.click(screen.getByText('網站更新了'))
   expect(screen.getByRole('heading', { name: '進度都還在，這次更新了：' })).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: '練習改成看圖就能選' })).toHaveAttribute('href', '/learned')
+  expect(screen.getByRole('link', { name: '同一個字的忘記次數，合起來算' })).toHaveAttribute('href', '/learned')
   await userEvent.click(screen.getByRole('button', { name: '收起更新通知' }))
   expect(screen.queryByRole('heading', { name: /網站更新了/ })).not.toBeInTheDocument()
   cleanup()

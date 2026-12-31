@@ -73,6 +73,29 @@ func TestReopenedReadingDoesNotCount(t *testing.T) {
 	}
 }
 
+func TestAReadingWhoseDayCouldNotBeKeptIsNotFinishedUntilItIsSentAgain(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 1)
+	_, id := f.addReading()
+	rename := func(from, to string) {
+		t.Helper()
+		if _, err := f.pool.Exec(ctx, `ALTER TABLE `+from+` RENAME TO `+to); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rename("activities", "unreachable")
+	if err := f.service.FinishReading(ctx, id, nil); err == nil {
+		t.Fatal("the day was not kept, but no error came back")
+	}
+	rename("unreachable", "activities")
+	if err := f.service.FinishReading(ctx, id, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.summary(); got.Streak != 1 {
+		t.Fatalf("got a streak of %d", got.Streak)
+	}
+}
+
 func TestReadingAgainOrDeletingAnArticleKeepsTheDay(t *testing.T) {
 	f := newFixture(t, 1)
 	ctx := context.Background()
@@ -142,14 +165,14 @@ func TestBackupKeepsActivities(t *testing.T) {
 	source, target := newFixture(t, 1), newFixture(t, 1)
 	source.practice(uuid.New())
 	backup := source.backup()
-	if err := target.service.Restore(context.Background(), backup); err != nil {
+	if _, err := target.service.Restore(context.Background(), backup); err != nil {
 		t.Fatal(err)
 	}
 	if got := target.summary().ActiveDayCount; got != 1 {
 		t.Fatalf("got %d", got)
 	}
 	backup.Activities = append(backup.Activities, backup.Activities[0])
-	if err := target.service.Restore(context.Background(), backup); err == nil {
+	if _, err := target.service.Restore(context.Background(), backup); err == nil {
 		t.Fatal("a repeated activity was accepted")
 	}
 }

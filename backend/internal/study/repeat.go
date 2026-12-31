@@ -82,10 +82,11 @@ func saveMemory(ctx context.Context, tx pgx.Tx, c card) error {
 
 func restoreMemory(ctx context.Context, tx pgx.Tx, wordID int64, reviewID uuid.UUID) error {
 	prior := card{WordID: wordID}
+	var reviewedOn time.Time
 	err := tx.QueryRow(ctx, `
 		DELETE FROM reviews WHERE id = $1
-		RETURNING prior_due_on, prior_stability, prior_difficulty, prior_last_reviewed_on`, reviewID,
-	).Scan(&prior.DueOn, &prior.Stability, &prior.Difficulty, &prior.LastReviewedOn)
+		RETURNING prior_due_on, prior_stability, prior_difficulty, prior_last_reviewed_on, reviewed_on`, reviewID,
+	).Scan(&prior.DueOn, &prior.Stability, &prior.Difficulty, &prior.LastReviewedOn, &reviewedOn)
 	if err != nil {
 		return err
 	}
@@ -93,10 +94,17 @@ func restoreMemory(ctx context.Context, tx pgx.Tx, wordID int64, reviewID uuid.U
 		return err
 	}
 	if prior.LastReviewedOn == nil {
-		_, err := tx.Exec(ctx, `DELETE FROM cards WHERE word_id = $1 AND already_known`, wordID)
+		if _, err := tx.Exec(ctx, `DELETE FROM cards WHERE word_id = $1 AND already_known AND introduced_on = $2`, wordID, reviewedOn); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `UPDATE cards SET already_known = false WHERE word_id = $1`, wordID)
 		return err
 	}
-	_, err = tx.Exec(ctx, `
+	return removeRepeatWithoutReviews(ctx, tx, wordID)
+}
+
+func removeRepeatWithoutReviews(ctx context.Context, tx pgx.Tx, wordID int64) error {
+	_, err := tx.Exec(ctx, `
 		DELETE FROM cards WHERE word_id = $1
 		AND NOT EXISTS (SELECT 1 FROM reviews WHERE word_id = $1)
 		AND EXISTS (SELECT 1 FROM cards other WHERE other.word_id <> $1 AND other.word_id IN (`+sameHeadword+`))`, wordID)

@@ -14,12 +14,18 @@ import (
 
 const foreignKeyViolation = "23503"
 
+const firstRecalledOnDay = `
+	EXISTS (
+		SELECT 1 FROM reviews
+		WHERE reviews.word_id = cards.word_id AND reviewed_on = $1::date
+		  AND prior_due_on IS NOT NULL AND prior_last_reviewed_on IS NULL)`
+
 const countCarriedOver = `
-	(SELECT count(*) FROM cards WHERE introduced_on < $1::date AND (
-		last_reviewed_on IS NULL OR EXISTS (
-			SELECT 1 FROM reviews
-			WHERE reviews.word_id = cards.word_id AND reviewed_on = $1::date
-			  AND prior_due_on IS NOT NULL AND prior_last_reviewed_on IS NULL)))`
+	(SELECT count(*) FROM cards WHERE introduced_on < $1::date AND NOT already_known AND (
+		last_reviewed_on IS NULL OR ` + firstRecalledOnDay + `))`
+
+const countKnownAfterSeenEarlier = `
+	(SELECT count(*) FROM cards WHERE introduced_on < $1::date AND already_known AND ` + firstRecalledOnDay + `)`
 
 const bornFromReview = `
 	coalesce((SELECT prior_last_reviewed_on IS NOT NULL FROM reviews
@@ -34,13 +40,14 @@ func NewStore(pool *pgxpool.Pool) *Store {
 }
 
 type dayCounts struct {
-	introduced  int
-	reviewed    int
-	recalled    int
-	carriedOver int
-	reviewsDone int
-	repeats     int
-	known       int
+	introduced       int
+	reviewed         int
+	recalled         int
+	carriedOver      int
+	reviewsDone      int
+	repeats          int
+	known            int
+	knownSeenEarlier int
 }
 
 func (s *Store) cards(ctx context.Context) (map[int64]card, error) {
@@ -62,8 +69,8 @@ func (s *Store) cards(ctx context.Context) (map[int64]card, error) {
 
 func (s *Store) knownWordIDs(ctx context.Context) (map[int64]bool, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT word_id FROM cards WHERE already_known
-			AND NOT EXISTS (SELECT 1 FROM reviews WHERE reviews.word_id = cards.word_id AND rating = $1)`, Forgot)
+		SELECT word_id FROM cards JOIN words ON words.id = word_id WHERE already_known
+			AND lower(headword) NOT IN (SELECT lower(headword) FROM reviews JOIN words ON words.id = word_id WHERE rating = $1)`, Forgot)
 	if err != nil {
 		return nil, fmt.Errorf("list known words: %w", err)
 	}
@@ -96,7 +103,10 @@ func (s *Store) dueWordIDs(ctx context.Context, today time.Time) ([]int64, error
 
 func (s *Store) missesOn(ctx context.Context, day time.Time) (map[int64]int, error) {
 	return s.countByWord(ctx, `
-		SELECT word_id, count(*) FROM reviews WHERE reviewed_on = $1 AND rating = $2 GROUP BY word_id`, day, Forgot)
+		SELECT same.id, count(*) FROM reviews
+		JOIN words word ON word.id = word_id
+		JOIN words same ON lower(same.headword) = lower(word.headword)
+		WHERE reviewed_on = $1 AND rating = $2 GROUP BY same.id`, day, Forgot)
 }
 
 func (s *Store) askedForReview(ctx context.Context, day time.Time) (map[int64]int, error) {
@@ -118,9 +128,11 @@ func (s *Store) repeatedOnOtherPages(ctx context.Context, wordIDs []int64) (map[
 
 func (s *Store) daysForgotten(ctx context.Context, wordIDs []int64) (map[int64]int, error) {
 	return s.countByWord(ctx, `
-		SELECT word_id, count(DISTINCT reviewed_on) FROM reviews
-		WHERE word_id = ANY($1) AND rating = $2 AND prior_last_reviewed_on < reviewed_on
-		GROUP BY word_id`, wordIDs, Forgot)
+		SELECT same.id, count(DISTINCT reviewed_on) FROM words same
+		JOIN words word ON lower(word.headword) = lower(same.headword)
+		JOIN reviews ON word_id = word.id
+		WHERE same.id = ANY($1) AND rating = $2 AND prior_last_reviewed_on < reviewed_on
+		GROUP BY same.id`, wordIDs, Forgot)
 }
 
 func (s *Store) reviewDaysBefore(ctx context.Context, wordIDs []int64, day time.Time) (map[int64]int, error) {
@@ -170,11 +182,14 @@ func (s *Store) countsOn(ctx context.Context, day time.Time) (dayCounts, error) 
 		           SELECT 1 FROM reviews
 		           WHERE reviews.word_id = cards.word_id AND reviewed_on = $1 AND prior_last_reviewed_on < $1)),
 		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND `+bornFromReview+`),
-		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND already_known)`, day, Forgot,
-	).Scan(&counts.introduced, &counts.reviewed, &counts.recalled, &counts.carriedOver, &counts.reviewsDone, &counts.repeats, &counts.known)
+		       (SELECT count(*) FROM cards WHERE introduced_on = $1 AND already_known),
+		       `+countKnownAfterSeenEarlier, day, Forgot,
+	).Scan(&counts.introduced, &counts.reviewed, &counts.recalled, &counts.carriedOver, &counts.reviewsDone, &counts.repeats, &counts.known, &counts.knownSeenEarlier)
 	if err != nil {
 		return counts, fmt.Errorf("count day: %w", err)
 	}
+	counts.introduced += counts.knownSeenEarlier
+	counts.known += counts.knownSeenEarlier
 	return counts, nil
 }
 
@@ -360,13 +375,17 @@ func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, ra
 			reviewed = current
 			return nil
 		}
+		if current.isReviewedAfter(today) {
+			reviewed = current
+			return recordLateReview(ctx, tx, current, reviewID, rating, today)
+		}
 		today = current.earliestReviewOn(today)
 		if current.DueOn.After(today) && !repeats {
 			return ErrNotDue
 		}
 		var missed int
 		err = tx.QueryRow(ctx, `
-			SELECT count(*) FROM reviews WHERE word_id = $1 AND reviewed_on = $2 AND rating = $3`, wordID, today, Forgot).Scan(&missed)
+			SELECT count(*) FROM reviews WHERE word_id IN (`+sameHeadword+`) AND reviewed_on = $2 AND rating = $3`, wordID, today, Forgot).Scan(&missed)
 		if err != nil {
 			return err
 		}
@@ -407,18 +426,22 @@ func (s *Store) undoReview(ctx context.Context, wordID int64, reviewID uuid.UUID
 		if _, err := tx.Exec(ctx, `SELECT 1 FROM cards WHERE word_id = $1 FOR UPDATE`, wordID); err != nil {
 			return err
 		}
-		var exists, undoable bool
+		var exists, undoable, isLate bool
 		err := tx.QueryRow(ctx, `
 			SELECT count(*) > 0,
 			       coalesce(bool_and(r.prior_due_on IS NOT NULL AND NOT EXISTS (
 			           SELECT 1 FROM reviews later
-			           WHERE later.word_id = r.word_id AND later.reviewed_at > r.reviewed_at)), false)
-			FROM reviews r WHERE r.id = $1 AND r.word_id = $2`, reviewID, wordID).Scan(&exists, &undoable)
+			           WHERE later.word_id = r.word_id AND later.reviewed_at > r.reviewed_at AND NOT later.is_late)), false),
+			       coalesce(bool_or(r.is_late), false)
+			FROM reviews r WHERE r.id = $1 AND r.word_id = $2`, reviewID, wordID).Scan(&exists, &undoable, &isLate)
 		if err != nil {
 			return err
 		}
 		if !exists {
 			return nil
+		}
+		if isLate {
+			return removeLateReview(ctx, tx, wordID, reviewID)
 		}
 		if !undoable {
 			return ErrNotUndoable

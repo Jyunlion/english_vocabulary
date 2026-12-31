@@ -166,7 +166,7 @@ func TestWordsSetAsideForTomorrowCountInTodaysChange(t *testing.T) {
 	f.now = f.now.AddDate(0, 0, 1)
 	setAside()
 	expectChange("without a review that day", 2, -2)
-	if err := f.service.Restore(ctx, f.backup()); err != nil {
+	if _, err := f.service.Restore(ctx, f.backup()); err != nil {
 		t.Fatal(err)
 	}
 	expectChange("after a restore", 2, -2)

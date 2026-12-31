@@ -6,7 +6,6 @@ import (
 	"errors"
 	"reflect"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -54,7 +53,7 @@ func TestBackupRestoresIntoAnotherDatabase(t *testing.T) {
 	target := newFixture(t, 5)
 	target.now = source.now
 	target.introduce(target.queue()[4].Word.ID)
-	if err := target.service.Restore(context.Background(), backup); err != nil {
+	if _, err := target.service.Restore(context.Background(), backup); err != nil {
 		t.Fatal(err)
 	}
 	restored, err := json.Marshal(target.backup())
@@ -89,7 +88,7 @@ func (f *fixture) addReading() (*book.Store, int64) {
 func TestBackupKeepsFinishedReadings(t *testing.T) {
 	source, target := newFixture(t, 1), newFixture(t, 1)
 	sourceStore, id := source.addReading()
-	if _, err := sourceStore.FinishReading(context.Background(), id, source.now, new(95)); err != nil {
+	if err := source.service.FinishReading(context.Background(), id, new(95)); err != nil {
 		t.Fatal(err)
 	}
 	if err := sourceStore.LikeReading(context.Background(), id, true); err != nil {
@@ -100,12 +99,47 @@ func TestBackupKeepsFinishedReadings(t *testing.T) {
 		backup   study.Backup
 		finished bool
 	}{{source.backup(), true}, {target.backup(), false}} {
-		if err := target.service.Restore(context.Background(), step.backup); err != nil {
+		if _, err := target.service.Restore(context.Background(), step.backup); err != nil {
 			t.Fatal(err)
 		}
 		reading, err := targetStore.Reading(context.Background(), id)
 		if err != nil || reading.Finished != step.finished || reading.Liked != step.finished || (reading.ReadSeconds != nil && *reading.ReadSeconds == 95) != step.finished {
 			t.Fatalf("got %+v, %v", reading, err)
+		}
+	}
+}
+
+func TestRestoreCountsTheReadingsThatAreNotImportedYet(t *testing.T) {
+	ctx := context.Background()
+	source, reading := readingFixture(t)
+	source.answerReading(reading, "passage-gap", 1, false)
+	if err := source.service.FinishReading(ctx, reading, nil); err != nil {
+		t.Fatal(err)
+	}
+	store := book.NewStore(source.pool)
+	own, err := store.AddArticle(ctx, book.Article{Title: "Mine", Text: "One."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []int64{reading, own} {
+		if err := store.LikeReading(ctx, id, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	backup := source.backup()
+	target := newFixture(t, 1)
+	for _, want := range []int{1, 0} {
+		missing, err := target.service.Restore(ctx, backup)
+		if err != nil || missing != want {
+			t.Fatalf("got %d missing readings, %v; want %d", missing, err, want)
+		}
+		if want == 1 {
+			target.importReading("Where is the pen?", "Where is the box?")
+		}
+	}
+	for _, title := range target.readingTitles() {
+		if !title.Liked || title.Finished == title.Own || (title.GapsMissed == 1) == title.Own {
+			t.Fatalf("got %+v", title)
 		}
 	}
 }
@@ -118,7 +152,7 @@ func TestBackupKeepsArticles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.FinishReading(ctx, first, time.Now(), nil); err != nil {
+	if err := f.service.FinishReading(ctx, first, nil); err != nil {
 		t.Fatal(err)
 	}
 	backup := f.backup()
@@ -128,7 +162,7 @@ func TestBackupKeepsArticles(t *testing.T) {
 	if _, err := store.AddArticle(ctx, book.Article{Title: "Later", Text: "Three."}); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.service.Restore(ctx, backup); err != nil {
+	if _, err := f.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	titles, err := store.Readings(ctx)
@@ -136,7 +170,7 @@ func TestBackupKeepsArticles(t *testing.T) {
 		t.Fatalf("got %+v, %v", titles, err)
 	}
 	backup.Articles = nil
-	if err := f.service.Restore(ctx, backup); err != nil {
+	if _, err := f.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	if titles, err := store.Readings(ctx); err != nil || len(titles) != 1 {
@@ -157,14 +191,14 @@ func TestRejectedRestoreKeepsProgress(t *testing.T) {
 	for name, apply := range change {
 		broken := f.backup()
 		apply(&broken)
-		if err := f.service.Restore(context.Background(), broken); !errors.Is(err, study.ErrInvalidBackup) {
+		if _, err := f.service.Restore(context.Background(), broken); !errors.Is(err, study.ErrInvalidBackup) {
 			t.Errorf("%s: got %v", name, err)
 		}
 	}
 	unknown := f.backup()
 	unknown.Cards[0].Headword = "not-imported"
 	var missing study.MissingWordsError
-	if err := f.service.Restore(context.Background(), unknown); !errors.As(err, &missing) || missing.Count != 1 {
+	if _, err := f.service.Restore(context.Background(), unknown); !errors.As(err, &missing) || missing.Count != 1 {
 		t.Errorf("unknown word: got %v", err)
 	}
 	if !reflect.DeepEqual(f.backup(), before) {
@@ -180,7 +214,7 @@ func TestRestoredReviewCanStillBeUndone(t *testing.T) {
 	if _, err := f.service.Review(context.Background(), id, reviewID, study.Easy); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.service.Restore(context.Background(), f.backup()); err != nil {
+	if _, err := f.service.Restore(context.Background(), f.backup()); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.service.UndoReview(context.Background(), id, reviewID); err != nil {

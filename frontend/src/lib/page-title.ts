@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router'
 
-export const siteName = '字彙'
+const siteName = '字彙'
 
 export function showPageTitle(name?: string) {
   document.title = name ? `${name}｜${siteName}` : siteName

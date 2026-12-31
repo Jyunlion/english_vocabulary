@@ -4,6 +4,10 @@ import { saveLater, waitingBody } from '@/lib/outbox'
 
 const editedNotes = new Map<number, string>()
 
+export function forgetEditedNotes() {
+  editedNotes.clear()
+}
+
 export function useWordNote(word: Word) {
   const path = `/words/${word.id}/note`
   const [note, setNote] = useState(() => editedNotes.get(word.id) ?? waitingBody<{ text: string }>(path)?.text ?? word.note)

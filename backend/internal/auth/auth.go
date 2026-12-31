@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"golang.org/x/time/rate"
 )
 
 const (
@@ -27,19 +26,19 @@ var (
 type Service struct {
 	pool         *pgxpool.Pool
 	passwordHash [sha256.Size]byte
-	attempts     *rate.Limiter
+	attempts     *clientLimiter
 }
 
 func NewService(pool *pgxpool.Pool, password string) *Service {
 	return &Service{
 		pool:         pool,
 		passwordHash: sha256.Sum256([]byte(password)),
-		attempts:     rate.NewLimiter(rate.Every(12*time.Second), 5),
+		attempts:     newClientLimiter(),
 	}
 }
 
-func (s *Service) SignIn(ctx context.Context, password string) (string, error) {
-	if !s.attempts.Allow() {
+func (s *Service) SignIn(ctx context.Context, client, password string) (string, error) {
+	if !s.attempts.allow(client, time.Now()) {
 		return "", ErrTooManyAttempts
 	}
 	given := sha256.Sum256([]byte(password))

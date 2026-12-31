@@ -95,21 +95,21 @@ func TestBackupKeepsRememberedTerms(t *testing.T) {
 	f.remember("wordy")
 	backup := f.backup()
 	f.remember("wording")
-	if err := f.service.Restore(ctx, backup); err != nil {
+	if _, err := f.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.relatedTerms(); got.Remembered != 1 {
 		t.Fatalf("got %+v", got)
 	}
 	backup.RememberedTerms = nil
-	if err := f.service.Restore(ctx, backup); err != nil {
+	if _, err := f.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.relatedTerms(); got.Remembered != 1 {
 		t.Fatalf("got %+v", got)
 	}
 	backup.RememberedTerms = []study.RememberedTerm{{Term: "wordy"}}
-	if err := f.service.Restore(ctx, backup); !errors.Is(err, study.ErrInvalidBackup) {
+	if _, err := f.service.Restore(ctx, backup); !errors.Is(err, study.ErrInvalidBackup) {
 		t.Fatalf("got %v", err)
 	}
 }

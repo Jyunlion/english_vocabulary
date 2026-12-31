@@ -125,7 +125,7 @@ func TestBackupKeepsUseAnswers(t *testing.T) {
 	target.answerUse(target.queue()[0].Word.ID, "word-form", false)
 	target.giveQuestions()
 	for range 2 {
-		if err := target.service.Restore(context.Background(), backup); err != nil {
+		if _, err := target.service.Restore(context.Background(), backup); err != nil {
 			t.Fatal(err)
 		}
 		got := target.useAnswers()
@@ -136,7 +136,7 @@ func TestBackupKeepsUseAnswers(t *testing.T) {
 	}
 	backup = source.backup()
 	backup.UseAnswers = append(backup.UseAnswers, backup.UseAnswers[0])
-	if err := target.service.Restore(context.Background(), backup); !errors.Is(err, study.ErrInvalidBackup) {
+	if _, err := target.service.Restore(context.Background(), backup); !errors.Is(err, study.ErrInvalidBackup) {
 		t.Fatalf("a repeated answer: got %v", err)
 	}
 }
@@ -199,6 +199,26 @@ func TestUndoingARedoneReadingAnswerKeepsItMissed(t *testing.T) {
 	}
 	if got := f.readingTitles()[0]; got.GapsMissed != 1 || got.MissedOn == nil || *got.MissedOn != "2026-03-10" {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestUndoingASecondRedoKeepsTheFirst(t *testing.T) {
+	f, reading := readingFixture(t)
+	f.answerReading(reading, "passage-gap", 1, false)
+	f.now = f.now.AddDate(0, 0, 1)
+	f.answerReading(reading, "passage-gap", 1, true)
+	f.now = f.now.AddDate(0, 0, 1)
+	second := f.answerReading(reading, "passage-gap", 1, false)
+	if got := f.readingTitles()[0].GapsMissed; got != 1 {
+		t.Fatalf("got %d missed after the second redo", got)
+	}
+	for range 2 {
+		if err := f.service.UndoPractice(context.Background(), second); err != nil {
+			t.Fatal(err)
+		}
+		if got := f.readingTitles()[0].GapsMissed; got != 0 {
+			t.Fatalf("got %d missed after undoing it", got)
+		}
 	}
 }
 
@@ -274,7 +294,7 @@ func TestMissedReadingAnswerWaitsUntilItIsRightOnALaterDay(t *testing.T) {
 	if got, want := f.useAnswers().Results["reading-question"], []bool{false, true}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
-	if err := f.service.Restore(context.Background(), f.backup()); err != nil {
+	if _, err := f.service.Restore(context.Background(), f.backup()); err != nil {
 		t.Fatal(err)
 	}
 	missed(0, 1, "2026-03-13")
@@ -287,7 +307,7 @@ func TestBackupKeepsReadingAnswers(t *testing.T) {
 	target.answerReading(other, "reading-question", 1, false)
 	backup := source.backup()
 	for range 2 {
-		if err := target.service.Restore(context.Background(), backup); err != nil {
+		if _, err := target.service.Restore(context.Background(), backup); err != nil {
 			t.Fatal(err)
 		}
 		if got, want := target.useAnswers().Results, map[string][]bool{"passage-gap": {true}}; !reflect.DeepEqual(got, want) {
@@ -297,7 +317,7 @@ func TestBackupKeepsReadingAnswers(t *testing.T) {
 	}
 	backup = source.backup()
 	backup.ReadingAnswers = append(backup.ReadingAnswers, backup.ReadingAnswers[0])
-	if err := target.service.Restore(context.Background(), backup); !errors.Is(err, study.ErrInvalidBackup) {
+	if _, err := target.service.Restore(context.Background(), backup); !errors.Is(err, study.ErrInvalidBackup) {
 		t.Fatalf("a repeated answer: got %v", err)
 	}
 }
@@ -310,7 +330,7 @@ func TestAnswersByEarAreScoredApart(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string][]bool{"reading-question": {true}, "heard-question": {false}}
-	if err := f.service.Restore(context.Background(), f.backup()); err != nil {
+	if _, err := f.service.Restore(context.Background(), f.backup()); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.useAnswers().Results; !reflect.DeepEqual(got, want) {

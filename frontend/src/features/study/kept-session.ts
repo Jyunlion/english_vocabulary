@@ -1,13 +1,14 @@
 import { api, isUnreachable } from '@/lib/api'
 import { savedFirst } from '@/lib/outbox'
-import { forget, keep, kept } from '@/lib/kept-today'
-import { continueFrom, startSession, type Queue, type Session, type Step } from './session'
+import { changeKept, forget, keep, kept } from '@/lib/kept-today'
+import { continueFrom, startSession, type Queue, type QueueItem, type Session, type Step } from './session'
 
 const slowServerMs = 1500
 const storageKey = 'study-round'
 const tomorrowKey = 'tomorrow-round'
 const stepsKey = 'undo-steps'
 const openCardKey = 'open-card'
+const dropped: string[] = []
 
 export function keepSession(session: Session) {
   keep(storageKey, session)
@@ -52,8 +53,13 @@ export async function fetchSession() {
 }
 
 export async function keepTomorrow() {
-  const queue = await savedFirst(() => api<Queue>('/queue/tomorrow'))
+  let droppedBefore = 0
+  const queue = await savedFirst(() => {
+    droppedBefore = dropped.length
+    return api<Queue>('/queue/tomorrow')
+  })
   keep(tomorrowKey, startSession(queue), queue.date)
+  dropFromKept(dropped.slice(droppedBefore))
   return queue.date
 }
 
@@ -74,4 +80,19 @@ export async function loadSession(isReopened = false) {
 
 function slowServer() {
   return new Promise<null>((resolve) => window.setTimeout(() => resolve(null), slowServerMs))
+}
+
+export function dropFromTomorrow(headword: string) {
+  dropped.push(headword)
+  dropFromKept([headword])
+}
+
+function dropFromKept(headwords: string[]) {
+  if (headwords.length === 0) return
+  const names = new Set(headwords.map((headword) => headword.toLowerCase()))
+  const without = (items: QueueItem[]) => items.filter(({ word }) => !names.has(word.headword.toLowerCase()))
+  changeKept<Session>(tomorrowKey, (session) => {
+    const pending = without(session.pending)
+    return pending.length > 0 ? { ...session, pending, spare: without(session.spare) } : null
+  })
 }

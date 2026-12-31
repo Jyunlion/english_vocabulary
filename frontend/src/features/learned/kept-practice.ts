@@ -63,10 +63,6 @@ function withoutGone(practice: Stored, words: StudiedWord[]): Stored {
   return { ...practice, total: practice.total - gone.size, pending: practice.pending.filter(isHere), missed: practice.missed.filter(isHere), ...(practice.helped && { helped: practice.helped.filter((id) => !gone.has(id)) }) }
 }
 
-export function wasPractised(chosen: string) {
-  return stored()[chosen] !== undefined
-}
-
 export function forgetPractice(chosen: string) {
   keep(storageKey, Object.fromEntries(Object.entries(stored()).filter(([key]) => key !== chosen)))
 }

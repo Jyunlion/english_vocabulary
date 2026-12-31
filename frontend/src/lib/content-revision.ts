@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import { saveCopy } from '@/lib/copies'
+import { copyKeeper } from '@/lib/copies'
 import { copyFirst } from '@/lib/copy-first'
 
 export type LastImport = { glossCount: number; importedAt: string | null; unfinished?: boolean }
@@ -23,8 +23,9 @@ const path = '/imports'
 export const lastImportFirst = copyFirst(['imports'], path, (lastImport: LastImport) => lastImport)
 
 async function fetchLastImport() {
+  const keepCopy = copyKeeper()
   const lastImport = await api<LastImport>(path)
-  void saveCopy(path, lastImport).catch(() => undefined)
+  void keepCopy(path, lastImport).catch(() => undefined)
   return lastImport
 }
 

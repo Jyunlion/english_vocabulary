@@ -8,7 +8,7 @@ type Props = { paragraph: Paragraph; glosses: Glosses; notLearned?: Set<string>;
 
 export const bookWordLine = 'underline decoration-muted-foreground/80 decoration-1 underline-offset-[0.3em] hover:decoration-2 hover:decoration-foreground'
 export const notLearnedLine = 'decoration-dashed'
-export const forgottenLine = 'font-bold decoration-foreground decoration-2'
+const forgottenLine = 'font-bold decoration-foreground decoration-2'
 
 export function LookupText({ paragraph, glosses, notLearned, forgotten, onLookup, onPlainLookup }: Props) {
   return splitByFocus(paragraph).map(({ text, isFocus }, index, pieces) =>

@@ -177,8 +177,8 @@ func (s *Store) Reading(ctx context.Context, id int64) (Reading, error) {
 	return reading, nil
 }
 
-func (s *Store) FinishReading(ctx context.Context, id int64, at time.Time, seconds *int) (isFirstTime bool, err error) {
-	tag, err := s.pool.Exec(ctx, `UPDATE readings SET finished_at = $2, read_seconds = $3 WHERE id = $1 AND finished_at IS NULL`, id, at, seconds)
+func (s *Store) FinishReading(ctx context.Context, tx pgx.Tx, id int64, at time.Time, seconds *int) (isFirstTime bool, err error) {
+	tag, err := tx.Exec(ctx, `UPDATE readings SET finished_at = $2, read_seconds = $3 WHERE id = $1 AND finished_at IS NULL`, id, at, seconds)
 	if err != nil {
 		return false, fmt.Errorf("finish reading %d: %w", id, err)
 	}
@@ -186,7 +186,7 @@ func (s *Store) FinishReading(ctx context.Context, id int64, at time.Time, secon
 		return true, nil
 	}
 	var exists bool
-	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM readings WHERE id = $1)`, id).Scan(&exists); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM readings WHERE id = $1)`, id).Scan(&exists); err != nil {
 		return false, fmt.Errorf("find reading %d: %w", id, err)
 	}
 	if !exists {

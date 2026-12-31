@@ -66,14 +66,14 @@ func TestABackupRemembersPostponedWords(t *testing.T) {
 		t.Fatal(err)
 	}
 	backup := source.backup()
-	if err := target.service.Restore(ctx, backup); err != nil {
+	if _, err := target.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	if !target.standing("word000").Postponed {
 		t.Fatal("the word is not postponed after restoring")
 	}
 	backup.PostponedWords = nil
-	if err := target.service.Restore(ctx, backup); err != nil {
+	if _, err := target.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	if !target.standing("word000").Postponed {

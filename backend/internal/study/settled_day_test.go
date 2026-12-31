@@ -255,7 +255,7 @@ func TestARestoredBackupStartsWithItsOwnAmounts(t *testing.T) {
 	f.setAmounts(10, 40)
 	f.finishRound()
 	f.setAmounts(15, 40)
-	if err := f.service.Restore(context.Background(), backup); err != nil {
+	if _, err := f.service.Restore(context.Background(), backup); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.summary(); got.NewInRound != 12 || got.ChangesTomorrow {

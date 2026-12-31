@@ -3,11 +3,13 @@ import { ChevronDown, Download, History, Upload } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Figures } from '@/components/figures'
 import { Button } from '@/components/ui/button'
+import { replaceCopies } from '@/features/book/offline-copy'
 import { api } from '@/lib/api'
 import { readBackup, type BackupFile } from '@/lib/backup-file'
 import { studyDay } from '@/lib/kept-today'
 import { dayLabel } from '@/features/learned/day-label'
 import { useSavedBackup } from '@/lib/device-backup'
+import { forgetEditedNotes } from '@/lib/use-word-note'
 import { cn } from '@/lib/utils'
 
 export function ProgressBackup({ learnedCount, isMain }: { learnedCount: number; isMain: boolean }) {
@@ -19,9 +21,11 @@ export function ProgressBackup({ learnedCount, isMain }: { learnedCount: number;
   const [downloaded, setDownloaded] = useState(false)
   const [unreadable, setUnreadable] = useState(false)
   const restore = useMutation({
-    mutationFn: ({ file }: BackupFile) => api('/backup', 'PUT', file),
+    mutationFn: ({ file }: BackupFile) => api<{ missingReadings: number }>('/backup', 'PUT', file),
     onSuccess: () => {
       setBackup(null)
+      forgetEditedNotes()
+      replaceCopies()
       for (const key of ['summary', 'sections', 'readings', 'learned', 'exam-results']) void queryClient.invalidateQueries({ queryKey: [key] })
     },
   })
@@ -135,7 +139,7 @@ export function ProgressBackup({ learnedCount, isMain }: { learnedCount: number;
       )}
       {restore.isSuccess && (
         <p role="status" className="mt-4">
-          已還原學習進度。
+          已還原學習進度。{(restore.data?.missingReadings ?? 0) > 0 && `有 ${restore.data.missingReadings} 篇短文還沒匯入，匯入後請再還原一次同一份備份。`}
         </p>
       )}
     </section>
