@@ -72,6 +72,7 @@ type BackupCard struct {
 	Difficulty     float64        `json:"difficulty"`
 	LastReviewedOn *time.Time     `json:"lastReviewedOn"`
 	AlreadyKnown   bool           `json:"alreadyKnown"`
+	WantedOn       *time.Time     `json:"wantedOn,omitempty"`
 	Reviews        []BackupReview `json:"reviews"`
 }
 
@@ -215,7 +216,7 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		positions := map[int64]int{}
 		rows, err := tx.Query(ctx, `
 			SELECT c.word_id, s.part, s.group_title, s.affix, w.headword,
-			       c.introduced_on, c.due_on, c.stability, c.difficulty, c.last_reviewed_on, c.already_known
+			       c.introduced_on, c.due_on, c.stability, c.difficulty, c.last_reviewed_on, c.already_known, c.wanted_on
 			FROM cards c JOIN words w ON w.id = c.word_id JOIN sections s ON s.id = w.section_id
 			ORDER BY c.introduced_on, c.word_id`)
 		if err != nil {
@@ -224,7 +225,7 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		var wordID int64
 		var c BackupCard
 		_, err = pgx.ForEachRow(rows, []any{&wordID, &c.Part, &c.Group, &c.Affix, &c.Headword,
-			&c.IntroducedOn, &c.DueOn, &c.Stability, &c.Difficulty, &c.LastReviewedOn, &c.AlreadyKnown}, func() error {
+			&c.IntroducedOn, &c.DueOn, &c.Stability, &c.Difficulty, &c.LastReviewedOn, &c.AlreadyKnown, &c.WantedOn}, func() error {
 			positions[wordID] = len(backup.Cards)
 			c.Reviews = []BackupReview{}
 			backup.Cards = append(backup.Cards, c)
@@ -346,7 +347,7 @@ func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) (mi
 				missing++
 				continue
 			}
-			cards = append(cards, []any{id, c.IntroducedOn, c.DueOn, c.Stability, c.Difficulty, c.LastReviewedOn, c.AlreadyKnown})
+			cards = append(cards, []any{id, c.IntroducedOn, c.DueOn, c.Stability, c.Difficulty, c.LastReviewedOn, c.AlreadyKnown, c.WantedOn})
 			for _, r := range c.Reviews {
 				reviews = append(reviews, []any{r.ID, id, string(r.Rating), r.ReviewedOn, r.ReviewedAt,
 					r.PriorDueOn, r.PriorStability, r.PriorDifficulty, r.PriorLastReviewedOn, r.IsLate})
@@ -361,7 +362,7 @@ func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) (mi
 			}
 		}
 		_, err = tx.CopyFrom(ctx, pgx.Identifier{"cards"},
-			[]string{"word_id", "introduced_on", "due_on", "stability", "difficulty", "last_reviewed_on", "already_known"},
+			[]string{"word_id", "introduced_on", "due_on", "stability", "difficulty", "last_reviewed_on", "already_known", "wanted_on"},
 			pgx.CopyFromRows(cards))
 		if err != nil {
 			return err

@@ -32,6 +32,7 @@ type BackupReadingAnswer struct {
 	AnsweredAt  time.Time  `json:"answeredAt"`
 	RedoneOn    *time.Time `json:"redoneOn"`
 	RedoneRight bool       `json:"redoneRight"`
+	RedoneID    *uuid.UUID `json:"redoneId,omitempty"`
 	IsByEar     bool       `json:"isByEar,omitempty"`
 }
 
@@ -79,7 +80,7 @@ func undoReadingAnswer(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 
 func backupReadingAnswers(ctx context.Context, tx pgx.Tx) ([]BackupReadingAnswer, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT a.id, r.title, a.kind, a.place, a.is_right, a.answered_on, a.answered_at, a.redone_on, a.redone_right, a.is_by_ear
+		SELECT a.id, r.title, a.kind, a.place, a.is_right, a.answered_on, a.answered_at, a.redone_on, a.redone_right, a.redone_id, a.is_by_ear
 		FROM reading_answers a JOIN readings r ON r.id = a.reading_id
 		ORDER BY a.answered_at, a.id`)
 	if err != nil {
@@ -98,10 +99,10 @@ func restoreReadingAnswers(ctx context.Context, tx pgx.Tx, answers []BackupReadi
 	batch := &pgx.Batch{}
 	for _, a := range answers {
 		batch.Queue(`
-			INSERT INTO reading_answers (id, reading_id, kind, place, is_right, answered_on, answered_at, redone_on, redone_right, is_by_ear)
-			SELECT $1, id, $3, $4, $5, $6, $7, $8, $9, $10 FROM readings WHERE title = $2
+			INSERT INTO reading_answers (id, reading_id, kind, place, is_right, answered_on, answered_at, redone_on, redone_right, redone_id, is_by_ear)
+			SELECT $1, id, $3, $4, $5, $6, $7, $8, $9, $10, $11 FROM readings WHERE title = $2
 			ON CONFLICT DO NOTHING`,
-			a.ID, a.Title, a.Kind, a.Place, a.IsRight, a.AnsweredOn, a.AnsweredAt, a.RedoneOn, a.RedoneRight, a.IsByEar)
+			a.ID, a.Title, a.Kind, a.Place, a.IsRight, a.AnsweredOn, a.AnsweredAt, a.RedoneOn, a.RedoneRight, a.RedoneID, a.IsByEar)
 	}
 	return tx.SendBatch(ctx, batch).Close()
 }
