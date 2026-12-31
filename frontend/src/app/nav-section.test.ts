@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { fromLearned, fromToday } from '@/features/book/api'
+import { fromCalendar, fromLearned, fromToday } from '@/features/book/api'
 import { navSection } from './nav-section'
 
 test('every page is marked under the section it belongs to', () => {
@@ -12,4 +12,5 @@ test('every page is marked under the section it belongs to', () => {
 test('a story stays under the page it was opened from', () => {
   expect(navSection('/readings/3', fromToday)).toBe('/')
   expect(navSection('/readings/3', fromLearned)).toBe('/learned')
+  expect(navSection('/readings/3', fromCalendar)).toBe('/calendar')
 })

@@ -79,7 +79,8 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
   const askedAgain = counted.pending.filter(({ id }) => practice.missed.includes(id)).length
   const { asked, isAskedAgain } = picked?.asking ?? askingOf(current)
   const isGuessing = onlyClue === 'beyond'
-  const asksUse = onlyClue !== null && !isGuessing
+  const recallsEnglish = onlyClue === 'parts'
+  const asksUse = onlyClue !== null && !isGuessing && !recallsEnglish
   const asksOnlyUse = asksUse || isUseClue(clue)
   const areRelatedTerms = words.some(({ relatedTo }) => relatedTo)
   const areAffixes = words.some(({ listedAffix }) => listedAffix)
@@ -310,8 +311,8 @@ export function PracticeRound({ chosen, title, name, words: startingWords, other
           isGuessing={isGuessing}
           helpedCount={practice.isRepeat ? 0 : guessedWithHelp(practice)}
           clue={clue}
-          canSchedule={words.length === 0 || (!areRelatedTerms && !areSaved && !areAffixes && !asksOnlyUse && !isGuessing)}
-          isRepeat={practice.isRepeat ?? false}
+          canSchedule={words.length === 0 || (!areRelatedTerms && !areSaved && !areAffixes && !asksOnlyUse && !isGuessing && !recallsEnglish)}
+          isRepeat={practice.isRepeat === true && !recallsEnglish}
           isScheduled={practice.scheduled ?? false}
           onScheduled={() => markScheduled(chosen)}
           onRepeat={(missed) => show({ ...startPractice(missed, clue), title, asks: practice.asks, isRepeat: true })}

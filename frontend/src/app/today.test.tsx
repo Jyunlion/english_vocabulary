@@ -94,7 +94,7 @@ test('importing again shows what is there now and since when', async () => {
     { status: 200, body: { glossCount: 8, importedAt: '2026-03-10T04:00:00Z' } },
   ]
   replies['POST /api/imports/finished'] = [{ status: 204 }]
-  replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 1, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 2, patternCount: 3, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, mixUpCount: 0, originCount: 5, glossCount: 8 } }]
+  replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 1, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 2, patternCount: 3, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, mixUpCount: 0, originCount: 5, usageNoteCount: 0, glossCount: 8 } }]
   open('/import')
   expect(await screen.findByText(/目前有/)).toHaveTextContent('1 個音檔')
   expect(screen.queryByText(/(天|）)匯入$/)).not.toBeInTheDocument()
@@ -115,7 +115,7 @@ test('an import counts as done only after the server has written it down', async
   onTestFinished(() => void vi.useRealTimers())
   replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
   replies['POST /api/imports/finished'] = [{ status: 503, body: { detail: '暫時沒有回應。' } }]
-  replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 1, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 0, patternCount: 0, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, mixUpCount: 0, originCount: 0, glossCount: 0 } }]
+  replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 1, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 0, patternCount: 0, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, mixUpCount: 0, originCount: 0, usageNoteCount: 0, glossCount: 0 } }]
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
   open('/import')
   await user.upload(await screen.findByLabelText('單字檔和音檔'), new File(['{}'], 'words.json', { type: 'application/json' }))
@@ -123,6 +123,15 @@ test('an import counts as done only after the server has written it down', async
   await vi.advanceTimersByTimeAsync(5000)
   expect(await screen.findByRole('alert')).toHaveTextContent('請再選一次同一個檔案')
   expect(requests.filter(({ key }) => key === 'POST /api/imports/finished')).toHaveLength(3)
+})
+
+test('a file with only usage notes is told apart from an empty import', async () => {
+  replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
+  replies['POST /api/imports/finished'] = [{ status: 204 }]
+  replies['POST /api/imports'] = [{ status: 200, body: { wordCount: 0, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 0, patternCount: 0, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, mixUpCount: 0, originCount: 0, usageNoteCount: 3, glossCount: 0, frequencyCount: 0 } }]
+  open('/import')
+  await userEvent.upload(await screen.findByLabelText('單字檔和音檔'), new File(['{}'], 'notes.json', { type: 'application/json' }))
+  expect(await screen.findByText(/傳好了：單字的說明。/)).toBeInTheDocument()
 })
 
 test('restoring a backup asks first, then replaces the progress', async () => {
