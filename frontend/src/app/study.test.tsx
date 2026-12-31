@@ -429,6 +429,17 @@ test('a review asked by sound can show the word instead', async () => {
   expect(await screen.findByRole('heading', { name: 'refillable' })).toBeInTheDocument()
 })
 
+test('the first word asked by sound each day waits for a tap, and later ones play by themselves', async () => {
+  const soundIds = [1, 2, 3, 4].filter((id) => promptFor({ word: { id, audio: {} }, next: { recalled: 9 } }, 'mixed') === 'sound')
+  const items = soundIds.map((id) => ({ mode: 'review', word: { ...word, id, audio: { start: 0, end: 1 } }, section, next: { recalled: 9, easy: 20 } }))
+  replies['GET /api/queue'][0].body = { items, learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
+  open('/study')
+  await userEvent.click(await screen.findByRole('button', { name: '聽發音' }))
+  expect(screen.getByRole('button', { name: '再聽一次' })).toBeInTheDocument()
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByRole('button', { name: '再聽一次' })).toBeInTheDocument()
+})
+
 test('a forgotten word says when it is asked again', async () => {
   const asked = (id: number, headword: string) => ({ mode: 'review', word: { ...word, id, headword }, section, next: { recalled: 3, easy: 9 } })
   replies['GET /api/queue'][0].body = { items: [asked(7, 'refillable'), asked(8, 'replayable')], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
