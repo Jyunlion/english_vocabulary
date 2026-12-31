@@ -463,12 +463,7 @@ func replaceArticles(ctx context.Context, tx pgx.Tx, articles []book.Article) er
 	if _, err := tx.Exec(ctx, `DELETE FROM readings WHERE is_own`); err != nil {
 		return err
 	}
-	for _, article := range articles {
-		if _, err := book.AddArticle(ctx, tx, article); err != nil && !errors.Is(err, book.ErrTitleTaken) {
-			return err
-		}
-	}
-	return nil
+	return book.AddMissingArticles(ctx, tx, articles)
 }
 
 func wordIDsByKey(ctx context.Context, tx pgx.Tx) (map[WordKey]int64, error) {
