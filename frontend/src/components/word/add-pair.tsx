@@ -3,13 +3,12 @@ import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { api } from '@/lib/api'
+import { searchQuery } from '@/features/book/api'
 import type { Word } from '@/lib/book'
 import { usePairing } from '@/lib/use-pairing'
+import { useTypingPause } from '@/lib/use-typing-pause'
 
 const mostOffered = 5
-
-type Offered = Pick<Word, 'id' | 'headword' | 'senses'>
 
 function showResultsBelow({ currentTarget }: FocusEvent<HTMLInputElement>) {
   currentTarget.closest('label')?.scrollIntoView?.({ block: 'start' })
@@ -17,13 +16,9 @@ function showResultsBelow({ currentTarget }: FocusEvent<HTMLInputElement>) {
 
 export function AddPair({ word, paired }: { word: Word; paired: number[] }) {
   const [text, setText] = useState<string | null>(null)
-  const typed = text?.trim() ?? ''
+  const typed = useTypingPause(text?.trim() ?? '')
   const pairing = usePairing(word.id)
-  const found = useQuery({
-    queryKey: ['sections', 'search', typed],
-    queryFn: () => api<{ words: Offered[] }>(`/words?q=${encodeURIComponent(typed)}`),
-    enabled: typed.length > 1,
-  })
+  const found = useQuery({ ...searchQuery(typed), enabled: typed.length > 1 })
   if (text === null) {
     return (
       <Button variant="ghost" className="-ml-3 h-auto min-h-11 max-w-full text-left text-base whitespace-normal" onClick={() => setText('')}>

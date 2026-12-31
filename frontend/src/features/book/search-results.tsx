@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { BookOpenText, ChevronDown, ExternalLink, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
@@ -17,6 +17,7 @@ import { useSummary } from '@/lib/summary'
 import { closestSpellings } from '@/lib/typos'
 import { useClipPlayer, type ClipPlayer } from '@/lib/use-clip-player'
 import { useIsWide } from '@/lib/use-is-wide'
+import { useTypingPause } from '@/lib/use-typing-pause'
 import { cn } from '@/lib/utils'
 import { searchQuery, useAffixes, useReadings, useSections, type SearchResult } from './api'
 import { KeptSentenceList } from './kept-sentence-list'
@@ -33,14 +34,13 @@ import { rankedPassages, storiesNamed, storyKindsNamed } from './stories'
 import { WordColumns } from './word-columns'
 import { WordItem } from './word-item'
 
-const typingPauseMs = 250
 const shownAtFirst = 30
 const mostFound = 100
 const mostEveryday = 5
 const englishWord = /^[a-z][a-z'’-]+$/
 
 export function SearchResults({ text }: { text: string }) {
-  const settled = withoutHyphens(useSettled(text))
+  const settled = withoutHyphens(useTypingPause(text))
   const place = placeIn(settled)
   return place ? <PlaceResults text={settled} place={place} /> : <Matches settled={settled} />
 }
@@ -322,13 +322,4 @@ function useMatches(text: string) {
 
 function withoutHyphens(text: string) {
   return text.trim().replace(/^-+|-+$/g, '') || text
-}
-
-function useSettled(text: string) {
-  const [settled, setSettled] = useState(text)
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(text), typingPauseMs)
-    return () => clearTimeout(timer)
-  }, [text])
-  return settled
 }
