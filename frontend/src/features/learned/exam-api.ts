@@ -36,10 +36,10 @@ export function useExamResults(isWanted = true) {
 }
 
 function withWaiting(results: ExamResult[]) {
-  const waiting = waitingUnder(path).map(({ path: waitingPath, body }) => ({
+  const waiting = waitingUnder(path).map(({ path: waitingPath, body, day = studyDay() }) => ({
     ...(body as Pick<ExamResult, 'correct' | 'total'>),
     id: waitingPath.slice(path.length + 1),
-    date: studyDay(),
+    date: day,
   }))
   return [...waiting.toReversed().filter(({ id }) => results.every((result) => result.id !== id)), ...results]
 }

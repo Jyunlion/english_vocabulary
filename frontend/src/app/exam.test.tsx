@@ -244,6 +244,21 @@ test('an exam after midnight still belongs to the day before and says so', async
   vi.useRealTimers()
 })
 
+test('an exam still waiting to be sent keeps the day it was taken', async () => {
+  vi.useFakeTimers({ now: new Date('2026-03-02T04:00:00Z'), toFake: ['Date'] })
+  localStorage.setItem('time-zone', 'Asia/Taipei')
+  localStorage.setItem('unsaved-study', JSON.stringify([{ id: 'x', path: '/exam-results/a', method: 'PUT', body: { correct: 12, total: 20 }, day: '2026-03-01' }]))
+  const stored = new Map<string, Response>()
+  const cache = { put: async (key: string, response: Response) => void stored.set(key, response) }
+  vi.stubGlobal('caches', { open: async () => cache, match: async (key: string) => stored.get(key)?.clone(), delete: async () => stored.clear() })
+  await saveCopy('/offline-copy', { words: examWords, readings: [] })
+  await saveCopy('/exam-results', { results: [] })
+  replies['PUT /api/exam-results'] = [{ status: 503, body: {} }]
+  open('/exam')
+  expect(await screen.findByText(/20 題答對 12 題/)).toHaveTextContent('昨天')
+  vi.useRealTimers()
+})
+
 test('an exam after midnight on an earlier day is written with the date it really was', async () => {
   vi.useFakeTimers({ now: new Date('2026-03-08T04:00:00Z'), toFake: ['Date'] })
   localStorage.setItem('time-zone', 'Asia/Taipei')
