@@ -112,7 +112,10 @@ func TestSignOutEndsSession(t *testing.T) {
 	c := newClient(t)
 	c.signIn()
 	c.expect(http.StatusNoContent, "GET", "/api/session", "")
-	c.expect(http.StatusNoContent, "DELETE", "/api/session", "")
+	signedOut := c.expect(http.StatusNoContent, "DELETE", "/api/session", "")
+	if cleared := signedOut.Header().Get("Clear-Site-Data"); cleared != `"cache"` {
+		t.Fatalf("audio and pages stay in the browser: %q", cleared)
+	}
 	c.expect(http.StatusUnauthorized, "GET", "/api/session", "")
 }
 
@@ -137,6 +140,30 @@ func TestSignInAttemptsAreLimited(t *testing.T) {
 		c.expect(http.StatusUnauthorized, "POST", "/api/session", `{"password":"wrong"}`)
 	}
 	c.expect(http.StatusTooManyRequests, "POST", "/api/session", `{"password":"`+password+`"}`)
+}
+
+func TestSomeoneElsesAttemptsDoNotBlockTheOwner(t *testing.T) {
+	c := newClient(t)
+	attempt := func(forwarded, given string) int {
+		return c.do("POST", "/api/session", `{"password":"`+given+`"}`, "X-Forwarded-For", forwarded).Code
+	}
+	for i := range 5 {
+		if code := attempt(fmt.Sprintf("192.0.2.%d, 198.51.100.7", i), "wrong"); code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d: got %d", i, code)
+		}
+	}
+	if code := attempt("203.0.113.5, 198.51.100.7", "wrong"); code != http.StatusTooManyRequests {
+		t.Fatalf("an address the visitor made up reset the limit: got %d", code)
+	}
+	if code := attempt("203.0.113.5", password); code != http.StatusNoContent {
+		t.Fatalf("the owner was blocked: got %d", code)
+	}
+	for i := range 5 {
+		attempt(fmt.Sprintf("2001:db8:1:2::%d", i), "wrong")
+	}
+	if code := attempt("2001:db8:1:2::9", "wrong"); code != http.StatusTooManyRequests {
+		t.Fatalf("another address in the same network reset the limit: got %d", code)
+	}
 }
 
 func TestStudyFlow(t *testing.T) {

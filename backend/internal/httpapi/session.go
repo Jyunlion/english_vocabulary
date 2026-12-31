@@ -2,12 +2,18 @@ package httpapi
 
 import (
 	"errors"
+	"net"
 	"net/http"
+	"net/netip"
+	"strings"
 
 	"github.com/Jyunlion/english_vocabulary/backend/internal/auth"
 )
 
-const cookieName = "session"
+const (
+	cookieName      = "session"
+	homeNetworkBits = 64
+)
 
 type sessionHandler struct {
 	auth         *auth.Service
@@ -21,7 +27,7 @@ func (h sessionHandler) signIn(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &body) {
 		return
 	}
-	token, err := h.auth.SignIn(r.Context(), body.Password)
+	token, err := h.auth.SignIn(r.Context(), clientOf(r), body.Password)
 	switch {
 	case errors.Is(err, auth.ErrWrongPassword):
 		writeProblem(w, http.StatusUnauthorized, "密碼不對，請再輸入一次。")
@@ -43,6 +49,7 @@ func (h sessionHandler) signOut(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.setCookie(w, "", -1)
+	w.Header().Set("Clear-Site-Data", `"cache"`)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -103,4 +110,22 @@ func (h sessionHandler) setCookie(w http.ResponseWriter, value string, maxAge in
 		Secure:   h.cookieSecure,
 		SameSite: http.SameSiteStrictMode,
 	})
+}
+
+func clientOf(r *http.Request) string {
+	forwarded := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+	address := strings.TrimSpace(forwarded[len(forwarded)-1])
+	if address == "" {
+		address, _, _ = net.SplitHostPort(r.RemoteAddr)
+	}
+	ip, err := netip.ParseAddr(address)
+	if err != nil {
+		return "unknown"
+	}
+	ip = ip.Unmap().WithZone("")
+	if ip.Is6() {
+		network, _ := ip.Prefix(homeNetworkBits)
+		return network.String()
+	}
+	return ip.String()
 }
