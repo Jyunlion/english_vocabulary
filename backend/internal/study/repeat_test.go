@@ -3,7 +3,9 @@ package study_test
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -194,4 +196,58 @@ func (f *fixture) standingAt(id int64) study.WordProgress {
 	}
 	f.t.Fatalf("word %d is missing", id)
 	return study.WordProgress{}
+}
+
+func TestForgettingARepeatedWordCountsOnEveryPage(t *testing.T) {
+	f, first, second := newRepeatFixture(t)
+	f.review(second.Word.ID, study.Recalled)
+	nextAsked := func() study.QueueItem {
+		t.Helper()
+		for range 60 {
+			if items := f.queue(); len(items) > 0 {
+				return items[0]
+			}
+			f.now = f.now.AddDate(0, 0, 1)
+		}
+		t.Fatal("nothing is due")
+		return study.QueueItem{}
+	}
+	pages := map[int64]bool{}
+	for _, wantDays := range []int{0, 1} {
+		for miss := range 3 {
+			item := nextAsked()
+			if item.MissedToday != miss || (miss == 0 && item.DaysForgotten != wantDays) {
+				t.Fatalf("miss %d after %d days: got %d misses, %d days", miss, wantDays, item.MissedToday, item.DaysForgotten)
+			}
+			pages[item.Word.ID] = true
+			f.now = f.now.Add(time.Minute)
+			f.review(item.Word.ID, study.Forgot)
+		}
+		if left := f.queue(); len(left) != 0 {
+			t.Fatalf("still asked after three misses: %+v", left)
+		}
+	}
+	if !pages[first.Word.ID] || !pages[second.Word.ID] {
+		t.Fatalf("only one page was asked: %v", pages)
+	}
+	if often := f.learned().OftenForgotten; len(often) != 1 || often[0].Times != 2 || !strings.EqualFold(often[0].Headword, "word000") {
+		t.Fatalf("got %+v", often)
+	}
+}
+
+func TestAKnownWordForgottenOnAnotherPageIsNoLongerKnown(t *testing.T) {
+	f := newFixture(t, 1)
+	f.repeatFirstWord("word000")
+	if err := f.service.SetNewPerDay(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+	known := f.queue()[0].Word.ID
+	f.markKnown(known)
+	if got := f.standingAt(known); !got.Known {
+		t.Fatalf("got %+v", got)
+	}
+	f.review(f.queue()[0].Word.ID, study.Forgot)
+	if got := f.standingAt(known); got.Known {
+		t.Fatalf("got %+v", got)
+	}
 }
