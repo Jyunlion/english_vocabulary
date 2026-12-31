@@ -16,6 +16,14 @@ export async function saveCopy(path: string, value: unknown, day = studyDay(), a
   await cache.put(keyOf(path), new Response(JSON.stringify(value), { headers: { [savedOnHeader]: day, [askedAtHeader]: String(askedAt) } }))
 }
 
+export function copyKeeper() {
+  const askedBefore = timesForgotten
+  const askedAt = Date.now()
+  return async (path: string, value: unknown, day = studyDay()) => {
+    if (askedBefore === timesForgotten) await saveCopy(path, value, day, askedAt)
+  }
+}
+
 export async function savedCopy<T>(path: string) {
   const response = await find(path)
   return response && ((await response.json()) as T)
@@ -33,10 +41,9 @@ export async function forgetCopies() {
 type Sources<T> = { load?: () => Promise<T>; otherwise?: () => Promise<T | undefined> }
 
 export async function withCopy<T>(path: string, { load = () => api<T>(path), otherwise }: Sources<T> = {}): Promise<T> {
-  const askedBefore = timesForgotten
-  const askedAt = Date.now()
+  const keepCopy = copyKeeper()
   const fresh = load().then((value) => {
-    if (askedBefore === timesForgotten) void saveCopy(path, value, studyDay(), askedAt).catch(() => undefined)
+    void keepCopy(path, value).catch(() => undefined)
     return value
   })
   const copy = async () => {

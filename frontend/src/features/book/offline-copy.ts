@@ -3,7 +3,7 @@ import { api } from '@/lib/api'
 import type { Related } from '@/lib/book'
 import { byCloseness, chineseCharacters, closestMeaning } from '@/lib/similar-meanings'
 import { allowedTypos, typosBetween } from '@/lib/typos'
-import { copySavedOn, offlineCopyPath as path, saveCopy, savedCopy, withFallback } from '@/lib/copies'
+import { copyKeeper, copySavedOn, offlineCopyPath as path, savedCopy, withFallback } from '@/lib/copies'
 import { baseForms } from '@/lib/glosses'
 import { studyDay } from '@/lib/kept-today'
 import { wholeWord } from '@/lib/word-forms'
@@ -38,19 +38,19 @@ export function useOfflineCopy(isReady: boolean) {
 async function keepOfflineCopy() {
   const today = studyDay()
   if ((await copySavedOn(path)) === today) return today
-  const askedAt = Date.now()
+  const keepCopy = copyKeeper()
   const copy = await freshCopy()
   await Promise.all(listPaths.map(async (list) => {
-    if ((await copySavedOn(list)) !== today) await saveCopy(list, await api(list), today)
+    if ((await copySavedOn(list)) !== today) await keepCopy(list, await api(list), today)
   }))
-  await saveCopy(path, copy, today, askedAt)
+  await keepCopy(path, copy, today)
   return today
 }
 
 export async function renewOfflineCopy() {
-  const askedAt = Date.now()
+  const keepCopy = copyKeeper()
   const copy = await freshCopy()
-  await saveCopy(path, copy, studyDay(), askedAt).catch(() => undefined)
+  await keepCopy(path, copy).catch(() => undefined)
   return copy
 }
 
