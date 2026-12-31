@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
+import { dropFromTomorrow } from '@/features/study/kept-session'
 import { api } from '@/lib/api'
 import { savedFirst } from '@/lib/outbox'
 import { createUUID } from '@/lib/uuid'
@@ -24,7 +25,10 @@ export function WordStanding({ word }: { word: StudiedWord }) {
   const change = useMutation({
     mutationFn: (choice: Choice) => savedFirst(() => choice.save(word.id)),
     onSettled: () => setIsUnsure(false),
-    onSuccess: () => Promise.all(changedQueries.map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
+    onSuccess: (_, choice) => {
+      if (choice === alreadyKnown) dropFromTomorrow(word.headword)
+      return Promise.all(changedQueries.map((key) => queryClient.invalidateQueries({ queryKey: [key] })))
+    },
   })
   const isAwaited = isNew && word.dueInDays === null
   const canAskTomorrow = !isNew && (word.dueInDays ?? 0) > 1

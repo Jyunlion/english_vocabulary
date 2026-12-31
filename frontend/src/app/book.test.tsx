@@ -1,6 +1,8 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
+import { startSession } from '@/features/study/session'
+import { keep } from '@/lib/kept-today'
 import { section, word, noRelatedTerms, replies, requests, changesSent, open } from './app-test-kit'
 
 test('searching replaces the section list and waits for typing to pause', async () => {
@@ -287,6 +289,7 @@ test('a word in the book can be marked as known and questioned again', async () 
     found({ status: 'learning', known: true, dueInDays: 16 }),
     found({ status: 'learning', known: false, dueInDays: 1 }),
   ]
+  keep('tomorrow-round', startSession({ date: '2099-01-01', items: [{ mode: 'learn', word: word, section, next: null }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }), '2099-01-01')
   replies['PUT /api/words/7/known'] = [{ status: 204 }]
   replies['POST /api/reviews'] = [{ status: 204 }]
   open('/book')
@@ -294,6 +297,7 @@ test('a word in the book can be marked as known and questioned again', async () 
   await userEvent.click(await screen.findByText('refillable'))
   await userEvent.click(await screen.findByRole('button', { name: '早就會了，約半個月後確認' }))
   expect(await screen.findByText('16 天後會再考你。')).toBeInTheDocument()
+  expect(localStorage.getItem('tomorrow-round')).toBeNull()
   expect(screen.getByText('早就會', { selector: '.sr-only' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '其實不會，明天考我', hidden: true }))
   await userEvent.click(screen.getByRole('button', { name: '不用，照原來的', hidden: true }))
@@ -361,11 +365,13 @@ test('words known already are picked out a batch at a time', async () => {
   replies['PUT /api/words/100/known'] = [{ status: 204 }]
   replies['PUT /api/words/101/known'] = [{ status: 204 }]
   replies['DELETE /api/words/101/reviews'] = [{ status: 204 }]
+  keep('tomorrow-round', startSession({ date: '2099-01-01', items: [{ mode: 'learn', word: { ...word, id: 100, headword: 'sample0' }, section, next: null }], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }), '2099-01-01')
   const { unmount } = open('/book')
   await userEvent.click(await screen.findByRole('link', { name: '挑出早就會的單字' }))
   expect(await screen.findByText(/1–20 \/ 25/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('checkbox', { name: 'sample0' }))
   expect(screen.getByText('樣本0')).toBeInTheDocument()
+  expect(localStorage.getItem('tomorrow-round')).toBeNull()
   await userEvent.click(screen.getByRole('checkbox', { name: 'sample1' }))
   await userEvent.click(screen.getByRole('checkbox', { name: /^sample1 ?樣本1$/ }))
   expect(screen.queryByText('樣本1')).not.toBeInTheDocument()

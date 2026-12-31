@@ -41,10 +41,11 @@ function Picker({ words }: { words: UnlearnedWord[] }) {
     setStart(to)
   }
 
-  function toggle({ id }: UnlearnedWord) {
+  function toggle(word: UnlearnedWord) {
+    const { id } = word
     const { [id]: reviewId, ...others } = marked
     if (reviewId) unmark(id, reviewId)
-    const next = reviewId ? others : { ...marked, [id]: mark(id) }
+    const next = reviewId ? others : { ...marked, [id]: mark(word) }
     setMarked(next)
     keepUnlearnedWords(words.filter((word) => next[word.id] === undefined))
   }
