@@ -248,3 +248,31 @@ func TestAWordDueTomorrowIsFirstOnlyWhenItWasForgotten(t *testing.T) {
 		t.Fatalf("asked for tomorrow: got %+v", got)
 	}
 }
+
+func TestAWordSeenEarlierAndThenKnownLeavesRoomForANewOne(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, 40)
+	seen := f.queue()[0].Word
+	f.introduce(seen.ID)
+	f.now = f.now.AddDate(0, 0, 1)
+	before := f.summary()
+	reviewID := f.markKnown(seen.ID)
+	got := f.summary()
+	if got.NewInRound != before.NewInRound+1 || got.ToRecall != 0 || got.KnownToday != 1 || got.CarriedOverToday != 0 || got.IntroducedToday != 1 {
+		t.Fatalf("got %d new, %d to recall, %d known, %d carried over, %d introduced", got.NewInRound, got.ToRecall, got.KnownToday, got.CarriedOverToday, got.IntroducedToday)
+	}
+	if queue := f.fullQueue(); queue.KnownToday != 1 || queue.LearnedToday != 0 || queue.RecalledToday != 0 || queue.MetBeforeToday != 0 {
+		t.Fatalf("got %+v", queue)
+	}
+	if err := f.service.UndoReview(ctx, seen.ID, reviewID); err != nil {
+		t.Fatal(err)
+	}
+	after := f.summary()
+	if after.NewInRound != before.NewInRound || after.ToRecall != 1 || after.KnownToday != 0 || after.CarriedOverToday != 1 {
+		t.Fatalf("got %+v after undoing", after)
+	}
+	f.review(seen.ID, study.Recalled)
+	if got := f.standing(seen.Headword); got.Known {
+		t.Fatalf("got %+v", got)
+	}
+}
