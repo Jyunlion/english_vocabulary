@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { dropFromTomorrow } from '@/features/study/kept-session'
 import { api } from '@/lib/api'
 import type { Sense, Word } from '@/lib/book'
 import { savedCopy, saveCopy, withFallback } from '@/lib/copies'
@@ -70,9 +71,10 @@ export function useMarkKnown() {
   const queryClient = useQueryClient()
   const refresh = () => changedQueries.forEach((key) => void queryClient.invalidateQueries({ queryKey: [key] }))
   return {
-    mark(wordId: number) {
+    mark({ id, headword }: Pick<UnlearnedWord, 'id' | 'headword'>) {
       const reviewId = createUUID()
-      saveLater(`/words/${wordId}/known/${reviewId}`, 'PUT', undefined, refresh)
+      saveLater(`/words/${id}/known/${reviewId}`, 'PUT', undefined, refresh)
+      dropFromTomorrow(headword)
       return reviewId
     },
     unmark: (wordId: number, reviewId: string) => saveLater(`/words/${wordId}/reviews/${reviewId}`, 'DELETE', undefined, refresh),

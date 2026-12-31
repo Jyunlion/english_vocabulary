@@ -22,7 +22,7 @@ import { FinishedLink, footerButton, roundFooter } from '@/features/learned/ques
 import { createUUID } from '@/lib/uuid'
 import { Card, type Choice } from './card'
 import { FinishedSections } from './finished-sections'
-import { forgetOpenCard, keepSession, keepSteps, keptSession, keptSteps, loadSession, wasCardOpen } from './kept-session'
+import { dropFromTomorrow, forgetOpenCard, keepSession, keepSteps, keptSession, keptSteps, loadSession, wasCardOpen } from './kept-session'
 import { RoundFrame } from './round-frame'
 import { RoundHeader } from './round-header'
 import {
@@ -158,6 +158,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
     recordStep((performance.now() - shownAt.current) / 1000)
     const reviewId = createUUID()
     saveLater(`/words/${item.word.id}/known/${reviewId}`, 'PUT')
+    dropFromTomorrow(item.word.headword)
     const step: Step = { item, rating: 'easy', reviewPath: `/words/${item.word.id}/reviews/${reviewId}`, replacedBy: replacementFor(session) }
     advance(afterKnown(session), addStep(steps, step))
   }
@@ -176,6 +177,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
       setSession((latest) => withNextReview(latest, reviewPath, next))
       setSteps((latest) => latest.map((step) => ({ ...step, item: answered(step.item, reviewPath, next) })))
     })
+    dropFromTomorrow(item.word.headword)
     advance(afterRating(session, rating, reviewPath), addStep(steps, { item, rating, reviewPath }))
   }
 

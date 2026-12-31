@@ -1,7 +1,8 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
-import { studyDay } from '@/lib/kept-today'
+import { startSession, type QueueItem } from '@/features/study/session'
+import { keep, studyDay } from '@/lib/kept-today'
 import { promptFor } from '@/lib/review-style'
 import { section, word, summary, reviewed, replies, requests, open, pastDoubleTap, followAnimations } from './app-test-kit'
 
@@ -20,6 +21,24 @@ test('a new word that is already known skips the recall', async () => {
   await userEvent.keyboard('3')
   expect(await screen.findByText('今天有 1 個早就會了。')).toBeInTheDocument()
   expect(requests.filter(({ key }) => key.startsWith('PUT /api/words/7/'))).toHaveLength(1)
+})
+
+test('words rated or known today leave the round saved for tomorrow', async () => {
+  const [known, forgotten, left] = ['refit', 'refillable', 'replant'].map((headword, index) => ({ mode: index === 0 ? 'learn' : 'review', word: { ...word, id: 7 + index, headword }, section, next: null }) as QueueItem)
+  const queue = { date: studyDay(), items: [known, forgotten, left], learnedToday: 0, recalledToday: 0, spare: [], knownToday: 0 }
+  keep('tomorrow-round', startSession(queue), '2099-01-01')
+  replies['GET /api/queue'] = [{ status: 200, body: queue }]
+  replies['PUT /api/words/7/known'] = [{ status: 204 }]
+  replies['PUT /api/words/8/reviews'] = [reviewed]
+  open('/study')
+  await screen.findByRole('heading', { name: 'refit' })
+  await userEvent.keyboard('3')
+  await screen.findByRole('heading', { name: 'refillable' })
+  await userEvent.keyboard(' 1')
+  await screen.findByRole('heading', { name: 'replant' })
+  const saved = JSON.parse(localStorage.getItem('tomorrow-round')!)
+  expect(saved.day).toBe('2099-01-01')
+  expect(saved.value.pending.map((item: QueueItem) => item.word.headword)).toEqual(['replant'])
 })
 
 test('a new word that is already known tells that another takes its place', async () => {
