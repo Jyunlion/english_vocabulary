@@ -59,7 +59,7 @@
 - 最在意：前後接什麼字、什麼場合能用、想用的句子隔天找得到
 
 ## 歷次結論
-各輪的重點，最近一輪的完整表格在後面。採納的項目都已修正，逐項回饋與 PR 看當時的紀錄：
+各輪的重點，第 94 輪起的完整表格在後面。採納的項目都已修正，逐項回饋與 PR 看當時的紀錄：
 
 - [第 1 到 28 輪](https://github.com/Jyunlion/english_vocabulary/blob/6359bdd6882e9914e1f49a4666cccb6ed387ddd2/docs/user-feedback.md)
 - [第 29 到 31 輪](https://github.com/Jyunlion/english_vocabulary/blob/f9d2882/docs/user-feedback.md)
@@ -70,10 +70,10 @@
 - [第 64 到 66 輪](https://github.com/Jyunlion/english_vocabulary/blob/4c23e8ea45f8d31b19e6b31ab8546b5f7fb9b67d/docs/user-feedback.md)
 - [第 67 到 70 輪](https://github.com/Jyunlion/english_vocabulary/blob/19bc69a/docs/user-feedback.md)
 - [第 71 到 82 輪](https://github.com/Jyunlion/english_vocabulary/blob/bf96734/docs/user-feedback.md)
-- [第 85 輪](https://github.com/Jyunlion/english_vocabulary/blob/d9f31fb/docs/user-feedback.md)
-- [第 87 輪](https://github.com/Jyunlion/english_vocabulary/blob/eaaceea/docs/user-feedback.md)
-- [第 86 輪](https://github.com/Jyunlion/english_vocabulary/blob/e673f2d/docs/user-feedback.md)
 - [第 83、84 輪](https://github.com/Jyunlion/english_vocabulary/blob/9b2f5343ed9c714a00caef044896bb052f53ff26/docs/user-feedback.md)
+- [第 85 輪](https://github.com/Jyunlion/english_vocabulary/blob/d9f31fb/docs/user-feedback.md)
+- [第 86 輪](https://github.com/Jyunlion/english_vocabulary/blob/e673f2d/docs/user-feedback.md)
+- [第 87 輪](https://github.com/Jyunlion/english_vocabulary/blob/eaaceea/docs/user-feedback.md)
 - [第 88 到 91 輪](https://github.com/Jyunlion/english_vocabulary/blob/89675cf8c4046f61282ac5d292039ceaad4f68d4/docs/user-feedback.md)
 - [第 92、93 輪](https://github.com/Jyunlion/english_vocabulary/blob/9b53903/docs/user-feedback.md)
 
@@ -180,7 +180,7 @@
 - 測試機沒有英文語音，也沒有用過真的手機。
 
 ### 歷次角色與版本
-最近 21 輪；更早的見[第 1 到 71 輪](https://github.com/Jyunlion/english_vocabulary/blob/89675cf8c4046f61282ac5d292039ceaad4f68d4/docs/user-feedback.md#歷次角色與版本)。
+第 72 到 93 輪；第 94 輪起的寫在各輪標題下，更早的見[第 1 到 71 輪](https://github.com/Jyunlion/english_vocabulary/blob/89675cf8c4046f61282ac5d292039ceaad4f68d4/docs/user-feedback.md#歷次角色與版本)。
 
 | 輪次 | 日期 | 角色 | 測試版本 |
 |------|------|------|----------|

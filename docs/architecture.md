@@ -17,7 +17,7 @@ flowchart LR
 |------|------|-----------|
 | Organizing a Go module | https://go.dev/doc/modules/layout | `cmd/` 放進入點，邏輯放 `internal/` |
 | go-fsrs | https://github.com/open-spaced-repetition/go-fsrs | 用 FSRS 計算記憶狀態與間隔，不自己發明演算法 |
-| Anki 手冊：Deck Options | https://docs.ankiweb.net/manual/deck-options | 目標記憶率可調，越高複習越多；積欠太多時先停新單字 |
+| Anki 手冊：Deck Options | https://docs.ankiweb.net/manual/deck-options | 目標記憶率可調，越高複習越多；積欠越多，新單字越少（規則見[基本規則](design.md#基本規則)） |
 
 基本規則來自 ai-workflow 的 `wf-architecture`，這裡只寫本專案的決定。
 
@@ -81,7 +81,7 @@ erDiagram
 | `book` | `word_frequencies` | 常見字與少見字 |
 | `book` | `last_import` | 只有一列，單字檔上次全部傳完的時間，和最後一次有檔案傳上來的時間；後者比較晚代表沒有傳完 |
 | `study` | `cards`、`reviews` | 學習狀態與每次評分 |
-| `study` | `study_settings` | 只有一列，每天個數（做完當天才改時，連同那一天照用的個數）、考試日期、打算一週來幾天與備份日期 |
+| `study` | `study_settings` | 只有一列，每天個數（做完當天才改時，連同那一天照用的個數）、今天多加的新單字、考試日期、打算一週來幾天與備份日期 |
 | `study` | `word_notes`、`word_pairs` | 自己的記法、會搞混的一對單字 |
 | `study` | `remembered_terms` | 記得的衍生字、同義字、字首字根（`affix:` 開頭）與猜對的書外的字（`beyond:` 開頭） |
 | `study` | `saved_words` | 讀文章時自己收的字 |
@@ -89,14 +89,14 @@ erDiagram
 | `study` | `kept_sentences` | 從例句或短文留下來的句子 |
 | `study` | `activities` | 練習的每一題與讀完的每一篇 |
 | `study` | `use_answers` | 用法題每次第一次作答的結果，待考的題目和各題型成績由它算出來 |
-| `study` | `reading_answers` | 閱讀測驗與段落填空每一題第一次的對錯，重做不蓋掉，才看得出真的會不會；第一次錯的另外記最後一次重做的日期和對錯，按復原只收回那一次重做；記下是不是用聽的（`is_by_ear`）。重新匯入時，題目改了或拿掉了，那一題的作答一起刪掉 |
+| `study` | `reading_answers` | 閱讀測驗與段落填空每一題第一次的對錯，重做不蓋掉，才看得出真的會不會；第一次錯的另外記最後一次重做的日期和對錯，復原只收回那一次重做；`is_by_ear` 是用聽的。重新匯入時，題目改了或拿掉的，作答一起刪掉 |
 | `study` | `exam_results` | 每次小考的日期、答對題數與總題數 |
 | `auth` | `sessions` | 只存 token 的雜湊 |
 
 - `words.detail` 是 JSONB，放音標、構詞、意義、例句與音檔起訖秒數。它們永遠跟著單字一起讀寫，不單獨查詢，所以不拆表。`readings` 的 `paragraphs`、`questions`（閱讀測驗題）與 `gaps`（段落填空）也是。
-- `cards` 有資料列代表已經看過，`last_reviewed_on` 有值才算學過；`already_known` 是自己說早就會的，不佔每天的新單字個數。
+- `cards` 有資料列代表已經看過，`last_reviewed_on` 有值才算學過；`wanted_on` 是排進隔天、要最先問的日子；`already_known` 是自己說早就會的，不佔每天的新單字個數。
 - 音檔和頁面圖片用 `bytea`。音檔的雜湊由資料庫計算，用來略過沒變動的上傳和當作 ETag。
-- `affixes`、`new_sentences`、`word_patterns`、`word_collocations`、`word_forms`、`near_synonyms`、`mix_ups`、`word_origins`、`word_usage_notes`、`word_frequencies` 和 `remembered_terms` 用拼法對應單字或章節，不設外鍵，所以匯入先後沒有關係，重新匯入也不受影響。`remembered_terms` 的主鍵前面加 `affix:` 代表字首字根，加 `beyond:` 代表書外的字。
+- `affixes`、`new_sentences`、`word_patterns`、`word_collocations`、`word_forms`、`near_synonyms`、`mix_ups`、`word_origins`、`word_usage_notes`、`word_frequencies` 和 `remembered_terms` 用拼法對應單字或章節，不設外鍵，所以匯入先後沒有關係，重新匯入也不受影響。
 - `word_pairs` 小的 id 放前面，同一對只存一筆。
 
 ## 資料庫規範
@@ -113,10 +113,10 @@ erDiagram
 | 放在哪裡 | 內容 | 什麼時候清掉 |
 |----------|------|--------------|
 | service worker | 整個網站的程式（先下載的和 `later-pages`），不存 API 內容 | 新版的檔案全部存好才換掉舊的，換到一半斷網仍能用舊版；從背景切回來隔了 10 分鐘以上，又停在「今天」時，會檢查新版並重新載入 |
-| Cache Storage 的 `content-copies` | 每天存一份全部單字與短文，加上其他頁面讀過的回應；當天已經存過的不再抓。匯入後重存。連不上時才用，見 `frontend/src/lib/copies.ts` | 登出時 |
+| Cache Storage 的 `content-copies` | 每天存一份全部單字與短文，加上其他頁面讀過的回應；當天已經存過的不再抓。匯入後重存。連不上或 4 秒沒有回應時使用，主要頁面打開時也先顯示它（見[依賴方向](#依賴方向)），見 `frontend/src/lib/copies.ts` | 登出或登入過期時 |
 | Cache Storage 的 `device-backup` | 每 7 天自動留一份學習進度；學過的單字比原本那份少時不覆蓋 | 登入過期時保留，自己按「登出」才刪 |
 | Cache Storage 的 `shared-article` | 從別的 App 分享進來的文字，由 service worker 收下 | 打開貼文章的頁面時 |
-| `localStorage` | 還沒送出的評分、當天這一輪與隔天的份、當天的小考、練習進度、待考的用法題與各題型成績（打開時和伺服器對齊）、裝置設定 | 這一輪的內容、小考、待考的用法題與成績在登出時清掉；練習進度只存編號，登出後保留 |
+| `localStorage` | 還沒送出的評分、當天這一輪與隔天的份、當天的小考、練習進度、待考的用法題與各題型成績（打開時和伺服器對齊）、裝置設定 | 這一輪的內容、小考、待考的用法題與成績、還沒存的文章草稿在登出或登入過期時清掉；還沒送出的紀錄保留；練習進度只存編號，登出後保留 |
 
 ## 設定、錯誤與日誌
 
@@ -131,13 +131,13 @@ erDiagram
 ## 測試
 
 - 單元測試放在程式碼旁。後端在 CI 用 `-race` 跑，因為查詢會同時進行。
-- 需要資料庫的測試連線到 `TEST_DATABASE_URL` 指定的真實 PostgreSQL；CI 沒有設定時必須失敗，不可默默略過。
+- 需要資料庫的測試連線到 `TEST_DATABASE_URL` 指定的真實 PostgreSQL；沒有設定時一律失敗，不可默默略過。
 - `frontend/e2e/` 走一遍匯入、學習、播放、短文與斷網，CI 在 Chromium（Android 尺寸）與 WebKit（iPhone 尺寸）各跑一次。用 Playwright 官方映像檔執行，版本要和 `@playwright/test` 一致。測試會改資料，只能對空的資料庫執行。
 
 ## 本專案的架構規則
 
 - 使用者先看到的畫面（「今天」、`/study`）不可 import `later-pages`。`later-pages` 拿不到時（例如舊分頁遇到新版），由 `app/later-page.tsx` 處理：連得上就重新載入一次換成新版，連不上就等連上再載入；只有正要打開那些頁面時才會重新載入，不會打斷進行中的一輪。
-- 查詢的估計成本（`EXPLAIN` 的 `cost`）要遠低於 100,000，超過時 PostgreSQL 會先花約 40 到 70 毫秒做 JIT 編譯。拆 `detail` 時用 `jsonb_path_query_array`，不用會被高估筆數的 `jsonb_path_query`；找單字先用整段文字比對，剩下的字才拆開排名次。
+- 查詢的估計成本（`EXPLAIN` 的 `cost`）要遠低於 100,000，超過時 PostgreSQL 會先花約 40 到 70 毫秒做 JIT 編譯。拆 `detail` 時用 `jsonb_path_query_array`，不用會被高估筆數的 `jsonb_path_query`（待確認：其他查詢仍有用 `jsonb_path_query` 的）；找單字先用整段文字比對，剩下的字才拆開排名次。
 - repo 是公開的，任何書的內容都不可進 repo，測試資料要自己寫。
 - 學習日從凌晨 4 點換日（`TIME_ZONE`，預設 `Asia/Taipei`），所有「今天」的計算都用 `study.studyDay`。前端的 `studyDay` 用 `GET /api/summary` 給的 `timeZone` 算同一天，手機在別的時區時也一樣；還沒連上過時才用手機的時區。學到一半跨過 4 點時，之後的作答算新的一天，畫面上的個數也從那時重新算。
 

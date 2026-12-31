@@ -48,9 +48,9 @@
 
 ## 平常維護
 
-- 換登入密碼：在 [Secret Manager](https://console.cloud.google.com/security/secret-manager) 的 `owner-password` 新增版本，停用舊版本，再到 deploy-production 按 **Run workflow**。已登入的裝置不會因此登出，要到網站「今天」最下面打開「提醒、字的大小、備份與設定」，按「登出其他裝置」。手機遺失時也這樣處理。
+- 換登入密碼：在 [Secret Manager](https://console.cloud.google.com/security/secret-manager) 的 `owner-password` 新增版本，停用舊版本，再到 deploy-production 按 **Run workflow**。已登入的裝置不會因此登出，要到網站「今天」最下面打開「字的大小與設定」，按「登出其他裝置」。手機遺失時也這樣處理。
 - 備份進度：在網站「匯入與備份」下載備份檔，換資料庫時先匯入單字檔，再到「換回以前的進度」選備份檔。
-- 回到前一版：在 [Cloud Run](https://console.cloud.google.com/run) 的 `vocab` 服務，把流量切到前一個修訂版本。手機下次打開就是前一版，資料庫結構不會跟著還原。
+- 回到前一版：在 [Cloud Run](https://console.cloud.google.com/run) 的 `vocab` 服務，把流量切到前一個修訂版本。手機下次打開就是前一版，資料庫結構不會跟著還原。切回舊版後，之後的部署不會自動接手流量（[Google 的說明](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration)），修好後要把流量改回最新的修訂版本。
 
 ## 費用
 
