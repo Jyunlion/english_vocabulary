@@ -12,7 +12,7 @@ import { saveLater, useOutbox, waitingText } from '@/lib/outbox'
 import { api } from '@/lib/api'
 import { recordStep } from '@/lib/pace'
 import { studyDay } from '@/lib/kept-today'
-import { isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle } from '@/lib/review-style'
+import { hasHeardToday, isTodayQuiet, keepTodayQuiet, promptFor, reviewStyle } from '@/lib/review-style'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
 import { useReturnAfterLongAway } from '@/lib/use-return'
 import { useTopOfScreen } from '@/lib/use-top-of-screen'
@@ -227,6 +227,7 @@ function Round({ opening, onNextRound }: { opening: Session; onNextRound: () => 
           clue={prompt === 'sound' ? 'sound' : 'word'}
           withSentence={prompt === 'sentence'}
           onShowWord={stayQuiet}
+          soundWaitsForTap={!hasHeardToday() && !isAutoPlayOn()}
           onLearned={() => learned(current)}
           onKnown={() => known(current)}
           onPostponed={session.spare.length > 0 && !current.postponed ? () => postponed(current) : undefined}

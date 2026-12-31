@@ -21,6 +21,7 @@ import { isAutoPlayOn } from '@/lib/auto-play'
 import { isCopyBeingRenewed } from '@/lib/copy-first'
 import { keep, kept } from '@/lib/kept-today'
 import { useOutbox } from '@/lib/outbox'
+import { reviewStyle } from '@/lib/review-style'
 import type { Summary } from '@/lib/summary'
 import { isPreparingExam } from '@/lib/target-date'
 import type { Loading } from '@/lib/use-settled'
@@ -39,6 +40,7 @@ const daysBetweenFirstGuesses = 2
 const daysBetweenLetters = 2
 const daysBetweenGuesses = 5
 const daysBetweenFirm = 3
+const daysBetweenHearing = 3
 const fewestFirm = 5
 const sameWhenRepeated = [playlistPath, 'forgotten', 'word-forms', 'patterns', 'collocations', 'near-synonyms', listeningKey, mixedUsesKey, 'beyond', firmKey]
 
@@ -89,7 +91,8 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
   ].filter((use) => use !== false).filter(() => learnedCount >= fewestForUses)
   const hearing = listening > 0 && { clue: 'heard-sentence', name: listeningKey, lead: '聽例句，選出聽到的單字', action: `聽 ${listening} 句`, to: usePaths['heard-sentence'] }
   const isHearingWeakest = hearing && weakest?.clue === hearing.clue
-  const isHearingFirst = hearing && !isHearingWeakest && isAutoPlayOn()
+  const isHearingDay = hearing && !isHearingWeakest && reviewStyle() === 'mixed' && Number(date.slice(-2)) % daysBetweenHearing === 2
+  const isHearingFirst = hearing && !isHearingWeakest && !isHearingDay && isAutoPlayOn()
 
   const canMix = learnedCount >= fewestForUses && learned.data !== undefined && canMixUses(learned.data)
   const weakestMixed = learned.data && canMix ? weakestInMix(learned.data) : undefined
@@ -149,6 +152,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
     !isGuessingFirst && guessed === 0 && guessing,
     isPlayingFirst && playing,
     isFirmFirst && recalling,
+    isHearingDay && hearing,
     isMixFirst && mixed,
     weakest !== undefined && weakestUse !== undefined && { ...weakestUse, lead: `「${weakest.name}」最近錯得最多，${weakest.total} 題第一次就對 ${weakest.right} 題` },
     isPreparing && !isMixFirst && mixed,
@@ -171,7 +175,7 @@ export function usePracticeOffers({ forgottenCount, learnedCount, learnedThrough
       to: '/practice/related',
     },
     affixCount > 0 && { name: 'affixes', lead: '學過的字首字根', action: `練 ${affixCount} 個`, to: '/practice/affixes' },
-    !isHearingWeakest && !isHearingFirst && hearing,
+    !isHearingWeakest && !isHearingDay && !isHearingFirst && hearing,
   ]
   const done = doneToday().filter((name) => sameWhenRepeated.includes(name))
   return offers.filter((offer) => offer !== false).filter(({ name }) => name === 'exam' || (practiceLeft(name) === 0 && !done.includes(name)))

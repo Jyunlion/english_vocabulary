@@ -1131,6 +1131,18 @@ test('all recently learned words can be played in one go', async () => {
   expect(await screen.findByText('還剩 2 個')).toBeInTheDocument()
 })
 
+test('hearing sentences comes first every third day unless reviews only show the word', async () => {
+  const audible = { ...word, examples: [{ text: 'It is refillable.', translation: '可以補充。', focus: ['refillable'], audio: { start: 0, end: 1 } }], status: 'learning', known: false, dueInDays: 7 }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-11', learnedCount: 12, forgottenCount: 6, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-11', days: [{ date: '2026-03-10', words: [audible] }], oftenForgotten: [], lookalikes: [] } }]
+  open('/')
+  expect(await screen.findByRole('link', { name: /^聽 1 句/ })).toBeInTheDocument()
+  cleanup()
+  localStorage.setItem('review-with-sentences', 'off')
+  open('/')
+  expect(await screen.findByRole('link', { name: /^練常忘的 6 個/ })).toBeInTheDocument()
+})
+
 test('those who listen are offered the recent words as a playlist, and come back to today', async () => {
   localStorage.setItem('auto-play-pronunciation', 'on')
   const audible = { ...word, audio: { start: 0, end: 1 }, status: 'learning', known: false, dueInDays: 7 }
