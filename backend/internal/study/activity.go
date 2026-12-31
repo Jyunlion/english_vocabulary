@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type ActivityKind string
@@ -27,7 +28,7 @@ func (a Activity) valid() bool {
 }
 
 func (s *Service) RecordPractice(ctx context.Context, id uuid.UUID) error {
-	return s.store.addActivity(ctx, Activity{ID: id, Kind: Practice, DoneOn: s.dayOf(ctx)})
+	return addActivity(ctx, s.store.pool, Activity{ID: id, Kind: Practice, DoneOn: s.dayOf(ctx)})
 }
 
 func (s *Service) UndoPractice(ctx context.Context, id uuid.UUID) error {
@@ -48,11 +49,13 @@ func (s *Service) UndoPractice(ctx context.Context, id uuid.UUID) error {
 }
 
 func (s *Service) FinishReading(ctx context.Context, id int64, seconds *int) error {
-	isFirstTime, err := s.book.FinishReading(ctx, id, s.momentOf(ctx), seconds)
-	if err != nil || !isFirstTime {
-		return err
-	}
-	return s.store.addActivity(ctx, Activity{ID: uuid.New(), Kind: Reading, DoneOn: s.dayOf(ctx)})
+	return pgx.BeginFunc(ctx, s.store.pool, func(tx pgx.Tx) error {
+		isFirstTime, err := s.book.FinishReading(ctx, tx, id, s.momentOf(ctx), seconds)
+		if err != nil || !isFirstTime {
+			return err
+		}
+		return addActivity(ctx, tx, Activity{ID: uuid.New(), Kind: Reading, DoneOn: s.dayOf(ctx)})
+	})
 }
 
 func (s *Service) ReopenReading(ctx context.Context, id int64) error {
@@ -70,8 +73,12 @@ func (s *Service) ReopenReading(ctx context.Context, id int64) error {
 	})
 }
 
-func (s *Store) addActivity(ctx context.Context, activity Activity) error {
-	_, err := s.pool.Exec(ctx, `
+type executor interface {
+	Exec(ctx context.Context, statement string, arguments ...any) (pgconn.CommandTag, error)
+}
+
+func addActivity(ctx context.Context, db executor, activity Activity) error {
+	_, err := db.Exec(ctx, `
 		INSERT INTO activities (id, kind, done_on) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, activity.ID, activity.Kind, activity.DoneOn)
 	if err != nil {
 		return fmt.Errorf("add activity: %w", err)
