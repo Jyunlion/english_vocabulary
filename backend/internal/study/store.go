@@ -62,8 +62,8 @@ func (s *Store) cards(ctx context.Context) (map[int64]card, error) {
 
 func (s *Store) knownWordIDs(ctx context.Context) (map[int64]bool, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT word_id FROM cards WHERE already_known
-			AND NOT EXISTS (SELECT 1 FROM reviews WHERE reviews.word_id = cards.word_id AND rating = $1)`, Forgot)
+		SELECT word_id FROM cards JOIN words ON words.id = word_id WHERE already_known
+			AND lower(headword) NOT IN (SELECT lower(headword) FROM reviews JOIN words ON words.id = word_id WHERE rating = $1)`, Forgot)
 	if err != nil {
 		return nil, fmt.Errorf("list known words: %w", err)
 	}
@@ -96,7 +96,10 @@ func (s *Store) dueWordIDs(ctx context.Context, today time.Time) ([]int64, error
 
 func (s *Store) missesOn(ctx context.Context, day time.Time) (map[int64]int, error) {
 	return s.countByWord(ctx, `
-		SELECT word_id, count(*) FROM reviews WHERE reviewed_on = $1 AND rating = $2 GROUP BY word_id`, day, Forgot)
+		SELECT same.id, count(*) FROM reviews
+		JOIN words word ON word.id = word_id
+		JOIN words same ON lower(same.headword) = lower(word.headword)
+		WHERE reviewed_on = $1 AND rating = $2 GROUP BY same.id`, day, Forgot)
 }
 
 func (s *Store) askedForReview(ctx context.Context, day time.Time) (map[int64]int, error) {
@@ -118,9 +121,11 @@ func (s *Store) repeatedOnOtherPages(ctx context.Context, wordIDs []int64) (map[
 
 func (s *Store) daysForgotten(ctx context.Context, wordIDs []int64) (map[int64]int, error) {
 	return s.countByWord(ctx, `
-		SELECT word_id, count(DISTINCT reviewed_on) FROM reviews
-		WHERE word_id = ANY($1) AND rating = $2 AND prior_last_reviewed_on < reviewed_on
-		GROUP BY word_id`, wordIDs, Forgot)
+		SELECT same.id, count(DISTINCT reviewed_on) FROM words same
+		JOIN words word ON lower(word.headword) = lower(same.headword)
+		JOIN reviews ON word_id = word.id
+		WHERE same.id = ANY($1) AND rating = $2 AND prior_last_reviewed_on < reviewed_on
+		GROUP BY same.id`, wordIDs, Forgot)
 }
 
 func (s *Store) reviewDaysBefore(ctx context.Context, wordIDs []int64, day time.Time) (map[int64]int, error) {
@@ -366,7 +371,7 @@ func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, ra
 		}
 		var missed int
 		err = tx.QueryRow(ctx, `
-			SELECT count(*) FROM reviews WHERE word_id = $1 AND reviewed_on = $2 AND rating = $3`, wordID, today, Forgot).Scan(&missed)
+			SELECT count(*) FROM reviews WHERE word_id IN (`+sameHeadword+`) AND reviewed_on = $2 AND rating = $3`, wordID, today, Forgot).Scan(&missed)
 		if err != nil {
 			return err
 		}
