@@ -30,7 +30,7 @@ export function PracticeFinished({ chosen, total, missed, noteOf, leaveTo, asksU
   const goBack = useWayBack(leaveTo)
   const weakest = asksUse && total > 0 ? weakestUse() : undefined
   const unlessDoubleTap = useDoubleTapGuard(null)
-  const missedInBook = missed.filter(({ isSaved }) => !isSaved)
+  const missedInReviews = missed.filter(({ isSaved, dueInDays, learnedElsewhere }) => !isSaved && (dueInDays !== null || learnedElsewhere))
   const hasMissed = missed.length > 0
   const leaveName = nameOfPlace(leaveTo)
   const weakestLink = weakest && weakest.clue !== clue ? weakest : undefined
@@ -84,7 +84,7 @@ export function PracticeFinished({ chosen, total, missed, noteOf, leaveTo, asksU
                   </li>
                 ))}
               </ul>
-              {!asksUse && <ReviewTomorrow wordIds={missedInBook.map(({ id }) => id)} firstTomorrow={firstTomorrow(missedInBook)} isOffered={canSchedule} isScheduled={isScheduled} onScheduled={onScheduled} />}
+              {!asksUse && <ReviewTomorrow wordIds={missedInReviews.map(({ id }) => id)} firstTomorrow={firstTomorrow(missedInReviews)} isOffered={canSchedule} isScheduled={isScheduled} onScheduled={onScheduled} />}
               {asksUse && (
                 <div role="status" className="mt-4">
                   <IconLine Icon={CalendarClock}>答錯的收在「上次答錯的」，明天起可以再考</IconLine>
