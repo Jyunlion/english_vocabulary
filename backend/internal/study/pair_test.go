@@ -84,14 +84,14 @@ func TestBackupKeepsPairs(t *testing.T) {
 	if err := f.service.UnpairWords(ctx, first, second); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.service.Restore(ctx, backup); err != nil {
+	if _, err := f.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	if len(f.pairedWith(first)) != 1 {
 		t.Fatal("pair was not restored")
 	}
 	backup.Pairs = nil
-	if err := f.service.Restore(ctx, backup); err != nil {
+	if _, err := f.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	if len(f.pairedWith(first)) != 1 {

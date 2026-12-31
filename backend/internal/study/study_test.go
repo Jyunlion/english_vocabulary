@@ -709,7 +709,7 @@ func TestTheRoundSizeCanBeChanged(t *testing.T) {
 		t.Fatalf("got %d, %v", backup.ReviewsPerRound, err)
 	}
 	backup.ReviewsPerRound = 0
-	if err := f.service.Restore(ctx, backup); err != nil {
+	if _, err := f.service.Restore(ctx, backup); err != nil {
 		t.Fatal(err)
 	}
 	if summary := f.summary(); summary.ReviewsPerRound != 40 {

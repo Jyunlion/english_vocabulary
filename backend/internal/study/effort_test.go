@@ -75,7 +75,7 @@ func TestARestoreKeepsTheRecentPace(t *testing.T) {
 	if before.UnfinishedLately == 0 || before.DaysToFinishAtPace <= before.DaysToFinish {
 		t.Fatalf("got %d unfinished days, %d and %d days", before.UnfinishedLately, before.DaysToFinishAtPace, before.DaysToFinish)
 	}
-	if err := f.service.Restore(context.Background(), f.backup()); err != nil {
+	if _, err := f.service.Restore(context.Background(), f.backup()); err != nil {
 		t.Fatal(err)
 	}
 	if after := f.summary(); after.UnfinishedLately != before.UnfinishedLately || after.DaysToFinishAtPace != before.DaysToFinishAtPace {

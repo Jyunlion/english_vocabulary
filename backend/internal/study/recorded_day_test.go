@@ -121,7 +121,7 @@ func TestALateReviewCanBeUndoneAfterALaterOne(t *testing.T) {
 	if got := f.summary(); f.card(word) != card || got.ReviewedToday != 1 || got.ReviewsInRound != 1 || got.ActiveDayCount != 2 {
 		t.Fatalf("got %+v", got)
 	}
-	if err := f.service.Restore(ctx, f.backup()); err != nil {
+	if _, err := f.service.Restore(ctx, f.backup()); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.service.UndoReview(ctx, word, late); err != nil {
