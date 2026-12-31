@@ -83,6 +83,8 @@ async function sendAll() {
     }
     remove(entry.id)
   }
+  failures = 0
+  update({ ...state, waiting: 0, stuck: false })
 }
 
 function headersOf({ day, headers }: Entry) {
