@@ -125,6 +125,45 @@ test('an import counts as done only after the server has written it down', async
   expect(requests.filter(({ key }) => key === 'POST /api/imports/finished')).toHaveLength(3)
 })
 
+const imported = { status: 200, body: { wordCount: 1, readingCount: 0, affixCount: 0, guideCount: 0, sentenceCount: 0, patternCount: 0, collocationCount: 0, wordFormCount: 0, nearSynonymCount: 0, mixUpCount: 0, originCount: 0, usageNoteCount: 0, glossCount: 0, frequencyCount: 0 } }
+const refused = { status: 503, body: { detail: '暫時沒有回應。' } }
+const sent = { status: 204 }
+
+test.each([
+  { name: 'only the audio failed', files: ['a.json', '001.mp3'], words: [imported], audio: [refused, sent], afterFirst: 1, afterRetry: 1 },
+  { name: 'both failed', files: ['a.json', '001.mp3'], words: [refused, imported], audio: [refused, sent], afterFirst: 0, afterRetry: 1 },
+  { name: 'one of the word files failed', files: ['a.json', 'b.json'], words: [refused, imported], audio: [sent], afterFirst: 0, afterRetry: 1 },
+  { name: 'the word file failed twice', files: ['a.json', '001.mp3'], words: [refused], audio: [refused, sent], afterFirst: 0, afterRetry: 0 },
+])('an import is written down once every word file is sent: $name', async ({ files, words, audio, afterFirst, afterRetry }) => {
+  replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
+  replies['POST /api/imports'] = [...words]
+  replies['PUT /api/audio/1'] = [...audio]
+  replies['POST /api/imports/finished'] = [sent]
+  const timesWrittenDown = () => requests.filter(({ key }) => key === 'POST /api/imports/finished').length
+  open('/import')
+  await userEvent.upload(await screen.findByLabelText('單字檔和音檔'), files.map((name) => new File([name], name)))
+  const again = await screen.findByRole('button', { name: '重試這些檔案' })
+  expect(timesWrittenDown()).toBe(afterFirst)
+  await userEvent.click(again)
+  await vi.waitFor(() => expect(screen.queryByText('先不要離開這個畫面')).not.toBeInTheDocument())
+  expect(timesWrittenDown()).toBe(afterRetry)
+})
+
+test('an import that could not be written down is written down when its audio is sent again', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  onTestFinished(() => void vi.useRealTimers())
+  replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
+  replies['POST /api/imports'] = [imported]
+  replies['PUT /api/audio/1'] = [refused, sent]
+  replies['POST /api/imports/finished'] = [refused, refused, refused, sent]
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  open('/import')
+  await user.upload(await screen.findByLabelText('單字檔和音檔'), ['a.json', '001.mp3'].map((name) => new File([name], name)))
+  await vi.advanceTimersByTimeAsync(5000)
+  await user.click(await screen.findByRole('button', { name: '重試這些檔案' }))
+  await vi.waitFor(() => expect(requests.filter(({ key }) => key === 'POST /api/imports/finished')).toHaveLength(4))
+})
+
 test('a file with only usage notes is told apart from an empty import', async () => {
   replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
   replies['POST /api/imports/finished'] = [{ status: 204 }]
