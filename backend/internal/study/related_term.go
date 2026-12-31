@@ -148,28 +148,11 @@ func (s *Service) RememberTerm(ctx context.Context, term string) error {
 	if !validTerm(term) {
 		return ErrInvalidTerm
 	}
-	remembered, err := s.store.rememberedTerms(ctx)
-	if err != nil {
-		return err
-	}
-	known, isRemembered := remembered[term]
-	if isRemembered && !known.isAskedAgain(s.now()) {
-		return nil
-	}
-	_, err = s.store.pool.Exec(ctx, `
-		INSERT INTO remembered_terms (term, remembered_at, times) VALUES ($1, $2, $3)
-		ON CONFLICT (term) DO UPDATE SET remembered_at = excluded.remembered_at, times = excluded.times`, term, s.now(), known.Times+1)
-	if err != nil {
-		return fmt.Errorf("remember term %q: %w", term, err)
-	}
-	return nil
+	return s.remember(ctx, false, term)
 }
 
 func (s *Service) ForgetTerm(ctx context.Context, term string) error {
-	if _, err := s.store.pool.Exec(ctx, `DELETE FROM remembered_terms WHERE term = $1`, term); err != nil {
-		return fmt.Errorf("forget term %q: %w", term, err)
-	}
-	return nil
+	return s.forget(ctx, false, term)
 }
 
 func (s *Store) rememberedTerms(ctx context.Context) (map[string]RememberedTerm, error) {

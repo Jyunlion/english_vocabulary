@@ -496,7 +496,12 @@ test('taking back an answer kept in the background leaves the word waiting, not 
   hidePage()
   await userEvent.click(screen.getByRole('button', { name: '復原上一次評分' }))
   cleanup()
-  await waitFor(() => expect(changesSent()).toEqual([`PUT ${path}`, `DELETE ${path}`, `DELETE ${path}`]))
+  await waitFor(() => expect(changesSent()).toEqual([`PUT ${path}`, `DELETE ${path}`, `DELETE ${path}`, `DELETE ${path}`]))
+  const sent = requests.filter(({ key }) => key.endsWith(path)).map(({ headers }) => [headers.get('Answer-Id'), headers.get('Undo-Answer')])
+  const [[remembered], , [forgotten]] = sent
+  expect([remembered, forgotten]).toEqual([expect.any(String), expect.any(String)])
+  expect(remembered).not.toBe(forgotten)
+  expect(sent).toEqual([[remembered, null], [null, remembered], [forgotten, null], [null, forgotten]])
 })
 
 test('an affix that does not fit is still explained by its example word beside the next button', async () => {

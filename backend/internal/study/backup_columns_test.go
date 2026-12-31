@@ -14,7 +14,7 @@ import (
 
 var tablesOutsideTheBackup = []string{
 	"affixes", "audio_tracks", "glosses", "goose_db_version", "guide_pages", "guides", "last_import", "mix_ups", "near_synonyms", "new_sentences",
-	"readings", "sections", "sessions", "word_collocations", "word_forms", "word_frequencies", "word_origins", "word_patterns", "word_usage_notes", "words",
+	"readings", "remembered_changes", "sections", "sessions", "word_collocations", "word_forms", "word_frequencies", "word_origins", "word_patterns", "word_usage_notes", "words",
 }
 
 var columnsOutsideTheBackup = map[string]string{

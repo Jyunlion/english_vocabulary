@@ -337,6 +337,28 @@ func TestSavedWordsAreListedUntilRemoved(t *testing.T) {
 	}
 }
 
+func TestAnUndoneAnswerPutsBackWhatWasRemembered(t *testing.T) {
+	c := newClient(t)
+	c.signIn()
+	path := "/api/saved-words/top%20up"
+	c.expect(http.StatusNoContent, "PUT", path, `{"meaning":"加滿"}`)
+	send := func(method, header, answer, want string) {
+		t.Helper()
+		if response := c.do(method, path+"/remembered", "", header, answer); response.Code != http.StatusNoContent {
+			t.Fatalf("got %d", response.Code)
+		}
+		if got := c.expect(http.StatusOK, "GET", "/api/saved-words", "").Body.String(); !strings.Contains(got, want) {
+			t.Fatalf("got %s, want %s", got, want)
+		}
+	}
+	remembered, forgotten := uuid.NewString(), uuid.NewString()
+	send("PUT", "Answer-Id", remembered, `"times":1`)
+	send("DELETE", "Answer-Id", forgotten, `"times":0`)
+	send("DELETE", "Undo-Answer", forgotten, `"times":1`)
+	send("DELETE", "Undo-Answer", forgotten, `"times":1`)
+	send("DELETE", "Answer-Id", "", `"times":0`)
+}
+
 func TestKeptSentencesAreListedUntilDropped(t *testing.T) {
 	c := newClient(t)
 	c.signIn()

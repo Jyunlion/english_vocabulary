@@ -3,7 +3,7 @@ import { api, ApiError } from '@/lib/api'
 import { studyDay } from '@/lib/kept-today'
 import { createUUID } from '@/lib/uuid'
 
-type Entry = { id: string; path: string; method: 'PUT' | 'DELETE'; body?: unknown; day?: string }
+type Entry = { id: string; path: string; method: 'PUT' | 'DELETE'; body?: unknown; day?: string; headers?: Record<string, string> }
 type State = { waiting: number; stuck: boolean; isStorageFull: boolean }
 
 const storageKey = 'unsaved-study'
@@ -19,8 +19,8 @@ let failures = 0
 const subscribers = new Set<() => void>()
 const savedCallbacks = new Map<string, (response: never) => void>()
 
-export function saveLater<T>(path: string, method: Entry['method'], body?: unknown, onSaved?: (response: T) => void) {
-  const entry: Entry = { id: createUUID(), path, method, body, day: studyDay() }
+export function saveLater<T>(path: string, method: Entry['method'], body?: unknown, onSaved?: (response: T) => void, headers?: Entry['headers']) {
+  const entry: Entry = { id: createUUID(), path, method, body, day: studyDay(), headers }
   if (onSaved) savedCallbacks.set(entry.id, onSaved)
   write([...read(), entry])
   if (!state.stuck) void sendWaiting()
@@ -73,7 +73,7 @@ export function useOutbox() {
 async function sendAll() {
   for (let [entry] = read(); entry; [entry] = read()) {
     try {
-      const response = await withTimeout(api(entry.path, entry.method, entry.body, entry.day === studyDay() ? undefined : entry.day))
+      const response = await withTimeout(api(entry.path, entry.method, entry.body, headersOf(entry)))
       savedCallbacks.get(entry.id)?.(response as never)
     } catch (error) {
       if (!(error instanceof ApiError) || shouldRetry(error.status)) {
@@ -83,6 +83,10 @@ async function sendAll() {
     }
     remove(entry.id)
   }
+}
+
+function headersOf({ day, headers }: Entry) {
+  return { ...headers, ...(day && day !== studyDay() && { 'Study-Day': day }) }
 }
 
 function shouldRetry(status: number) {

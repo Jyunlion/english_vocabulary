@@ -39,10 +39,6 @@ func (w SavedWord) valid() bool {
 		utf8.RuneCountInString(w.Sentence) <= maxSavedSentenceLength && utf8.RuneCountInString(w.Focus) <= maxTermLength && w.Times >= 0
 }
 
-func (w SavedWord) isWaiting(now time.Time) bool {
-	return w.RememberedAt == nil || RememberedTerm{Term: w.Term, RememberedAt: *w.RememberedAt, Times: w.Times}.isAskedAgain(now)
-}
-
 func (s *Service) SavedWords(ctx context.Context) ([]ListedWord, error) {
 	rows, err := s.store.pool.Query(ctx, `
 		SELECT id, term, meaning, sentence, focus, saved_at, remembered_at, times FROM saved_words ORDER BY saved_at DESC, id DESC`)
@@ -53,7 +49,7 @@ func (s *Service) SavedWords(ctx context.Context) ([]ListedWord, error) {
 	var word ListedWord
 	_, err = pgx.ForEachRow(rows, []any{&word.ID, &word.Term, &word.Meaning, &word.Sentence, &word.Focus, &word.SavedAt, &word.RememberedAt, &word.Times}, func() error {
 		listed := word
-		listed.IsWaiting = listed.isWaiting(s.now())
+		listed.IsWaiting = remembered{at: word.RememberedAt, times: word.Times}.isWaiting(s.now())
 		words = append(words, listed)
 		return nil
 	})
@@ -80,31 +76,18 @@ func (s *Service) SaveWord(ctx context.Context, word SavedWord) error {
 }
 
 func (s *Service) RemoveSavedWord(ctx context.Context, term string) error {
-	return s.changeSavedWord(ctx, term, `DELETE FROM saved_words WHERE term = $1`)
+	if _, err := s.store.pool.Exec(ctx, `DELETE FROM saved_words WHERE term = $1`, term); err != nil {
+		return fmt.Errorf("remove saved word %q: %w", term, err)
+	}
+	return nil
 }
 
 func (s *Service) RememberSavedWord(ctx context.Context, term string) error {
-	words, err := s.SavedWords(ctx)
-	if err != nil {
-		return err
-	}
-	for _, word := range words {
-		if word.Term == term && word.IsWaiting {
-			return s.changeSavedWord(ctx, term, `UPDATE saved_words SET remembered_at = $2, times = times + 1 WHERE term = $1`, s.now())
-		}
-	}
-	return nil
+	return s.remember(ctx, true, term)
 }
 
 func (s *Service) ForgetSavedWord(ctx context.Context, term string) error {
-	return s.changeSavedWord(ctx, term, `UPDATE saved_words SET remembered_at = NULL, times = 0 WHERE term = $1`)
-}
-
-func (s *Service) changeSavedWord(ctx context.Context, term, statement string, arguments ...any) error {
-	if _, err := s.store.pool.Exec(ctx, statement, append([]any{term}, arguments...)...); err != nil {
-		return fmt.Errorf("change saved word %q: %w", term, err)
-	}
-	return nil
+	return s.forget(ctx, true, term)
 }
 
 func backupSavedWords(ctx context.Context, tx pgx.Tx) ([]SavedWord, error) {

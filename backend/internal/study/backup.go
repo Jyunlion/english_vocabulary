@@ -356,7 +356,7 @@ func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) (mi
 		if missing > 0 {
 			return MissingWordsError{Count: missing}
 		}
-		for _, clear := range []string{`DELETE FROM reviews`, `DELETE FROM cards`} {
+		for _, clear := range []string{`DELETE FROM reviews`, `DELETE FROM cards`, `DELETE FROM remembered_changes`} {
 			if _, err := tx.Exec(ctx, clear); err != nil {
 				return err
 			}
