@@ -63,7 +63,7 @@ function isFromWork(story: ReadingTitle) {
 
 const modelEnding = /（(道歉信|電子郵件|進度報告|回覆信|交接清單|歡迎信|婉拒信|感謝信|簡報稿|致詞|調查報告|提案)）$/
 
-export function isModel({ translation }: Pick<ReadingTitle, 'translation'>) {
+function isModel({ translation }: Pick<ReadingTitle, 'translation'>) {
   return modelEnding.test(translation)
 }
 

@@ -7,7 +7,7 @@ export function useBookWord(spelled: string) {
   return { bookWord: data && bookWordAmong(data.words, spelled), isLooking: isLoading && failureCount === 0 }
 }
 
-export function bookWordAmong(words: SearchResult[], spelled: string) {
+function bookWordAmong(words: SearchResult[], spelled: string) {
   const typed = spelled.toLowerCase()
   const forms = [typed, ...baseForms(typed)]
   const matches = words.filter(({ headword }) => forms.includes(headword.toLowerCase()))
