@@ -15,7 +15,7 @@
 docker compose up -d --build
 ```
 
-3. 打開 <http://localhost:8080> 並登入，按「匯入內容」（之後在「今天」最下面的「提醒、字的大小、備份與設定」裡，按「匯入與備份」），一次選好單字檔（`.json`，或整包 `.zip`）和音檔（`000.mp3` 到 `512.mp3`）。
+3. 打開 <http://localhost:8080> 並登入，按「匯入單字檔和音檔」（之後在「今天」最下面的「字的大小與設定」裡，按「匯入與備份」），再按「選擇檔案」，一次選好單字檔（`.json`，或整包 `.zip`）和音檔（`000.mp3` 到 `512.mp3`）。
 
 也可以用指令匯入：把檔案放進 `private/`，執行 `docker compose run --rm import /content`，它會找出資料夾裡所有 `.json` 和音檔；`.zip` 要先解開。
 
@@ -35,7 +35,7 @@ docker compose exec db pg_dump -U vocab vocab > private/backup.sql
 
 ## 開發
 
-需要 Go、Node.js 22 以上與 Docker。
+需要 Go、Docker 與 Node.js（22.22.2 以上的 22、24.15 以上的 24，或 26 以上）。
 
 ```bash
 docker compose up -d db
@@ -50,5 +50,16 @@ go run ./cmd/server
 ```bash
 cd frontend && npm ci && npm run dev
 ```
+
+伺服器的環境變數：
+
+| 名稱 | 說明 |
+|------|------|
+| `DATABASE_URL` | 必填 |
+| `OWNER_PASSWORD` | 必填，至少 12 個字元 |
+| `PORT` | 預設 8080 |
+| `COOKIE_SECURE` | 預設 `true`，用 http 時設 `false` |
+| `TIME_ZONE` | 預設 `Asia/Taipei` |
+| `STATIC_DIR` | 前端建置結果的資料夾，沒設就只提供 API |
 
 其他指令（測試、lint、建置）見 [AGENTS.md](AGENTS.md#commands)，文件索引見 [docs/README.md](docs/README.md)。

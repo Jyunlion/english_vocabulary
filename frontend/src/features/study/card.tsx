@@ -17,6 +17,7 @@ import { WordPartsGuide } from '@/components/word/word-parts-guide'
 import { WordParts } from '@/components/word/word-parts'
 import { isAutoPlayOn } from '@/lib/auto-play'
 import type { Section } from '@/lib/book'
+import { keepHeardToday } from '@/lib/review-style'
 import { isProceedKey } from '@/lib/shortcuts'
 import { useClipPlayer } from '@/lib/use-clip-player'
 import { useDoubleTapGuard } from '@/lib/use-double-tap'
@@ -37,6 +38,7 @@ type CardProps = {
   withSentence?: boolean
   fillsScreen?: boolean
   onShowWord?: () => void
+  soundWaitsForTap?: boolean
   onLearned: () => void
   onKnown?: () => void
   onPostponed?: () => void
@@ -47,13 +49,15 @@ function exampleWithFocus({ examples }: QueueItem['word']) {
   return examples.find(({ focus }) => focus && focus.length > 0) ?? null
 }
 
-export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, fillsScreen = false, onShowWord, onLearned, onKnown, onPostponed, onRated }: CardProps) {
+export function Card({ item, choices, startRevealed, clue = 'word', withSentence = false, fillsScreen = false, onShowWord, soundWaitsForTap = false, onLearned, onKnown, onPostponed, onRated }: CardProps) {
   const { word, section, mode, introduction, learnedOnPage, daysForgotten, confirmsKnown } = item
   const [revealed, setRevealed] = useState(startRevealed || mode === 'learn')
   const heading = useRef<HTMLHeadingElement>(null)
   const field = useRef<HTMLElement>(null)
   const rememberLayout = useOpening(field, revealed)
   const player = useClipPlayer()
+  const [hasPlayed, setHasPlayed] = useState(!soundWaitsForTap)
+  const [playsBySelf] = useState(!soundWaitsForTap)
   const newSentence = clue === 'new-sentence' || (withSentence && mode === 'review') ? word.newSentence : null
   const context = withSentence && !revealed ? (newSentence ?? exampleWithFocus(word)) : null
   const asked = clue === 'new-sentence' ? (newSentence ?? exampleWithFocus(word)) : clue === 'sentence' ? exampleWithFocus(word) : null
@@ -83,10 +87,19 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
     setRevealed(true)
   }
 
+  function playWord() {
+    if (!word.audio) return
+    if (sound) {
+      keepHeardToday()
+      setHasPlayed(true)
+    }
+    void player.play(word.track, word.audio)
+  }
+
   const { play } = player
   useEffect(() => {
-    if (word.audio && (sound || (revealed && isAutoPlayOn()))) void play(word.track, word.audio, false)
-  }, [revealed, sound, word, play])
+    if (word.audio && ((sound && playsBySelf) || (revealed && isAutoPlayOn()))) void play(word.track, word.audio, false)
+  }, [revealed, sound, playsBySelf, word, play])
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
@@ -108,7 +121,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
         if (!revealed) reveal()
         else if (mode === 'learn') onLearned()
       }
-      if (event.key.toLowerCase() === 'p' && word.audio && !sentence && !asksParts) void player.play(word.track, word.audio)
+      if (event.key.toLowerCase() === 'p' && !sentence && !asksParts) playWord()
       const rating = choices.find(({ shortcut }) => shortcut === event.key)
       if (rating && revealed && mode === 'review') onRated(rating.value)
       if (rating?.value === 'easy' && mode === 'learn') onKnown?.()
@@ -154,7 +167,7 @@ export function Card({ item, choices, startRevealed, clue = 'word', withSentence
         >
           {fillsScreen && <span data-cover aria-hidden className="absolute inset-0 -z-10 m-0 origin-top-left bg-field" />}
           {sentence && <SentencePrompt example={sentence} />}
-          {sound && <SoundPrompt player={player} track={word.track} clip={sound} onShowWord={onShowWord} isLarge={fillsScreen} />}
+          {sound && <SoundPrompt hasPlayed={hasPlayed} onPlay={playWord} onShowWord={onShowWord} isLarge={fillsScreen} />}
           {hidesHeading && (
             <h1 ref={heading} tabIndex={-1} className="sr-only">
               想想是哪個單字

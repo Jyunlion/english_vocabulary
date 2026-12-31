@@ -1,6 +1,6 @@
 import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { recordedProblems } from '@/lib/problems'
 import { replies, requests, section } from './app-test-kit'
 
@@ -70,6 +70,18 @@ test('a page gone after a new release opens the new version once, then offers an
   expect(await screen.findByRole('button', { name: '再試一次' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: '回到今天' })).toBeInTheDocument()
   expect(reload).toHaveBeenCalledOnce()
+})
+
+test('a missing page stays as it is when fetching in the background fails again', async () => {
+  later.answer = unavailable
+  await openApp('/learned')
+  await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce())
+  const { followLaterPages, laterPages, loadLaterPages } = await import('./load-later-pages')
+  const seen = [laterPages()]
+  const unfollow = followLaterPages(() => seen.push(laterPages()))
+  onTestFinished(() => void unfollow())
+  await act(() => loadLaterPages())
+  expect(new Set(seen)).toEqual(new Set(['missing']))
 })
 
 test('without a connection a missing page waits and opens by itself afterwards', async () => {

@@ -1,4 +1,4 @@
-import { fromLearned, fromStudy, fromToday } from '@/features/book/api'
+import { fromCalendar, fromLearned, fromStudy, fromToday } from '@/features/book/api'
 
 export type NavPath = '/' | '/book' | '/learned' | '/calendar'
 
@@ -7,6 +7,7 @@ const origins: [unknown, NavPath][] = [
   [fromToday.from, '/'],
   [fromStudy.from, '/'],
   [fromLearned.from, '/learned'],
+  [fromCalendar.from, '/calendar'],
 ]
 
 export function navSection(pathname: string, state: unknown): NavPath {

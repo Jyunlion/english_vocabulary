@@ -15,7 +15,7 @@ import { useLookup } from '@/lib/lookup'
 import { keptSummary, useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { BookFrame, CalendarFrame } from './calendar-frame'
-import { useReadings, type ReadingTitle } from '@/features/book/api'
+import { fromCalendar, useReadings, type ReadingTitle } from '@/features/book/api'
 import { finishedIn, readingSpeed, wordsIn } from '@/features/book/reading-record'
 import { BookShare } from './book-share'
 import { dayLabel, dayOfMoment } from './day-label'
@@ -310,7 +310,7 @@ function StoriesThen({ stories }: { stories: ReadingTitle[] }) {
       <ul ref={list} aria-label="這天讀完的短文" className="border-t">
         {(showsAll ? stories : stories.slice(0, storiesAtFirst)).map(({ id, title, translation }) => (
           <li key={id}>
-            <RowLink to={`/readings/${id}`} note={translation}>
+            <RowLink to={`/readings/${id}`} state={fromCalendar} note={translation}>
               <span lang="en" className="font-bold">
                 {title}
               </span>

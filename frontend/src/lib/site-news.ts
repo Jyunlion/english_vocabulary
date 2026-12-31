@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import type { Summary } from './summary'
 
-const updatedOn = '2026-12-31'
+const updatedOn = '2027-01-01'
 export const siteNews = [
+  { text: '複習也會用聽的問', to: '/study' },
   { text: '練習改成看圖就能選', to: '/learned' },
   { text: '月曆看得出哪天學得多', to: '/calendar' },
-  { text: '全書變成一張地圖', to: '/book' },
 ]
 const storageKey = 'site-news-seen'
 

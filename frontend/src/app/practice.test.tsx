@@ -1131,6 +1131,18 @@ test('all recently learned words can be played in one go', async () => {
   expect(await screen.findByText('還剩 2 個')).toBeInTheDocument()
 })
 
+test('hearing sentences comes first every third day unless reviews only show the word', async () => {
+  const audible = { ...word, examples: [{ text: 'It is refillable.', translation: '可以補充。', focus: ['refillable'], audio: { start: 0, end: 1 } }], status: 'learning', known: false, dueInDays: 7 }
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: '2026-03-11', learnedCount: 12, forgottenCount: 6, reviewsDue: 0, reviewsInRound: 0, reviewedToday: 4 } }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-11', days: [{ date: '2026-03-10', words: [audible] }], oftenForgotten: [], lookalikes: [] } }]
+  open('/')
+  expect(await screen.findByRole('link', { name: /^聽 1 句/ })).toBeInTheDocument()
+  cleanup()
+  localStorage.setItem('review-with-sentences', 'off')
+  open('/')
+  expect(await screen.findByRole('link', { name: /^練常忘的 6 個/ })).toBeInTheDocument()
+})
+
 test('those who listen are offered the recent words as a playlist, and come back to today', async () => {
   localStorage.setItem('auto-play-pronunciation', 'on')
   const audible = { ...word, audio: { start: 0, end: 1 }, status: 'learning', known: false, dueInDays: 7 }
@@ -1318,6 +1330,25 @@ test('words that are firm are asked in Chinese for the English word', async () =
   expect(await screen.findByText('例如「拿著可補充的」')).toBeInTheDocument()
   expect(screen.getByRole('img', { name: '空格，r 開頭，10 個字母' })).toBeInTheDocument()
   expect(screen.queryByText('refillable')).not.toBeInTheDocument()
+})
+
+test('a firm word not recalled in English is only listed, with nothing promised for later', async () => {
+  const firmWords = [{ ...word, status: 'learning', known: false, dueInDays: 60 }]
+  replies['GET /api/learned'] = [{ status: 200, body: { today: '2026-03-10', days: [], oftenForgotten: [], lookalikes: [], firmWords } }]
+  open('/practice/firm')
+  await screen.findByRole('button', { name: /看答案/ })
+  await userEvent.keyboard(' 1')
+  expect(await screen.findByText('再問 1 個')).toBeInTheDocument()
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByRole('heading', { name: '還不熟的 1 個' })).toBeInTheDocument()
+  expect(screen.queryByText(/上次答錯的/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /明天複習/ })).not.toBeInTheDocument()
+  await pastDoubleTap()
+  await userEvent.click(screen.getByRole('button', { name: '再練這 1 個' }))
+  await screen.findByRole('button', { name: /看答案/ })
+  await userEvent.keyboard(' 2')
+  expect(await screen.findByRole('heading', { name: /一次就記得/ })).toBeInTheDocument()
+  expect(screen.queryByText('剛看過答案，這次不算')).not.toBeInTheDocument()
 })
 
 test('ten mixed questions keep their kinds when left halfway', async () => {
