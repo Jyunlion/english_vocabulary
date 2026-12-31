@@ -25,7 +25,7 @@ import { runUploads, sortFiles, type Upload } from './uploads'
 
 type AudioTrack = { track: number; hash: string }
 type Failure = { upload: Upload; message: string }
-type Run = { ending: 'waiting' | 'recorded' | 'unrecorded'; isUpdate: boolean; total: number; finished: number; words: number; readings: number; affixes: number; guides: number; sentences: number; patterns: number; collocations: number; wordForms: number; nearSynonyms: number; mixUps: number; origins: number; glosses: number; frequencies: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
+type Run = { ending: 'waiting' | 'recorded' | 'unrecorded'; isUpdate: boolean; total: number; finished: number; words: number; readings: number; affixes: number; guides: number; sentences: number; patterns: number; collocations: number; wordForms: number; nearSynonyms: number; mixUps: number; origins: number; usageNotes: number; glosses: number; frequencies: number; audio: number; unchanged: number; failures: Failure[]; ignored: string[] }
 
 const maxListedFiles = 20
 const acceptedNames = ['.zip', '.json', '001.mp3']
@@ -138,7 +138,7 @@ function Uploader({ tracks, isFirstImport, isMain, isUnfinished, importedAt }: U
   }, [uploading])
 
   async function start(uploads: Upload[], ignored: string[] = []) {
-    setRun({ ending: 'waiting', isUpdate: !isFirstImport, total: uploads.length, finished: 0, words: 0, readings: 0, affixes: 0, guides: 0, sentences: 0, patterns: 0, collocations: 0, wordForms: 0, nearSynonyms: 0, mixUps: 0, origins: 0, glosses: 0, frequencies: 0, audio: 0, unchanged: 0, failures: [], ignored })
+    setRun({ ending: 'waiting', isUpdate: !isFirstImport, total: uploads.length, finished: 0, words: 0, readings: 0, affixes: 0, guides: 0, sentences: 0, patterns: 0, collocations: 0, wordForms: 0, nearSynonyms: 0, mixUps: 0, origins: 0, usageNotes: 0, glosses: 0, frequencies: 0, audio: 0, unchanged: 0, failures: [], ignored })
     const savedHashes = new Map(tracks.map(({ track, hash }) => [track, hash]))
     const { signal } = leaving.current
     const hasWords = uploads.some(({ kind }) => kind !== 'audio')
@@ -163,6 +163,7 @@ function Uploader({ tracks, isFirstImport, isMain, isUnfinished, importedAt }: U
           next.nearSynonyms += outcome.nearSynonymCount
           next.mixUps += outcome.mixUpCount
           next.origins += outcome.originCount
+          next.usageNotes += outcome.usageNoteCount
           next.glosses += outcome.glossCount
           next.frequencies += outcome.frequencyCount ?? 0
         }
@@ -317,7 +318,7 @@ function describe(run: Run) {
     run.affixes > 0 && `${run.affixes} 個字首字根`,
     run.guides > 0 && `${run.guides} 篇說明`,
     exercises > 0 && `${exercises} 個練習用的句子和題目`,
-    run.mixUps + run.origins + run.frequencies > 0 && '單字的說明',
+    run.mixUps + run.origins + run.usageNotes + run.frequencies > 0 && '單字的說明',
     run.glosses > 0 && `${run.glosses} 個常用字的意思`,
     run.audio > 0 && `${run.audio} 個音檔`,
   ].filter(Boolean)
