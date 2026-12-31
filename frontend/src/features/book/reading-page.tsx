@@ -26,7 +26,7 @@ import { useSummary } from '@/lib/summary'
 import { cn } from '@/lib/utils'
 import { wholeWord } from '@/lib/word-forms'
 import { OwnArticleTools } from './delete-article'
-import { fromLearned, fromReading, fromStudy, fromToday, learnedFirst, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type StudiedWord } from './api'
+import { fromCalendar, fromLearned, fromReading, fromStudy, fromToday, learnedFirst, useMarkFinished, useReading, useReadings, useReadingWords, type Paragraph, type Reading, type ReadingOrigin, type ReadingTitle, type StudiedWord } from './api'
 import { ExerciseRow, type Progress } from './exercise-row'
 import { blocksOf, sheetsOf } from './genre'
 import { GenreSheet } from './genre-sheet'
@@ -46,6 +46,7 @@ const origins: Record<string, { to: string; label: string } | undefined> = {
   [fromToday.from]: { to: '/', label: '今天' },
   [fromLearned.from]: { to: '/learned', label: '練習' },
   [fromStudy.from]: { to: '/study', label: '回去學習' },
+  [fromCalendar.from]: { to: '/calendar', label: '紀錄' },
 }
 const toolClass = 'flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-2 text-center text-sm leading-tight font-medium outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50'
 const toolRowClass = 'flex min-h-12 w-full items-center gap-3 rounded-md border bg-background px-4 py-2 text-left font-medium shadow-xs outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50'

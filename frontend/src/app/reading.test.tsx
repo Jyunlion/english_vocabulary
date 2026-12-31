@@ -988,6 +988,21 @@ test('the record of a day lists the stories read then', async () => {
   expect(within(list).queryByRole('link', { name: /Late Snow/ })).not.toBeInTheDocument()
 })
 
+test('a story opened from the record leads back to it', async () => {
+  localStorage.setItem('time-zone', 'Asia/Taipei')
+  const story = { ...forgottenStory, finished: true, finishedAt: '2026-12-28T02:00:00Z' }
+  replies['GET /api/history'] = [{ status: 200, body: { today: '2026-12-28', days: [{ date: '2026-12-28', learned: 0, reviewed: 0, read: 1 }] } }]
+  replies['GET /api/readings'] = [{ status: 200, body: { readings: [story] } }]
+  replies['GET /api/readings/3'] = [{ status: 200, body: story }]
+  open('/calendar')
+  await userEvent.click(await screen.findByRole('button', { name: '28 日，讀完 1 篇短文' }))
+  await userEvent.click(screen.getByRole('link', { name: /Two Pens/ }))
+  await screen.findByRole('heading', { name: 'Two Pens' })
+  expect(within(screen.getByRole('navigation')).getByRole('link', { name: '紀錄' })).toHaveAttribute('aria-current')
+  expect(within(screen.getByRole('main')).getAllByRole('link', { name: '紀錄' })[0]).toHaveAttribute('href', '/calendar')
+  expect(within(screen.getByRole('main')).queryByRole('link', { name: '全書' })).not.toBeInTheDocument()
+})
+
 test('a day with many stories lists five as links and folds the others', async () => {
   localStorage.setItem('time-zone', 'Asia/Taipei')
   const stories = Array.from({ length: 8 }, (_, index) => ({ id: index + 1, title: `Story ${index + 1}`, translation: '故事', page: 1, extra: true, own: false, finished: true, wordCount: 205, finishedAt: '2026-12-28T02:00:00Z' }))
