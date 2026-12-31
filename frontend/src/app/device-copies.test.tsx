@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderHook, screen, waitFor } from '@testing-library/react'
+import { act, renderHook, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeEach, expect, test, vi } from 'vitest'
@@ -10,6 +10,7 @@ import { useLastImport } from '@/lib/content-revision'
 import { copyKeeper, forgetCopies, saveCopy, savedCopy } from '@/lib/copies'
 import { forgetDeviceBackup, renewDeviceBackup } from '@/lib/device-backup'
 import { studyDay } from '@/lib/kept-today'
+import { useWordNote } from '@/lib/use-word-note'
 import { open, replies, requests, section, word } from './app-test-kit'
 
 const unreachable = [{ status: 503, body: { detail: '暫時沒有回應。' } }]
@@ -154,4 +155,23 @@ test('after an article is saved, everything is asked for again in full', async (
   open('/readings/5/edit')
   await userEvent.click(await screen.findByRole('button', { name: '存起來' }))
   await waitFor(async () => expect((await offlineReading('5'))?.paragraphs[0].text).toBe('We ran home.'))
+})
+
+test('restoring a backup replaces what this device shows without a connection', async () => {
+  replies['PUT /api/words/7/note'] = [{ status: 204 }]
+  const { result } = renderHook(() => useWordNote({ ...word, note: '' }))
+  act(() => result.current[1]('想到加油站'))
+  await saveCopy('/learned', { today: studyDay(), days: ['before'] })
+  await saveCopy('/offline-copy', everything('firm'))
+  replies['GET /api/audio'] = [{ status: 200, body: { tracks: [] } }]
+  replies['PUT /api/backup'] = [{ status: 204 }]
+  replies['GET /api/history'] = [{ status: 200, body: { days: [] } }]
+  replies['GET /api/offline-copy'] = replies['GET /api/offline-copy?content=a'] = [{ status: 200, body: everything('new') }]
+  open('/import')
+  const backup = { createdAt: '2026-03-09T04:00:00Z', cards: [] }
+  await userEvent.upload(await screen.findByLabelText('備份檔'), new File([JSON.stringify(backup)], 'progress.json', { type: 'application/json' }))
+  await userEvent.click(await screen.findByRole('button', { name: '還原' }))
+  await waitFor(async () => expect((await savedCopy<{ words: { status: string }[] }>('/offline-copy'))?.words[0].status).toBe('new'))
+  expect(await savedCopy('/learned')).toMatchObject({ days: [] })
+  expect(renderHook(() => useWordNote({ ...word, note: '備份裡的記法' })).result.current[0]).toBe('備份裡的記法')
 })

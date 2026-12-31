@@ -3,11 +3,13 @@ import { ChevronDown, Download, History, Upload } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Figures } from '@/components/figures'
 import { Button } from '@/components/ui/button'
+import { replaceCopies } from '@/features/book/offline-copy'
 import { api } from '@/lib/api'
 import { readBackup, type BackupFile } from '@/lib/backup-file'
 import { studyDay } from '@/lib/kept-today'
 import { dayLabel } from '@/features/learned/day-label'
 import { useSavedBackup } from '@/lib/device-backup'
+import { forgetEditedNotes } from '@/lib/use-word-note'
 import { cn } from '@/lib/utils'
 
 export function ProgressBackup({ learnedCount, isMain }: { learnedCount: number; isMain: boolean }) {
@@ -22,6 +24,8 @@ export function ProgressBackup({ learnedCount, isMain }: { learnedCount: number;
     mutationFn: ({ file }: BackupFile) => api<{ missingReadings: number }>('/backup', 'PUT', file),
     onSuccess: () => {
       setBackup(null)
+      forgetEditedNotes()
+      replaceCopies()
       for (const key of ['summary', 'sections', 'readings', 'learned', 'exam-results']) void queryClient.invalidateQueries({ queryKey: [key] })
     },
   })
