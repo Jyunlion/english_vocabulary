@@ -822,7 +822,7 @@ func TestEveryOtherReviewShowsAnEpisodeAlreadyRead(t *testing.T) {
 	}
 	for _, reading := range readings {
 		if reading.Title == "Serial 1" {
-			if _, err := store.FinishReading(ctx, reading.ID, f.now, nil); err != nil {
+			if err := f.service.FinishReading(ctx, reading.ID, nil); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -912,7 +912,7 @@ func TestStoriesCountTheWordsForgottenLately(t *testing.T) {
 		for _, reading := range readings {
 			found[reading.Title] = reading.ForgottenCount
 			if reading.Title == "Read" && !reading.Finished {
-				if _, err := store.FinishReading(ctx, reading.ID, time.Now(), nil); err != nil {
+				if err := f.service.FinishReading(ctx, reading.ID, nil); err != nil {
 					t.Fatal(err)
 				}
 			}

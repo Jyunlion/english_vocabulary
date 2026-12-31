@@ -6,7 +6,6 @@ import (
 	"errors"
 	"reflect"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -89,7 +88,7 @@ func (f *fixture) addReading() (*book.Store, int64) {
 func TestBackupKeepsFinishedReadings(t *testing.T) {
 	source, target := newFixture(t, 1), newFixture(t, 1)
 	sourceStore, id := source.addReading()
-	if _, err := sourceStore.FinishReading(context.Background(), id, source.now, new(95)); err != nil {
+	if err := source.service.FinishReading(context.Background(), id, new(95)); err != nil {
 		t.Fatal(err)
 	}
 	if err := sourceStore.LikeReading(context.Background(), id, true); err != nil {
@@ -118,7 +117,7 @@ func TestBackupKeepsArticles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.FinishReading(ctx, first, time.Now(), nil); err != nil {
+	if err := f.service.FinishReading(ctx, first, nil); err != nil {
 		t.Fatal(err)
 	}
 	backup := f.backup()
