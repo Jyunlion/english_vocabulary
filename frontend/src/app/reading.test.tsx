@@ -1068,7 +1068,7 @@ test('an own article points out a wrong preposition and can be corrected', async
   const own = { id: 3, title: 'Report', translation: '', page: 1, extra: false, own: true, finished: false }
   const slip = { paragraph: 2, start: 3, end: 18, word: 'collaborate', used: 'to', instead: 'with' }
   const wrong = { ...own, paragraphs: [{ text: 'Hello.', translation: '', focus: [] }, { text: 'We collaborated to the team.', translation: '', focus: [] }], slips: [slip] }
-  replies['GET /api/readings/3'] = [{ status: 200, body: wrong }, { status: 200, body: { ...own, paragraphs: [{ text: 'We collaborated with the team.', translation: '', focus: [] }] } }]
+  replies['GET /api/readings/3'] = [{ status: 200, body: wrong }, { status: 200, body: wrong }, { status: 200, body: { ...own, paragraphs: [{ text: 'We collaborated with the team.', translation: '', focus: [] }] } }]
   replies['PUT /api/readings/3'] = [{ status: 204 }]
   open('/readings/3')
   expect(await screen.findByText('有 1 處介系詞可能接錯')).toBeInTheDocument()

@@ -12,6 +12,8 @@ let timesForgotten = 0
 
 export async function saveCopy(path: string, value: unknown, day = studyDay(), askedAt = Date.now()) {
   if (!('caches' in window)) return
+  const saved = await find(path)
+  if (saved && askedAtOf(saved) > askedAt && askedAtOf(saved) <= Date.now()) return
   const cache = await caches.open(cacheName)
   await cache.put(keyOf(path), new Response(JSON.stringify(value), { headers: { [savedOnHeader]: day, [askedAtHeader]: String(askedAt) } }))
 }
@@ -31,6 +33,12 @@ export async function savedCopy<T>(path: string) {
 
 export async function copySavedOn(path: string) {
   return (await find(path))?.headers.get(savedOnHeader)
+}
+
+export async function forgetCopy(path: string) {
+  if (!('caches' in window)) return
+  const cache = await caches.open(cacheName)
+  await cache.delete(keyOf(path))
 }
 
 export async function forgetCopies() {

@@ -145,6 +145,19 @@ export function useReading(id: string) {
   })
 }
 
+export function useArticleToEdit(id: string) {
+  return useQuery({
+    queryKey: ['article-to-edit', id],
+    queryFn: () => {
+      if (isDeletionWaiting(Number(id))) throw new ApiError(404, '這篇文章已經刪除')
+      return api<Reading>(`/readings/${id}`)
+    },
+    staleTime: Infinity,
+    gcTime: 0,
+    networkMode: 'always',
+  })
+}
+
 export function useReadingWords(id: string, isWanted = true) {
   return useQuery({
     enabled: isWanted,

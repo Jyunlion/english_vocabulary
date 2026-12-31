@@ -5,13 +5,14 @@ import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
 import { forgetCloze } from '@/features/learned/cloze'
 import { api } from '@/lib/api'
-import { useReading, type Reading } from './api'
+import { useArticleToEdit, type Reading } from './api'
 import { keepAfterAll } from './article-deletion'
 import { ArticleForm } from './article-form'
+import { replaceReadingCopy } from './offline-copy'
 
 export function EditArticlePage() {
   const { readingId = '' } = useParams()
-  const reading = useReading(readingId)
+  const reading = useArticleToEdit(readingId)
   return (
     <>
       <BackLink to={`/readings/${readingId}`} label="回到文章" />
@@ -30,6 +31,8 @@ function Editor({ reading: { id, title, paragraphs } }: { reading: Reading }) {
     onSuccess: async () => {
       forgetCloze(id)
       keepAfterAll(id)
+      await replaceReadingCopy(id).catch(() => undefined)
+      queryClient.removeQueries({ queryKey: ['readings', String(id)] })
       await Promise.all([queryClient.invalidateQueries({ queryKey: ['readings'] }), queryClient.invalidateQueries({ queryKey: ['sections'] })])
       await navigate(`/readings/${id}`, { replace: true })
     },
