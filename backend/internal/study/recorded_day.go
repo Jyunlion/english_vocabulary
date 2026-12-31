@@ -34,8 +34,5 @@ func (c card) earliestReviewOn(day time.Time) time.Time {
 	if c.IntroducedOn.After(day) {
 		day = c.IntroducedOn
 	}
-	if c.LastReviewedOn != nil && c.LastReviewedOn.After(day) {
-		day = *c.LastReviewedOn
-	}
 	return day
 }

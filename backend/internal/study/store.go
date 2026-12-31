@@ -375,6 +375,10 @@ func (s *Store) review(ctx context.Context, wordID int64, reviewID uuid.UUID, ra
 			reviewed = current
 			return nil
 		}
+		if current.isReviewedAfter(today) {
+			reviewed = current
+			return recordLateReview(ctx, tx, current, reviewID, rating, today)
+		}
 		today = current.earliestReviewOn(today)
 		if current.DueOn.After(today) && !repeats {
 			return ErrNotDue
@@ -422,18 +426,22 @@ func (s *Store) undoReview(ctx context.Context, wordID int64, reviewID uuid.UUID
 		if _, err := tx.Exec(ctx, `SELECT 1 FROM cards WHERE word_id = $1 FOR UPDATE`, wordID); err != nil {
 			return err
 		}
-		var exists, undoable bool
+		var exists, undoable, isLate bool
 		err := tx.QueryRow(ctx, `
 			SELECT count(*) > 0,
 			       coalesce(bool_and(r.prior_due_on IS NOT NULL AND NOT EXISTS (
 			           SELECT 1 FROM reviews later
-			           WHERE later.word_id = r.word_id AND later.reviewed_at > r.reviewed_at)), false)
-			FROM reviews r WHERE r.id = $1 AND r.word_id = $2`, reviewID, wordID).Scan(&exists, &undoable)
+			           WHERE later.word_id = r.word_id AND later.reviewed_at > r.reviewed_at AND NOT later.is_late)), false),
+			       coalesce(bool_or(r.is_late), false)
+			FROM reviews r WHERE r.id = $1 AND r.word_id = $2`, reviewID, wordID).Scan(&exists, &undoable, &isLate)
 		if err != nil {
 			return err
 		}
 		if !exists {
 			return nil
+		}
+		if isLate {
+			return removeLateReview(ctx, tx, wordID, reviewID)
 		}
 		if !undoable {
 			return ErrNotUndoable
