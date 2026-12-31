@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from 'react'
+import { useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { BookOpen, Check, ChevronDown, CircleDashed, MapPin } from 'lucide-react'
 import { useSearchParams } from 'react-router'
@@ -15,6 +15,9 @@ import { useUnfolded } from './use-unfolded'
 const allClosed = 'none'
 const storiesId = 'stories'
 const partId = (part: number) => `part-${part}`
+
+const mostJumpsInNarrowRow = 3
+const rowOfJumps = (count: number) => ({ '--in-row': count, '--in-narrow-row': Math.min(count, mostJumpsInNarrowRow) }) as CSSProperties
 
 function jumpTo(target: HTMLElement | null) {
   target?.scrollIntoView({ block: 'start' })
@@ -87,20 +90,22 @@ export function BookMap({ groups, hasStories }: { groups: Group[]; hasStories: b
   return (
     <div ref={map}>
       <nav aria-label="跳到" className="mb-6 lg:mb-8 lg:flex">
-        <ul className="grid flex-[3] grid-cols-[repeat(auto-fit,minmax(2.875rem,1fr))] pr-px pb-px">
-          {parts.map((part) => (
-            <li key={part.part} className="contents">
-              <JumpCell progress={part} isCurrent={part === partOfStudy} onJump={() => jumpToPart(part)}>
-                Part {part.part}
-              </JumpCell>
-            </li>
-          ))}
-          {hasStories && (
-            <li className="contents">
-              <JumpCell onJump={() => jumpTo(document.getElementById(storiesId))}>短文</JumpCell>
-            </li>
-          )}
-        </ul>
+        <div className="@container flex-[3]">
+          <ul style={rowOfJumps(parts.length + Number(hasStories))} className="grid h-full grid-cols-[repeat(var(--in-row),minmax(0,1fr))] pr-px pb-px @max-[17.25rem]:grid-cols-[repeat(var(--in-narrow-row),minmax(0,1fr))]">
+            {parts.map((part) => (
+              <li key={part.part} className="contents">
+                <JumpCell progress={part} isCurrent={part === partOfStudy} onJump={() => jumpToPart(part)}>
+                  Part {part.part}
+                </JumpCell>
+              </li>
+            ))}
+            {hasStories && (
+              <li className="contents">
+                <JumpCell onJump={() => jumpTo(document.getElementById(storiesId))}>短文</JumpCell>
+              </li>
+            )}
+          </ul>
+        </div>
         {studying && <CurrentPlace group={studying} onJump={() => jumpTo(map.current?.querySelector<HTMLElement>('[data-current]') ?? null)} />}
       </nav>
       {parts.map((part) => {

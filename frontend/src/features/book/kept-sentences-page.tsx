@@ -3,6 +3,7 @@ import { ArrowRight, Bookmark, ChevronDown } from 'lucide-react'
 import { BackLink } from '@/components/back-link'
 import { QueryState } from '@/components/query-state'
 import { SearchField } from '@/components/search-field'
+import { WholePieces } from '@/components/whole-pieces'
 import { Button } from '@/components/ui/button'
 import { useReadings } from './api'
 import { EmptyToStory } from './empty-to-story'
@@ -42,7 +43,7 @@ export function KeptSentencesPage() {
                       <ArrowRight className="size-6 text-muted-foreground" />
                       <Bookmark className="size-10 fill-current" strokeWidth={1.75} />
                     </span>
-                    按句子旁的書籤，留在這裡
+                    <WholePieces>按句子旁的書籤，留在這裡</WholePieces>
                   </EmptyToStory>
                 </div>
               )}

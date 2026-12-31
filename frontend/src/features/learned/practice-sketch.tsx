@@ -97,7 +97,7 @@ export type SketchName = keyof typeof sketches
 
 export function PracticeSketch({ of }: { of: SketchName }) {
   return (
-    <span aria-hidden lang="en" className="flex h-6 items-center gap-1 font-bold whitespace-nowrap @max-[20rem]:text-sm">
+    <span aria-hidden lang="en" className="flex h-6 items-center gap-1 font-bold whitespace-nowrap @max-[20rem]:text-sm @min-[36rem]:@max-[39rem]:text-sm">
       {sketches[of]}
     </span>
   )

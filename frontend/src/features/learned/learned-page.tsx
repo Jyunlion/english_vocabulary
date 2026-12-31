@@ -48,7 +48,7 @@ export function LearnedPage() {
   const share = learned.data && learned.data.days.length > 0 ? rememberedShare(learned.data.recall) : null
   return (
     <>
-      <div className="mb-5 flex min-h-11 flex-wrap items-center justify-between gap-x-4">
+      <div className="-mt-1 mb-6 lg:mt-0 lg:mb-5 flex min-h-11 flex-wrap items-center justify-between gap-x-4">
         <h1 className="text-3xl font-bold lg:leading-12">練習</h1>
         {share !== null && (
           <Link to="/calendar" state={{ opensRecall: true }} className="-mr-1 flex min-h-11 items-center gap-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
