@@ -8,14 +8,14 @@
 - 除了 `GET /api/health` 與 `POST`、`DELETE /api/session`，都要登入，音檔也是。
 - 錯誤一律用 RFC 9457 Problem Details（`application/problem+json`），`detail` 是可以直接顯示的繁體中文。
 - 記錄學習的 `PUT` 與 `DELETE`（評分、小考成績、練習、記住、收字、配對、讀完）是冪等的（idempotent，重送的結果相同），斷網後可以放心重送。評分、練習、小考與留下的句子由前端產生編號。
-- 隔天以後才補送時，標頭 `Study-Day`（`YYYY-MM-DD`）寫出是哪一天做的，看過單字、評分、練習、小考與讀完記在那一天（記住、收字和留下的句子記收到的時間）；沒有這個標頭、日期在未來或超過 30 天前時，記在收到的那天。同一個單字之後在別台裝置複習過時，記在最後複習的那天。
+- 隔天以後才補送時，標頭 `Study-Day`（`YYYY-MM-DD`）寫出是哪一天做的，看過單字、評分、練習、小考與讀完記在那一天（記住、收字和留下的句子記收到的時間）；沒有這個標頭、日期在未來或超過 30 天前時，記在收到的那天。同一個單字之後在別台裝置複習過時，仍記在做的那一天，但不改變現在的記憶狀態和下次複習的日子。
 
 ## 登入
 
 | 路由 | 用途與規則 |
 |------|-----------|
 | `GET /api/health` | 檢查服務有沒有回應 |
-| `POST`、`GET`、`DELETE /api/session` | 登入、確認、登出。連續試 5 次密碼後，每 12 秒才能再試一次，超過時回 429。期限 90 天，剩不到 60 天時打開網站會自動延長 |
+| `POST`、`GET`、`DELETE /api/session` | 登入、確認、登出。連續試 5 次密碼後，每 12 秒才能再試一次，超過時回 429；依來源位址分開算（取 `X-Forwarded-For` 最後一個，IPv6 取前 64 位元），別人一直試不會擋到擁有者。登出時用 `Clear-Site-Data` 請瀏覽器清掉快取的音檔與頁面圖片。期限 90 天，剩不到 60 天時打開網站會自動延長 |
 | `DELETE /api/sessions/others` | 讓其他裝置全部登出 |
 
 ## 每日學習
@@ -47,7 +47,7 @@
 |------|------|
 | `learnedThroughPage` | 「這一頁以前的單字都學過」的最大頁碼，前端用它決定哪一篇延伸短文可以讀 |
 | `newPages`、`pagesToday` | 這一輪新單字在書的第幾頁；今天看過的新單字在第幾頁（不含早就會的） |
-| `carriedOverToday` | 之前看過、到今天還沒回想或今天才回想的新單字，佔今天的名額 |
+| `carriedOverToday` | 之前看過、到今天還沒回想或今天才回想的新單字，佔今天的名額；改按「早就會了」的不算 |
 | `knownCount` | 學過的裡面，自己說早就會、之後也沒忘過的有幾個 |
 | `repeatsLeft` | 還沒學的裡面，有幾個在別頁學過或會再出現一次 |
 | `expectsKnown` | 估計學完日期時，把後面也會有早就會的字算進去了（比例達 5% 以上才標） |
@@ -63,6 +63,7 @@
 書裡重複出現的單字（同樣的 `headword`，不分大小寫）共用一份記憶狀態：
 
 - 評分或復原其中一個時，已學過的同字卡片一起更新；同一天到期只問其中一個，優先問較久沒問的那一頁。
+- 今天忘了幾次、有幾天忘記過、「常忘記的」和早就會的，都是同一個字的每一頁合起來算。
 - 還沒學的單字如果在別頁學過，`GET /api/queue` 給 `mode: "review"` 與 `learnedOnPage`；第一次評分時才建立卡片，並從先前的記憶狀態往下算。它仍算在每天的新單字個數裡，今天有幾個寫在 `repeatedToday`。`metBeforeToday` 是今天評過分的新單字裡，不是今天才第一次看到的有幾個（在別頁學過的，加上之前看過、今天才回想的），和 `learnedToday` 相加就是今天的新單字。今天才學、忘過的單字另外排在這一輪的複習最後，不佔複習的個數。同一天先前那一頁也該複習時，只問新的這一頁，一次評分兩頁都更新。
 
 ## 回顧與練習
@@ -73,12 +74,12 @@
 | `GET /api/history` | 每個有學習的日子，各學了幾個新單字、挑出幾個早就會的、複習了幾個以前學過的、練習幾題、讀完幾篇短文。前三項由 `cards` 與 `reviews` 算出，後兩項來自 `activities` |
 | `PUT`、`DELETE /api/practice-answers/{id}` | 記下或收回練習的一題 |
 | `PUT /api/use-answers/{id}` | 記下用法題（選介系詞、選搭配、選詞性、意思相近的、聽句子）第一次作答的結果：`wordId`、`clue`、`isRight`，也算一題練習；收回用 `DELETE /api/practice-answers/{id}` |
-| `PUT /api/reading-answers/{id}` | 記下閱讀測驗（`kind` 是 `reading-question`）與段落填空（`passage-gap`）的作答：`readingId`、`kind`、`place`（第幾題，從 1 開始）、`isRight`；用聽的另加 `isByEar`，成績在 `/api/use-answers` 歸到 `heard-question`。也算一題練習。成績只算第一次；第一次錯的，之後的日子重做時另外記下對不對。收回用 `DELETE /api/practice-answers/{id}` |
+| `PUT /api/reading-answers/{id}` | 記下閱讀測驗（`kind` 是 `reading-question`）與段落填空（`passage-gap`）的作答：`readingId`、`kind`、`place`（第幾題，從 1 開始）、`isRight`；用聽的另加 `isByEar`，成績在 `/api/use-answers` 歸到 `heard-question`。也算一題練習。成績只算第一次；第一次錯的，之後的日子重做時另外記下對不對。收回最後一次重做時，回到前一次重做的結果。收回用 `DELETE /api/practice-answers/{id}` |
 | `GET /api/use-answers` | `missed` 是答錯後還沒在之後的日子答對的題目（最多 60 個），`results` 是每種最近 60 題第一次有沒有答對，舊的在前，包含閱讀測驗與段落填空 |
 | `GET /api/exam-results` | 最近 10 次小考的日期、交卷時間（`submittedAt`，UTC）、答對題數與總題數，新的在前 |
 | `PUT /api/exam-results/{id}` | 記下一次小考（`correct`、`total`，總題數 1 到 100）。第一次記下時，也在 `activities` 依題數加入練習紀錄 |
 | `GET /api/related-terms` | 書裡各種字的個數（`size`，不重複計算）、已經記得和還沒記得的衍生字與同義字個數，以及接下來要練的最多 20 個（`terms`）與所屬的單字；沒有中文意思的不列入 |
-| `PUT`、`DELETE /api/related-terms/{term}` | 記住或取消 |
+| `PUT`、`DELETE /api/related-terms/{term}` | 記住或取消。標頭 `Answer-Id` 是這次作答的編號；復原時用 `DELETE` 加上 `Undo-Answer`（同一個編號），回到作答前記得的日期和次數。下面三種 `remembered` 也一樣 |
 | `GET /api/beyond-words` | 書裡沒有、但用到的字首字根都已經學過的字，一次最多 10 個：先給該再問的，再依字首字根在書裡的順序；全書學過一半以後，太簡單的（`isPlain`）排到最後。附拆解、一句話、中文和三個錯的意思 |
 | `GET /api/split-words` | 書裡沒有的字怎麼拆：常用字（`study/common_words.json`）加上「猜書外的字」的字，各附拆解和一句說明 |
 | `PUT`、`DELETE /api/beyond-words/{term}/remembered` | 記住或取消一個猜對的字 |
@@ -213,6 +214,6 @@
 ### 備份檔
 
 - 用章節與單字辨識單字，用標題辨識讀過的短文。包含設定、評分紀錄、自己的文章、記法、配對、記得的衍生字與字首字根、練習紀錄、用法題與閱讀題的作答、小考成績、自己收的字、留下來的句子、喜歡的短文和放到最後的單字；不含書的內容與音檔。
-- 有單字還沒匯入或內容不正確時，整份不還原。
+- 有單字還沒匯入或內容不正確時，整份不還原。有短文還沒匯入時照樣還原其他的，回應的 `missingReadings` 是少了幾篇，匯入後再還原一次就補上。
 - 舊備份沒有 `articles`、`notes`、`pairs`、`rememberedTerms`、`activities`、`savedWords`、`keptSentences`、`postponedWords`、`examResults`、`useAnswers`、`readingAnswers` 或 `likedReadings` 時，保留現有的；沒有考試日期（`targetOn`）或一週來幾天（`daysPerWeek`）時也一樣；沒有 `reviewsPerRound` 時還原成 40。
 - 下載與還原都會記下日期。加上 `?automatic=true` 時不記，給裝置每週自動留一份用。
