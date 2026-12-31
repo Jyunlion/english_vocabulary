@@ -1,15 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderHook, waitFor } from '@testing-library/react'
+import { renderHook, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { useSection } from '@/features/book/api'
 import { useUnlearnedWords } from '@/features/book/known-words'
-import { renewOfflineCopy, useOfflineCopy } from '@/features/book/offline-copy'
+import { offlineReading, renewOfflineCopy, useOfflineCopy } from '@/features/book/offline-copy'
 import { useLastImport } from '@/lib/content-revision'
-import { forgetCopies, saveCopy } from '@/lib/copies'
+import { copyKeeper, forgetCopies, saveCopy, savedCopy } from '@/lib/copies'
 import { forgetDeviceBackup, renewDeviceBackup } from '@/lib/device-backup'
 import { studyDay } from '@/lib/kept-today'
-import { replies, section, word } from './app-test-kit'
+import { open, replies, requests, section, word } from './app-test-kit'
 
 const unreachable = [{ status: 503, body: { detail: '暫時沒有回應。' } }]
 const studied = (status: string) => ({ ...word, affix: 're-', via: null, status, known: false, dueInDays: null })
@@ -109,4 +110,48 @@ test('a backup that arrives after signing out is not kept', async () => {
   release()
   expect(await renewing).toBe(false)
   expect([...stored.keys()]).toEqual([])
+})
+
+const article = (text: string) => ({ id: 5, title: 'My Day', translation: '', page: 0, extra: false, own: true, finished: false, paragraphs: [{ text, translation: '', focus: [] }], questions: [], gaps: [] })
+const everythingWith = (text: string) => ({ ...everything('firm'), readings: [{ ...article(text), wordIds: [] }] })
+
+test('an article is not edited from a copy on this device', async () => {
+  await saveCopy('/readings/5', article('We walked home.'))
+  replies['GET /api/readings/5'] = [...unreachable, { status: 200, body: article('We ran home.') }]
+  open('/readings/5/edit')
+  expect(await screen.findByRole('alert')).toHaveTextContent('現在連不上網站')
+  expect(screen.queryByLabelText('內文')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '再試一次' }))
+  expect(await screen.findByLabelText('內文')).toHaveValue('We ran home.')
+})
+
+test('a saved article leaves no older text on this device', async () => {
+  const keepLateAnswer = copyKeeper()
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  await saveCopy('/readings/5', article('We walked home.'))
+  await saveCopy('/offline-copy', everythingWith('We walked home.'))
+  replies['GET /api/readings/5'] = [{ status: 200, body: article('We walked home.') }]
+  replies['PUT /api/readings/5'] = [{ status: 204 }]
+  open('/readings/5/edit')
+  const field = await screen.findByLabelText('內文')
+  await userEvent.clear(field)
+  await userEvent.type(field, 'We ran home.')
+  replies['GET /api/readings/5'] = unreachable
+  await userEvent.click(screen.getByRole('button', { name: '存起來' }))
+  await waitFor(() => expect(window.location.pathname).toBe('/readings/5'))
+  expect(await screen.findByText(/現在連不上網站/)).toBeInTheDocument()
+  expect(requests.find(({ key }) => key === 'PUT /api/readings/5')?.body).toEqual({ title: 'My Day', text: 'We ran home.' })
+  await keepLateAnswer('/offline-copy', everythingWith('We walked home.'))
+  expect(await savedCopy('/readings/5')).toBeUndefined()
+  expect(await offlineReading('5')).toBeUndefined()
+})
+
+test('after an article is saved, everything is asked for again in full', async () => {
+  await saveCopy('/offline-copy', everythingWith('We walked home.'))
+  replies['GET /api/readings/5'] = [{ status: 200, body: article('We walked home.') }]
+  replies['PUT /api/readings/5'] = [{ status: 204 }]
+  replies['GET /api/offline-copy'] = [{ status: 200, body: everythingWith('We ran home.') }]
+  open('/readings/5/edit')
+  await userEvent.click(await screen.findByRole('button', { name: '存起來' }))
+  await waitFor(async () => expect((await offlineReading('5'))?.paragraphs[0].text).toBe('We ran home.'))
 })

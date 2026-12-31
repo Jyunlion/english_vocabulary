@@ -3,7 +3,7 @@ import { api } from '@/lib/api'
 import type { Related } from '@/lib/book'
 import { byCloseness, chineseCharacters, closestMeaning } from '@/lib/similar-meanings'
 import { allowedTypos, typosBetween } from '@/lib/typos'
-import { copyKeeper, copySavedOn, offlineCopyPath as path, savedCopy, withFallback } from '@/lib/copies'
+import { copyKeeper, copySavedOn, forgetCopy, offlineCopyPath as path, saveCopy, savedCopy, withFallback } from '@/lib/copies'
 import { baseForms } from '@/lib/glosses'
 import { studyDay } from '@/lib/kept-today'
 import { wholeWord } from '@/lib/word-forms'
@@ -52,6 +52,13 @@ export async function renewOfflineCopy() {
   const copy = await freshCopy()
   await keepCopy(path, copy).catch(() => undefined)
   return copy
+}
+
+export async function replaceReadingCopy(id: number) {
+  await forgetCopy(`/readings/${id}`)
+  const copy = await savedCopy<OfflineCopy>(path)
+  if (copy) await saveCopy(path, { ...copy, content: undefined, readings: copy.readings.filter((reading) => reading.id !== id) }, (await copySavedOn(path)) ?? undefined)
+  void renewOfflineCopy().catch(() => undefined)
 }
 
 async function freshCopy(): Promise<OfflineCopy> {
