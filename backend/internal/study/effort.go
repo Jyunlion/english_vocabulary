@@ -37,7 +37,9 @@ type dailyRecall struct {
 
 func (s *Store) dailyRecalls(ctx context.Context, since time.Time) ([]dailyRecall, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT introduced_on, reviewed_on, prior_due_on, prior_last_reviewed_on
+		SELECT introduced_on, reviewed_on, prior_due_on, greatest(prior_last_reviewed_on, (
+			SELECT max(late.reviewed_on) FROM reviews late
+			WHERE late.word_id = reviews.word_id AND late.is_late AND late.reviewed_on < reviews.reviewed_on))
 		FROM reviews JOIN cards USING (word_id)
 		WHERE reviewed_on >= $1 AND (prior_last_reviewed_on IS NULL OR prior_last_reviewed_on < reviewed_on)`, since)
 	if err != nil {

@@ -100,7 +100,11 @@ func restoreMemory(ctx context.Context, tx pgx.Tx, wordID int64, reviewID uuid.U
 		_, err := tx.Exec(ctx, `UPDATE cards SET already_known = false WHERE word_id = $1`, wordID)
 		return err
 	}
-	_, err = tx.Exec(ctx, `
+	return removeRepeatWithoutReviews(ctx, tx, wordID)
+}
+
+func removeRepeatWithoutReviews(ctx context.Context, tx pgx.Tx, wordID int64) error {
+	_, err := tx.Exec(ctx, `
 		DELETE FROM cards WHERE word_id = $1
 		AND NOT EXISTS (SELECT 1 FROM reviews WHERE word_id = $1)
 		AND EXISTS (SELECT 1 FROM cards other WHERE other.word_id <> $1 AND other.word_id IN (`+sameHeadword+`))`, wordID)

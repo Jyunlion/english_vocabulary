@@ -83,6 +83,7 @@ type BackupReview struct {
 	PriorStability      *float64   `json:"priorStability"`
 	PriorDifficulty     *float64   `json:"priorDifficulty"`
 	PriorLastReviewedOn *time.Time `json:"priorLastReviewedOn"`
+	IsLate              bool       `json:"isLate,omitempty"`
 }
 
 func (b Backup) validate() error {
@@ -232,14 +233,14 @@ func (s *Store) backup(ctx context.Context) (Backup, error) {
 		}
 		rows, err = tx.Query(ctx, `
 			SELECT word_id, id, rating, reviewed_on, reviewed_at,
-			       prior_due_on, prior_stability, prior_difficulty, prior_last_reviewed_on
+			       prior_due_on, prior_stability, prior_difficulty, prior_last_reviewed_on, is_late
 			FROM reviews ORDER BY reviewed_at, id`)
 		if err != nil {
 			return err
 		}
 		var r BackupReview
 		_, err = pgx.ForEachRow(rows, []any{&wordID, &r.ID, &r.Rating, &r.ReviewedOn, &r.ReviewedAt,
-			&r.PriorDueOn, &r.PriorStability, &r.PriorDifficulty, &r.PriorLastReviewedOn}, func() error {
+			&r.PriorDueOn, &r.PriorStability, &r.PriorDifficulty, &r.PriorLastReviewedOn, &r.IsLate}, func() error {
 			card := &backup.Cards[positions[wordID]]
 			card.Reviews = append(card.Reviews, r)
 			return nil
@@ -346,7 +347,7 @@ func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) err
 			cards = append(cards, []any{id, c.IntroducedOn, c.DueOn, c.Stability, c.Difficulty, c.LastReviewedOn, c.AlreadyKnown})
 			for _, r := range c.Reviews {
 				reviews = append(reviews, []any{r.ID, id, string(r.Rating), r.ReviewedOn, r.ReviewedAt,
-					r.PriorDueOn, r.PriorStability, r.PriorDifficulty, r.PriorLastReviewedOn})
+					r.PriorDueOn, r.PriorStability, r.PriorDifficulty, r.PriorLastReviewedOn, r.IsLate})
 			}
 		}
 		if missing > 0 {
@@ -365,7 +366,7 @@ func (s *Store) restore(ctx context.Context, backup Backup, today time.Time) err
 		}
 		_, err = tx.CopyFrom(ctx, pgx.Identifier{"reviews"},
 			[]string{"id", "word_id", "rating", "reviewed_on", "reviewed_at",
-				"prior_due_on", "prior_stability", "prior_difficulty", "prior_last_reviewed_on"},
+				"prior_due_on", "prior_stability", "prior_difficulty", "prior_last_reviewed_on", "is_late"},
 			pgx.CopyFromRows(reviews))
 		if err != nil {
 			return err
