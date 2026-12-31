@@ -549,6 +549,23 @@ test('the blanks of a story are filled from a word bank, left, checked once and 
   expect(screen.getAllByRole('button', { name: /，還沒填的格子$/ })).toHaveLength(5)
 }, 15_000)
 
+test('blanks being filled stay the same when four in the morning passes', async () => {
+  vi.useFakeTimers({ now: new Date(2026, 2, 10, 3, 55), toFake: ['Date'] })
+  offerCloze()
+  open('/readings/3/cloze')
+  await screen.findByRole('button', { name: '1，還沒填的格子' })
+  await userEvent.click(screen.getByRole('button', { name: '填第 1 格' }))
+  await fillBlank(1, 'raft')
+  vi.setSystemTime(new Date(2026, 2, 10, 4, 1))
+  requests.length = 0
+  replies['GET /api/readings/3'] = [{ status: 200, body: { ...clozeStory, liked: true } }]
+  act(() => void window.dispatchEvent(new Event('visibilitychange')))
+  await waitFor(() => expect(requests.map(({ key }) => key)).toContain('GET /api/readings/3'))
+  await pastDoubleTap()
+  expect(screen.getByRole('button', { name: '1 raft，填好的格子' })).toBeInTheDocument()
+  vi.useRealTimers()
+}, 15_000)
+
 test('blanks started again are kept when the words of the last try are scheduled late', async () => {
   offerCloze()
   replies['POST /api/reviews'] = [{ status: 204 }]

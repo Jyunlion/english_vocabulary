@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { everyWord } from '@/features/book/offline-copy'
 import { api } from '@/lib/api'
@@ -10,9 +11,10 @@ import { examSize, learnedIn, learnedOnce, marked, type Exam, type ExamResult } 
 const path = '/exam-results'
 
 export function useExamWords(isWanted = true, fewest = 0) {
+  const [day] = useState(() => studyDay())
   return useQuery({
     enabled: isWanted,
-    queryKey: ['exam-words', studyDay(), fewest],
+    queryKey: ['exam-words', day, fewest],
     queryFn: () => everyWord((words) => learnedOnce(words).length >= examSize && learnedIn(words) >= fewest),
     staleTime: Infinity,
     gcTime: 0,
