@@ -53,7 +53,8 @@ func (s *Service) RecordReadingAnswer(ctx context.Context, id uuid.UUID, answer 
 			SELECT $1, id, $3, $4, $5, $6, $7, $8 FROM readings
 			WHERE id = $2 AND $4 <= jsonb_array_length(CASE WHEN $3 = 'passage-gap' THEN gaps ELSE questions END)
 			ON CONFLICT (reading_id, kind, place) DO UPDATE
-			SET redone_on = excluded.answered_on, redone_right = excluded.is_right, redone_id = excluded.id
+			SET redone_on = excluded.answered_on, redone_right = excluded.is_right, redone_id = excluded.id,
+			    earlier_redone_on = reading_answers.redone_on, earlier_redone_right = reading_answers.redone_right, earlier_redone_id = reading_answers.redone_id
 			WHERE NOT reading_answers.is_right AND reading_answers.answered_on < excluded.answered_on`,
 			id, answer.ReadingID, answer.Kind, answer.Place, answer.IsRight, s.dayOf(ctx), s.momentOf(ctx), answer.IsByEar)
 		return err
@@ -69,7 +70,10 @@ func undoReadingAnswer(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 		return err
 	}
 	_, err := tx.Exec(ctx, `
-		UPDATE reading_answers SET redone_on = NULL, redone_right = false, redone_id = NULL WHERE redone_id = $1`, id)
+		UPDATE reading_answers
+		SET redone_on = earlier_redone_on, redone_right = earlier_redone_right, redone_id = earlier_redone_id,
+		    earlier_redone_on = NULL, earlier_redone_right = false, earlier_redone_id = NULL
+		WHERE redone_id = $1`, id)
 	return err
 }
 

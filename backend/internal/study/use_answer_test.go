@@ -202,6 +202,26 @@ func TestUndoingARedoneReadingAnswerKeepsItMissed(t *testing.T) {
 	}
 }
 
+func TestUndoingASecondRedoKeepsTheFirst(t *testing.T) {
+	f, reading := readingFixture(t)
+	f.answerReading(reading, "passage-gap", 1, false)
+	f.now = f.now.AddDate(0, 0, 1)
+	f.answerReading(reading, "passage-gap", 1, true)
+	f.now = f.now.AddDate(0, 0, 1)
+	second := f.answerReading(reading, "passage-gap", 1, false)
+	if got := f.readingTitles()[0].GapsMissed; got != 1 {
+		t.Fatalf("got %d missed after the second redo", got)
+	}
+	for range 2 {
+		if err := f.service.UndoPractice(context.Background(), second); err != nil {
+			t.Fatal(err)
+		}
+		if got := f.readingTitles()[0].GapsMissed; got != 0 {
+			t.Fatalf("got %d missed after undoing it", got)
+		}
+	}
+}
+
 func (f *fixture) readingTitles() []book.ReadingTitle {
 	f.t.Helper()
 	titles, err := book.NewStore(f.pool).Readings(context.Background())
