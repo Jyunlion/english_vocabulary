@@ -159,6 +159,7 @@ test('texts, their practice and the search work offline without being opened bef
   replies['GET /api/offline-copy'] = [{ status: 200, body: { words: [known], readings: [{ ...reading, wordIds: [7] }] } }]
   replies['GET /api/backup?automatic=true'] = [{ status: 200, body: { createdAt: '2026-03-10T01:00:00Z', cards: [] } }]
   replies['GET /api/readings'] = [{ status: 200, body: { readings: [reading] } }]
+  replies['GET /api/summary'] = [{ status: 200, body: { ...summary, date: studyDay() } }]
   localStorage.setItem('reading-started', '4')
   open('/')
   await screen.findByRole('link', { name: '開始' })

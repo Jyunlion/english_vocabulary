@@ -69,6 +69,19 @@ test('a refusal that did not come from this site keeps the record', async () => 
   expect(localStorage.getItem('unsaved-study')).toBe('[]')
 })
 
+test('records sent from another tab do not leave this one waiting', async () => {
+  const { result } = renderHook(useOutbox)
+  statuses = [503]
+  saveLater('/words/1/card', 'PUT')
+  await sendWaiting()
+  await vi.waitFor(() => expect(result.current).toMatchObject({ waiting: 1, stuck: true }))
+  localStorage.setItem('unsaved-study', '[]')
+  await sendWaiting()
+  await vi.waitFor(() => expect(result.current).toMatchObject({ waiting: 0, stuck: false }))
+  saveLater('/words/2/card', 'PUT')
+  await vi.waitFor(() => expect(sent).toEqual(['PUT /api/words/1/card', 'PUT /api/words/2/card']))
+})
+
 test('a full device says the records are lost if the site is closed, until they are sent', async () => {
   const { result } = renderHook(useOutbox)
   statuses = [503]
