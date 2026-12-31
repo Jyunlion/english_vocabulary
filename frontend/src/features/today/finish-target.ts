@@ -6,7 +6,7 @@ const fewestDaysForPace = 14
 
 type Attendance = Pick<Summary, 'activeLately' | 'latelyDays'>
 
-export function exactDaysPerWeek({ activeLately, latelyDays }: Attendance) {
+function exactDaysPerWeek({ activeLately, latelyDays }: Attendance) {
   if (latelyDays < fewestDaysForPace || activeLately === 0) return null
   return (activeLately / latelyDays) * everyDay
 }

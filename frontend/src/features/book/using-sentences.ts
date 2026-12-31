@@ -43,7 +43,7 @@ async function savedParagraphs(forms: string[]) {
   return copy && paragraphsUsing(copy.readings, forms)
 }
 
-export function sentenceIn(paragraph: UsingParagraph, forms: string[]): UsingSentence | null {
+function sentenceIn(paragraph: UsingParagraph, forms: string[]): UsingSentence | null {
   const sentence = sentences(paragraph.text).find((candidate) => wholeWord(forms).test(candidate))
   if (!sentence) return null
   const { text, translation } = excerptWithTranslation(sentence, paragraph)
