@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { describeDayStart, keep, kept, rememberTimeZone, studyDay } from './kept-today'
+import { describeDayStart, forgetKept, keep, kept, rememberTimeZone, studyDay } from './kept-today'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -42,4 +42,10 @@ test('the day change is told around four in the morning only', () => {
   expect(describeDayStart(true, at(4))).toBe('過了凌晨 4 點，已經算新的一天。')
   expect(describeDayStart(false, at(4))).toBeNull()
   for (const hour of [6, 23]) expect(describeDayStart(true, at(hour))).toBeNull()
+})
+
+test('words from an exercise do not stay on the device after signing out', () => {
+  keep('passage-gaps', { 3: { options: [['pen', 'desk']] } })
+  forgetKept()
+  expect(localStorage.getItem('passage-gaps')).toBeNull()
 })

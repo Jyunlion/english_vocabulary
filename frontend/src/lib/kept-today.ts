@@ -52,6 +52,7 @@ export function forgetKept() {
   localStorage.removeItem('missed-uses')
   localStorage.removeItem('use-results')
   localStorage.removeItem('use-sentences')
+  localStorage.removeItem('passage-gaps')
   forgetRounds()
 }
 
